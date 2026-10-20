@@ -2,18 +2,18 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M0 (scaffold and design foundation).** The checkout is an interactive **preview**: it does not save sales, change stock or print. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: Milestone M1 (local catalog, inventory and purchasing).** Products, suppliers, purchases, opening stock, batches and audited adjustments are saved in the local SQLite database behind offline administrator sign-in. Checkout searches the real catalog but **cannot complete sales yet** (M2). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Repository layout
 
 ```text
 apps/
-  desktop/      Electron + React cashier app (main process owns SQLite; typed preload bridge)
+  desktop/      Electron + React app: checkout, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
   api/          Fastify cloud API (config validation, /health, PostgreSQL migrations)
   admin-web/    React owner dashboard (read-only shell)
 packages/
-  contracts/    Shared zod schemas: desktop IPC + API health
-  domain/       Pure utilities: integer-paisa money, unit conversion, barcode classification, PKT time
+  contracts/    Shared zod schemas: desktop IPC (methods, access levels, inputs/outputs) + API health
+  domain/       Pure utilities: integer-paisa money, unit conversion, barcodes, expiry dates, FEFO, PKT time
   ui/           Shared Tailwind v4 design tokens + bundled Inter font
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
@@ -42,7 +42,7 @@ pnpm downloads the Electron binary during install. This is the only dependency a
 | Cloud API           | `pnpm dev:api`     | http://127.0.0.1:4000/health                   |
 | Owner dashboard     | `pnpm dev:web`     | http://localhost:5174                          |
 
-- **Desktop:** the SQLite database is created at `%APPDATA%\PharmaPro POS\data\pharmapro.sqlite` on Windows (`~/.config/PharmaPro POS/data/` on Linux). In development you can isolate it with `PHARMAPRO_USER_DATA_DIR=<dir>`. On Linux as root (containers), run `pnpm --filter @pharmapro/desktop exec electron-vite dev -- --no-sandbox`.
+- **Desktop:** on first launch, create the administrator account; sign in on later launches. The SQLite database is created at `%APPDATA%\PharmaPro POS\data\pharmapro.sqlite` on Windows (`~/.config/PharmaPro POS/data/` on Linux). In development you can isolate it with `PHARMAPRO_USER_DATA_DIR=<dir>`. On Linux as root (containers), run `pnpm --filter @pharmapro/desktop exec electron-vite dev -- --no-sandbox`.
 - **API:** copy `apps/api/.env.example` to `apps/api/.env`. Without `DATABASE_URL` the API starts and `/health` honestly reports `database: not_configured` (HTTP 503, `status: degraded`).
 - **Dashboard:** reads `VITE_API_BASE_URL` (default `http://localhost:4000`). With the API stopped it shows "Cloud API unreachable".
 
@@ -65,7 +65,7 @@ pnpm test             # vitest: domain, contracts, desktop main/preload/cart, AP
 pnpm test:pg          # API tests including real-PostgreSQL migration + health tests
 pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
-pnpm screenshots      # regenerate docs/screenshots (desktop at 6 sizes, dashboard at 4)
+pnpm screenshots      # regenerate docs/screenshots (desktop at 5 sizes, dashboard at 4)
 pnpm check            # format + lint + typecheck + test + build
 ```
 

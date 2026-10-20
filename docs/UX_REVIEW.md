@@ -1,10 +1,111 @@
-# UX review — M0 (PRD §5.7 design quality gate)
+# UX review
+
+## M1 — catalog, inventory and purchasing
+
+**How it was reviewed.**
+
+- The built Electron app was driven by Playwright (`apps/desktop/tests/e2e/screenshots.spec.ts`) under Xvfb on Linux.
+- Each run starts from an empty database, completes first-run setup, then seeds a fictional catalog through the **real admin IPC methods** (`tests/e2e/seed.ts`). That means validation, audit and the stock ledger all apply.
+- It then walks every new screen. Screenshots are in [`docs/screenshots/desktop/`](screenshots/desktop/) (regenerate with `pnpm screenshots`).
+
+**Not verified:**
+
+- Windows rendering and DPI scaling.
+- A physical scanner (scans are typed text + Enter).
+- Use by real pharmacy staff.
+
+### Sizes and screens
+
+| Size (content px) | Represents                     | Screens captured                         |
+| ----------------- | ------------------------------ | ---------------------------------------- |
+| 1024×640          | Window minimum                 | all 16                                   |
+| 1366×768          | PRD primary target             | all 16                                   |
+| 1366×705          | Maximized on a 1366×768 laptop | 01–05 (setup, checkout states, products) |
+| 1600×900          | PRD target                     | all 16                                   |
+| 1920×1080         | PRD target                     | all 16                                   |
+
+Screens:
+
+- 01 first-run setup
+- 02 checkout ready
+- 03 checkout search + 4-line bill
+- 04 expired-only item blocked
+- 05 products list
+- 06 product editor
+- 07 purchase entry (scanned lines)
+- 08 post confirmation
+- 09 inventory by product
+- 10 inventory by batch
+- 11 adjust stock
+- 12 batch history
+- 13 opening stock
+- 14 users & roles
+- 15 activity log
+- 16 locked screen
+
+### Workflow walkthrough (automated: `apps/desktop/tests/e2e/m1-workflow.spec.ts`, 10 tests)
+
+| Step                                 | Result                                                                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh install                        | _Create the administrator account_; empty submit shows inline errors; after setup, checkout opens with search focused and "No products in the catalog yet"                            |
+| Add product                          | Units Tablet/Strip/Box with integer pack sizes and independent prices; "Use Rs 35.00?" suggestion offered but **not applied** (Q-03); pack barcode assigned to Box                    |
+| Duplicate barcode on another product | "Already used by Paramol 500 mg Tablet" before saving; missing pack size → "Enter a whole number"; discarding asks for confirmation                                                   |
+| Purchase                             | Scan barcode in the add-line field → line created with **Box (100)**, cursor jumps to Qty; "= 200 tablets" shown live; confirm dialog shows Rs 500.00; detail sheet shows batch B-100 |
+| Adjust                               | Remove 3 Tablet, reason Damaged + note; live preview "200 → 197 tablets"; history and activity log both show it                                                                       |
+| Checkout                             | Scan → Box line; "paracetamol" + Enter → Strip (default unit, Q-02); unknown barcode → "Barcode not found"; **Complete sale disabled**; stock unchanged (1 Box, 9 Strip, 7 Tablet)    |
+| Keyboard                             | Stray typing lands in search; F1 opens shortcuts, Esc returns focus                                                                                                                   |
+| Cashier                              | Sign-in with wrong password → one generic message; cashier sees "Viewing only" instead of write buttons; a hand-crafted `saveSupplier` IPC call returns `FORBIDDEN`                   |
+| Restart                              | Sign-in required (not setup); purchase still listed                                                                                                                                   |
+
+### Findings and actions (from inspecting the running UI)
+
+| #   | Finding                                                                                                                                              | Action                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | Purchase line grid needed horizontal scrolling at 1024px; line totals were cut off                                                                   | Tightened column widths (min 52rem) and padding; all columns fit at 1024                                 |
+| 2   | Product editor "Contains" column truncated the plural ("ta…")                                                                                        | Fixed a width conflict (`w-full` vs `w-16`) in shared inputs; wider column; now "10 tablets 🔒"          |
+| 3   | Products list at 1024: medicine names truncated while a mostly-"1" barcode column took space; search placeholder cut off                             | Barcode column hidden below ~1024 content width (the "No barcode" filter remains); shorter placeholder   |
+| 4   | Batch table at 1024: two action buttons squeezed the medicine name to "Diclo 5…"                                                                     | Rows open history on click/Enter; the labelled History button appears only on wide screens; Adjust stays |
+| 5   | Page headers wrapped the primary action under the description, costing a row at 1024                                                                 | Header keeps title and actions side by side; inventory description shortened                             |
+| 6   | Timestamps showed "3:43 am" while the top bar shows "3:43 AM"                                                                                        | One formatter for date-times (Asia/Karachi)                                                              |
+| 7   | "Users" table header "Actions" left-aligned over right-aligned buttons                                                                               | Right-aligned                                                                                            |
+| 8   | Required-field asterisk was inside the `<label>`, so screen readers announced "Password star"                                                        | Asterisk moved outside the label; `aria-required` carries the meaning                                    |
+| 9   | A custom input `id` (brand name) broke its label association                                                                                         | `Field` accepts an explicit id                                                                           |
+| 10  | New purchase line did not reliably receive focus after a scan (focus ran before React rendered the row)                                              | The new row autofocuses its Qty field on mount                                                           |
+| 11  | **Database bug found by tests:** a first-ever stock decrease on a batch was rejected by SQLite (CHECK evaluated on the would-be-inserted upsert row) | Ledger trigger inserts a zero balance first, then applies the change                                     |
+| 12  | Editors reset their state inside effects (lint flagged cascading renders; stale state risk between openings)                                         | Editors remount per opening (`key`) and initialise from props                                            |
+
+### Checked and accepted
+
+- **Checkout is unchanged in layout and speed.**
+  - Same search field, result rows, bill panel and keys.
+  - The violet strip now reads "Sales not enabled — Catalog and stock are live. The bill is not saved".
+  - Scan + Enter performs an immediate lookup instead of waiting for the typing debounce, so fast scanners are not affected.
+- **Stock is always shown in pack terms with base units available:**
+  - "9 Box, 6 Strip".
+  - A tooltip gives "1,860 tablets".
+  - Expired stock is shown separately in red ("+50 tablets expired") and is never counted as sellable.
+- **Batch status chips are labelled, not only coloured:** "Expired — blocked", "Expires in 71 d", "Sellable", "Empty".
+- **Irreversible actions confirm with a summary:** posting a purchase; adjustments preview before → after. Harmless actions (saving a product) do not.
+- **Cashier view:**
+  - No dead write buttons. A dashed "Viewing only — administrator …" note replaces them.
+  - Product details open read-only.
+- **Toasts** appear bottom-right for 5 s and never cover the search field. On short screens they can briefly cover the last table row; accepted.
+
+### Known limitations
+
+- At 1024×640 the inventory batch filters wrap to a second row; acceptable at the minimum window size.
+- The purchase draft lives in memory until posted (kept while switching screens, lost if the app closes). A saved draft needs a decision about drafts as business records.
+- Large catalogs (D-07) have not been measured. Search scans a normalised text column with `LIKE`, which is expected to be fine for a few thousand products. **NOT VERIFIED** on target hardware.
+
+---
+
+# M0 review (historical)
 
 **How it was reviewed:**
 
 - The built Electron app was launched with Playwright's `_electron` driver under Xvfb on Linux, and screenshots were taken of the real running window, resized to each target content size.
 - The owner dashboard was served with `vite preview` and captured in Chromium.
-- Screenshots are in [`docs/screenshots/`](screenshots/). Regenerate them with `pnpm screenshots`.
+- M0 screenshots were moved to [`docs/screenshots/m0-desktop/`](screenshots/m0-desktop/); they show the retired fictional preview catalog.
 
 **Not verified:**
 
@@ -14,7 +115,7 @@
 
 The scaled sizes below (1280×720 for 150 %) are _simulated_ by setting the window's CSS content size. They are not Windows DPI scaling.
 
-## Sizes inspected
+### Sizes inspected
 
 | Size (content px) | Represents                                                  | Desktop screenshots                     |
 | ----------------- | ----------------------------------------------------------- | --------------------------------------- |
@@ -42,7 +143,7 @@ Additional states at 1366×768:
 
 Dashboard (`screenshots/admin-web/`): overview, sync and API-unreachable states at 1366×768, 1600×900, 1920×1080 and 390×844 (phone).
 
-## Interaction walkthrough (automated: `apps/desktop/tests/e2e/checkout.spec.ts`)
+### Interaction walkthrough (automated: `apps/desktop/tests/e2e/checkout.spec.ts`)
 
 | Step                                                                   | Result                                                                                                           |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +160,7 @@ Dashboard (`screenshots/admin-web/`): overview, sync and API-unreachable states 
 | Visit every nav section                                                | Each shows "Not yet implemented" + milestone; Settings › Diagnostics shows the real DB path, WAL, foreign keys   |
 | Add item → F6 → F2                                                     | Cart preserved in memory across navigation; Sales still says "No sales recorded"                                 |
 
-## Findings and actions
+### Findings and actions
 
 | #   | Finding (found by inspecting the running UI)                                                                                            | Action                                                                                                                                                     |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,7 +176,7 @@ Dashboard (`screenshots/admin-web/`): overview, sync and API-unreachable states 
 | 10  | Dashboard KPI cards stacked one per row on a phone (very long page)                                                                     | Fixed: two per row                                                                                                                                         |
 | 11  | Health check crashed on a reachable but un-migrated PostgreSQL (planner resolves the table even in a CASE branch that is not taken)     | Fixed: two-step query; covered by a real-PG test                                                                                                           |
 
-## Checked and accepted
+### Checked and accepted
 
 - **Hierarchy at 1366×768:**
   - The search field (56px) is the most prominent control.
@@ -100,7 +201,7 @@ Dashboard (`screenshots/admin-web/`): overview, sync and API-unreachable states 
   - `aria-live` feedback for add/remove messages.
   - Reduced-motion respected.
 
-## Known limitations / to revisit
+### Known limitations / to revisit
 
 - A real usability test with cashiers has not been done (PRD §5.1).
 - At 1920×1080 the results area is mostly empty for short result lists. That is acceptable, but a later version could add recent or frequent items (needs owner input).
