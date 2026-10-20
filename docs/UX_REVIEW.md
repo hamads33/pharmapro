@@ -1,0 +1,109 @@
+# UX review — M0 (PRD §5.7 design quality gate)
+
+**How it was reviewed:**
+
+- The built Electron app was launched with Playwright's `_electron` driver under Xvfb on Linux, and screenshots were taken of the real running window, resized to each target content size.
+- The owner dashboard was served with `vite preview` and captured in Chromium.
+- Screenshots are in [`docs/screenshots/`](screenshots/). Regenerate them with `pnpm screenshots`.
+
+**Not verified:**
+
+- Real Windows rendering: ClearType, Windows display scaling, native title bar.
+- A real barcode scanner and printer.
+- Testing with real cashiers.
+
+The scaled sizes below (1280×720 for 150 %) are _simulated_ by setting the window's CSS content size. They are not Windows DPI scaling.
+
+## Sizes inspected
+
+| Size (content px) | Represents                                                  | Desktop screenshots                     |
+| ----------------- | ----------------------------------------------------------- | --------------------------------------- |
+| 1366×768          | PRD primary target                                          | `1366x768-01…14` (all states and pages) |
+| 1366×705          | Maximized window on a 1366×768 laptop (taskbar + title bar) | `1366x705-maximized-01…04`              |
+| 1600×900          | PRD target                                                  | `1600x900-01…04`                        |
+| 1920×1080         | PRD target                                                  | `1920x1080-01…04`                       |
+| 1280×720          | 1920×1080 at 150 % scaling                                  | `1280x720-150pct-01…04`                 |
+| 1024×640          | Window minimum (compact layout)                             | `1024x640-min-01…04`                    |
+
+States captured per size:
+
+- `01` empty checkout
+- `02` search results plus a 3-line bill
+- `03` 9-line bill with a long name, a Rs 14,500 item and an unknown barcode
+- `04` payment preview with change due
+
+Additional states at 1366×768:
+
+- shortcuts dialog
+- lock screen
+- Sales, Inventory, Purchases, Returns, Reports and Sync pages
+- Settings › Diagnostics (real DB status)
+- Settings › Scanner input test
+
+Dashboard (`screenshots/admin-web/`): overview, sync and API-unreachable states at 1366×768, 1600×900, 1920×1080 and 390×844 (phone).
+
+## Interaction walkthrough (automated: `apps/desktop/tests/e2e/checkout.spec.ts`)
+
+| Step                                                                   | Result                                                                                                           |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| App opens on Checkout with search focused, "Ready to scan" shown       | Pass                                                                                                             |
+| Type "para", ↓ to the second result, → to change unit to Tablet, Enter | Line added with the Tablet unit; search cleared and refocused                                                    |
+| Scan the same barcode twice (`2900000000014` + Enter)                  | One line, quantity 2 (BAR-03); "Scanned · Updated … × 2"                                                         |
+| + button; type quantity 5 + Enter                                      | Quantity updates; focus returns to search (UX-04)                                                                |
+| Remove line; Clear bill                                                | Lines removed; empty state; search focused                                                                       |
+| Unknown barcode `4006381333931`                                        | "Barcode not found"; nothing added; "Search by name" refocuses search; "Set up new product" disabled with reason |
+| Expired-only medicine (`diclo`) + Enter                                | "No eligible stock — only expired batches …"; nothing added                                                      |
+| F4 → type 15000 cash                                                   | Change Rs 500.00; **Complete sale disabled** with the M2 explanation; Esc returns to bill and search             |
+| Click away, then type letters                                          | Letters land in the search box (no lost scanner input)                                                           |
+| F1 → Esc                                                               | Shortcuts dialog opens and closes; focus restored to search                                                      |
+| Visit every nav section                                                | Each shows "Not yet implemented" + milestone; Settings › Diagnostics shows the real DB path, WAL, foreign keys   |
+| Add item → F6 → F2                                                     | Cart preserved in memory across navigation; Sales still says "No sales recorded"                                 |
+
+## Findings and actions
+
+| #   | Finding (found by inspecting the running UI)                                                                                            | Action                                                                                                                                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Capsule products offered a "Tablet" unit                                                                                                | Fixed: the base-unit label comes from the product (Capsule)                                                                                                |
+| 2   | Result row stock column truncated "exp. Jun 20…" at 1366                                                                                | Fixed: column widened to 12.5rem, shorter "exp" label                                                                                                      |
+| 3   | Top-bar device chips showed only a dot below 1440px, so state relied on colour                                                          | Fixed: state text ("Not set up", "Not verified") shown from 1280px. Below that, dot shapes differ and the full state is in the accessible name and tooltip |
+| 4   | At 1024px the cart unit chip and unit price were truncated ("Box · 200 tablet…", "@ Rs 60…")                                            | Fixed: in a narrow cart the unit and price stack under the name; the stepper keeps 32px targets                                                            |
+| 5   | **Typed characters were lost** when the cashier clicked away from search and started typing or scanning: focus moved one frame too late | Fixed: synchronous focus in the keydown handler; covered by an E2E test                                                                                    |
+| 6   | Payment view showed an amber "Search not focused" warning during a normal step                                                          | Fixed: neutral "Scanning paused during payment"                                                                                                            |
+| 7   | Version showed "0.0" (the app was launched via the script, not the app directory)                                                       | Fixed: the E2E launcher starts the app directory like a packaged build; shows v0.1.0                                                                       |
+| 8   | Date inputs used US mm/dd/yyyy                                                                                                          | Fixed: Electron locale `en-GB`, so dd/mm/yyyy                                                                                                              |
+| 9   | Sync Center heading repeated "not set up"                                                                                               | Fixed                                                                                                                                                      |
+| 10  | Dashboard KPI cards stacked one per row on a phone (very long page)                                                                     | Fixed: two per row                                                                                                                                         |
+| 11  | Health check crashed on a reachable but un-migrated PostgreSQL (planner resolves the table even in a CASE branch that is not taken)     | Fixed: two-step query; covered by a real-PG test                                                                                                           |
+
+## Checked and accepted
+
+- **Hierarchy at 1366×768:**
+  - The search field (56px) is the most prominent control.
+  - Total (28px bold) and the dominant "Review payment" button are always visible: the cart list scrolls independently and the totals footer is fixed.
+  - With 9 lines at 1366×705 the button stays in view.
+- **Long names and large amounts:** "Calcivit-D Forte Effervescent Chewable 600 mg + 400 IU" wraps to two lines in the cart and truncates with a tooltip in results. Rs 33,952.00 and Rs 46,048.00 change fit at every size.
+- **No horizontal page scroll** at any size; the dashboard is asserted by test.
+- **Honest states:**
+  - Printer and Sync show "Not set up" (hollow ring). Scanner shows "Not verified" (amber outline).
+  - There is no green "connected" state anywhere.
+  - The footer DB status is real data from the main process.
+  - Reports and dashboard KPIs show "—", not "Rs 0".
+- **Preview marking:**
+  - A violet "Checkout preview" strip sits above the search.
+  - The footer reads "Preview build (M0) — no sales, stock or receipts are recorded".
+  - The payment view carries a "Payment preview" badge.
+- **Accessibility basics:**
+  - Labelled search combobox with `aria-activedescendant`.
+  - Labelled quantity inputs and +/− and Remove buttons.
+  - Native `<dialog>` for shortcuts (focus trap, Esc).
+  - Visible 2px focus outline.
+  - `aria-live` feedback for add/remove messages.
+  - Reduced-motion respected.
+
+## Known limitations / to revisit
+
+- A real usability test with cashiers has not been done (PRD §5.1).
+- At 1920×1080 the results area is mostly empty for short result lists. That is acceptable, but a later version could add recent or frequent items (needs owner input).
+- At 1024px the top bar truncates "Pharmacy profile not set up" and the preview strip text (full text in tooltip/footer). This is acceptable for the minimum size.
+- The renderer JS bundle is ~800 kB minified (React, zod, icons). It loads from local disk, so this is not a concern now; measure on target hardware (D-07).
+- Windows-specific rendering, DPI scaling and title-bar overlap: **NOT VERIFIED** (no Windows machine available).
