@@ -1,0 +1,27 @@
+{
+  "name": "@pharmapro/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PharmaPro cloud API (Fastify). M0: config validation, /health, PostgreSQL migration foundation.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "build": "esbuild src/server.ts src/db/migrate-cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/contracts=../../packages/contracts/src/index.ts",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.3.1",
+    "@pharmapro/contracts": "workspace:*",
+    "fastify": "5.6.2",
+    "pg": "8.16.3",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@types/pg": "8.15.6",
+    "esbuild": "0.25.12",
+    "tsx": "4.20.6"
+  }
+}

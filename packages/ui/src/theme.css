@@ -1,0 +1,95 @@
+/*
+ * PharmaPro design tokens. Light, restrained clinical-retail theme with one teal accent.
+ * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
+ * Inter is bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
+ */
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  /* Neutrals: slightly cool greys, off-white canvas, white working surfaces. */
+  --color-canvas: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f9fb;
+  --color-surface-sunken: #eef0f3;
+  --color-line: #e2e5ea;
+  --color-line-strong: #c9ced6;
+  --color-ink: #121721;
+  --color-ink-muted: #475161;
+  --color-ink-subtle: #5f6b7a;
+  --color-ink-disabled: #8a94a3;
+
+  /* Accent: deep teal. 600 on white = 5.6:1, 700 = 7.4:1 (WCAG AA). */
+  --color-accent-50: #effaf8;
+  --color-accent-100: #d3f1ec;
+  --color-accent-200: #a8e2d9;
+  --color-accent-500: #14897d;
+  --color-accent-600: #0e766b;
+  --color-accent-700: #0b5f57;
+  --color-accent-800: #0a4b45;
+
+  /* Semantic status colours. Always paired with text/icon, never colour alone. */
+  --color-ok-50: #effaf3;
+  --color-ok-600: #15803d;
+  --color-ok-700: #126b34;
+  --color-warn-50: #fff8eb;
+  --color-warn-200: #f8dca6;
+  --color-warn-600: #b45309;
+  --color-warn-700: #92400e;
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #f5c2c2;
+  --color-danger-600: #b91c1c;
+  --color-danger-700: #991b1b;
+  --color-info-50: #eff5ff;
+  --color-info-600: #1d4ed8;
+
+  /* Preview marker: violet so it is never mistaken for an error or success state. */
+  --color-preview-50: #f5f3ff;
+  --color-preview-200: #ddd6fe;
+  --color-preview-600: #6d28d9;
+  --color-preview-700: #5b21b6;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-xs: 0 1px 0 rgb(18 23 33 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(18 23 33 / 0.06), 0 1px 1px rgb(18 23 33 / 0.03);
+  --shadow-md: 0 4px 12px rgb(18 23 33 / 0.08), 0 1px 3px rgb(18 23 33 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(18 23 33 / 0.16), 0 2px 6px rgb(18 23 33 / 0.08);
+
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-600);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent-100);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum', 'cv11';
+}

@@ -1,0 +1,37 @@
+{
+  "name": "pharmapro",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Single-pharmacy offline-first POS (Pakistan) — M0 scaffold",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev:desktop": "pnpm --filter @pharmapro/desktop dev",
+    "dev:api": "pnpm --filter @pharmapro/api dev",
+    "dev:web": "pnpm --filter @pharmapro/admin-web dev",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @pharmapro/desktop test:e2e && pnpm --filter @pharmapro/admin-web test:e2e",
+    "db:pg:migrate": "pnpm --filter @pharmapro/api db:migrate",
+    "screenshots": "node scripts/screenshots.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.5.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.4",
+    "vitest": "3.2.7"
+  },
+  "type": "module"
+}

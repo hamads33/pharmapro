@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+build/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+test-results/
+playwright-report/
+.vite/
+.DS_Store

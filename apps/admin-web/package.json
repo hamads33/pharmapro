@@ -1,0 +1,35 @@
+{
+  "name": "@pharmapro/admin-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PharmaPro owner dashboard (read-only). M0: shell with honest unconnected/empty states.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "vite build && playwright test"
+  },
+  "dependencies": {
+    "@pharmapro/contracts": "workspace:*",
+    "@pharmapro/domain": "workspace:*",
+    "@pharmapro/ui": "workspace:*",
+    "lucide-react": "0.544.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@tailwindcss/vite": "4.1.18",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@vitejs/plugin-react": "5.2.0",
+    "jsdom": "26.1.0",
+    "tailwindcss": "4.1.18",
+    "vite": "7.3.7"
+  }
+}

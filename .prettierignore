@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+PRD.md
+**/dist
+**/out
+docs/screenshots
+test-results
+playwright-report

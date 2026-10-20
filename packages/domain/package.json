@@ -1,0 +1,14 @@
+{
+  "name": "@pharmapro/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure value types and utilities (money, units, barcodes). No I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

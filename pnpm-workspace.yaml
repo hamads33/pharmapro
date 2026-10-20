@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10 blocks dependency lifecycle scripts by default. Only these are allowed to run:
+# electron downloads its platform binary; esbuild installs its platform binary.
+onlyBuiltDependencies:
+  - electron
+  - esbuild

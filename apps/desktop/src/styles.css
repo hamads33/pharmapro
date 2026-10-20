@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+@import '@pharmapro/ui/theme.css';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-size: 14px;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [data-selectable] {
+    user-select: text;
+  }
+
+  dialog::backdrop {
+    background: rgb(18 23 33 / 0.38);
+  }
+
+  /* Thin, visible scrollbars: cashiers need to see that a list scrolls. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+@keyframes flash-line {
+  from {
+    background-color: var(--color-accent-100);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@utility animate-flash {
+  animation: flash-line 900ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
