@@ -219,6 +219,30 @@ export const CheckoutProduct = z.object({
 });
 export type CheckoutProduct = z.infer<typeof CheckoutProduct>;
 
+// ---------------------------------------------------------------------------------------------
+// Scanned packs (2D GS1 DataMatrix)
+// ---------------------------------------------------------------------------------------------
+
+/** One physical serialized pack, as read from its 2D code. */
+export const ScannedPack = z.object({
+  gtin: z.string().regex(/^\d{14}$/, 'Invalid GTIN'),
+  serial: z.string().min(1).max(20),
+  batchNo: z.string().max(20).nullable(),
+  expiryDate: IsoDate.nullable(),
+  /** Exactly what the scanner sent (kept for audit). */
+  raw: z.string().max(200),
+});
+export type ScannedPack = z.infer<typeof ScannedPack>;
+
+/** A batch named by a 2D scan; the line is sold from this batch only (no FEFO choice). */
+export const PinnedBatch = z.object({
+  id: Id,
+  batchNo: z.string(),
+  expiryDate: IsoDate,
+  availableBase: z.number().int(),
+});
+export type PinnedBatch = z.infer<typeof PinnedBatch>;
+
 export const CheckoutLookupInput = z.object({ query: z.string().max(128) });
 
 export const CheckoutLookupResult = z.discriminatedUnion('kind', [
@@ -237,6 +261,34 @@ export const CheckoutLookupResult = z.discriminatedUnion('kind', [
     code: z.string(),
     productName: z.string(),
     reason: z.enum(['product_inactive', 'unit_not_sold']),
+  }),
+  /** A 2D GS1 code matched a product; with a batch it is pinned (sold from that batch only). */
+  z.object({
+    kind: z.literal('gs1_match'),
+    product: CheckoutProduct,
+    unitId: Id,
+    code: z.string(),
+    batch: PinnedBatch.nullable(),
+    /** Present when the pack carries a serial number (AI 21). */
+    pack: ScannedPack.nullable(),
+    expiryDate: IsoDate.nullable(),
+  }),
+  /** A 2D/GS1 scan that cannot be sold as read. Never guessed or partially applied. */
+  z.object({
+    kind: z.literal('scan_problem'),
+    code: z.string(),
+    productName: z.string().nullable(),
+    reason: z.enum([
+      'unreadable',
+      'gtin_unknown',
+      'product_inactive',
+      'unit_not_sold',
+      'batch_unknown',
+      'expiry_mismatch',
+      'expired',
+      'serial_sold',
+    ]),
+    message: z.string(),
   }),
 ]);
 export type CheckoutLookupResult = z.infer<typeof CheckoutLookupResult>;

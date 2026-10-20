@@ -1,6 +1,6 @@
 /**
  * M1 release review: randomized, seeded ledger test. Drives the REAL IPC dispatcher + services
- * with a long mix of valid and invalid stock operations and checks, after every step, that the
+ * with a long mix of valid and invalid stock operations (and, since M2A, cash sales) and checks, after every step, that the
  * database agrees with an independent in-test model. Any drift is a reconciliation error.
  */
 import { randomUUID } from 'node:crypto';
@@ -81,6 +81,7 @@ const EXPIRIES = [
   '2026-09-30',
 ];
 
+type Method = 'postPurchase' | 'recordOpeningStock' | 'postAdjustment' | 'completeSale';
 type Model = Map<string, { productId: string; batchNo: string; expiry: string; qty: number }>;
 
 async function setup(t: TestBackend) {
@@ -133,6 +134,10 @@ const counts = (t: TestBackend) =>
       'stock_movements',
       'stock_batches',
       'audit_log',
+      'sales',
+      'sale_allocations',
+      'payments',
+      'outbox_events',
     ].map((tb) => [tb, (t.db.prepare(`SELECT count(*) AS n FROM ${tb}`).get() as { n: number }).n]),
   );
 
@@ -153,7 +158,7 @@ function assertDbMatchesModel(t: TestBackend, model: Model) {
   }
 }
 
-describe('M1 review — randomized ledger reconciliation', () => {
+describe('M1/M2A review — randomized ledger reconciliation', () => {
   for (const seed of [1, 7, 2026]) {
     it(`seed ${seed}: ~600 mixed operations keep ledger, balances and views consistent`, async () => {
       const rand = prng(seed);
@@ -162,17 +167,14 @@ describe('M1 review — randomized ledger reconciliation', () => {
       const { supplierId, products } = await setup(t);
       const model: Model = new Map();
       const replayable: Array<{
-        method: 'postPurchase' | 'recordOpeningStock' | 'postAdjustment';
+        method: Method;
         input: Record<string, unknown>;
       }> = [];
-      const stats = { ok: 0, refused: 0, replays: 0 };
+      const stats = { ok: 0, refused: 0, replays: 0, sales: 0 };
       let invoice = 1;
       let day = 21;
 
-      const expectRefusedWithoutWrites = async (
-        method: 'postPurchase' | 'recordOpeningStock' | 'postAdjustment',
-        input: Record<string, unknown>,
-      ) => {
+      const expectRefusedWithoutWrites = async (method: Method, input: Record<string, unknown>) => {
         const before = counts(t);
         const r = await (t.call as unknown as (m: string, i: unknown) => Promise<{ ok: boolean }>)(
           method,
@@ -268,7 +270,7 @@ describe('M1 review — randomized ledger reconciliation', () => {
             replayable.push({ method: 'recordOpeningStock', input });
             stats.ok += 1;
           }
-        } else if (roll < 0.8 && model.size > 0) {
+        } else if (roll < 0.65 && model.size > 0) {
           // Adjustment on an existing batch (sometimes more than available)
           const [key, m] = pick([...model.entries()]);
           const prod = products.find((x) => x.id === m.productId)!;
@@ -299,6 +301,45 @@ describe('M1 review — randomized ledger reconciliation', () => {
             replayable.push({ method: 'postAdjustment', input });
             stats.ok += 1;
           }
+        } else if (roll < 0.8) {
+          // Cash sale (M2A): FEFO over eligible model batches, or refused when not enough
+          const qty = 1 + Math.floor(rand() * 3);
+          const required = qty * unit.baseUnitsPerUnit;
+          const input = {
+            saleId: randomUUID(),
+            lines: [
+              { productId: p.id, unitId: unit.id, quantity: qty, unitPricePaisa: unit.pricePaisa! },
+            ],
+            payment: { method: 'cash' as const, tenderedPaisa: qty * unit.pricePaisa! + 500 },
+            expectedTotalPaisa: qty * unit.pricePaisa!,
+          };
+          const mine = [...model.values()].filter((m) => m.productId === p.id);
+          const plan = allocateFefo(
+            mine.map((m) => ({
+              batchId: m.batchNo,
+              batchNo: m.batchNo,
+              expiryDate: m.expiry,
+              quantityBase: m.qty,
+            })),
+            required,
+            today,
+          );
+          if (!plan.ok) {
+            await expectRefusedWithoutWrites('completeSale', input);
+          } else {
+            const r = await t.ok('completeSale', input);
+            expect(r.changePaisa).toBe(500);
+            expect(r.lines[0]!.allocations.map((a) => [a.batchNo, a.quantityBase])).toEqual(
+              plan.allocations.map((a) => [a.batchNo, a.quantityBase]),
+            );
+            for (const a of plan.allocations) {
+              expect(isExpired(a.expiryDate, today)).toBe(false);
+              batchFor(p.id, a.batchNo)!.qty -= a.quantityBase;
+            }
+            replayable.push({ method: 'completeSale', input });
+            stats.ok += 1;
+            stats.sales += 1;
+          }
         } else if (roll < 0.95 && replayable.length) {
           // Replay a previous request: must not change anything (idempotency)
           const prev = pick(replayable);
@@ -311,7 +352,7 @@ describe('M1 review — randomized ledger reconciliation', () => {
               ) => Promise<{ ok: boolean; data: Record<string, unknown> }>
             )(prev.method, prev.input)
           ).data;
-          expect(r['alreadyPosted'] ?? r['alreadyRecorded']).toBe(true);
+          expect(r['alreadyPosted'] ?? r['alreadyRecorded'] ?? r['alreadyCompleted']).toBe(true);
           expect(counts(t)).toEqual(before);
           // Same id, different content → conflict, still no writes
           const tampered =
@@ -319,7 +360,9 @@ describe('M1 review — randomized ledger reconciliation', () => {
               ? { ...prev.input, notes: 'tampered' }
               : prev.method === 'recordOpeningStock'
                 ? { ...prev.input, sourceNote: 'tampered note' }
-                : { ...prev.input, note: 'tampered note' };
+                : prev.method === 'completeSale'
+                  ? { ...prev.input, payment: { method: 'cash', tenderedPaisa: 99_999 } }
+                  : { ...prev.input, note: 'tampered note' };
           await expectRefusedWithoutWrites(prev.method, tampered);
           stats.replays += 1;
         } else if (day < 31) {
@@ -403,7 +446,7 @@ describe('M1 review — randomized ledger reconciliation', () => {
       const audited = (
         t.db
           .prepare(
-            "SELECT count(*) AS n FROM audit_log WHERE action IN ('purchase.post', 'stock.opening', 'stock.adjustment')",
+            "SELECT count(*) AS n FROM audit_log WHERE action IN ('purchase.post', 'stock.opening', 'stock.adjustment', 'sale.complete')",
           )
           .get() as { n: number }
       ).n;
@@ -411,6 +454,21 @@ describe('M1 review — randomized ledger reconciliation', () => {
       expect(stats.ok).toBeGreaterThan(150);
       expect(stats.refused).toBeGreaterThan(30);
       expect(stats.replays).toBeGreaterThan(20);
+      expect(stats.sales).toBeGreaterThan(30);
+      // Every sale: header total = Σ lines = payment; allocations = line base quantity.
+      const badSales = t.db
+        .prepare(
+          `SELECT count(*) AS n FROM sales s
+            WHERE s.total_paisa <> (SELECT sum(line_total_paisa) FROM sale_items i WHERE i.sale_id = s.id)
+               OR s.total_paisa <> (SELECT amount_paisa FROM payments p WHERE p.sale_id = s.id)
+               OR (SELECT sum(base_quantity) FROM sale_items i WHERE i.sale_id = s.id)
+                  <> (SELECT sum(quantity_base) FROM sale_allocations a WHERE a.sale_id = s.id)
+               OR (SELECT sum(quantity_base) FROM sale_allocations a WHERE a.sale_id = s.id)
+                  <> -(SELECT sum(quantity_base) FROM stock_movements m WHERE m.source_id = s.id AND m.kind = 'sale')`,
+        )
+        .get() as { n: number };
+      expect(badSales.n).toBe(0);
+      expect((await t.ok('getSyncStatus')).pendingEvents).toBe(stats.sales);
     }, 120_000);
   }
 });

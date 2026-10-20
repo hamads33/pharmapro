@@ -6,10 +6,13 @@ import { actorOf } from './ipc';
 import type { HandlerContext, IpcHandlers } from './ipc';
 import { AuthService } from './services/auth';
 import { CatalogService } from './services/catalog';
+import { ClockGuard } from './services/clock';
 import type { ActionContext } from './services/context';
+import { DraftService } from './services/drafts';
 import { InventoryService } from './services/inventory';
 import type { ScryptParams } from './services/password';
 import { PurchasingService } from './services/purchasing';
+import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 
 export interface HandlerDeps {
@@ -48,6 +51,9 @@ export function createBackend(deps: HandlerDeps): Backend {
   const suppliers = db ? new SupplierService(db) : null;
   const purchasing = db ? new PurchasingService(db, today) : null;
   const inventory = db ? new InventoryService(db, today) : null;
+  const clock = db ? new ClockGuard(db) : null;
+  const sales = db && clock ? new SalesService(db, clock) : null;
+  const drafts = db && catalog ? new DraftService(db, catalog) : null;
   const need = <T>(service: T | null): T => service ?? unavailable();
   const act = (ctx: HandlerContext): ActionContext => ({ actor: actorOf(ctx), now: ctx.now });
 
@@ -74,6 +80,20 @@ export function createBackend(deps: HandlerDeps): Backend {
     resetUserPassword: (input, ctx) => need(auth).resetUserPassword(act(ctx), input),
 
     checkoutLookup: (input) => need(catalog).checkoutLookup(input.query),
+    refreshCheckoutProducts: (input) => need(catalog).refreshCheckoutProducts(input.productIds),
+    getCheckoutDraft: (_input, ctx) => need(drafts).get(act(ctx)),
+    saveCheckoutDraft: (input, ctx) => need(drafts).save(act(ctx), input),
+    discardCheckoutDraft: (input, ctx) => {
+      need(drafts).discard(act(ctx), input.saleId);
+      return { ok: true as const };
+    },
+
+    completeSale: (input, ctx) => need(sales).complete(act(ctx), input),
+    listSales: (input) => need(sales).list(input),
+    getSale: (input) => need(sales).get(input.id),
+
+    getClockStatus: (_input, ctx) => need(clock).status(ctx.now),
+    confirmClock: (input, ctx) => need(clock).confirm(act(ctx), input.note),
     listProducts: (input) => need(catalog).listProducts(input),
     getProduct: (input) => need(catalog).getProduct(input.id),
     checkBarcode: (input) => need(catalog).checkBarcode(input.code, input.productId),

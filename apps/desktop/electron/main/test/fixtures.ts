@@ -16,9 +16,9 @@ import { getSyncStatus } from '../services/sync';
 import { dispatch } from '../ipc';
 
 /** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
-export function makeBackend(start = '2026-10-21T05:00:00Z') {
+export function makeBackend(start = '2026-10-21T05:00:00Z', migrations = SQLITE_MIGRATIONS) {
   const db: LocalDatabase = openLocalDatabase(':memory:');
-  migrate(db, SQLITE_MIGRATIONS);
+  migrate(db, migrations);
   let clock = new Date(start);
   const backend = createBackend({
     db,
@@ -28,11 +28,11 @@ export function makeBackend(start = '2026-10-21T05:00:00Z') {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M1',
+      milestone: 'M2A',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
-    syncStatus: getSyncStatus,
+    syncStatus: () => getSyncStatus(db),
     now: () => clock,
     scrypt: { N: 1024, r: 8, p: 1 }, // fast for tests; production uses N=32768
   });

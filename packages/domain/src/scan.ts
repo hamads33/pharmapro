@@ -112,30 +112,39 @@ function parseElementString(data: string, hadSeparator: boolean): Record<string,
       continue;
     }
     const ai = readAi(data, pos);
-    if (!ai) return `Unsupported or unknown GS1 application identifier at "${data.slice(pos, pos + 4)}"`;
+    if (!ai)
+      return `Unsupported or unknown GS1 application identifier at "${data.slice(pos, pos + 4)}"`;
     const spec = AIS[ai]!;
     pos += ai.length;
     let value: string;
     if (spec.fixed !== undefined) {
       value = data.slice(pos, pos + spec.fixed);
-      if (value.length !== spec.fixed || value.includes(GS)) return `GS1 field (${ai}) is too short`;
+      if (value.length !== spec.fixed || value.includes(GS))
+        return `GS1 field (${ai}) is too short`;
       pos += spec.fixed;
     } else {
       const end = data.indexOf(GS, pos);
       value = end === -1 ? data.slice(pos) : data.slice(pos, end);
       pos = end === -1 ? data.length : end + 1;
       if (value.length === 0) return `GS1 field (${ai}) is empty`;
-      if (value.length > spec.max) return `GS1 field (${ai}) is longer than ${spec.max} characters — a group separator is probably missing`;
+      if (value.length > spec.max)
+        return `GS1 field (${ai}) is longer than ${spec.max} characters — a group separator is probably missing`;
       // Without any separator in the scan we cannot tell "10ABC21XYZ" (batch ABC, serial XYZ)
       // from batch "ABC21XYZ". Refuse instead of guessing (scanner must transmit GS, see W-19/W-20).
-      if (!hadSeparator && (ai === '10' || ai === '21') && /(10|17|21)[!-~]{2,}/.test(value.slice(1))) {
+      if (
+        !hadSeparator &&
+        (ai === '10' || ai === '21') &&
+        /(10|17|21)[!-~]{2,}/.test(value.slice(1))
+      ) {
         return 'Ambiguous GS1 data: the scanner did not send group separators between fields';
       }
     }
     if (spec.numeric && !/^\d+$/.test(value)) return `GS1 field (${ai}) must be numeric`;
-    if (!spec.numeric && !CSET82.test(value)) return `GS1 field (${ai}) contains characters that are not allowed`;
+    if (!spec.numeric && !CSET82.test(value))
+      return `GS1 field (${ai}) contains characters that are not allowed`;
     if (spec.date && !gs1DateToIso(value)) return `GS1 date field (${ai}) is not a valid date`;
-    if (elements[ai] !== undefined && elements[ai] !== value) return `GS1 field (${ai}) appears twice with different values`;
+    if (elements[ai] !== undefined && elements[ai] !== value)
+      return `GS1 field (${ai}) appears twice with different values`;
     elements[ai] = value;
   }
   return elements;
@@ -152,11 +161,18 @@ function parseBracketed(data: string): Record<string, string> | string {
     const value = m[2]!;
     const spec = AIS[ai];
     if (!spec) return `Unsupported or unknown GS1 application identifier (${ai})`;
-    if (spec.fixed !== undefined ? value.length !== spec.fixed : value.length === 0 || value.length > spec.max) return `GS1 field (${ai}) has the wrong length`;
+    if (
+      spec.fixed !== undefined
+        ? value.length !== spec.fixed
+        : value.length === 0 || value.length > spec.max
+    )
+      return `GS1 field (${ai}) has the wrong length`;
     if (spec.numeric && !/^\d+$/.test(value)) return `GS1 field (${ai}) must be numeric`;
-    if (!spec.numeric && !CSET82.test(value)) return `GS1 field (${ai}) contains characters that are not allowed`;
+    if (!spec.numeric && !CSET82.test(value))
+      return `GS1 field (${ai}) contains characters that are not allowed`;
     if (spec.date && !gs1DateToIso(value)) return `GS1 date field (${ai}) is not a valid date`;
-    if (elements[ai] !== undefined && elements[ai] !== value) return `GS1 field (${ai}) appears twice with different values`;
+    if (elements[ai] !== undefined && elements[ai] !== value)
+      return `GS1 field (${ai}) appears twice with different values`;
     elements[ai] = value;
   }
   if (consumed !== data.length) return 'Unreadable GS1 text';
@@ -166,7 +182,14 @@ function parseBracketed(data: string): Record<string, string> | string {
 function linearResult(raw: string, code: string): ScanResult {
   if (/^\d{8}$|^\d{12,14}$/.test(code)) {
     const valid = isValidGtinCheckDigit(code);
-    const symbology: LinearSymbology = code.length === 8 ? 'EAN-8' : code.length === 12 ? 'UPC-A' : code.length === 13 ? 'EAN-13' : 'GTIN-14';
+    const symbology: LinearSymbology =
+      code.length === 8
+        ? 'EAN-8'
+        : code.length === 12
+          ? 'UPC-A'
+          : code.length === 13
+            ? 'EAN-13'
+            : 'GTIN-14';
     return { kind: 'linear', raw, code, symbology, gtin14: valid ? code.padStart(14, '0') : null };
   }
   return { kind: 'linear', raw, code, symbology: 'OTHER', gtin14: null };
@@ -195,8 +218,10 @@ export function parseScan(input: string): ScanResult {
     return { kind: 'invalid', raw, reason: parsed };
   }
   const gtin = parsed['01'] ?? parsed['02'];
-  if (!gtin) return { kind: 'invalid', raw, reason: 'GS1 code has no product number (GTIN, AI 01)' };
-  if (!isValidGtinCheckDigit(gtin)) return { kind: 'invalid', raw, reason: 'GTIN check digit is wrong — rescan the pack' };
+  if (!gtin)
+    return { kind: 'invalid', raw, reason: 'GS1 code has no product number (GTIN, AI 01)' };
+  if (!isValidGtinCheckDigit(gtin))
+    return { kind: 'invalid', raw, reason: 'GTIN check digit is wrong — rescan the pack' };
   return {
     kind: 'gs1',
     raw,

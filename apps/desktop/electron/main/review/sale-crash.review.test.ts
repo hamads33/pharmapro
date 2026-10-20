@@ -1,0 +1,277 @@
+/**
+ * M2A: sales under real process kills and real concurrent processes (PRD invariant 10, A-09).
+ * A child process completes a sale through the real service on a database FILE and is SIGKILLed
+ * at chosen points; or two processes complete sales at the same moment. The parent reopens the
+ * file through the normal startup path and checks nothing is partial, lost or doubled.
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { initLocalDatabase } from '../db/local-database';
+import { SQLITE_MIGRATIONS } from '../db/migrations';
+import type { LocalDatabase } from '../db/sqlite';
+import { createBackend } from '../handlers';
+import { dispatch } from '../ipc';
+import { getDeviceStatus } from '../services/devices';
+import { getSyncStatus } from '../services/sync';
+
+const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
+const child = resolve(import.meta.dirname, 'sale-child.ts');
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+const NOW = new Date('2026-10-21T05:00:00Z');
+function backendFor(db: LocalDatabase) {
+  const backend = createBackend({
+    db,
+    appInfo: () => ({
+      appName: 'T',
+      appVersion: '0',
+      electronVersion: '0',
+      platform: 'test',
+      isPackaged: false,
+      milestone: 'M2A',
+    }),
+    databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
+    deviceStatus: getDeviceStatus,
+    syncStatus: () => getSyncStatus(db),
+    now: () => NOW,
+    scrypt: { N: 1024, r: 8, p: 1 },
+  });
+  return async (method: string, input?: unknown) => {
+    const r = await dispatch(
+      method as never,
+      input === undefined ? [] : [input],
+      backend.handlers,
+      {
+        sessions: backend.sessions,
+        now: () => NOW,
+      },
+    );
+    if (!r.ok) throw new Error(`${method}: ${r.error.code} ${r.error.message}`);
+    return r.data as Record<string, unknown> & { id: string };
+  };
+}
+
+/** A database FILE with an admin, one product and two batches (A: 30, B: 50 tablets). */
+async function prepare() {
+  const dir = mkdtempSync(join(tmpdir(), 'pharmapro-sale-crash-'));
+  dirs.push(dir);
+  const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  const call = backendFor(handle.db!);
+  const admin = await call('setupFirstAdmin', {
+    username: 'owner',
+    displayName: 'Owner',
+    password: 'password-1',
+    confirmPassword: 'password-1',
+  });
+  const unitTab = randomUUID();
+  const product = await call('saveProduct', {
+    id: randomUUID(),
+    brandName: 'Crashol',
+    strength: '1 mg',
+    dosageForm: 'Tablet',
+    genericName: '',
+    manufacturer: '',
+    sku: '',
+    baseUnitPlural: 'tablets',
+    units: [
+      { id: unitTab, label: 'Tablet', baseUnitsPerUnit: 1, pricePaisa: 100, isSellable: true },
+    ],
+    defaultUnitId: unitTab,
+    barcodes: [],
+    lowStockThresholdBase: null,
+    isActive: true,
+  });
+  for (const [batchNo, expiryDate, quantity] of [
+    ['A', '2027-01-31', 30],
+    ['B', '2027-06-30', 50],
+  ] as const)
+    await call('recordOpeningStock', {
+      requestId: randomUUID(),
+      productId: product.id,
+      unitId: unitTab,
+      quantity,
+      batchNo,
+      expiryDate,
+      unitCostPaisa: 50,
+      sourceNote: 'count',
+    });
+  handle.close();
+  const saleInput = (quantity: number) => ({
+    saleId: randomUUID(),
+    lines: [
+      {
+        productId: product.id,
+        unitId: unitTab,
+        quantity,
+        unitPricePaisa: 100,
+        pinnedBatchId: null,
+        packs: [],
+      },
+    ],
+    payment: { method: 'cash', tenderedPaisa: quantity * 100 },
+    expectedTotalPaisa: quantity * 100,
+  });
+  return { dir, admin, saleInput, productId: product.id, unitTab };
+}
+
+const args = (dir: string, op: string, input: unknown, actor: unknown, mode: string) => [
+  '--import',
+  tsxLoader,
+  child,
+  join(dir, 'pharmapro.sqlite'),
+  op,
+  JSON.stringify(input),
+  JSON.stringify(actor),
+  mode,
+];
+const runChild = (dir: string, op: string, input: unknown, actor: unknown, mode: string) =>
+  spawnSync(process.execPath, args(dir, op, input, actor, mode), {
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+const runChildAsync = (dir: string, op: string, input: unknown, actor: unknown) =>
+  new Promise<{ ok: boolean; code?: string; already?: boolean }>((done, fail) => {
+    const p = spawn(process.execPath, args(dir, op, input, actor, 'none'));
+    let out = '';
+    p.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    p.on('error', fail);
+    p.on('close', () => done(JSON.parse(out) as { ok: boolean }));
+  });
+
+function reopen(dir: string) {
+  const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  expect(handle.status().state).toBe('ready');
+  const db = handle.db!;
+  expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+  expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  return handle;
+}
+const count = (db: LocalDatabase, table: string) =>
+  (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
+const SALE_TABLES = [
+  'sales',
+  'sale_items',
+  'sale_allocations',
+  'payments',
+  'print_jobs',
+  'outbox_events',
+];
+const onHand = (db: LocalDatabase) =>
+  (db.prepare('SELECT sum(quantity_base) AS q FROM stock_balances').get() as { q: number }).q;
+const receiptCounter = (db: LocalDatabase) =>
+  (db.prepare("SELECT value FROM sequences WHERE name = 'receipt'").get() as { value: number })
+    .value;
+
+describe('M2A — sale crash recovery with a real killed process', () => {
+  for (const mode of ['mid', 'before-commit'] as const) {
+    it(`a kill ${mode === 'mid' ? 'between stock movements' : 'just before COMMIT'} leaves no partial sale; the retry completes it once`, async () => {
+      const { dir, admin, saleInput } = await prepare();
+      const input = saleInput(40); // spans batches A (30) and B (10): two movements
+      const r = runChild(dir, 'sale', input, admin, mode);
+      expect(r.signal).toBe('SIGKILL');
+
+      const handle = reopen(dir);
+      const db = handle.db!;
+      for (const table of SALE_TABLES) expect(count(db, table), table).toBe(0);
+      expect(count(db, 'stock_movements')).toBe(2); // only the two opening entries
+      expect(onHand(db)).toBe(80);
+      expect(receiptCounter(db)).toBe(0);
+
+      const call = backendFor(db);
+      await call('signIn', { username: 'owner', password: 'password-1' });
+      const sale = await call('completeSale', input);
+      expect(sale).toMatchObject({
+        alreadyCompleted: false,
+        receiptNo: expect.stringMatching(/-000001$/),
+      });
+      expect((await call('completeSale', input))['alreadyCompleted']).toBe(true);
+      expect(onHand(db)).toBe(40);
+      expect(await call('checkStockIntegrity')).toMatchObject({ mismatches: [] });
+      handle.close();
+    });
+  }
+
+  it('a kill right after COMMIT keeps the whole sale; the retry returns it without a second deduction', async () => {
+    const { dir, admin, saleInput } = await prepare();
+    const input = saleInput(40);
+    expect(runChild(dir, 'sale', input, admin, 'after-commit').signal).toBe('SIGKILL');
+
+    const handle = reopen(dir);
+    const db = handle.db!;
+    expect(SALE_TABLES.map((x) => count(db, x))).toEqual([1, 1, 2, 1, 1, 1]);
+    expect(onHand(db)).toBe(40);
+    const call = backendFor(db);
+    await call('signIn', { username: 'owner', password: 'password-1' });
+    expect((await call('completeSale', input))['alreadyCompleted']).toBe(true);
+    expect(onHand(db)).toBe(40);
+    expect(count(db, 'sales')).toBe(1);
+    expect(await call('getSyncStatus')).toMatchObject({ pendingEvents: 1 });
+    handle.close();
+  });
+
+  it('an unfinished bill saved before a crash is restored to the same cashier after restart', async () => {
+    const { dir, admin, productId, unitTab } = await prepare();
+    const handle0 = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+    const call0 = backendFor(handle0.db!);
+    await call0('signIn', { username: 'owner', password: 'password-1' });
+    const product = (
+      (await call0('refreshCheckoutProducts', { productIds: [productId] })) as unknown as {
+        items: unknown[];
+      }
+    ).items[0];
+    handle0.close();
+    const saleId = randomUUID();
+    const draft = {
+      saleId,
+      lines: [{ product, unitId: unitTab, quantity: 3, pinnedBatch: null, packs: [] }],
+    };
+    expect(runChild(dir, 'draft', draft, admin, 'after-commit').signal).toBe('SIGKILL');
+
+    const handle = reopen(dir);
+    const call = backendFor(handle.db!);
+    await call('signIn', { username: 'owner', password: 'password-1' });
+    expect(await call('getCheckoutDraft')).toMatchObject({
+      draft: { saleId, lines: [{ quantity: 3 }] },
+    });
+    handle.close();
+  });
+});
+
+describe('M2A — two processes completing sales at the same moment', () => {
+  it('the same sale id from two processes is recorded once', async () => {
+    const { dir, admin, saleInput } = await prepare();
+    const input = saleInput(10);
+    const results = await Promise.all([
+      runChildAsync(dir, 'sale', input, admin),
+      runChildAsync(dir, 'sale', input, admin),
+    ]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(results.filter((r) => r.already === false)).toHaveLength(1);
+    const handle = reopen(dir);
+    expect(count(handle.db!, 'sales')).toBe(1);
+    expect(onHand(handle.db!)).toBe(70);
+    handle.close();
+  });
+
+  it('two bills competing for the last stock never oversell', async () => {
+    const { dir, admin, saleInput } = await prepare();
+    const results = await Promise.all([
+      runChildAsync(dir, 'sale', saleInput(50), admin),
+      runChildAsync(dir, 'sale', saleInput(50), admin),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toMatchObject({ code: 'VALIDATION' });
+    const handle = reopen(dir);
+    expect(onHand(handle.db!)).toBe(30);
+    expect(count(handle.db!, 'sales')).toBe(1);
+    handle.close();
+  });
+});

@@ -94,12 +94,12 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M1',
+      milestone: 'M2A',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
     deviceStatus: getDeviceStatus,
-    syncStatus: getSyncStatus,
+    syncStatus: () => getSyncStatus(database?.db),
   });
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,

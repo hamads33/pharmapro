@@ -6,3 +6,4 @@ export * from './catalog';
 export * from './inventory';
 export * from './ipc';
 export * from './api';
+export * from './sales';

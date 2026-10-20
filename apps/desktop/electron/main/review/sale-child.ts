@@ -1,0 +1,46 @@
+/**
+ * Child process for M2A crash/concurrency tests. Runs the REAL sales/draft services against a
+ * database FILE, optionally killing itself with SIGKILL (no cleanup, no rollback):
+ *   mid            killed while writing the 2nd stock movement of the sale
+ *   before-commit  killed while writing the outbox event (the last row before COMMIT)
+ *   after-commit   killed immediately after the transaction committed
+ *   none           runs normally and prints the outcome as JSON (used for two-process races)
+ */
+import { openLocalDatabase } from '../db/sqlite';
+import { AppError } from '../errors';
+import { CatalogService } from '../services/catalog';
+import { ClockGuard } from '../services/clock';
+import { DraftService } from '../services/drafts';
+import { SalesService } from '../services/sales';
+
+const [dbPath, op, inputJson, actorJson, mode] = process.argv.slice(2);
+const db = openLocalDatabase(dbPath!);
+const prepare = db.prepare.bind(db);
+let movementInserts = 0;
+db.prepare = ((sql: string) => {
+  if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2)
+    process.kill(process.pid, 'SIGKILL');
+  if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events'))
+    process.kill(process.pid, 'SIGKILL');
+  return prepare(sql);
+}) as typeof db.prepare;
+
+const ctx = { actor: JSON.parse(actorJson!), now: new Date('2026-10-21T05:00:00Z') };
+try {
+  if (op === 'sale') {
+    const sale = new SalesService(db, new ClockGuard(db)).complete(ctx, JSON.parse(inputJson!));
+    if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+    process.stdout.write(
+      JSON.stringify({ ok: true, receiptNo: sale.receiptNo, already: sale.alreadyCompleted }),
+    );
+  } else {
+    const drafts = new DraftService(db, new CatalogService(db, () => '2026-10-21'));
+    drafts.save(ctx, JSON.parse(inputJson!));
+    if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+    process.stdout.write(JSON.stringify({ ok: true }));
+  }
+} catch (error) {
+  process.stdout.write(
+    JSON.stringify({ ok: false, code: error instanceof AppError ? error.code : String(error) }),
+  );
+}

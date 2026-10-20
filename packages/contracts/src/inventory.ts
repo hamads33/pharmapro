@@ -164,7 +164,7 @@ export const MovementListInput = z.object({
 export const MovementRow = z.object({
   id: z.number().int(),
   occurredAt: z.string(),
-  kind: z.enum(['opening', 'purchase', 'adjustment']),
+  kind: z.enum(['opening', 'purchase', 'adjustment', 'sale']),
   productId: Id,
   productName: z.string(),
   batchNo: z.string(),

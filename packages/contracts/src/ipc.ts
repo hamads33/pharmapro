@@ -45,6 +45,19 @@ import {
   StockChangeResult,
   StockIntegrity,
 } from './inventory';
+import {
+  CheckoutDraftState,
+  ClockStatus,
+  CompleteSaleInput,
+  ConfirmClockInput,
+  DiscardDraftInput,
+  RefreshProductsInput,
+  RefreshProductsResult,
+  SaleDetail,
+  SaleList,
+  SaleListInput,
+  SaveDraftInput,
+} from './sales';
 import { IntegrationState } from './status';
 
 /**
@@ -57,7 +70,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M1'),
+  milestone: z.literal('M2A'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -120,6 +133,17 @@ export const IPC_SCHEMAS = {
   resetUserPassword: { input: ResetUserPasswordInput, output: UserSummary },
 
   checkoutLookup: { input: CheckoutLookupInput, output: CheckoutLookupResult },
+  refreshCheckoutProducts: { input: RefreshProductsInput, output: RefreshProductsResult },
+  getCheckoutDraft: { input: NoInput, output: CheckoutDraftState },
+  saveCheckoutDraft: { input: SaveDraftInput, output: z.object({ savedAt: z.string() }) },
+  discardCheckoutDraft: { input: DiscardDraftInput, output: Ok },
+
+  completeSale: { input: CompleteSaleInput, output: SaleDetail },
+  listSales: { input: SaleListInput, output: SaleList },
+  getSale: { input: GetByIdInput, output: SaleDetail },
+
+  getClockStatus: { input: NoInput, output: ClockStatus },
+  confirmClock: { input: ConfirmClockInput, output: ClockStatus },
 
   listProducts: { input: ProductListInput, output: ProductList },
   getProduct: { input: GetByIdInput, output: ProductDetail },

@@ -1,8 +1,8 @@
 import type { DeviceStatus } from '@pharmapro/contracts';
 
 /**
- * Hardware boundaries (PRD §3.5, §3.6). Interfaces only in M0: no adapter is implemented, so
- * no status here may claim a device is working. Real adapters arrive in M2 and must be proven
+ * Hardware boundaries (PRD §3.5, §3.6). Interfaces only (M0–M2A): no adapter is implemented, so
+ * no status here may claim a device is working. Real adapters arrive in M2B and must be proven
  * with the purchased scanner/printer before any state becomes `ready`.
  */
 
@@ -14,11 +14,16 @@ export interface ReceiptLine {
   lineTotalPaisa: number;
 }
 
+/** Frozen into print_jobs.payload when the sale commits; a printer adapter renders it later. */
 export interface ReceiptDocument {
   receiptNumber: string;
   issuedAtUtc: string;
+  businessDate: string;
+  cashierName: string;
   lines: ReceiptLine[];
+  subtotalPaisa: number;
   totalPaisa: number;
+  paymentMethod: 'cash';
   tenderedPaisa: number;
   changePaisa: number;
 }
@@ -37,6 +42,21 @@ export interface ReceiptPrinter {
 }
 
 /**
+ * Print queue over the print_jobs table (M2B). Contract only — no implementation exists, so every
+ * job stays `pending` and the UI says the receipt was not printed:
+ *  - claim the oldest `pending`/`failed` job (status → printing, attempts + 1) in a transaction;
+ *  - call ReceiptPrinter.print OUTSIDE any transaction;
+ *  - record `printed` (printed_at) or `failed` (last_error); the sale itself is never touched;
+ *  - on startup, a job left in `printing` is moved back to `failed` ("unknown — check the paper")
+ *    so a crash mid-print can never print twice without a cashier choosing to reprint.
+ */
+export interface PrintQueue {
+  pendingCount(): number;
+  runOnce(printer: ReceiptPrinter): Promise<{ jobId: string; outcome: PrintOutcome } | null>;
+  recoverInterrupted(): number;
+}
+
+/**
  * Keyboard-wedge scanners type into the focused field; recognition happens in the renderer's
  * search input. A future serial/HID-POS adapter would implement this instead.
  */
@@ -50,7 +70,7 @@ export function getDeviceStatus(): DeviceStatus {
       state: 'not_configured',
       label: 'Printer not configured',
       detail:
-        'Receipt printing is planned for M2. Printer model, paper width (80 mm recommended) and driver mode are pending decision D-05.',
+        'No printer is set up. Each sale saves a receipt print job as pending; physical printing arrives with M2B once the printer model, paper width (80 mm recommended) and driver mode are decided (D-05).',
     },
     scanner: {
       state: 'unverified',

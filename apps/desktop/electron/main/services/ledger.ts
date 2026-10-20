@@ -10,7 +10,7 @@ import { AppError } from '../errors';
 export interface MovementInput {
   productId: string;
   batchId: string;
-  kind: 'opening' | 'purchase' | 'adjustment';
+  kind: 'opening' | 'purchase' | 'adjustment' | 'sale';
   quantityBase: number;
   sourceId: string;
   unitId: string;
@@ -30,12 +30,15 @@ export function batchBalance(db: LocalDatabase, batchId: string): number {
   );
 }
 
-export function appendMovement(db: LocalDatabase, m: MovementInput): { balanceAfterBase: number } {
+export function appendMovement(
+  db: LocalDatabase,
+  m: MovementInput,
+): { balanceAfterBase: number; movementId: number } {
   if (!Number.isSafeInteger(m.quantityBase) || m.quantityBase === 0)
     throw new AppError('VALIDATION', 'Quantity must be a non-zero whole number.');
   const balanceAfterBase = batchBalance(db, m.batchId) + m.quantityBase;
   if (balanceAfterBase < 0) throw new AppError('VALIDATION', 'Stock cannot go below zero.');
-  run(
+  const { lastInsertRowid } = run(
     db,
     `INSERT INTO stock_movements (product_id, batch_id, kind, quantity_base, balance_after_base, source_id, unit_id, unit_quantity, reason, user_id, occurred_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -51,7 +54,7 @@ export function appendMovement(db: LocalDatabase, m: MovementInput): { balanceAf
     m.userId,
     m.at.toISOString(),
   );
-  return { balanceAfterBase };
+  return { balanceAfterBase, movementId: lastInsertRowid };
 }
 
 export interface BatchRow {

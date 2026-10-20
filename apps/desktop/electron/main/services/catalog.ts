@@ -3,12 +3,13 @@ import type {
   CheckoutLookupResult,
   CheckoutProduct,
   IpcParsedInput,
+  PinnedBatch,
   ProductDetail,
   ProductList,
   ProductListItem,
 } from '@pharmapro/contracts';
-import { looksLikeBarcode } from '@pharmapro/domain';
-import type { IsoDate, SellingUnit } from '@pharmapro/domain';
+import { GS, gtinLookupForms, isExpired, looksLikeBarcode, parseScan } from '@pharmapro/domain';
+import type { IsoDate, ScanResult, SellingUnit } from '@pharmapro/domain';
 import { all, likeTerm, one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 import { AppError, notFound, validationError } from '../errors';
@@ -457,6 +458,163 @@ export class CatalogService {
     return out;
   }
 
+  private barcodeHit(codes: string[]): BarcodeHit | undefined {
+    for (const code of codes) {
+      const hit = one<BarcodeHit>(
+        this.db,
+        `SELECT p.*, b.code, b.unit_id, u.is_active AS unit_active, u.is_sellable AS unit_sellable, u.price_paisa AS unit_price
+           FROM product_barcodes b JOIN products p ON p.id = b.product_id JOIN product_units u ON u.id = b.unit_id
+          WHERE b.code = ?`,
+        code,
+      );
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+
+  /** Why a barcode's product/unit cannot be sold, or the sellable product. */
+  private sellableHit(
+    hit: BarcodeHit,
+  ):
+    | { product: CheckoutProduct }
+    | { problem: 'product_inactive' | 'unit_not_sold'; productName: string } {
+    if (hit.is_active !== 1) return { problem: 'product_inactive', productName: productName(hit) };
+    if (hit.unit_active !== 1 || hit.unit_sellable !== 1 || hit.unit_price === null)
+      return { problem: 'unit_not_sold', productName: productName(hit) };
+    const [product] = this.toCheckoutProducts([hit]);
+    if (!product) return { problem: 'unit_not_sold', productName: productName(hit) };
+    return { product };
+  }
+
+  private barcodeResult(hit: BarcodeHit): CheckoutLookupResult {
+    const r = this.sellableHit(hit);
+    if ('problem' in r)
+      return {
+        kind: 'barcode_unavailable',
+        code: hit.code,
+        productName: r.productName,
+        reason: r.problem,
+      };
+    return { kind: 'barcode_match', product: r.product, unitId: hit.unit_id, code: hit.code };
+  }
+
+  /**
+   * A 2D GS1 scan. The GTIN must match exactly one catalog barcode; a batch on the pack must be a
+   * batch this pharmacy received for that product with the same expiry; a serialized pack can be
+   * sold once. Anything else is refused with a reason (never guessed, never partly applied).
+   */
+  private gs1Lookup(scan: Extract<ScanResult, { kind: 'gs1' }>): CheckoutLookupResult {
+    const code = scan.raw.trim();
+    const problem = (
+      reason: Extract<CheckoutLookupResult, { kind: 'scan_problem' }>['reason'],
+      message: string,
+      name: string | null = null,
+    ): CheckoutLookupResult => ({ kind: 'scan_problem', code, productName: name, reason, message });
+
+    const hit = this.barcodeHit(gtinLookupForms(scan.gtin14));
+    if (!hit)
+      return problem(
+        'gtin_unknown',
+        `Product number ${scan.gtin14} is not in the catalog. Ask an administrator to add this barcode.`,
+      );
+    const name = productName(hit);
+    const sellable = this.sellableHit(hit);
+    if ('problem' in sellable)
+      return problem(
+        sellable.problem,
+        sellable.problem === 'product_inactive'
+          ? `${name} is disabled and cannot be sold.`
+          : `This pack size of ${name} is not sold at checkout.`,
+        name,
+      );
+    const today = this.today();
+    if (scan.expiry && isExpired(scan.expiry, today))
+      return problem(
+        'expired',
+        `This pack of ${name} expired on ${scan.expiry}. Do not sell it.`,
+        name,
+      );
+
+    let batch: PinnedBatch | null = null;
+    if (scan.batch) {
+      const row = one<{ id: string; batch_no: string; expiry_date: string; q: number | null }>(
+        this.db,
+        `SELECT b.id, b.batch_no, b.expiry_date, s.quantity_base AS q
+           FROM stock_batches b LEFT JOIN stock_balances s ON s.batch_id = b.id
+          WHERE b.product_id = ? AND b.batch_no = ?`,
+        hit.id,
+        scan.batch,
+      );
+      if (!row)
+        return problem(
+          'batch_unknown',
+          `Batch ${scan.batch} of ${name} was never received here. Check the pack, or record the purchase first.`,
+          name,
+        );
+      if (scan.expiry && row.expiry_date !== scan.expiry)
+        return problem(
+          'expiry_mismatch',
+          `The pack says batch ${scan.batch} expires ${scan.expiry}, but it was received with expiry ${row.expiry_date}. Set this pack aside and check it.`,
+          name,
+        );
+      if (isExpired(row.expiry_date, today))
+        return problem(
+          'expired',
+          `Batch ${row.batch_no} of ${name} has expired. Do not sell it.`,
+          name,
+        );
+      batch = {
+        id: row.id,
+        batchNo: row.batch_no,
+        expiryDate: row.expiry_date,
+        availableBase: row.q ?? 0,
+      };
+    }
+    if (scan.serial) {
+      const sold = one<{ receipt_no: string }>(
+        this.db,
+        `SELECT s.receipt_no FROM sale_item_codes c JOIN sales s ON s.id = c.sale_id WHERE c.gtin = ? AND c.serial = ?`,
+        scan.gtin14,
+        scan.serial,
+      );
+      if (sold)
+        return problem(
+          'serial_sold',
+          `This exact pack (serial ${scan.serial}) was already sold on receipt ${sold.receipt_no}.`,
+          name,
+        );
+    }
+    return {
+      kind: 'gs1_match',
+      product: sellable.product,
+      unitId: hit.unit_id,
+      code: scan.gtin14,
+      batch,
+      expiryDate: batch?.expiryDate ?? scan.expiry,
+      pack: scan.serial
+        ? {
+            gtin: scan.gtin14,
+            serial: scan.serial,
+            batchNo: scan.batch,
+            expiryDate: scan.expiry,
+            raw: scan.raw.slice(0, 200),
+          }
+        : null,
+    };
+  }
+
+  /** Current checkout view of products already on a bill (prices, stock), for drafts/conflicts. */
+  refreshCheckoutProducts(ids: string[]): { items: CheckoutProduct[]; unavailable: string[] } {
+    const rows = all<ProductRow>(
+      this.db,
+      'SELECT * FROM products WHERE is_active = 1 AND id IN (SELECT value FROM json_each(?))',
+      JSON.stringify(ids),
+    );
+    const items = this.toCheckoutProducts(rows);
+    const found = new Set(items.map((i) => i.id));
+    return { items, unavailable: ids.filter((id) => !found.has(id)) };
+  }
+
   checkoutLookup(rawQuery: string, limit = 30): CheckoutLookupResult {
     const query = rawQuery.trim();
     if (!query) {
@@ -467,47 +625,23 @@ export class CatalogService {
     }
 
     // 1. Exact barcode: maps to a product AND a selling unit (Q-02).
-    if (!/\s/.test(query)) {
-      const hit = one<
-        ProductRow & {
-          code: string;
-          unit_id: string;
-          unit_active: number;
-          unit_sellable: number;
-          unit_price: number | null;
-        }
-      >(
-        this.db,
-        `SELECT p.*, b.code, b.unit_id, u.is_active AS unit_active, u.is_sellable AS unit_sellable, u.price_paisa AS unit_price
-           FROM product_barcodes b JOIN products p ON p.id = b.product_id JOIN product_units u ON u.id = b.unit_id
-          WHERE b.code = ?`,
-        query,
-      );
-      if (hit) {
-        if (hit.is_active !== 1)
-          return {
-            kind: 'barcode_unavailable',
-            code: hit.code,
-            productName: productName(hit),
-            reason: 'product_inactive',
-          };
-        if (hit.unit_active !== 1 || hit.unit_sellable !== 1 || hit.unit_price === null) {
-          return {
-            kind: 'barcode_unavailable',
-            code: hit.code,
-            productName: productName(hit),
-            reason: 'unit_not_sold',
-          };
-        }
-        const [product] = this.toCheckoutProducts([hit]);
-        if (!product)
-          return {
-            kind: 'barcode_unavailable',
-            code: hit.code,
-            productName: productName(hit),
-            reason: 'unit_not_sold',
-          };
-        return { kind: 'barcode_match', product, unitId: hit.unit_id, code: hit.code };
+    if (!/\s/.test(query) || query.includes(GS)) {
+      const hit = this.barcodeHit([query]);
+      if (hit) return this.barcodeResult(hit);
+      // 2D GS1 DataMatrix / GS1-128 element strings, and 1D GTINs stored in another length.
+      const scan = parseScan(query);
+      if (scan.kind === 'gs1') return this.gs1Lookup(scan);
+      if (scan.kind === 'invalid' && looksLikeGs1(query))
+        return {
+          kind: 'scan_problem',
+          code: query,
+          productName: null,
+          reason: 'unreadable',
+          message: `${scan.reason}. Scan the pack again or type the name.`,
+        };
+      if (scan.kind === 'linear' && scan.gtin14) {
+        const alt = this.barcodeHit(gtinLookupForms(scan.gtin14).filter((c) => c !== query));
+        if (alt) return this.barcodeResult(alt);
       }
       // Unknown barcode: never guess a product (CAT-03, A-05).
       if (looksLikeBarcode(query)) return { kind: 'barcode_unknown', code: query };
@@ -541,6 +675,19 @@ export class CatalogService {
     if (items.length === 0) return { kind: 'no_results', query };
     return { kind: 'results', items: items.slice(0, limit), truncated: candidates.length > limit };
   }
+}
+
+type BarcodeHit = ProductRow & {
+  code: string;
+  unit_id: string;
+  unit_active: number;
+  unit_sellable: number;
+  unit_price: number | null;
+};
+
+/** Text that was clearly meant as a GS1 element string (so a parse failure is a scan problem). */
+function looksLikeGs1(query: string): boolean {
+  return query.includes(GS) || /^\](d2|C1|Q3|e0|d1)/.test(query) || /^\(\d{2,4}\)/.test(query);
 }
 
 export function assertProductActive(db: LocalDatabase, productId: string): ProductRow {

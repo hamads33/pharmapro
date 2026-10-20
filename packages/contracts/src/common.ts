@@ -41,6 +41,8 @@ export const ErrorCode = z.enum([
   'NOT_FOUND',
   'CONFLICT',
   'RATE_LIMITED',
+  // A safety check stopped the action until someone fixes the cause (e.g. PC clock went back).
+  'BLOCKED',
   'UNAVAILABLE',
   'INTERNAL',
 ]);

@@ -1,5 +1,6 @@
 import type { LocalDatabase } from '../db/sqlite';
 import { run } from '../db/query';
+import { advanceClockHighWater } from './clock';
 
 export interface AuditEntry {
   userId: string | null;
@@ -11,7 +12,10 @@ export interface AuditEntry {
   at: Date;
 }
 
-/** Append-only (enforced by triggers). Call inside the same transaction as the change. */
+/**
+ * Append-only (enforced by triggers). Call inside the same transaction as the change. Every audited
+ * action also advances the clock high-water mark used by the clock-rollback guard.
+ */
 export function writeAudit(db: LocalDatabase, e: AuditEntry): void {
   run(
     db,
@@ -25,4 +29,5 @@ export function writeAudit(db: LocalDatabase, e: AuditEntry): void {
     e.summary,
     e.details === undefined ? null : JSON.stringify(e.details),
   );
+  advanceClockHighWater(db, e.at);
 }

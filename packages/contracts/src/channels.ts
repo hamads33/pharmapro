@@ -3,8 +3,8 @@
  * dependencies so the sandboxed preload can import it without bundling validators.
  *
  *  - public:    callable before sign-in (status, first-run setup, sign-in itself)
- *  - signed_in: any active user (cashier or admin); read-only in M1
- *  - admin:     administrator only; every catalog/stock/purchase write is here
+ *  - signed_in: any active user (cashier or admin): lookups, own bill drafts, completing sales
+ *  - admin:     administrator only; every catalog/stock/purchase write and clock confirmation
  */
 export type IpcAccess = 'public' | 'signed_in' | 'admin';
 
@@ -25,6 +25,18 @@ export const IPC_METHODS = {
   resetUserPassword: { channel: 'users:reset-password', access: 'admin' },
 
   checkoutLookup: { channel: 'checkout:lookup', access: 'signed_in' },
+  refreshCheckoutProducts: { channel: 'checkout:refresh-products', access: 'signed_in' },
+  getCheckoutDraft: { channel: 'checkout:get-draft', access: 'signed_in' },
+  saveCheckoutDraft: { channel: 'checkout:save-draft', access: 'signed_in' },
+  discardCheckoutDraft: { channel: 'checkout:discard-draft', access: 'signed_in' },
+
+  // Cashiers complete sales. There is no price override or discount method (D-10 pending).
+  completeSale: { channel: 'sales:complete', access: 'signed_in' },
+  listSales: { channel: 'sales:list', access: 'signed_in' },
+  getSale: { channel: 'sales:get', access: 'signed_in' },
+
+  getClockStatus: { channel: 'clock:get-status', access: 'signed_in' },
+  confirmClock: { channel: 'clock:confirm', access: 'admin' },
 
   listProducts: { channel: 'products:list', access: 'signed_in' },
   getProduct: { channel: 'products:get', access: 'signed_in' },
