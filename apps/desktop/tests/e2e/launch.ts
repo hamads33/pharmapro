@@ -15,7 +15,8 @@ export async function launchDesktop(
   options: { width?: number; height?: number; userDataDir?: string } = {},
 ): Promise<LaunchedApp> {
   const userDataDir = options.userDataDir ?? mkdtempSync(join(tmpdir(), 'pharmapro-e2e-'));
-  const args = [resolve(import.meta.dirname, '../../out/main/index.js')];
+  // Launch the app directory (package.json "main" -> out/main/index.js), as a packaged build does.
+  const args = [resolve(import.meta.dirname, '../..')];
   // Containers often run as root, where Chromium's OS sandbox cannot start. Renderer
   // isolation (contextIsolation, sandbox: true in webPreferences) is unaffected.
   if (process.env['PHARMAPRO_E2E_NO_SANDBOX'] === '1' || process.getuid?.() === 0)

@@ -30,7 +30,7 @@ test('renderer is isolated: no Node, no require, only the typed bridge', async (
   const surface = await page.evaluate(() => ({
     require: typeof (window as unknown as { require?: unknown }).require,
     process: typeof (window as unknown as { process?: unknown }).process,
-    bridgeKeys: Object.keys(window.pharmacy ?? {}).sort(),
+    bridgeKeys: Object.keys((window as unknown as { pharmacy?: object }).pharmacy ?? {}).sort(),
   }));
   expect(surface).toEqual({
     require: 'undefined',
@@ -38,7 +38,15 @@ test('renderer is isolated: no Node, no require, only the typed bridge', async (
     bridgeKeys: ['getAppInfo', 'getDatabaseStatus', 'getDeviceStatus', 'getSyncStatus'],
   });
   const prefs = await app.evaluate(({ BrowserWindow }) => {
-    const p = BrowserWindow.getAllWindows()[0]?.webContents.getLastWebPreferences();
+    // getLastWebPreferences exists at runtime but is missing from Electron's typings.
+    const wc = BrowserWindow.getAllWindows()[0]?.webContents as unknown as {
+      getLastWebPreferences(): {
+        contextIsolation?: boolean;
+        nodeIntegration?: boolean;
+        sandbox?: boolean;
+      };
+    };
+    const p = wc.getLastWebPreferences();
     return {
       contextIsolation: p?.contextIsolation,
       nodeIntegration: p?.nodeIntegration,

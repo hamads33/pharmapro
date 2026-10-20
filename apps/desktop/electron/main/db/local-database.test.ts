@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_FILE_NAME, initLocalDatabase } from './local-database';
 import { loadMigrations } from './migrate';
 import { SQLITE_MIGRATIONS } from './migrations';
@@ -63,9 +63,12 @@ describe('initLocalDatabase', () => {
   it('returns a plain-language error instead of throwing when the file is not a database', () => {
     const dir = tempDir();
     writeFileSync(join(dir, DATABASE_FILE_NAME), 'this is not sqlite '.repeat(100));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
     const status = handle.status();
     expect(handle.db).toBeNull();
+    expect(logged).toHaveBeenCalled(); // full error goes to the log, not the UI
+    logged.mockRestore();
     expect(status).toMatchObject({ state: 'error', path: join(dir, DATABASE_FILE_NAME) });
     if (status.state === 'error') expect(status.message).not.toMatch(/at .*\.ts:\d+/);
   });

@@ -45,7 +45,9 @@ export function CheckoutPage({
   const [highlight, setHighlight] = useState(0);
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Feedback>(null);
-  const [mode, setMode] = useState<PanelMode>('bill');
+  const [requestedMode, setMode] = useState<PanelMode>('bill');
+  // Payment needs something to pay for; an empty bill always shows the bill view.
+  const mode: PanelMode = cart.lines.length === 0 ? 'bill' : requestedMode;
   const [flashLineId, setFlashLineId] = useState<string | null>(null);
 
   const outcome = useMemo(() => searchCatalog(PREVIEW_CATALOG, query), [query]);
@@ -76,10 +78,6 @@ export function CheckoutPage({
   useEffect(() => {
     if (mode === 'bill') searchRef.current?.focus();
   }, [mode]);
-
-  useEffect(() => {
-    if (cart.lines.length === 0) setMode('bill');
-  }, [cart.lines.length]);
 
   useEffect(() => {
     if (mode !== 'payment') return;
@@ -180,6 +178,7 @@ export function CheckoutPage({
             activeOptionId={active ? `opt-${active.id}` : undefined}
             listboxId={LISTBOX_ID}
             expanded={results.length > 0}
+            paused={mode === 'payment'}
           />
           <div aria-live="polite" className="mt-2 min-h-8">
             {feedback && (

@@ -61,7 +61,7 @@ export function SyncCenterPage({
                 <h2 className="text-[15px] font-semibold">
                   <StatusIndicator
                     state={value?.state ?? (sync.state === 'failed' ? 'error' : 'checking')}
-                    label={value ? 'Cloud sync is not set up' : 'Cloud sync'}
+                    label={value ? `Cloud sync: ${stateLabel[value.state]}` : 'Cloud sync'}
                   />
                 </h2>
                 <p className="text-[13px] text-ink-subtle">

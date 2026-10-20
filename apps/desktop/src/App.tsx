@@ -35,8 +35,8 @@ export function App() {
 
   // The preview cart lives here so it survives navigating away and back. Memory only.
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
+  // Source of truth for dispatch; every cart change goes through dispatch, which keeps it current.
   const cartRef = useRef(cart);
-  cartRef.current = cart;
   const dispatch = useCallback((action: CartAction) => {
     const result = applyCartAction(cartRef.current, action);
     cartRef.current = result.state;

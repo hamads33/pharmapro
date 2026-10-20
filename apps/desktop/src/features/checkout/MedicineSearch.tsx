@@ -17,9 +17,11 @@ export const MedicineSearch = forwardRef<
     activeOptionId: string | undefined;
     listboxId: string;
     expanded: boolean;
+    /** True while the cashier is deliberately elsewhere (payment); not a warning state. */
+    paused: boolean;
   }
 >(function MedicineSearch(
-  { value, onChange, onKeyDown, activeOptionId, listboxId, expanded },
+  { value, onChange, onKeyDown, activeOptionId, listboxId, expanded, paused },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -33,18 +35,24 @@ export const MedicineSearch = forwardRef<
           role="status"
           className={cx(
             'inline-flex items-center gap-1.5 text-xs font-medium',
-            focused ? 'text-accent-700' : 'text-warn-700',
+            focused ? 'text-accent-700' : paused ? 'text-ink-subtle' : 'text-warn-700',
           )}
         >
           <span
             aria-hidden
             className={cx(
               'size-2 rounded-full',
-              focused ? 'bg-accent-600' : 'border-[1.5px] border-warn-600',
+              focused
+                ? 'bg-accent-600'
+                : paused
+                  ? 'border-[1.5px] border-ink-subtle'
+                  : 'border-[1.5px] border-warn-600',
             )}
           />
           {focused ? (
             'Ready to scan'
+          ) : paused ? (
+            'Scanning paused during payment'
           ) : (
             <>
               Search not focused — press <Kbd>F2</Kbd>
