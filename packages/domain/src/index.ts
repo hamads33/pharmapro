@@ -4,3 +4,4 @@ export * from './barcode';
 export * from './time';
 export * from './expiry';
 export * from './fefo';
+export * from './scan';
