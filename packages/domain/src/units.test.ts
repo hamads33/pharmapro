@@ -40,3 +40,19 @@ describe('selling units', () => {
     expect(describeUnit(tablet, 'tablets')).toBe('Tablet');
   });
 });
+
+describe('stock description and price suggestions', () => {
+  it('breaks base units into the largest whole units', async () => {
+    const { describeBaseQuantity } = await import('./units');
+    expect(describeBaseQuantity(1234, [tablet, strip, box])).toBe('12 Box, 3 Strip, 4 Tablet');
+    expect(describeBaseQuantity(0, [tablet, strip])).toBe('0');
+  });
+
+  it('suggests proportional prices rounded to whole paisa', async () => {
+    const { suggestProportionalPrice } = await import('./units');
+    expect(suggestProportionalPrice(60_000, box, strip)).toBe(6_000);
+    expect(suggestProportionalPrice(1_000, { baseUnitsPerUnit: 3 }, { baseUnitsPerUnit: 1 })).toBe(
+      333,
+    );
+  });
+});

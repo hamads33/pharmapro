@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { hashPassword, verifyPassword } from './password';
+import { makeBackend, signInAdmin } from '../test/fixtures';
+
+describe('password hashing', () => {
+  it('uses salted scrypt and verifies only the right password', async () => {
+    const a = await hashPassword('s3cret-pass', { N: 1024, r: 8, p: 1 });
+    const b = await hashPassword('s3cret-pass', { N: 1024, r: 8, p: 1 });
+    expect(a).toMatch(/^scrypt\$1024\$8\$1\$/);
+    expect(a).not.toBe(b);
+    expect(await verifyPassword('s3cret-pass', a)).toBe(true);
+    expect(await verifyPassword('S3cret-pass', a)).toBe(false);
+    expect(await verifyPassword('x', 'garbage')).toBe(false);
+  });
+});
+
+describe('offline authentication (AUTH-01..03)', () => {
+  it('requires first-run setup, then allows it only once', async () => {
+    const t = makeBackend();
+    expect(await t.ok('getAuthState')).toEqual({ needsSetup: true, session: null });
+    await signInAdmin(t);
+    expect(await t.ok('getAuthState')).toMatchObject({
+      needsSetup: false,
+      session: { username: 'owner', role: 'admin' },
+    });
+    const again = await t.call('setupFirstAdmin', {
+      username: 'intruder',
+      displayName: 'X',
+      password: 'password1',
+      confirmPassword: 'password1',
+    });
+    expect(again).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  });
+
+  it('never stores the password in clear text', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const row = t.db.prepare('SELECT password_hash FROM users').get() as { password_hash: string };
+    expect(row.password_hash).not.toContain('correct horse');
+  });
+
+  it('validates new passwords and confirmation', async () => {
+    const t = makeBackend();
+    const r = await t.call('setupFirstAdmin', {
+      username: 'ow',
+      displayName: '',
+      password: 'short',
+      confirmPassword: 'other',
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(Object.keys(r.error.fieldErrors ?? {}).sort()).toEqual([
+        'confirmPassword',
+        'displayName',
+        'password',
+        'username',
+      ]);
+  });
+
+  it('signs in and out, with one generic message for bad credentials', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    await t.ok('signOut');
+    expect((await t.ok('getAuthState')).session).toBeNull();
+    const unknown = await t.call('signIn', { username: 'nobody', password: 'whatever1' });
+    const wrong = await t.call('signIn', { username: 'owner', password: 'wrong-pass' });
+    expect(unknown).toEqual(wrong);
+    expect(await t.ok('signIn', { username: 'OWNER', password: 'correct horse' })).toMatchObject({
+      username: 'owner',
+    });
+  });
+
+  it('locks an account for a minute after 5 failed attempts', async () => {
+    const t = makeBackend('2026-10-21T05:00:00Z');
+    await signInAdmin(t);
+    await t.ok('signOut');
+    for (let i = 0; i < 5; i += 1)
+      await t.call('signIn', { username: 'owner', password: 'nope-nope' });
+    const locked = await t.call('signIn', { username: 'owner', password: 'correct horse' });
+    expect(locked).toMatchObject({ ok: false, error: { code: 'RATE_LIMITED' } });
+    t.setNow('2026-10-21T05:01:01Z');
+    expect((await t.call('signIn', { username: 'owner', password: 'correct horse' })).ok).toBe(
+      true,
+    );
+    const actions = (
+      t.db.prepare('SELECT action FROM audit_log ORDER BY id').all() as { action: string }[]
+    ).map((r) => r.action);
+    expect(actions).toContain('auth.locked_out');
+  });
+
+  it('protects the last administrator and refuses self-deactivation', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const me = (await t.ok('getAuthState')).session!;
+    expect(await t.call('setUserActive', { userId: me.id, isActive: false })).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION' },
+    });
+    const cashier = await t.ok('createUser', {
+      username: 'cash1',
+      displayName: 'C',
+      role: 'cashier',
+      password: 'cashier-pass',
+      confirmPassword: 'cashier-pass',
+    });
+    expect(await t.ok('setUserActive', { userId: cashier.id, isActive: false })).toMatchObject({
+      isActive: false,
+    });
+    await t.ok('signOut');
+    expect((await t.call('signIn', { username: 'cash1', password: 'cashier-pass' })).ok).toBe(
+      false,
+    );
+  });
+
+  it('rejects duplicate usernames case-insensitively', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const r = await t.call('createUser', {
+      username: 'OWNER',
+      displayName: 'X',
+      role: 'cashier',
+      password: 'password1',
+      confirmPassword: 'password1',
+    });
+    expect(r).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { username: expect.stringMatching(/taken/) } },
+    });
+  });
+
+  it('changes the own password only with the current password', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    expect(
+      (
+        await t.call('changeOwnPassword', {
+          currentPassword: 'bad',
+          newPassword: 'new-password',
+          confirmPassword: 'new-password',
+        })
+      ).ok,
+    ).toBe(false);
+    await t.ok('changeOwnPassword', {
+      currentPassword: 'correct horse',
+      newPassword: 'new-password',
+      confirmPassword: 'new-password',
+    });
+    await t.ok('signOut');
+    expect((await t.call('signIn', { username: 'owner', password: 'new-password' })).ok).toBe(true);
+  });
+});

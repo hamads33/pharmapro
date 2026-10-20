@@ -1,0 +1,550 @@
+import type {
+  BarcodeAvailability,
+  CheckoutLookupResult,
+  CheckoutProduct,
+  IpcParsedInput,
+  ProductDetail,
+  ProductList,
+  ProductListItem,
+} from '@pharmapro/contracts';
+import { looksLikeBarcode } from '@pharmapro/domain';
+import type { IsoDate, SellingUnit } from '@pharmapro/domain';
+import { all, likeTerm, one, run, transaction } from '../db/query';
+import type { LocalDatabase } from '../db/sqlite';
+import { AppError, notFound, validationError } from '../errors';
+import { writeAudit } from './audit';
+import type { ActionContext } from './context';
+import { availabilityOf, EMPTY_STOCK, stockSummaries } from './stock-queries';
+
+export interface ProductRow {
+  id: string;
+  brand_name: string;
+  strength: string;
+  dosage_form: string;
+  generic_name: string | null;
+  manufacturer: string | null;
+  sku: string | null;
+  base_unit_plural: string;
+  default_unit_id: string;
+  low_stock_threshold_base: number | null;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UnitRow {
+  id: string;
+  product_id: string;
+  label: string;
+  base_units_per_unit: number;
+  price_paisa: number | null;
+  is_sellable: number;
+  is_active: number;
+  sort_order: number;
+}
+
+/** Adapts a unit row to the domain's integer conversion type. */
+export function asSellingUnit(u: UnitRow): SellingUnit {
+  return { code: u.id, label: u.label, baseUnitsPerUnit: u.base_units_per_unit };
+}
+
+export function productName(
+  p: Pick<ProductRow, 'brand_name' | 'strength' | 'dosage_form'>,
+): string {
+  return [p.brand_name, p.strength, p.dosage_form].filter(Boolean).join(' ');
+}
+
+const normalise = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+export function searchTextOf(p: {
+  brandName: string;
+  strength: string;
+  dosageForm: string;
+  genericName: string | null;
+  manufacturer: string | null;
+  sku: string | null;
+}): string {
+  return normalise(
+    [p.brandName, p.strength, p.dosageForm, p.genericName, p.manufacturer, p.sku]
+      .filter(Boolean)
+      .join(' '),
+  );
+}
+
+type ProductInputParsed = IpcParsedInput<'saveProduct'>;
+
+export class CatalogService {
+  constructor(
+    private readonly db: LocalDatabase,
+    private readonly today: () => IsoDate,
+  ) {}
+
+  private product(id: string): ProductRow | undefined {
+    return one<ProductRow>(this.db, 'SELECT * FROM products WHERE id = ?', id);
+  }
+
+  activeUnits(productId: string): UnitRow[] {
+    return all<UnitRow>(
+      this.db,
+      'SELECT * FROM product_units WHERE product_id = ? AND is_active = 1 ORDER BY base_units_per_unit DESC, sort_order',
+      productId,
+    );
+  }
+
+  private unitsInUse(productId: string): Set<string> {
+    return new Set(
+      all<{ unit_id: string }>(
+        this.db,
+        'SELECT DISTINCT unit_id FROM stock_movements WHERE product_id = ?',
+        productId,
+      ).map((r) => r.unit_id),
+    );
+  }
+
+  getProduct(id: string): ProductDetail {
+    const p = this.product(id);
+    if (!p) throw notFound('Product');
+    const inUse = this.unitsInUse(id);
+    return {
+      id: p.id,
+      brandName: p.brand_name,
+      strength: p.strength,
+      dosageForm: p.dosage_form,
+      genericName: p.generic_name,
+      manufacturer: p.manufacturer,
+      sku: p.sku,
+      baseUnitPlural: p.base_unit_plural,
+      units: this.activeUnits(id).map((u) => ({
+        id: u.id,
+        label: u.label,
+        baseUnitsPerUnit: u.base_units_per_unit,
+        pricePaisa: u.price_paisa,
+        isSellable: u.is_sellable === 1,
+        inUse: inUse.has(u.id),
+      })),
+      defaultUnitId: p.default_unit_id,
+      barcodes: all<{ code: string; unitId: string }>(
+        this.db,
+        'SELECT code, unit_id AS unitId FROM product_barcodes WHERE product_id = ? ORDER BY created_at, code',
+        id,
+      ),
+      lowStockThresholdBase: p.low_stock_threshold_base,
+      isActive: p.is_active === 1,
+      hasStockHistory: inUse.size > 0,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+    };
+  }
+
+  /** Create or update a product with its units and barcodes in one transaction (CAT-01/04/05). */
+  saveProduct(ctx: ActionContext, input: ProductInputParsed): ProductDetail {
+    const now = ctx.now.toISOString();
+    transaction(this.db, () => {
+      const existing = this.product(input.id);
+      const errors: Record<string, string> = {};
+
+      const dup = one<ProductRow>(
+        this.db,
+        `SELECT * FROM products WHERE lower(brand_name) = lower(?) AND lower(strength) = lower(?)
+           AND lower(dosage_form) = lower(?) AND id <> ?`,
+        input.brandName,
+        input.strength,
+        input.dosageForm,
+        input.id,
+      );
+      if (dup)
+        errors['brandName'] =
+          `"${productName(dup)}" already exists. Edit it instead of adding a duplicate.`;
+
+      if (input.sku) {
+        const skuOwner = one<ProductRow>(
+          this.db,
+          'SELECT * FROM products WHERE sku = ? AND id <> ?',
+          input.sku,
+          input.id,
+        );
+        if (skuOwner) errors['sku'] = `SKU already used by ${productName(skuOwner)}`;
+      }
+
+      input.barcodes.forEach((b, i) => {
+        const owner = one<ProductRow>(
+          this.db,
+          'SELECT p.* FROM product_barcodes b JOIN products p ON p.id = b.product_id WHERE b.code = ?',
+          b.code,
+        );
+        if (owner && owner.id !== input.id)
+          errors[`barcodes.${i}.code`] = `Already used by ${productName(owner)}`;
+      });
+
+      const existingUnits = existing
+        ? all<UnitRow>(this.db, 'SELECT * FROM product_units WHERE product_id = ?', input.id)
+        : [];
+      const byId = new Map(existingUnits.map((u) => [u.id, u]));
+      const inUse = existing ? this.unitsInUse(input.id) : new Set<string>();
+      input.units.forEach((u, i) => {
+        const foreign = one<UnitRow>(
+          this.db,
+          'SELECT * FROM product_units WHERE id = ? AND product_id <> ?',
+          u.id,
+          input.id,
+        );
+        if (foreign) errors[`units.${i}.label`] = 'Invalid unit';
+        const prev = byId.get(u.id);
+        if (prev && prev.base_units_per_unit !== u.baseUnitsPerUnit && inUse.has(u.id)) {
+          errors[`units.${i}.baseUnitsPerUnit`] =
+            'Locked: stock was recorded in this unit. Add a new unit instead.';
+        }
+      });
+      const oldBase = existingUnits.find((u) => u.base_units_per_unit === 1);
+      const newBase = input.units.find((u) => u.baseUnitsPerUnit === 1);
+      if (oldBase && newBase && oldBase.id !== newBase.id) {
+        errors['units'] = `The base unit (${oldBase.label}) cannot be replaced. Rename it instead.`;
+      }
+      if (Object.keys(errors).length > 0) throw validationError(errors);
+
+      const searchText = searchTextOf(input);
+      if (existing) {
+        run(
+          this.db,
+          `UPDATE products SET brand_name = ?, strength = ?, dosage_form = ?, generic_name = ?, manufacturer = ?, sku = ?,
+             base_unit_plural = ?, default_unit_id = ?, low_stock_threshold_base = ?, is_active = ?, search_text = ?,
+             updated_at = ?, updated_by = ? WHERE id = ?`,
+          input.brandName,
+          input.strength,
+          input.dosageForm,
+          input.genericName,
+          input.manufacturer,
+          input.sku,
+          input.baseUnitPlural,
+          input.defaultUnitId,
+          input.lowStockThresholdBase,
+          input.isActive,
+          searchText,
+          now,
+          ctx.actor.id,
+          input.id,
+        );
+      } else {
+        run(
+          this.db,
+          `INSERT INTO products (id, brand_name, strength, dosage_form, generic_name, manufacturer, sku, base_unit_plural,
+             default_unit_id, low_stock_threshold_base, is_active, search_text, created_at, created_by, updated_at, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          input.id,
+          input.brandName,
+          input.strength,
+          input.dosageForm,
+          input.genericName,
+          input.manufacturer,
+          input.sku,
+          input.baseUnitPlural,
+          input.defaultUnitId,
+          input.lowStockThresholdBase,
+          input.isActive,
+          searchText,
+          now,
+          ctx.actor.id,
+          now,
+          ctx.actor.id,
+        );
+      }
+
+      // Units: deactivate removed ones, park labels to avoid transient unique clashes, then write.
+      const keep = new Set(input.units.map((u) => u.id));
+      const removed = existingUnits.filter((u) => !keep.has(u.id) && u.is_active === 1);
+      for (const u of removed)
+        run(this.db, 'UPDATE product_units SET is_active = 0 WHERE id = ?', u.id);
+      for (const u of input.units)
+        if (byId.has(u.id)) run(this.db, 'UPDATE product_units SET label = id WHERE id = ?', u.id);
+      const priceChanges: string[] = [];
+      input.units.forEach((u, index) => {
+        const prev = byId.get(u.id);
+        if (prev) {
+          run(
+            this.db,
+            `UPDATE product_units SET label = ?, base_units_per_unit = ?, price_paisa = ?, is_sellable = ?, is_active = 1, sort_order = ?
+             WHERE id = ?`,
+            u.label,
+            u.baseUnitsPerUnit,
+            u.pricePaisa,
+            u.isSellable,
+            index,
+            u.id,
+          );
+        } else {
+          run(
+            this.db,
+            `INSERT INTO product_units (id, product_id, label, base_units_per_unit, price_paisa, is_sellable, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            u.id,
+            input.id,
+            u.label,
+            u.baseUnitsPerUnit,
+            u.pricePaisa,
+            u.isSellable,
+            index,
+          );
+        }
+        const oldPrice = prev ? prev.price_paisa : null;
+        if (oldPrice !== u.pricePaisa) {
+          run(
+            this.db,
+            `INSERT INTO product_price_history (product_id, unit_id, old_price_paisa, new_price_paisa, changed_at, changed_by)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            input.id,
+            u.id,
+            oldPrice,
+            u.pricePaisa,
+            now,
+            ctx.actor.id,
+          );
+          priceChanges.push(`${u.label}: ${oldPrice ?? '—'} → ${u.pricePaisa ?? '—'} paisa`);
+        }
+      });
+
+      const codes = input.barcodes.map((b) => b.code);
+      run(
+        this.db,
+        'DELETE FROM product_barcodes WHERE product_id = ? AND code NOT IN (SELECT value FROM json_each(?))',
+        input.id,
+        JSON.stringify(codes),
+      );
+      for (const b of input.barcodes) {
+        run(
+          this.db,
+          `INSERT INTO product_barcodes (code, product_id, unit_id, created_at, created_by) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (code) DO UPDATE SET unit_id = excluded.unit_id WHERE product_id = excluded.product_id`,
+          b.code,
+          input.id,
+          b.unitId,
+          now,
+          ctx.actor.id,
+        );
+      }
+
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: existing ? 'product.update' : 'product.create',
+        entityType: 'product',
+        entityId: input.id,
+        summary: `${existing ? 'Updated' : 'Created'} ${productName({ brand_name: input.brandName, strength: input.strength, dosage_form: input.dosageForm })}${
+          existing && existing.is_active === 1 && !input.isActive ? ' (disabled)' : ''
+        }`,
+        details: {
+          priceChanges,
+          units: input.units.length,
+          barcodes: codes,
+          removedUnits: removed.map((u) => u.label),
+        },
+        at: ctx.now,
+      });
+    });
+    return this.getProduct(input.id);
+  }
+
+  checkBarcode(code: string, productId: string | null): BarcodeAvailability {
+    const owner = one<ProductRow>(
+      this.db,
+      'SELECT p.* FROM product_barcodes b JOIN products p ON p.id = b.product_id WHERE b.code = ?',
+      code.trim(),
+    );
+    if (!owner || owner.id === productId) return { available: true, usedBy: null };
+    return { available: false, usedBy: productName(owner) };
+  }
+
+  listProducts(input: IpcParsedInput<'listProducts'>): ProductList {
+    const where: string[] = [];
+    const params: (string | number)[] = [];
+    if (input.status === 'active') where.push('p.is_active = 1');
+    if (input.status === 'inactive') where.push('p.is_active = 0');
+    if (input.status === 'missing_barcode')
+      where.push(
+        'p.is_active = 1 AND NOT EXISTS (SELECT 1 FROM product_barcodes b WHERE b.product_id = p.id)',
+      );
+    const terms = normalise(input.query).split(' ').filter(Boolean);
+    if (terms.length) {
+      where.push(
+        `(${terms.map(() => "p.search_text LIKE ? ESCAPE '\\'").join(' AND ')} OR EXISTS (SELECT 1 FROM product_barcodes b WHERE b.product_id = p.id AND b.code = ?))`,
+      );
+      params.push(...terms.map(likeTerm), input.query.trim());
+    }
+    const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const total =
+      one<{ n: number }>(this.db, `SELECT count(*) AS n FROM products p ${clause}`, ...params)?.n ??
+      0;
+    const rows = all<ProductRow & { barcode_count: number }>(
+      this.db,
+      `SELECT p.*, (SELECT count(*) FROM product_barcodes b WHERE b.product_id = p.id) AS barcode_count
+         FROM products p ${clause}
+        ORDER BY p.brand_name COLLATE NOCASE, p.strength COLLATE NOCASE
+        LIMIT ? OFFSET ?`,
+      ...params,
+      input.limit,
+      input.offset,
+    );
+    const stock = stockSummaries(
+      this.db,
+      rows.map((r) => r.id),
+      this.today(),
+    );
+    const items: ProductListItem[] = rows.map((p) => {
+      const units = this.activeUnits(p.id);
+      const s = stock.get(p.id) ?? EMPTY_STOCK;
+      return {
+        id: p.id,
+        brandName: p.brand_name,
+        strength: p.strength,
+        dosageForm: p.dosage_form,
+        genericName: p.generic_name,
+        manufacturer: p.manufacturer,
+        isActive: p.is_active === 1,
+        baseUnitPlural: p.base_unit_plural,
+        units: units.map((u) => ({
+          label: u.label,
+          baseUnitsPerUnit: u.base_units_per_unit,
+          pricePaisa: u.price_paisa,
+          isSellable: u.is_sellable === 1,
+        })),
+        defaultUnitLabel: units.find((u) => u.id === p.default_unit_id)?.label ?? '',
+        barcodeCount: p.barcode_count,
+        onHandBase: s.onHand,
+        eligibleBase: s.eligible,
+      };
+    });
+    return { items, total };
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Checkout lookup: real catalog, read-only (sales are not possible in M1)
+  // -------------------------------------------------------------------------------------------
+
+  private toCheckoutProducts(rows: ProductRow[]): CheckoutProduct[] {
+    const today = this.today();
+    const stock = stockSummaries(
+      this.db,
+      rows.map((r) => r.id),
+      today,
+    );
+    const out: CheckoutProduct[] = [];
+    for (const p of rows) {
+      const units = this.activeUnits(p.id).filter(
+        (u) => u.is_sellable === 1 && u.price_paisa !== null,
+      );
+      if (units.length === 0) continue; // nothing sellable: not offered at checkout
+      const s = stock.get(p.id) ?? EMPTY_STOCK;
+      out.push({
+        id: p.id,
+        brandName: p.brand_name,
+        strength: p.strength,
+        dosageForm: p.dosage_form,
+        genericName: p.generic_name,
+        baseUnitPlural: p.base_unit_plural,
+        units: units.map((u) => ({
+          id: u.id,
+          label: u.label,
+          baseUnitsPerUnit: u.base_units_per_unit,
+          pricePaisa: u.price_paisa ?? 0,
+        })),
+        defaultUnitId: units.some((u) => u.id === p.default_unit_id)
+          ? p.default_unit_id
+          : units[0]!.id,
+        eligibleBaseQuantity: s.eligible,
+        expiredBaseQuantity: s.expired,
+        nearestEligibleExpiry: s.nearestEligibleExpiry,
+        availability: availabilityOf(s, p.low_stock_threshold_base, today),
+      });
+    }
+    return out;
+  }
+
+  checkoutLookup(rawQuery: string, limit = 30): CheckoutLookupResult {
+    const query = rawQuery.trim();
+    if (!query) {
+      const n =
+        one<{ n: number }>(this.db, 'SELECT count(*) AS n FROM products WHERE is_active = 1')?.n ??
+        0;
+      return { kind: 'idle', catalogSize: n };
+    }
+
+    // 1. Exact barcode: maps to a product AND a selling unit (Q-02).
+    if (!/\s/.test(query)) {
+      const hit = one<
+        ProductRow & {
+          code: string;
+          unit_id: string;
+          unit_active: number;
+          unit_sellable: number;
+          unit_price: number | null;
+        }
+      >(
+        this.db,
+        `SELECT p.*, b.code, b.unit_id, u.is_active AS unit_active, u.is_sellable AS unit_sellable, u.price_paisa AS unit_price
+           FROM product_barcodes b JOIN products p ON p.id = b.product_id JOIN product_units u ON u.id = b.unit_id
+          WHERE b.code = ?`,
+        query,
+      );
+      if (hit) {
+        if (hit.is_active !== 1)
+          return {
+            kind: 'barcode_unavailable',
+            code: hit.code,
+            productName: productName(hit),
+            reason: 'product_inactive',
+          };
+        if (hit.unit_active !== 1 || hit.unit_sellable !== 1 || hit.unit_price === null) {
+          return {
+            kind: 'barcode_unavailable',
+            code: hit.code,
+            productName: productName(hit),
+            reason: 'unit_not_sold',
+          };
+        }
+        const [product] = this.toCheckoutProducts([hit]);
+        if (!product)
+          return {
+            kind: 'barcode_unavailable',
+            code: hit.code,
+            productName: productName(hit),
+            reason: 'unit_not_sold',
+          };
+        return { kind: 'barcode_match', product, unitId: hit.unit_id, code: hit.code };
+      }
+      // Unknown barcode: never guess a product (CAT-03, A-05).
+      if (looksLikeBarcode(query)) return { kind: 'barcode_unknown', code: query };
+    }
+
+    // 2. Name / generic / strength search.
+    const norm = normalise(query);
+    const terms = norm.split(' ').filter(Boolean);
+    const candidates = all<ProductRow & { search_text: string }>(
+      this.db,
+      `SELECT * FROM products WHERE is_active = 1 AND ${terms.map(() => "search_text LIKE ? ESCAPE '\\'").join(' AND ')} LIMIT 400`,
+      ...terms.map(likeTerm),
+    );
+    const scored = candidates.map((p) => {
+      const brand = normalise(`${p.brand_name} ${p.strength}`);
+      const generic = normalise(p.generic_name ?? '');
+      let score = 0;
+      if (brand.startsWith(norm)) score += 100;
+      else if (brand.includes(norm)) score += 60;
+      if (generic.startsWith(norm)) score += 40;
+      else if (generic.includes(norm)) score += 20;
+      return { p, score };
+    });
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.p.brand_name.localeCompare(b.p.brand_name) ||
+        a.p.strength.localeCompare(b.p.strength),
+    );
+    const items = this.toCheckoutProducts(scored.slice(0, limit + 10).map((s) => s.p));
+    if (items.length === 0) return { kind: 'no_results', query };
+    return { kind: 'results', items: items.slice(0, limit), truncated: candidates.length > limit };
+  }
+}
+
+export function assertProductActive(db: LocalDatabase, productId: string): ProductRow {
+  const p = one<ProductRow>(db, 'SELECT * FROM products WHERE id = ?', productId);
+  if (!p) throw new AppError('NOT_FOUND', 'Product was not found.');
+  return p;
+}

@@ -1,0 +1,314 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  AuthState,
+  ChangeOwnPasswordInput,
+  CreateUserInput,
+  IpcParsedInput,
+  SessionUser,
+  SetupFirstAdminInput,
+  SignInInput,
+  UserSummary,
+} from '@pharmapro/contracts';
+import { all, one, run, transaction } from '../db/query';
+import type { LocalDatabase } from '../db/sqlite';
+import { AppError, validationError } from '../errors';
+import { writeAudit } from './audit';
+import type { ActionContext } from './context';
+import { DEFAULT_SCRYPT, hashPassword, verifyPassword } from './password';
+import type { ScryptParams } from './password';
+
+interface UserRow {
+  id: string;
+  username: string;
+  display_name: string;
+  role: 'admin' | 'cashier';
+  password_hash: string;
+  is_active: number;
+  failed_attempts: number;
+  locked_until: string | null;
+  created_at: string;
+}
+
+export interface AuthOptions {
+  now: () => Date;
+  scrypt?: ScryptParams;
+  maxFailedAttempts?: number;
+  lockoutMs?: number;
+}
+
+const toSession = (u: UserRow): SessionUser => ({
+  id: u.id,
+  username: u.username,
+  displayName: u.display_name,
+  role: u.role,
+});
+const toSummary = (u: UserRow): UserSummary => ({
+  id: u.id,
+  username: u.username,
+  displayName: u.display_name,
+  role: u.role,
+  isActive: u.is_active === 1,
+  createdAt: u.created_at,
+});
+
+const BAD_CREDENTIALS = 'Username or password is incorrect.';
+
+/**
+ * Offline authentication (AUTH-01..03). The session lives only in the main process; the renderer
+ * can never assert its own identity or role. One session at a time (one counter, C-02).
+ */
+export class AuthService {
+  private sessionUserId: string | null = null;
+  private dummyHash: Promise<string> | null = null;
+  private readonly scrypt: ScryptParams;
+  private readonly maxFailed: number;
+  private readonly lockoutMs: number;
+
+  constructor(
+    private readonly db: LocalDatabase,
+    private readonly options: AuthOptions,
+  ) {
+    this.scrypt = options.scrypt ?? DEFAULT_SCRYPT;
+    this.maxFailed = options.maxFailedAttempts ?? 5;
+    this.lockoutMs = options.lockoutMs ?? 60_000;
+  }
+
+  private userCount(): number {
+    return one<{ n: number }>(this.db, 'SELECT count(*) AS n FROM users')?.n ?? 0;
+  }
+
+  /** Re-reads the user on every call so deactivation or role change takes effect immediately. */
+  current(): SessionUser | null {
+    if (!this.sessionUserId) return null;
+    const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', this.sessionUserId);
+    if (!u || u.is_active !== 1) {
+      this.sessionUserId = null;
+      return null;
+    }
+    return toSession(u);
+  }
+
+  state(): AuthState {
+    return { needsSetup: this.userCount() === 0, session: this.current() };
+  }
+
+  /** First run only: creates the first administrator. Refused once any user exists. */
+  async setupFirstAdmin(
+    input: IpcParsedInput<'setupFirstAdmin'> | SetupFirstAdminInput,
+  ): Promise<SessionUser> {
+    const hash = await hashPassword(input.password, this.scrypt);
+    const now = this.options.now().toISOString();
+    const id = randomUUID();
+    transaction(this.db, () => {
+      if (this.userCount() > 0)
+        throw new AppError('FORBIDDEN', 'An administrator already exists. Sign in instead.');
+      run(
+        this.db,
+        `INSERT INTO users (id, username, display_name, role, password_hash, created_at, updated_at)
+         VALUES (?, ?, ?, 'admin', ?, ?, ?)`,
+        id,
+        input.username.trim(),
+        input.displayName.trim(),
+        hash,
+        now,
+        now,
+      );
+      writeAudit(this.db, {
+        userId: id,
+        action: 'user.setup_first_admin',
+        entityType: 'user',
+        entityId: id,
+        summary: `First administrator "${input.username}" created`,
+        at: this.options.now(),
+      });
+    });
+    this.sessionUserId = id;
+    return this.current()!;
+  }
+
+  async signIn(input: SignInInput): Promise<SessionUser> {
+    const now = this.options.now();
+    const u = one<UserRow>(
+      this.db,
+      'SELECT * FROM users WHERE username = ?',
+      input.username.trim(),
+    );
+    if (!u) {
+      // Spend the same time as a real check so usernames cannot be probed by timing.
+      this.dummyHash ??= hashPassword('not-a-real-password', this.scrypt);
+      await verifyPassword(input.password, await this.dummyHash);
+      writeAudit(this.db, {
+        userId: null,
+        action: 'auth.sign_in_failed',
+        summary: `Failed sign-in for unknown user "${input.username.slice(0, 64)}"`,
+        at: now,
+      });
+      throw new AppError('UNAUTHENTICATED', BAD_CREDENTIALS);
+    }
+    if (u.locked_until && u.locked_until > now.toISOString()) {
+      const seconds = Math.ceil((Date.parse(u.locked_until) - now.getTime()) / 1000);
+      throw new AppError(
+        'RATE_LIMITED',
+        `Too many failed attempts. Try again in ${seconds} seconds.`,
+      );
+    }
+    const ok = await verifyPassword(input.password, u.password_hash);
+    if (!ok || u.is_active !== 1) {
+      transaction(this.db, () => {
+        const attempts = u.failed_attempts + 1;
+        const lock = attempts >= this.maxFailed;
+        run(
+          this.db,
+          'UPDATE users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?',
+          lock ? 0 : attempts,
+          lock ? new Date(now.getTime() + this.lockoutMs).toISOString() : u.locked_until,
+          now.toISOString(),
+          u.id,
+        );
+        writeAudit(this.db, {
+          userId: u.id,
+          action: lock ? 'auth.locked_out' : 'auth.sign_in_failed',
+          entityType: 'user',
+          entityId: u.id,
+          summary: lock
+            ? `"${u.username}" locked for ${this.lockoutMs / 1000} s after ${attempts} failed attempts`
+            : `Failed sign-in for "${u.username}"`,
+          at: now,
+        });
+      });
+      // Inactive accounts get the same message: do not reveal which part was wrong.
+      throw new AppError('UNAUTHENTICATED', BAD_CREDENTIALS);
+    }
+    transaction(this.db, () => {
+      run(
+        this.db,
+        'UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+        now.toISOString(),
+        u.id,
+      );
+      writeAudit(this.db, {
+        userId: u.id,
+        action: 'auth.sign_in',
+        entityType: 'user',
+        entityId: u.id,
+        summary: `"${u.username}" signed in`,
+        at: now,
+      });
+    });
+    this.sessionUserId = u.id;
+    return toSession(u);
+  }
+
+  signOut(): void {
+    const user = this.current();
+    if (user)
+      writeAudit(this.db, {
+        userId: user.id,
+        action: 'auth.sign_out',
+        entityType: 'user',
+        entityId: user.id,
+        summary: `"${user.username}" signed out`,
+        at: this.options.now(),
+      });
+    this.sessionUserId = null;
+  }
+
+  async changeOwnPassword(ctx: ActionContext, input: ChangeOwnPasswordInput): Promise<void> {
+    const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', ctx.actor.id);
+    if (!u || !(await verifyPassword(input.currentPassword, u.password_hash))) {
+      throw validationError({ currentPassword: 'Current password is incorrect' });
+    }
+    const hash = await hashPassword(input.newPassword, this.scrypt);
+    transaction(this.db, () => {
+      run(
+        this.db,
+        'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?',
+        hash,
+        ctx.now.toISOString(),
+        u.id,
+      );
+      writeAudit(this.db, {
+        userId: u.id,
+        action: 'user.password_changed',
+        entityType: 'user',
+        entityId: u.id,
+        summary: `"${u.username}" changed their password`,
+        at: ctx.now,
+      });
+    });
+  }
+
+  listUsers(): UserSummary[] {
+    return all<UserRow>(
+      this.db,
+      'SELECT * FROM users ORDER BY is_active DESC, role, display_name',
+    ).map(toSummary);
+  }
+
+  async createUser(ctx: ActionContext, input: CreateUserInput): Promise<UserSummary> {
+    const hash = await hashPassword(input.password, this.scrypt);
+    const id = randomUUID();
+    const now = ctx.now.toISOString();
+    transaction(this.db, () => {
+      if (one(this.db, 'SELECT 1 FROM users WHERE username = ?', input.username.trim())) {
+        throw validationError({ username: 'This username is already taken' });
+      }
+      run(
+        this.db,
+        `INSERT INTO users (id, username, display_name, role, password_hash, created_at, created_by, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        input.username.trim(),
+        input.displayName.trim(),
+        input.role,
+        hash,
+        now,
+        ctx.actor.id,
+        now,
+      );
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: 'user.create',
+        entityType: 'user',
+        entityId: id,
+        summary: `Created ${input.role} "${input.username}"`,
+        at: ctx.now,
+      });
+    });
+    return toSummary(one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', id)!);
+  }
+
+  setUserActive(ctx: ActionContext, input: { userId: string; isActive: boolean }): UserSummary {
+    return transaction(this.db, () => {
+      const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', input.userId);
+      if (!u) throw new AppError('NOT_FOUND', 'User was not found.');
+      if (!input.isActive && u.id === ctx.actor.id)
+        throw new AppError('VALIDATION', 'You cannot deactivate your own account.');
+      if (!input.isActive && u.role === 'admin') {
+        const admins =
+          one<{ n: number }>(
+            this.db,
+            "SELECT count(*) AS n FROM users WHERE role = 'admin' AND is_active = 1",
+          )?.n ?? 0;
+        if (admins <= 1)
+          throw new AppError('VALIDATION', 'At least one active administrator is required.');
+      }
+      run(
+        this.db,
+        'UPDATE users SET is_active = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+        input.isActive,
+        ctx.now.toISOString(),
+        u.id,
+      );
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: input.isActive ? 'user.activate' : 'user.deactivate',
+        entityType: 'user',
+        entityId: u.id,
+        summary: `${input.isActive ? 'Activated' : 'Deactivated'} "${u.username}"`,
+        at: ctx.now,
+      });
+      return toSummary(one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', u.id)!);
+    });
+  }
+}

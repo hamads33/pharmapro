@@ -59,3 +59,36 @@ export function describeUnit(unit: SellingUnit, baseLabelPlural: string): string
     ? unit.label
     : `${unit.label} · ${unit.baseUnitsPerUnit} ${baseLabelPlural}`;
 }
+
+/**
+ * Human-readable stock, largest units first: 1,234 tablets with Box=100, Strip=10 →
+ * "12 Box, 3 Strip, 4 Tablet". Integer arithmetic only.
+ */
+export function describeBaseQuantity(baseQuantity: number, units: readonly SellingUnit[]): string {
+  if (!Number.isSafeInteger(baseQuantity) || baseQuantity < 0) {
+    throw new UnitError(`Base quantity must be a non-negative integer, got ${baseQuantity}`);
+  }
+  const ladder = [...units].sort((a, b) => b.baseUnitsPerUnit - a.baseUnitsPerUnit);
+  const parts: string[] = [];
+  let rest = baseQuantity;
+  for (const unit of ladder) {
+    const count = Math.floor(rest / unit.baseUnitsPerUnit);
+    if (count > 0) {
+      parts.push(`${count} ${unit.label}`);
+      rest -= count * unit.baseUnitsPerUnit;
+    }
+  }
+  return parts.length ? parts.join(', ') : '0';
+}
+
+/**
+ * Proportional price suggestion between units (Q-03): offered as an editable suggestion during
+ * setup, never applied automatically. Rounds to whole paisa.
+ */
+export function suggestProportionalPrice(
+  fromPricePaisa: number,
+  fromUnit: Pick<SellingUnit, 'baseUnitsPerUnit'>,
+  toUnit: Pick<SellingUnit, 'baseUnitsPerUnit'>,
+): number {
+  return Math.round((fromPricePaisa * toUnit.baseUnitsPerUnit) / fromUnit.baseUnitsPerUnit);
+}

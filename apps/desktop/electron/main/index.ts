@@ -5,6 +5,7 @@ import type { AppInfo } from '@pharmapro/contracts';
 import { initLocalDatabase } from './db/local-database';
 import type { LocalDatabaseHandle } from './db/local-database';
 import { SQLITE_MIGRATIONS } from './db/migrations';
+import { createBackend } from './handlers';
 import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck, secureWebPreferences } from './security';
 import { getDeviceStatus } from './services/devices';
@@ -85,28 +86,25 @@ void app.whenReady().then(() => {
 
   database = initLocalDatabase(join(app.getPath('userData'), 'data'), SQLITE_MIGRATIONS);
 
-  registerIpcHandlers(
-    ipcMain,
-    {
-      getAppInfo: (): AppInfo => ({
-        appName: APP_NAME,
-        appVersion: app.getVersion(),
-        electronVersion: process.versions.electron,
-        platform: process.platform,
-        isPackaged: app.isPackaged,
-        milestone: 'M0',
-      }),
-      getDatabaseStatus: () =>
-        database?.status() ?? {
-          state: 'error',
-          path: null,
-          message: 'Local database not started.',
-        },
-      getDeviceStatus,
-      getSyncStatus,
-    },
-    isTrustedUrl,
-  );
+  const backend = createBackend({
+    db: database.db,
+    appInfo: (): AppInfo => ({
+      appName: APP_NAME,
+      appVersion: app.getVersion(),
+      electronVersion: process.versions.electron,
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      milestone: 'M1',
+    }),
+    databaseStatus: () =>
+      database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
+    deviceStatus: getDeviceStatus,
+    syncStatus: getSyncStatus,
+  });
+  registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
+    sessions: backend.sessions,
+    now: () => new Date(),
+  });
 
   mainWindow = createMainWindow();
   app.on('activate', () => {

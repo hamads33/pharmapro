@@ -57,7 +57,11 @@ describe('initLocalDatabase', () => {
     });
     const handle = initLocalDatabase(dir, next);
     handle.close();
-    expect(readdirSync(dir).some((f) => f.startsWith('pharmapro.pre-upgrade-v1-'))).toBe(true);
+    expect(
+      readdirSync(dir).some((f) =>
+        f.startsWith(`pharmapro.pre-upgrade-v${SQLITE_MIGRATIONS.length}-`),
+      ),
+    ).toBe(true);
   });
 
   it('returns a plain-language error instead of throwing when the file is not a database', () => {

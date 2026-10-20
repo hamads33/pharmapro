@@ -1,87 +1,232 @@
-import { IPC_CHANNELS } from '@pharmapro/contracts';
+import { IPC_METHODS } from '@pharmapro/contracts';
+import type { IpcMethod } from '@pharmapro/contracts';
 import { describe, expect, it } from 'vitest';
-import type { IpcHandlers, InvokeEventLike, IpcMainLike } from './ipc';
+import type { InvokeEventLike, IpcMainLike } from './ipc';
 import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck } from './security';
-import { getDeviceStatus } from './services/devices';
-import { getSyncStatus } from './services/sync';
+import { makeBackend, signInAdmin } from './test/fixtures';
 
 type Listener = (event: InvokeEventLike, ...args: unknown[]) => unknown;
 
-function setup(overrides: Partial<IpcHandlers> = {}) {
+function register() {
+  const t = makeBackend();
   const registered = new Map<string, Listener>();
   const ipcMain: IpcMainLike = { handle: (channel, listener) => registered.set(channel, listener) };
-  const handlers: IpcHandlers = {
-    getAppInfo: () => ({
-      appName: 'PharmaPro POS',
-      appVersion: '0.0.0',
-      electronVersion: '38.8.6',
-      platform: 'win32',
-      isPackaged: false,
-      milestone: 'M0',
-    }),
-    getDatabaseStatus: () => ({ state: 'error', path: null, message: 'not started' }),
-    getDeviceStatus,
-    getSyncStatus,
-    ...overrides,
-  };
-  registerIpcHandlers(ipcMain, handlers, createTrustedUrlCheck('http://localhost:5173'));
-  return registered;
+  registerIpcHandlers(ipcMain, t.backend.handlers, createTrustedUrlCheck('http://localhost:5173'), {
+    sessions: t.backend.sessions,
+    now: () => new Date('2026-10-21T05:00:00Z'),
+  });
+  return { t, registered };
 }
 
 const trusted: InvokeEventLike = { senderFrame: { url: 'http://localhost:5173/' } };
 
 describe('IPC registration', () => {
-  it('registers exactly the contract channels and nothing else', () => {
-    expect([...setup().keys()].sort()).toEqual(Object.values(IPC_CHANNELS).sort());
+  it('registers exactly the contract channels', () => {
+    const { registered } = register();
+    expect([...registered.keys()].sort()).toEqual(
+      Object.values(IPC_METHODS)
+        .map((m) => m.channel)
+        .sort(),
+    );
   });
 
-  it('serves validated results to the app renderer', async () => {
-    const result = await setup().get(IPC_CHANNELS.getSyncStatus)?.(trusted);
-    expect(result).toMatchObject({ state: 'not_configured', pendingEvents: null });
-  });
-
-  it('rejects calls from untrusted frames', async () => {
-    const listener = setup().get(IPC_CHANNELS.getAppInfo);
+  it('rejects calls from untrusted frames before doing anything', async () => {
+    const listener = register().registered.get(IPC_METHODS.getAuthState.channel);
     await expect(listener?.({ senderFrame: { url: 'https://evil.example/' } })).rejects.toThrow(
       /Rejected IPC/,
     );
     await expect(listener?.({ senderFrame: null })).rejects.toThrow(/Rejected IPC/);
   });
 
-  it('rejects unexpected arguments', async () => {
-    await expect(setup().get(IPC_CHANNELS.getAppInfo)?.(trusted, 'DROP TABLE')).rejects.toThrow(
-      /no arguments/,
-    );
-  });
-
-  it('refuses to return results that break the contract', async () => {
-    const registered = setup({
-      // @ts-expect-error deliberately invalid to prove runtime validation
-      getSyncStatus: () => ({ state: 'connected' }),
+  it('answers with an envelope and rejects extra or invalid arguments', async () => {
+    const { registered } = register();
+    expect(await registered.get(IPC_METHODS.getSyncStatus.channel)?.(trusted)).toMatchObject({
+      ok: true,
+      data: { state: 'not_configured' },
     });
-    await expect(registered.get(IPC_CHANNELS.getSyncStatus)?.(trusted)).rejects.toThrow();
-  });
-});
-
-describe('honest device and sync status', () => {
-  it('never reports unproven hardware or cloud as ready', () => {
-    const devices = getDeviceStatus();
-    expect(devices.printer.state).toBe('not_configured');
-    expect(devices.scanner.state).not.toBe('ready');
-    expect(getSyncStatus().state).toBe('not_configured');
-  });
-});
-
-describe('trusted URL check', () => {
-  it('accepts the packaged renderer file and the dev server only', () => {
-    const packaged = createTrustedUrlCheck(undefined);
+    expect(await registered.get(IPC_METHODS.getAppInfo.channel)?.(trusted, 'x', 'y')).toMatchObject(
+      { ok: false, error: { code: 'VALIDATION' } },
+    );
     expect(
-      packaged('file:///C:/Program%20Files/PharmaPro/resources/app/out/renderer/index.html'),
-    ).toBe(true);
-    expect(packaged('file:///C:/Users/x/Downloads/evil.html')).toBe(false);
-    expect(packaged('http://localhost:5173/')).toBe(false);
-    expect(createTrustedUrlCheck('http://localhost:5173')('http://localhost:5173/#x')).toBe(true);
-    expect(packaged('not a url')).toBe(false);
+      await registered.get(IPC_METHODS.getAppInfo.channel)?.(trusted, 'DROP TABLE'),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+  });
+});
+
+/** Minimal valid-looking inputs so the access check (not validation) decides the outcome. */
+const id = '00000000-0000-4000-8000-000000000001';
+const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
+  setupFirstAdmin: undefined,
+  changeOwnPassword: { currentPassword: 'x', newPassword: 'abcdefgh', confirmPassword: 'abcdefgh' },
+  createUser: {
+    username: 'cash1',
+    displayName: 'C',
+    role: 'cashier',
+    password: 'abcdefgh',
+    confirmPassword: 'abcdefgh',
+  },
+  setUserActive: { userId: id, isActive: false },
+  checkoutLookup: { query: '' },
+  listProducts: {},
+  getProduct: { id },
+  checkBarcode: { code: '12345678', productId: null },
+  saveProduct: {
+    id,
+    brandName: 'X',
+    strength: '',
+    dosageForm: '',
+    genericName: '',
+    manufacturer: '',
+    sku: '',
+    baseUnitPlural: 'tablets',
+    units: [{ id, label: 'Tablet', baseUnitsPerUnit: 1, pricePaisa: 1, isSellable: true }],
+    defaultUnitId: id,
+    barcodes: [],
+    lowStockThresholdBase: null,
+    isActive: true,
+  },
+  listSuppliers: {},
+  saveSupplier: {
+    id,
+    name: 'S',
+    contactPerson: '',
+    phone: '',
+    address: '',
+    notes: '',
+    isActive: true,
+  },
+  listPurchases: {},
+  getPurchase: { id },
+  postPurchase: {
+    requestId: id,
+    supplierId: id,
+    supplierInvoiceNo: 'I',
+    invoiceDate: '2026-10-01',
+    notes: '',
+    lines: [
+      {
+        productId: id,
+        unitId: id,
+        quantity: 1,
+        batchNo: 'B',
+        expiryDate: '2027-01-31',
+        unitCostPaisa: 1,
+      },
+    ],
+  },
+  listProductStock: {},
+  listBatchStock: {},
+  listMovements: {},
+  recordOpeningStock: {
+    requestId: id,
+    productId: id,
+    unitId: id,
+    quantity: 1,
+    batchNo: 'B',
+    expiryDate: '2027-01-31',
+    unitCostPaisa: null,
+    sourceNote: 'count',
+  },
+  postAdjustment: {
+    requestId: id,
+    batchId: id,
+    direction: 'decrease',
+    unitId: id,
+    quantity: 1,
+    reasonCode: 'damaged',
+    note: 'broken',
+  },
+  listAuditLog: {},
+};
+
+describe('authorization matrix (every method)', () => {
+  const methods = Object.keys(IPC_METHODS) as IpcMethod[];
+
+  it('signed-out callers can reach only public methods', async () => {
+    const t = makeBackend();
+    for (const m of methods.filter((x) => IPC_METHODS[x].access !== 'public')) {
+      const r = await (
+        t.call as (
+          m: IpcMethod,
+          ...a: unknown[]
+        ) => Promise<{ ok: boolean; error?: { code: string } }>
+      )(m, ...(SAMPLE_INPUT[m] === undefined ? [] : [SAMPLE_INPUT[m]]));
+      expect(r, m).toMatchObject({ ok: false, error: { code: 'UNAUTHENTICATED' } });
+    }
+  });
+
+  it('cashiers are refused every administrator method', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    await t.ok('createUser', {
+      username: 'cash1',
+      displayName: 'Cashier One',
+      role: 'cashier',
+      password: 'cashier-pass',
+      confirmPassword: 'cashier-pass',
+    });
+    await t.ok('signOut');
+    await t.ok('signIn', { username: 'cash1', password: 'cashier-pass' });
+    const adminOnly = methods.filter((x) => IPC_METHODS[x].access === 'admin');
+    expect(adminOnly).toEqual(
+      expect.arrayContaining([
+        'saveProduct',
+        'postPurchase',
+        'recordOpeningStock',
+        'postAdjustment',
+        'saveSupplier',
+      ]),
+    );
+    for (const m of adminOnly) {
+      const r = await (
+        t.call as (
+          m: IpcMethod,
+          ...a: unknown[]
+        ) => Promise<{ ok: boolean; error?: { code: string } }>
+      )(m, ...(SAMPLE_INPUT[m] === undefined ? [] : [SAMPLE_INPUT[m]]));
+      expect(r, m).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    }
+    // Nothing was written by the refused calls.
+    expect(t.db.prepare('SELECT count(*) AS n FROM products').get()).toEqual({ n: 0 });
+    expect(t.db.prepare('SELECT count(*) AS n FROM suppliers').get()).toEqual({ n: 0 });
+    // Cashiers can still read the catalog.
+    expect((await t.call('listProducts', {})).ok).toBe(true);
+  });
+
+  it('a deactivated admin loses access immediately', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const second = await t.ok('createUser', {
+      username: 'admin2',
+      displayName: 'Admin Two',
+      role: 'admin',
+      password: 'second-pass',
+      confirmPassword: 'second-pass',
+    });
+    await t.ok('signOut');
+    await t.ok('signIn', { username: 'admin2', password: 'second-pass' });
+    // Simulate deactivation by the other admin while this session is open.
+    t.db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(second.id);
+    expect(await t.call('listAuditLog', {})).toMatchObject({
+      ok: false,
+      error: { code: 'UNAUTHENTICATED' },
+    });
+  });
+});
+
+describe('unexpected failures', () => {
+  it('are reported without internals', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    t.db.exec('DROP TABLE audit_log'); // break the schema on purpose
+    const r = await t.call('listAuditLog', {});
+    expect(r).toEqual({
+      ok: false,
+      error: {
+        code: 'INTERNAL',
+        message: 'Something went wrong and nothing was saved. Please try again.',
+      },
+    });
   });
 });

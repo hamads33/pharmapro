@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "4.1.13"
+    "zod": "4.1.13",
+    "@pharmapro/domain": "workspace:*"
   }
 }

@@ -1,10 +1,54 @@
 import { z } from 'zod';
 import type { IpcMethod } from './channels';
+import {
+  AuthState,
+  ChangeOwnPasswordInput,
+  CreateUserInput,
+  SessionUser,
+  SetUserActiveInput,
+  SetupFirstAdminInput,
+  SignInInput,
+  UserSummary,
+} from './auth';
+import {
+  BarcodeAvailability,
+  CheckBarcodeInput,
+  CheckoutLookupInput,
+  CheckoutLookupResult,
+  ProductDetail,
+  ProductInput,
+  ProductList,
+  ProductListInput,
+  Supplier,
+  SupplierInput,
+  SupplierList,
+  SupplierListInput,
+} from './catalog';
+import type { IpcResponse } from './common';
+import {
+  AdjustmentInput,
+  AuditList,
+  AuditListInput,
+  BatchStockInput,
+  BatchStockList,
+  GetByIdInput,
+  MovementList,
+  MovementListInput,
+  OpeningStockInput,
+  PostPurchaseInput,
+  ProductStockInput,
+  ProductStockList,
+  PurchaseDetail,
+  PurchaseList,
+  PurchaseListInput,
+  StockChangeResult,
+  StockIntegrity,
+} from './inventory';
 import { IntegrationState } from './status';
 
 /**
  * Desktop IPC contract. The renderer can call ONLY these methods (PRD §8 process isolation).
- * Each entry: channel name -> zod schema of the result. M0 methods are read-only.
+ * Writes require an administrator session (see IPC_METHODS access levels).
  */
 export const AppInfo = z.object({
   appName: z.string(),
@@ -12,7 +56,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M0'),
+  milestone: z.literal('M1'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -54,14 +98,56 @@ export const SyncStatus = z.object({
 });
 export type SyncStatus = z.infer<typeof SyncStatus>;
 
-export const IPC_RESULT_SCHEMAS = {
-  getAppInfo: AppInfo,
-  getDatabaseStatus: LocalDatabaseStatus,
-  getDeviceStatus: DeviceStatus,
-  getSyncStatus: SyncStatus,
-} as const satisfies Record<IpcMethod, z.ZodType>;
+const NoInput = z.undefined();
+const Ok = z.object({ ok: z.literal(true) });
 
-export type IpcResult<M extends IpcMethod> = z.infer<(typeof IPC_RESULT_SCHEMAS)[M]>;
+/** Input and output schema for every method in IPC_METHODS. Main validates both. */
+export const IPC_SCHEMAS = {
+  getAppInfo: { input: NoInput, output: AppInfo },
+  getDatabaseStatus: { input: NoInput, output: LocalDatabaseStatus },
+  getDeviceStatus: { input: NoInput, output: DeviceStatus },
+  getSyncStatus: { input: NoInput, output: SyncStatus },
 
-/** The exact surface exposed on `window.pharmacy`. */
-export type PharmacyBridge = { [M in IpcMethod]: () => Promise<IpcResult<M>> };
+  getAuthState: { input: NoInput, output: AuthState },
+  setupFirstAdmin: { input: SetupFirstAdminInput, output: SessionUser },
+  signIn: { input: SignInInput, output: SessionUser },
+  signOut: { input: NoInput, output: Ok },
+  changeOwnPassword: { input: ChangeOwnPasswordInput, output: Ok },
+  listUsers: { input: NoInput, output: z.object({ items: z.array(UserSummary) }) },
+  createUser: { input: CreateUserInput, output: UserSummary },
+  setUserActive: { input: SetUserActiveInput, output: UserSummary },
+
+  checkoutLookup: { input: CheckoutLookupInput, output: CheckoutLookupResult },
+
+  listProducts: { input: ProductListInput, output: ProductList },
+  getProduct: { input: GetByIdInput, output: ProductDetail },
+  checkBarcode: { input: CheckBarcodeInput, output: BarcodeAvailability },
+  saveProduct: { input: ProductInput, output: ProductDetail },
+
+  listSuppliers: { input: SupplierListInput, output: SupplierList },
+  saveSupplier: { input: SupplierInput, output: Supplier },
+
+  listPurchases: { input: PurchaseListInput, output: PurchaseList },
+  getPurchase: { input: GetByIdInput, output: PurchaseDetail },
+  postPurchase: { input: PostPurchaseInput, output: PurchaseDetail },
+
+  listProductStock: { input: ProductStockInput, output: ProductStockList },
+  listBatchStock: { input: BatchStockInput, output: BatchStockList },
+  listMovements: { input: MovementListInput, output: MovementList },
+  recordOpeningStock: { input: OpeningStockInput, output: StockChangeResult },
+  postAdjustment: { input: AdjustmentInput, output: StockChangeResult },
+  checkStockIntegrity: { input: NoInput, output: StockIntegrity },
+
+  listAuditLog: { input: AuditListInput, output: AuditList },
+} as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;
+
+export type IpcInput<M extends IpcMethod> = z.input<(typeof IPC_SCHEMAS)[M]['input']>;
+export type IpcParsedInput<M extends IpcMethod> = z.output<(typeof IPC_SCHEMAS)[M]['input']>;
+export type IpcResult<M extends IpcMethod> = z.output<(typeof IPC_SCHEMAS)[M]['output']>;
+
+/** The exact surface exposed on `window.pharmacy`. Every call resolves to an envelope. */
+export type PharmacyBridge = {
+  [M in IpcMethod]: IpcInput<M> extends undefined
+    ? () => Promise<IpcResponse<IpcResult<M>>>
+    : (input: IpcInput<M>) => Promise<IpcResponse<IpcResult<M>>>;
+};

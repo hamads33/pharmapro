@@ -1,4 +1,4 @@
-import { IPC_CHANNELS } from '@pharmapro/contracts';
+import { IPC_METHODS } from '@pharmapro/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const exposed = new Map<string, unknown>();
@@ -21,17 +21,19 @@ describe('preload bridge', () => {
     expect([...exposed.keys()]).toEqual(['pharmacy']);
     const bridge = exposed.get('pharmacy') as Record<string, unknown>;
     expect(Object.isFrozen(bridge)).toBe(true);
-    expect(Object.keys(bridge).sort()).toEqual(Object.keys(IPC_CHANNELS).sort());
+    expect(Object.keys(bridge).sort()).toEqual(Object.keys(IPC_METHODS).sort());
     expect(bridge).not.toHaveProperty('invoke');
     expect(bridge).not.toHaveProperty('ipcRenderer');
   });
 
-  it('maps each method to its channel and forwards no arguments', async () => {
+  it('forwards at most one input to the method channel', async () => {
     const bridge = exposed.get('pharmacy') as Record<
       string,
       (...args: unknown[]) => Promise<unknown>
     >;
-    await bridge['getDatabaseStatus']?.('ignored', { evil: true });
-    expect(invoke).toHaveBeenCalledWith(IPC_CHANNELS.getDatabaseStatus);
+    await bridge['getDatabaseStatus']?.();
+    expect(invoke).toHaveBeenLastCalledWith(IPC_METHODS.getDatabaseStatus.channel);
+    await bridge['checkoutLookup']?.({ query: 'para' }, 'extra', { evil: true });
+    expect(invoke).toHaveBeenLastCalledWith(IPC_METHODS.checkoutLookup.channel, { query: 'para' });
   });
 });

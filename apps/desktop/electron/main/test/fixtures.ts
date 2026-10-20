@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  IpcInput,
+  IpcMethod,
+  IpcResponse,
+  IpcResult,
+  ProductInput,
+} from '@pharmapro/contracts';
+import { migrate } from '../db/migrate';
+import { SQLITE_MIGRATIONS } from '../db/migrations';
+import { openLocalDatabase } from '../db/sqlite';
+import type { LocalDatabase } from '../db/sqlite';
+import { createBackend } from '../handlers';
+import { getDeviceStatus } from '../services/devices';
+import { getSyncStatus } from '../services/sync';
+import { dispatch } from '../ipc';
+
+/** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
+export function makeBackend(start = '2026-10-21T05:00:00Z') {
+  const db: LocalDatabase = openLocalDatabase(':memory:');
+  migrate(db, SQLITE_MIGRATIONS);
+  let clock = new Date(start);
+  const backend = createBackend({
+    db,
+    appInfo: () => ({
+      appName: 'T',
+      appVersion: '0',
+      electronVersion: '0',
+      platform: 'test',
+      isPackaged: false,
+      milestone: 'M1',
+    }),
+    databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
+    deviceStatus: getDeviceStatus,
+    syncStatus: getSyncStatus,
+    now: () => clock,
+    scrypt: { N: 1024, r: 8, p: 1 }, // fast for tests; production uses N=32768
+  });
+  const call = <M extends IpcMethod>(
+    method: M,
+    ...input: IpcInput<M> extends undefined ? [] : [IpcInput<M>]
+  ) =>
+    dispatch(method, input, backend.handlers, {
+      sessions: backend.sessions,
+      now: () => clock,
+    }) as Promise<IpcResponse<IpcResult<M>>>;
+  /** Unwraps a successful response or fails the test with the error. */
+  const ok = async <M extends IpcMethod>(
+    method: M,
+    ...input: IpcInput<M> extends undefined ? [] : [IpcInput<M>]
+  ) => {
+    const r = await call(method, ...input);
+    if (!r.ok)
+      throw new Error(
+        `${method} failed: ${r.error.code} ${r.error.message} ${JSON.stringify(r.error.fieldErrors ?? {})}`,
+      );
+    return r.data;
+  };
+  return {
+    db,
+    backend,
+    call,
+    ok,
+    setNow: (iso: string) => {
+      clock = new Date(iso);
+    },
+  };
+}
+
+export type TestBackend = ReturnType<typeof makeBackend>;
+
+export async function signInAdmin(t: TestBackend) {
+  await t.ok('setupFirstAdmin', {
+    username: 'owner',
+    displayName: 'Owner',
+    password: 'correct horse',
+    confirmPassword: 'correct horse',
+  });
+}
+
+export function productInput(
+  overrides: Partial<ProductInput> = {},
+): ProductInput & { unitIds: { tab: string; strip: string; box: string } } {
+  const tab = randomUUID();
+  const strip = randomUUID();
+  const box = randomUUID();
+  return {
+    id: randomUUID(),
+    brandName: 'Paramol',
+    strength: '500 mg',
+    dosageForm: 'Tablet',
+    genericName: 'Paracetamol',
+    manufacturer: 'Sample Pharma',
+    sku: '',
+    baseUnitPlural: 'tablets',
+    units: [
+      { id: box, label: 'Box', baseUnitsPerUnit: 100, pricePaisa: 30_000, isSellable: true },
+      { id: strip, label: 'Strip', baseUnitsPerUnit: 10, pricePaisa: 3_200, isSellable: true },
+      { id: tab, label: 'Tablet', baseUnitsPerUnit: 1, pricePaisa: 350, isSellable: true },
+    ],
+    defaultUnitId: strip,
+    barcodes: [{ code: '8964000000011', unitId: box }],
+    lowStockThresholdBase: 50,
+    isActive: true,
+    unitIds: { tab, strip, box },
+    ...overrides,
+  };
+}
+
+export async function createSupplier(t: TestBackend, name = 'Distributor A') {
+  return t.ok('saveSupplier', {
+    id: randomUUID(),
+    name,
+    contactPerson: '',
+    phone: '0300-1234567',
+    address: '',
+    notes: '',
+    isActive: true,
+  });
+}
