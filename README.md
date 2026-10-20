@@ -67,6 +67,11 @@ pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
 pnpm screenshots      # regenerate docs/screenshots (desktop at 5 sizes, dashboard at 4)
 pnpm check            # format + lint + typecheck + test + build
+
+# M1 release-review extras (see docs/M1_RELEASE_REVIEW.md)
+PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf   # 6,000-product benchmark
+PERF=1 PERF_DB_DIR=/tmp/big pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf
+REVIEW_LARGE_DB=/tmp/big xvfb-run -a pnpm --filter @pharmapro/desktop exec playwright test review-ui   # in-app latency
 ```
 
 On a headless Linux machine, prefix the E2E commands with `xvfb-run -a`.

@@ -174,6 +174,7 @@ export function ProductsPage() {
         </div>
         <ListTable
           caption="Products"
+          total={list.data?.total}
           columns={columns}
           rows={list.data?.items ?? []}
           rowKey={(p) => p.id}

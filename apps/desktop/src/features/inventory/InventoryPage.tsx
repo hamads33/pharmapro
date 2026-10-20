@@ -157,6 +157,7 @@ export function InventoryPage() {
         {view === 'products' && (
           <ListTable
             caption="Stock by product"
+            total={products.data?.total}
             rows={products.data?.items ?? []}
             rowKey={(r) => r.productId}
             rowLabel={(r) => `${r.productName}: show batches`}
@@ -256,6 +257,7 @@ export function InventoryPage() {
         {view === 'batches' && (
           <ListTable
             caption="Stock by batch"
+            total={batches.data?.total}
             rows={batches.data?.items ?? []}
             rowKey={(r) => r.batchId}
             rowLabel={(r) => `${r.productName} batch ${r.batchNo}: show history`}
@@ -375,6 +377,7 @@ export function InventoryPage() {
         {view === 'movements' && (
           <MovementTable
             rows={movements.data?.items ?? []}
+            total={movements.data?.total}
             loading={movements.status === 'loading' && !movements.data}
             showProduct
           />
@@ -413,14 +416,17 @@ function MovementTable({
   rows,
   loading,
   showProduct,
+  total,
 }: {
   rows: MovementRow[];
   loading: boolean;
   showProduct: boolean;
+  total?: number | undefined;
 }) {
   return (
     <ListTable
       caption="Stock movements"
+      total={total}
       rows={rows}
       rowKey={(m) => String(m.id)}
       loading={loading}
@@ -555,6 +561,7 @@ function BatchHistorySheet({
         <div className="flex h-[min(70vh,40rem)] flex-col">
           <MovementTable
             rows={history.data?.items ?? []}
+            total={history.data?.total}
             loading={history.status === 'loading'}
             showProduct={false}
           />

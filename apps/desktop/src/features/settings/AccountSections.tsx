@@ -435,6 +435,7 @@ export function ActivityLogSection() {
       <div className="flex h-[26rem] flex-col">
         <ListTable
           caption="Activity log"
+          total={log.data?.total}
           rows={log.data?.items ?? []}
           rowKey={(r) => String(r.id)}
           loading={log.status === 'loading' && !log.data}

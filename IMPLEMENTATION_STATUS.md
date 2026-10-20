@@ -2,7 +2,18 @@
 
 **Milestone: M1 — local product catalog, pharmacy inventory and purchasing.** Built on the M0 scaffold without redesigning it. **Work stops here; M2 (sales, payment, receipts) has not been started.**
 
-Last updated: 2026-10-20 (Linux container; no Windows hardware available).
+Last updated: 2026-10-20, after the **M1 release-readiness review** (Linux container; no Windows hardware available).
+
+## Release-readiness assessment (M1 review)
+
+| Question                                                                                     | Result      | Evidence                                                                                                                                              |
+| -------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 database invariants (pack conversion, ledger, idempotency, authorization, crash recovery) | **PASS**    | [`docs/M1_RELEASE_REVIEW.md`](docs/M1_RELEASE_REVIEW.md) §1; `apps/desktop/electron/main/review/*.review.test.ts`, `db/schema.test.ts`, `ipc.test.ts` |
+| Realistic catalog performance and reconciliation (6,000 products, 15,000 batches)            | **PASS**    | §2: scan p95 0.7 ms (service) / 22 ms (in app), name search p95 9.2 ms, all management screens < 500 ms, 0 ledger mismatches                          |
+| Approved cashier-first UI preserved                                                          | **PASS**    | §3; `apps/desktop/tests/e2e/review-ui.spec.ts` (4 sizes)                                                                                              |
+| M1 functionality overall (this environment)                                                  | **PASS**    | All gates below green; 3 minor defects fixed during the review (R-01…R-03)                                                                            |
+| M1 go-live on the pharmacy PC                                                                | **BLOCKED** | Windows checks W-01…W-20 in [`docs/WINDOWS_VERIFICATION.md`](docs/WINDOWS_VERIFICATION.md) not run                                                    |
+| Real billing / receipt printing                                                              | **BLOCKED** | M2 not built; production blockers P-01…P-08 (below)                                                                                                   |
 
 ## How to run
 
@@ -44,17 +55,17 @@ Unchanged from M0 and still working: app shell, status bar, honest device/sync s
 
 Final run on this branch:
 
-| Command                                                               | Result                                                                                                                  |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                                   | Pass                                                                                                                    |
-| `pnpm lint`                                                           | Pass (0 problems)                                                                                                       |
-| `pnpm typecheck`                                                      | Pass (all packages + root)                                                                                              |
-| `pnpm test` with `TEST_DATABASE_URL`                                  | **142 passed**: domain 33, contracts 11, desktop 75, API 13 (3 against real PostgreSQL 16), dashboard 3, architecture 7 |
-| `pnpm build`                                                          | Pass                                                                                                                    |
-| Desktop E2E (`xvfb-run -a pnpm --filter @pharmapro/desktop test:e2e`) | **10 passed** (M1 workflow, listed in `docs/UX_REVIEW.md`); 5 screenshot tests skipped unless `SCREENSHOTS=1`           |
-| Dashboard E2E                                                         | **2 passed**                                                                                                            |
-| Screenshots                                                           | Desktop at 1024×640, 1366×768, 1366×705, 1600×900, 1920×1080 (16 screens each at the four required sizes)               |
-| Dev mode                                                              | `electron-vite dev`: setup, sign-in and Products page loaded with HMR and no console/CSP errors                         |
+| Command                                                               | Result                                                                                                                                                                       |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                   | Pass                                                                                                                                                                         |
+| `pnpm lint`                                                           | Pass (0 problems)                                                                                                                                                            |
+| `pnpm typecheck`                                                      | Pass (all packages + root)                                                                                                                                                   |
+| `pnpm test` with `TEST_DATABASE_URL`                                  | **150 passed**, 1 skipped (opt-in benchmark): domain 33, contracts 11, desktop 83 (incl. 8 review tests), API 13 (3 against real PostgreSQL 16), dashboard 3, architecture 7 |
+| `pnpm build`                                                          | Pass                                                                                                                                                                         |
+| Desktop E2E (`xvfb-run -a pnpm --filter @pharmapro/desktop test:e2e`) | **14 passed** (10 M1 workflow + 4 UI-preservation review); 6 opt-in tests skipped (5 screenshots, 1 large-catalog latency, which passed separately)                          |
+| Dashboard E2E                                                         | **2 passed**                                                                                                                                                                 |
+| Screenshots                                                           | Desktop at 1024×640, 1366×768, 1366×705, 1600×900, 1920×1080 (16 screens each at the four required sizes)                                                                    |
+| Dev mode                                                              | `electron-vite dev`: setup, sign-in and Products page loaded with HMR and no console/CSP errors                                                                              |
 
 What the desktop tests cover, specifically:
 
@@ -76,14 +87,34 @@ What the desktop tests cover, specifically:
 - **Usability with pharmacy staff:** not tested.
 - **Password-hash cost on the target PC** (116 ms measured on this container): not measured.
 
+## Review tests (added by the M1 release review)
+
+| Test                                                                        | Command                                                                                             | Result                              |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Randomized ledger reconciliation, 3 seeds × 600 ops                         | part of `pnpm test`                                                                                 | PASS, 0 discrepancies               |
+| Crash recovery with SIGKILLed child process (mid-transaction, after commit) | part of `pnpm test`                                                                                 | PASS                                |
+| Hostile search input, write attribution, overflow handling                  | part of `pnpm test`                                                                                 | PASS (overflow was a defect, fixed) |
+| Catalog benchmark, 6,000 products                                           | `PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf`         | PASS (numbers in the review)        |
+| Real-app latency on that catalog                                            | `REVIEW_LARGE_DB=<dir> xvfb-run -a pnpm --filter @pharmapro/desktop exec playwright test review-ui` | PASS: scan → line p95 22 ms         |
+| UI preservation at 1024/1366/1600/1920                                      | part of desktop E2E                                                                                 | PASS                                |
+
 ## Blocked
 
-- **Nothing blocks M1 functionality.**
-- The authentication decisions still open (Q-09 password policy, Q-11 recovery when the only admin forgets the password, Q-12 workstation/disk security, Q-13 auto-lock) are documented. None of them created an insecure write path: all writes require an authenticated administrator session in the main process.
-- **Before M2:** decide Q-06 (SQLite driver), Q-10 (expiry cut-off), D-08 (payment methods) and D-10 (pricing/discount/returns policy). D-05 (printer) is needed for receipts.
+- **Nothing blocks M1 functionality in this environment.**
+- **M1 go-live is blocked on Windows verification** (W-01…W-20: runtime, `node:sqlite` on Windows, durability including power loss, scaling, scanner).
+- **Production blockers before real billing and receipt printing** (details in `docs/M1_RELEASE_REVIEW.md` §4):
+  - **P-01:** M2 not built.
+  - **P-02:** Windows verification.
+  - **P-03:** 2D GS1 DataMatrix scans cannot be matched (D-04, R-07).
+  - **P-04:** printer decision and tests (D-05).
+  - **P-05:** expiry trusts the PC clock (R-08).
+  - **P-06:** auth decisions Q-09/Q-11/Q-13.
+  - **P-07:** workstation security and backup (Q-12, OPS-01/02).
+  - **P-08:** payment/tax/discount/return policies (D-02/D-08/D-10).
+- Recommended resolutions for Q-06 and Q-09…Q-13 are in `docs/DECISIONS_PENDING.md`. **None was applied**; all are designed to be non-breaking.
 
 ## Next milestone
 
 **M2 — offline sales and hardware** (not started): sale finalization in one SQLite transaction (sale + lines + payment + FEFO batch movements + receipt print job), cash payment and change, receipt numbering, thermal printing after commit, reprint, sales history and returns, verified on Windows with real scanner/printer.
 
-**Exact next step:** the owner reviews M1 in the running app (`pnpm dev:desktop`) and in `docs/screenshots/desktop/`. They enter a few real products and a real supplier invoice, then answer Q-09 to Q-11, Q-06 and Q-10 so that M2 can start.
+**Exact next step:** (1) run `docs/WINDOWS_VERIFICATION.md` §A–C on the actual checkout PC, entering a few real products and a real supplier invoice; (2) the owner approves or amends the recommendations for Q-06 and Q-09…Q-13 and decides D-04 (2D barcodes) and D-05 (printer). M2 starts only after that.

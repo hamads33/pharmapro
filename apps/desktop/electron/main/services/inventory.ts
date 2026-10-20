@@ -67,6 +67,16 @@ export class InventoryService {
       products.map((p) => p.id),
       today,
     );
+    // One query for all unit ladders instead of one per product (large catalogs).
+    const ladders = new Map<string, Array<{ label: string; baseUnitsPerUnit: number }>>();
+    for (const u of all<UnitRow>(
+      this.db,
+      'SELECT * FROM product_units WHERE is_active = 1 ORDER BY product_id, base_units_per_unit DESC',
+    )) {
+      const list = ladders.get(u.product_id) ?? [];
+      list.push({ label: u.label, baseUnitsPerUnit: u.base_units_per_unit });
+      ladders.set(u.product_id, list);
+    }
     const rows: ProductStockRow[] = products.map((p) => {
       const s = stock.get(p.id) ?? EMPTY_STOCK;
       const status: ProductStockRow['status'] =
@@ -83,10 +93,7 @@ export class InventoryService {
         genericName: p.generic_name,
         isActive: p.is_active === 1,
         baseUnitPlural: p.base_unit_plural,
-        units: this.units(p.id).map((u) => ({
-          label: u.label,
-          baseUnitsPerUnit: u.base_units_per_unit,
-        })),
+        units: ladders.get(p.id) ?? [],
         onHandBase: s.onHand,
         eligibleBase: s.eligible,
         expiredBase: s.expired,

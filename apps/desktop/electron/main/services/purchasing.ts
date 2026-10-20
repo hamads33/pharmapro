@@ -218,6 +218,11 @@ export class PurchasingService {
           errors[`lines.${i}.expiryDate`] =
             `Batch ${line.batchNo} is already recorded with expiry ${formatExpiry(known.expiry_date)}`;
         }
+        // Money stays exact only within the safe-integer range; refuse instead of failing later.
+        if (!Number.isSafeInteger(line.unitCostPaisa * line.quantity)) {
+          errors[`lines.${i}.unitCostPaisa`] = 'Line total is too large';
+          return null;
+        }
         return {
           product,
           unit,
@@ -225,9 +230,10 @@ export class PurchasingService {
           lineCost: multiplyPaisa(paisa(line.unitCostPaisa), line.quantity),
         };
       });
+      const total = prepared.reduce((sum, p) => sum + (p?.lineCost ?? 0), 0);
+      if (!Number.isSafeInteger(total)) errors['lines'] = 'Invoice total is too large';
       if (Object.keys(errors).length > 0) throw validationError(errors);
 
-      const total = prepared.reduce((sum, p) => sum + (p?.lineCost ?? 0), 0);
       const at = ctx.now;
       run(
         this.db,

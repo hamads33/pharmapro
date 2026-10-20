@@ -32,7 +32,10 @@ export function ListTable<T>({
   loading,
   rowLabel,
   rowClassName,
+  total,
 }: {
+  /** Total matching rows; when larger than `rows`, a footer says the list is truncated. */
+  total?: number | undefined;
   caption: string;
   columns: ListColumn<T>[];
   rows: T[];
@@ -124,6 +127,15 @@ export function ListTable<T>({
           </tbody>
         </table>
       </div>
+      {total !== undefined && total > rows.length && (
+        <p
+          role="status"
+          className="shrink-0 border-t border-line bg-surface-muted px-3 py-1.5 text-xs text-ink-subtle tabular"
+        >
+          Showing {rows.length.toLocaleString('en-US')} of {total.toLocaleString('en-US')}. Search
+          or filter to find the rest.
+        </p>
+      )}
     </div>
   );
 }

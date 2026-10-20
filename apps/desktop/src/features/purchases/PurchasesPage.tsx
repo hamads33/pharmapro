@@ -62,6 +62,7 @@ export function PurchasesPage() {
         />
         <ListTable
           caption="Posted purchases"
+          total={list.data?.total}
           rows={list.data?.items ?? []}
           rowKey={(p) => p.id}
           rowLabel={(p) => `Invoice ${p.supplierInvoiceNo} from ${p.supplierName}`}
