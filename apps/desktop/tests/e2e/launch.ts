@@ -35,6 +35,6 @@ export async function launchDesktop(
       { width, height },
     );
   }
-  await page.waitForSelector('#medicine-search');
+  await page.waitForSelector('main');
   return { app, page, userDataDir };
 }

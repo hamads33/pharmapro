@@ -1,39 +1,93 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LockScreen } from './components/LockScreen';
+import type { SessionUser } from '@pharmapro/contracts';
+import { FirstRunSetup, SignInScreen } from './components/AuthScreens';
 import { NavigationRail } from './components/NavigationRail';
 import type { PageId } from './components/NavigationRail';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { StatusFooter } from './components/StatusFooter';
+import { ToastProvider } from './components/Toast';
 import { TopStatusBar } from './components/TopStatusBar';
 import { applyCartAction, EMPTY_CART } from './features/checkout/cart';
 import type { CartAction, CartState } from './features/checkout/cart';
 import { CheckoutPage } from './features/checkout/CheckoutPage';
 import type { CheckoutHandle } from './features/checkout/CheckoutPage';
+import { InventoryPage } from './features/inventory/InventoryPage';
+import { ProductsPage } from './features/products/ProductsPage';
+import { PurchasesPage } from './features/purchases/PurchasesPage';
+import { SuppliersPage } from './features/suppliers/SuppliersPage';
+import { AuthContext } from './lib/auth';
+import { call } from './lib/bridge';
 import { isEditableTarget } from './lib/keyboard';
 import { useSystemStatus } from './lib/useSystemStatus';
-import {
-  InventoryPage,
-  ProductsPage,
-  PurchasesPage,
-  ReturnsPage,
-  SalesPage,
-  SuppliersPage,
-} from './pages/OperationsPages';
+import { ReturnsPage, SalesPage } from './pages/OperationsPages';
 import { ReportsPage } from './pages/ReportsPage';
 import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SyncCenterPage } from './pages/SyncCenterPage';
 
-/** AppShell: top status bar, labelled navigation rail, page area and status footer. */
+type AuthView =
+  | { state: 'loading' }
+  | { state: 'setup' }
+  | { state: 'signin'; locked: boolean }
+  | { state: 'ready'; user: SessionUser }
+  | { state: 'error'; message: string };
+
+/** Offline sign-in gate (AUTH-01): nothing behind it renders until the main process has a session. */
 export function App() {
+  const [auth, setAuth] = useState<AuthView>({ state: 'loading' });
+
+  useEffect(() => {
+    void call('getAuthState').then((r) => {
+      if (!r.ok) setAuth({ state: 'error', message: r.error.message });
+      else if (r.data.session) setAuth({ state: 'ready', user: r.data.session });
+      else setAuth(r.data.needsSetup ? { state: 'setup' } : { state: 'signin', locked: false });
+    });
+  }, []);
+
+  const signOut = useCallback(() => {
+    void call('signOut').then(() => setAuth({ state: 'signin', locked: true }));
+  }, []);
+
+  if (auth.state === 'loading') return <div className="h-full bg-canvas" aria-busy="true" />;
+  if (auth.state === 'error') {
+    return (
+      <main className="flex h-full items-center justify-center bg-canvas p-6">
+        <div
+          role="alert"
+          className="max-w-md rounded-xl border border-danger-200 bg-surface p-6 text-sm"
+        >
+          <p className="font-semibold text-danger-700">PharmaPro cannot start</p>
+          <p className="mt-1 text-ink-muted">{auth.message}</p>
+        </div>
+      </main>
+    );
+  }
+  if (auth.state === 'setup')
+    return <FirstRunSetup onDone={(user) => setAuth({ state: 'ready', user })} />;
+  if (auth.state === 'signin')
+    return (
+      <SignInScreen locked={auth.locked} onDone={(user) => setAuth({ state: 'ready', user })} />
+    );
+
+  return (
+    <AuthContext.Provider value={{ user: auth.user, isAdmin: auth.user.role === 'admin', signOut }}>
+      <ToastProvider>
+        {/* Keyed by user so a different person never inherits the previous bill or screens. */}
+        <Workspace key={auth.user.id} user={auth.user} onLock={signOut} />
+      </ToastProvider>
+    </AuthContext.Provider>
+  );
+}
+
+/** AppShell: top status bar, labelled navigation rail, page area and status footer. */
+function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) {
   const status = useSystemStatus();
   const [page, setPage] = useState<PageId>('checkout');
-  const [settingsSection, setSettingsSection] = useState<SettingsSection>('profile');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [locked, setLocked] = useState(false);
   const checkout = useRef<CheckoutHandle>(null);
 
-  // The preview cart lives here so it survives navigating away and back. Memory only.
+  // The checkout bill lives here so it survives navigating away and back. Memory only.
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
   // Source of truth for dispatch; every cart change goes through dispatch, which keeps it current.
   const cartRef = useRef(cart);
@@ -51,7 +105,7 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (locked || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
       const editingOtherField =
         isEditableTarget(e.target) && (e.target as HTMLElement).id !== 'medicine-search';
       switch (e.key) {
@@ -69,7 +123,7 @@ export function App() {
           return;
         case 'F6':
           e.preventDefault();
-          // Never navigate away underneath a cashier typing into a quantity/cash field (UX-04).
+          // Never navigate away underneath someone typing into another field (UX-04).
           if (!editingOtherField) setPage('sales');
           return;
       }
@@ -88,13 +142,14 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [page, locked, goToCheckout]);
+  }, [page, goToCheckout]);
 
   const navigate = (id: PageId) => (id === 'checkout' ? goToCheckout() : setPage(id));
 
   return (
     <div className="flex h-full flex-col">
       <TopStatusBar
+        user={user}
         devices={status.devices}
         sync={status.sync}
         onOpenDevices={() => {
@@ -103,13 +158,18 @@ export function App() {
         }}
         onOpenSync={() => setPage('sync')}
         onShowShortcuts={() => setShortcutsOpen(true)}
-        onLock={() => setLocked(true)}
+        onLock={onLock}
       />
       <div className="flex min-h-0 flex-1">
         <NavigationRail current={page} onNavigate={navigate} />
         <main className="min-w-0 flex-1" aria-label={page}>
           {page === 'checkout' && (
-            <CheckoutPage cart={cart} dispatch={dispatch} handleRef={checkout} />
+            <CheckoutPage
+              cart={cart}
+              dispatch={dispatch}
+              handleRef={checkout}
+              onManageProducts={() => setPage('products')}
+            />
           )}
           {page === 'sales' && <SalesPage />}
           {page === 'products' && <ProductsPage />}
@@ -137,14 +197,6 @@ export function App() {
         onShowShortcuts={() => setShortcutsOpen(true)}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      {locked && (
-        <LockScreen
-          onClose={() => {
-            setLocked(false);
-            goToCheckout();
-          }}
-        />
-      )}
     </div>
   );
 }

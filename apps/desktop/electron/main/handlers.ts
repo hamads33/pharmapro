@@ -71,6 +71,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     listUsers: () => ({ items: need(auth).listUsers() }),
     createUser: (input, ctx) => need(auth).createUser(act(ctx), input),
     setUserActive: (input, ctx) => need(auth).setUserActive(act(ctx), input),
+    resetUserPassword: (input, ctx) => need(auth).resetUserPassword(act(ctx), input),
 
     checkoutLookup: (input) => need(catalog).checkoutLookup(input.query),
     listProducts: (input) => need(catalog).listProducts(input),

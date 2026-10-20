@@ -278,6 +278,34 @@ export class AuthService {
     return toSummary(one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', id)!);
   }
 
+  /** Administrator sets a new password for someone who forgot theirs; clears any lockout. */
+  async resetUserPassword(
+    ctx: ActionContext,
+    input: { userId: string; password: string },
+  ): Promise<UserSummary> {
+    const hash = await hashPassword(input.password, this.scrypt);
+    return transaction(this.db, () => {
+      const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', input.userId);
+      if (!u) throw new AppError('NOT_FOUND', 'User was not found.');
+      run(
+        this.db,
+        'UPDATE users SET password_hash = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+        hash,
+        ctx.now.toISOString(),
+        u.id,
+      );
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: 'user.password_reset',
+        entityType: 'user',
+        entityId: u.id,
+        summary: `Reset the password of "${u.username}"`,
+        at: ctx.now,
+      });
+      return toSummary(one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', u.id)!);
+    });
+  }
+
   setUserActive(ctx: ActionContext, input: { userId: string; isActive: boolean }): UserSummary {
     return transaction(this.db, () => {
       const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', input.userId);

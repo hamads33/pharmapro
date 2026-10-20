@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppInfo, DeviceStatus, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contracts';
-import { callMain } from './bridge';
+import { fetchData } from './bridge';
 
 export type Loadable<T> =
   { state: 'loading' } | { state: 'loaded'; value: T } | { state: 'failed'; message: string };
@@ -13,15 +13,14 @@ export interface SystemStatus {
   refresh: () => void;
 }
 
-function toMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Status could not be read.';
-}
-
 async function load<T>(fn: () => Promise<T>): Promise<Loadable<T>> {
   try {
     return { state: 'loaded', value: await fn() };
   } catch (error) {
-    return { state: 'failed', message: toMessage(error) };
+    return {
+      state: 'failed',
+      message: error instanceof Error ? error.message : 'Status could not be read.',
+    };
   }
 }
 
@@ -36,10 +35,10 @@ export function useSystemStatus(): SystemStatus {
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
-      load(() => callMain('getAppInfo')),
-      load(() => callMain('getDatabaseStatus')),
-      load(() => callMain('getDeviceStatus')),
-      load(() => callMain('getSyncStatus')),
+      load(() => fetchData('getAppInfo')),
+      load(() => fetchData('getDatabaseStatus')),
+      load(() => fetchData('getDeviceStatus')),
+      load(() => fetchData('getSyncStatus')),
     ]).then(([a, d, dv, s]) => {
       if (cancelled) return;
       setApp(a);

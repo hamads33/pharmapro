@@ -1,14 +1,8 @@
 import { CalendarClock, CircleSlash, PackageX, TriangleAlert } from 'lucide-react';
-import { formatPaisa } from '@pharmapro/domain';
 import { cx } from '../../lib/cx';
-import { findUnit, isSellable } from './previewCatalog';
-import type { Availability, PreviewMedicine } from './previewCatalog';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export function formatExpiry(isoMonth: string): string {
-  const [y, m] = isoMonth.split('-');
-  return `${MONTHS[Number(m) - 1] ?? '?'} ${y}`;
-}
+import type { Availability, CheckoutProduct } from '@pharmapro/contracts';
+import { formatExpiry, formatPaisa, paisa } from '@pharmapro/domain';
+import { findUnit, isSellable } from './cart';
 
 const availabilityStyle: Record<
   Availability,
@@ -21,7 +15,7 @@ const availabilityStyle: Record<
   expired_only: { label: 'Expired — blocked', className: 'text-danger-700', icon: CircleSlash },
 };
 
-export function AvailabilityLabel({ medicine }: { medicine: PreviewMedicine }) {
+export function AvailabilityLabel({ medicine }: { medicine: CheckoutProduct }) {
   const style = availabilityStyle[medicine.availability];
   const Icon = style.icon;
   return (
@@ -40,24 +34,26 @@ export function SearchResultRow({
   medicine,
   optionId,
   highlighted,
-  selectedUnitCode,
+  selectedUnitId,
   onHover,
   onAdd,
   onSelectUnit,
 }: {
-  medicine: PreviewMedicine;
+  medicine: CheckoutProduct;
   optionId: string;
   highlighted: boolean;
-  selectedUnitCode: string;
+  selectedUnitId: string;
   onHover: () => void;
   onAdd: () => void;
-  onSelectUnit: (code: string) => void;
+  onSelectUnit: (unitId: string) => void;
 }) {
   const sellable = isSellable(medicine);
-  const unit = findUnit(medicine, selectedUnitCode);
+  const unit = findUnit(medicine, selectedUnitId);
   const stockDetail = sellable
     ? `${medicine.eligibleBaseQuantity.toLocaleString('en-US')} ${medicine.baseUnitPlural}${
-        medicine.nearestExpiry ? ` · exp ${formatExpiry(medicine.nearestExpiry)}` : ''
+        medicine.nearestEligibleExpiry
+          ? ` · exp ${formatExpiry(medicine.nearestEligibleExpiry)}`
+          : ''
       }`
     : medicine.availability === 'expired_only'
       ? 'Only expired batches'
@@ -86,12 +82,12 @@ export function SearchResultRow({
             sellable ? 'text-ink' : 'text-ink-subtle',
           )}
         >
-          <span className="font-semibold">{medicine.brand}</span>{' '}
+          <span className="font-semibold">{medicine.brandName}</span>{' '}
           <span className="font-semibold">{medicine.strength}</span>
           <span className="text-ink-subtle"> · {medicine.dosageForm}</span>
         </p>
         <p className="flex min-w-0 items-center gap-2 text-[13px] leading-5 text-ink-subtle">
-          <span className="truncate">{medicine.generic ?? 'Generic not recorded'}</span>
+          <span className="truncate">{medicine.genericName ?? 'Generic not recorded'}</span>
           <span className="shrink-0 @2xl:hidden">
             <AvailabilityLabel medicine={medicine} />
           </span>
@@ -106,17 +102,17 @@ export function SearchResultRow({
       <div className="flex flex-col items-end gap-1">
         <div
           role="group"
-          aria-label={`Selling unit for ${medicine.brand}`}
+          aria-label={`Selling unit for ${medicine.brandName}`}
           className="flex rounded-md bg-surface-sunken p-0.5"
           onClick={(e) => e.stopPropagation()}
         >
           {medicine.units.map((u) => (
             <button
-              key={u.code}
+              key={u.id}
               type="button"
               tabIndex={-1}
-              aria-pressed={u.code === unit.code}
-              onClick={() => onSelectUnit(u.code)}
+              aria-pressed={u.id === unit.id}
+              onClick={() => onSelectUnit(u.id)}
               title={
                 u.baseUnitsPerUnit > 1
                   ? `${u.label} = ${u.baseUnitsPerUnit} ${medicine.baseUnitPlural}`
@@ -124,7 +120,7 @@ export function SearchResultRow({
               }
               className={cx(
                 'h-6 rounded px-2 text-xs font-medium transition-colors',
-                u.code === unit.code
+                u.id === unit.id
                   ? 'bg-surface text-accent-700 shadow-sm'
                   : 'text-ink-subtle hover:text-ink',
               )}
@@ -134,7 +130,7 @@ export function SearchResultRow({
           ))}
         </div>
         <p className="text-[13px] whitespace-nowrap text-ink-subtle tabular">
-          <span className="font-semibold text-ink">{formatPaisa(unit.pricePaisa)}</span> /{' '}
+          <span className="font-semibold text-ink">{formatPaisa(paisa(unit.pricePaisa))}</span> /{' '}
           {unit.label.toLowerCase()}
           {unit.baseUnitsPerUnit > 1 && <span> ({unit.baseUnitsPerUnit})</span>}
         </p>

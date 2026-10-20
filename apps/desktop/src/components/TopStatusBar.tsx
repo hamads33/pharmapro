@@ -1,4 +1,5 @@
-import { Cloud, Keyboard, Lock, Printer, ScanBarcode, UserRound } from 'lucide-react';
+import { Cloud, Keyboard, Lock, Printer, ScanBarcode, ShieldCheck, UserRound } from 'lucide-react';
+import type { SessionUser } from '@pharmapro/contracts';
 import type { ReactNode } from 'react';
 import { formatKarachiDate, formatKarachiTime } from '@pharmapro/domain';
 import type { Loadable } from '../lib/useSystemStatus';
@@ -44,6 +45,7 @@ export function TopStatusBar({
   onOpenSync,
   onShowShortcuts,
   onLock,
+  user,
 }: {
   devices: Loadable<DeviceStatus>;
   sync: Loadable<SyncStatus>;
@@ -51,6 +53,7 @@ export function TopStatusBar({
   onOpenSync: () => void;
   onShowShortcuts: () => void;
   onLock: () => void;
+  user: SessionUser;
 }) {
   const now = useNow();
   const stateOf = <T,>(l: Loadable<T>, pick: (v: T) => IndicatorState): IndicatorState =>
@@ -128,17 +131,34 @@ export function TopStatusBar({
           <span className="hidden min-[1500px]:inline">Shortcuts</span>
           <Kbd>F1</Kbd>
         </button>
+        <span
+          className="inline-flex h-8 max-w-48 items-center gap-2 pl-1 text-xs"
+          title={`Signed in as ${user.username}`}
+        >
+          <span
+            className={`flex size-6 shrink-0 items-center justify-center rounded-full ${user.role === 'admin' ? 'bg-accent-50 text-accent-700' : 'bg-surface-sunken text-ink-subtle'}`}
+          >
+            {user.role === 'admin' ? (
+              <ShieldCheck aria-hidden className="size-3.5" />
+            ) : (
+              <UserRound aria-hidden className="size-3.5" />
+            )}
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-semibold text-ink">{user.displayName}</span>
+            <span className="block text-[11px] text-ink-subtle">
+              {user.role === 'admin' ? 'Administrator' : 'Cashier'}
+            </span>
+          </span>
+        </span>
         <button
           type="button"
           onClick={onLock}
-          title="Lock screen (sign-in preview)"
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-line pr-2 pl-1 text-xs hover:bg-surface-muted"
+          title="Lock the screen and sign out"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2 text-xs font-medium text-ink-muted hover:bg-surface-muted"
         >
-          <span className="flex size-6 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle">
-            <UserRound aria-hidden className="size-3.5" />
-          </span>
-          <span className="font-medium text-ink-muted">Not signed in</span>
-          <Lock aria-hidden className="size-3.5 text-ink-subtle" />
+          <Lock aria-hidden className="size-3.5" />
+          Lock
         </button>
       </div>
     </header>

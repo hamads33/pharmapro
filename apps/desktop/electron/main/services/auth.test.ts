@@ -148,4 +148,30 @@ describe('offline authentication (AUTH-01..03)', () => {
     await t.ok('signOut');
     expect((await t.call('signIn', { username: 'owner', password: 'new-password' })).ok).toBe(true);
   });
+
+  it('lets an administrator reset a forgotten password, audited', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const c = await t.ok('createUser', {
+      username: 'cash1',
+      displayName: 'C',
+      role: 'cashier',
+      password: 'cashier-pass',
+      confirmPassword: 'cashier-pass',
+    });
+    await t.ok('resetUserPassword', {
+      userId: c.id,
+      password: 'brand-new-pass',
+      confirmPassword: 'brand-new-pass',
+    });
+    await t.ok('signOut');
+    expect((await t.call('signIn', { username: 'cash1', password: 'brand-new-pass' })).ok).toBe(
+      true,
+    );
+    expect(
+      t.db
+        .prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'user.password_reset'")
+        .get(),
+    ).toEqual({ n: 1 });
+  });
 });

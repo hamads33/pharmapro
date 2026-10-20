@@ -1,0 +1,185 @@
+import type { ReactNode } from 'react';
+import { cx } from '../lib/cx';
+
+export interface ListColumn<T> {
+  key: string;
+  header: string;
+  render: (row: T) => ReactNode;
+  align?: 'left' | 'right' | 'center';
+  /** CSS width, e.g. "8rem". Omit for flexible columns. */
+  width?: string;
+  /** Hide below this container width (keeps 1024px layouts readable). */
+  hideBelow?: 'md' | 'lg' | 'xl';
+}
+
+const hide = {
+  md: 'hidden @3xl:table-cell',
+  lg: 'hidden @5xl:table-cell',
+  xl: 'hidden @6xl:table-cell',
+} as const;
+
+/**
+ * Dense, keyboard-reachable data table for management screens. Rows open with click or Enter.
+ * The header stays visible while the body scrolls.
+ */
+export function ListTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  onOpen,
+  empty,
+  loading,
+  rowLabel,
+  rowClassName,
+}: {
+  caption: string;
+  columns: ListColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  onOpen?: (row: T) => void;
+  empty: ReactNode;
+  loading?: boolean;
+  rowLabel?: (row: T) => string;
+  rowClassName?: (row: T) => string | undefined;
+}) {
+  return (
+    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="min-h-0 flex-1 overflow-auto" aria-busy={loading || undefined}>
+        <table className="w-full table-fixed border-collapse text-sm">
+          <caption className="sr-only">{caption}</caption>
+          <thead className="sticky top-0 z-10 bg-surface-muted shadow-[inset_0_-1px_0_var(--color-line)]">
+            <tr>
+              {columns.map((c) => (
+                <th
+                  key={c.key}
+                  scope="col"
+                  style={c.width ? { width: c.width } : undefined}
+                  className={cx(
+                    'h-9 px-3 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-subtle uppercase',
+                    c.align === 'right'
+                      ? 'text-right'
+                      : c.align === 'center'
+                        ? 'text-center'
+                        : 'text-left',
+                    c.hideBelow && hide[c.hideBelow],
+                  )}
+                >
+                  {c.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length}>
+                  {loading ? (
+                    <p className="px-4 py-10 text-center text-sm text-ink-subtle">Loading…</p>
+                  ) : (
+                    empty
+                  )}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr
+                  key={rowKey(row)}
+                  tabIndex={onOpen ? 0 : undefined}
+                  aria-label={rowLabel?.(row)}
+                  onClick={onOpen ? () => onOpen(row) : undefined}
+                  onKeyDown={
+                    onOpen
+                      ? (e) => {
+                          if (e.key === 'Enter' && e.target === e.currentTarget) {
+                            e.preventDefault();
+                            onOpen(row);
+                          }
+                        }
+                      : undefined
+                  }
+                  className={cx(
+                    'border-b border-line last:border-b-0',
+                    onOpen &&
+                      'cursor-pointer hover:bg-surface-muted focus-visible:bg-accent-50 focus-visible:outline-offset-[-2px]',
+                    rowClassName?.(row),
+                  )}
+                >
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      className={cx(
+                        'h-12 px-3 py-1.5 align-middle',
+                        c.align === 'right' && 'text-right tabular',
+                        c.align === 'center' && 'text-center',
+                        c.hideBelow && hide[c.hideBelow],
+                      )}
+                    >
+                      {c.render(row)}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Search box for list toolbars (debounced by the page's query hook). */
+export function SearchBox({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+}) {
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="h-9 w-80 max-w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+    />
+  );
+}
+
+export function Segmented<V extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: V;
+  onChange: (v: V) => void;
+  options: Array<{ value: V; label: string }>;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-surface-sunken p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cx(
+            'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-ink-subtle hover:text-ink',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

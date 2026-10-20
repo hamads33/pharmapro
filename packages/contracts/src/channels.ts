@@ -22,6 +22,7 @@ export const IPC_METHODS = {
   listUsers: { channel: 'users:list', access: 'admin' },
   createUser: { channel: 'users:create', access: 'admin' },
   setUserActive: { channel: 'users:set-active', access: 'admin' },
+  resetUserPassword: { channel: 'users:reset-password', access: 'admin' },
 
   checkoutLookup: { channel: 'checkout:lookup', access: 'signed_in' },
 

@@ -5,6 +5,8 @@ import {
   Printer,
   ReceiptText,
   ScanBarcode,
+  ScrollText,
+  UserRound,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -18,15 +20,31 @@ import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import { StatusIndicator } from '../components/StatusIndicator';
 import { cx } from '../lib/cx';
+import {
+  ActivityLogSection,
+  MyAccountSection,
+  StockIntegrityCheck,
+  UsersSection,
+} from '../features/settings/AccountSections';
 import type { Loadable } from '../lib/useSystemStatus';
 
 export type SettingsSection =
-  'profile' | 'receipt' | 'users' | 'scanner' | 'printer' | 'backup' | 'about';
+  | 'account'
+  | 'users'
+  | 'activity'
+  | 'profile'
+  | 'receipt'
+  | 'scanner'
+  | 'printer'
+  | 'backup'
+  | 'about';
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> = [
+  { id: 'account', label: 'My account', icon: UserRound },
+  { id: 'users', label: 'Users & roles', icon: Users },
+  { id: 'activity', label: 'Activity log', icon: ScrollText },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
   { id: 'receipt', label: 'Receipt', icon: ReceiptText },
-  { id: 'users', label: 'Users & roles', icon: Users },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
   { id: 'backup', label: 'Backup', icon: DatabaseBackup },
@@ -50,7 +68,7 @@ export function SettingsPage({
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Settings"
-        description="Workstation, receipt, people and device setup. Most sections are built in M1–M2."
+        description="Your account, staff, activity log, devices and diagnostics."
       />
       <div className="flex min-h-0 flex-1">
         <nav
@@ -82,12 +100,9 @@ export function SettingsPage({
           <div className="max-w-3xl space-y-4 px-6 py-5">
             {section === 'profile' && <ProfileSection />}
             {section === 'receipt' && <ReceiptSection />}
-            {section === 'users' && (
-              <Placeholder title="Users & roles" milestone="M1">
-                Cashier and admin accounts with offline sign-in. Cashiers cannot change prices,
-                stock or refunds without an admin.
-              </Placeholder>
-            )}
+            {section === 'account' && <MyAccountSection />}
+            {section === 'users' && <UsersSection />}
+            {section === 'activity' && <ActivityLogSection />}
             {section === 'scanner' && <ScannerSection devices={devices} />}
             {section === 'printer' && <PrinterSection devices={devices} />}
             {section === 'backup' && (
@@ -347,6 +362,7 @@ function DiagnosticsSection({
           </div>
         ))}
       </dl>
+      <StockIntegrityCheck />
     </SectionCard>
   );
 }

@@ -107,7 +107,8 @@ export function payloadHash(payload: unknown): string {
               .map(([k, x]) => [k, stable(x)]),
           )
         : v;
-  const { requestId: _ignored, ...rest } = payload as Record<string, unknown>;
+  const rest = { ...(payload as Record<string, unknown>) };
+  delete rest['requestId'];
   return createHash('sha256')
     .update(JSON.stringify(stable(rest)))
     .digest('hex');

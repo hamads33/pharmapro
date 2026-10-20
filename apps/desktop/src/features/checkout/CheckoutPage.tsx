@@ -2,24 +2,26 @@ import {
   CircleAlert,
   CircleCheck,
   PackageSearch,
+  Pill,
   ScanBarcode,
   Search,
   TriangleAlert,
 } from 'lucide-react';
-import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
+import type { CheckoutLookupResult, CheckoutProduct } from '@pharmapro/contracts';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { Kbd } from '../../components/Kbd';
 import { PreviewBadge } from '../../components/PreviewBadge';
+import { useAuth } from '../../lib/auth';
+import { call } from '../../lib/bridge';
 import { cx } from '../../lib/cx';
+import { productTitle } from './cart';
 import type { CartAction, CartResult, CartState } from './cart';
 import type { PanelMode } from './CartPanel';
 import { CartPanel } from './CartPanel';
 import { MedicineSearch } from './MedicineSearch';
-import { PREVIEW_CATALOG } from './previewCatalog';
-import type { PreviewMedicine } from './previewCatalog';
-import { searchCatalog } from './search';
 import { SearchResultRow } from './SearchResultRow';
 
 export interface CheckoutHandle {
@@ -28,36 +30,68 @@ export interface CheckoutHandle {
 }
 
 type Feedback = { tone: 'ok' | 'warn'; message: string } | null;
+type Lookup = { query: string; result: CheckoutLookupResult } | null;
 
 const LISTBOX_ID = 'medicine-results';
+const TYPING_DEBOUNCE_MS = 120;
+
+function unavailableMessage(
+  r: Extract<CheckoutLookupResult, { kind: 'barcode_unavailable' }>,
+): string {
+  return r.reason === 'product_inactive'
+    ? `${r.productName} is disabled in Products and cannot be sold`
+    : `This barcode's pack size of ${r.productName} is not sold separately`;
+}
 
 export function CheckoutPage({
   cart,
   dispatch,
   handleRef,
+  onManageProducts,
 }: {
   cart: CartState;
   dispatch: (action: CartAction) => CartResult;
   handleRef: Ref<CheckoutHandle>;
+  onManageProducts: () => void;
 }) {
+  const { isAdmin } = useAuth();
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
+  const [lookup, setLookup] = useState<Lookup>(null);
   const [highlight, setHighlight] = useState(0);
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [requestedMode, setMode] = useState<PanelMode>('bill');
+  const [flashLineId, setFlashLineId] = useState<string | null>(null);
+  const seq = useRef(0);
   // Payment needs something to pay for; an empty bill always shows the bill view.
   const mode: PanelMode = cart.lines.length === 0 ? 'bill' : requestedMode;
-  const [flashLineId, setFlashLineId] = useState<string | null>(null);
 
-  const outcome = useMemo(() => searchCatalog(PREVIEW_CATALOG, query), [query]);
-  const results = outcome.kind === 'results' ? outcome.items : [];
+  /** Real catalog lookup in the main process. Stale responses are ignored. */
+  const runLookup = useCallback(async (q: string): Promise<CheckoutLookupResult | null> => {
+    const id = ++seq.current;
+    const r = await call('checkoutLookup', { query: q });
+    if (id !== seq.current) return null;
+    if (!r.ok) {
+      setFeedback({ tone: 'warn', message: r.error.message });
+      return null;
+    }
+    setLookup({ query: q, result: r.data });
+    return r.data;
+  }, []);
+
+  // Debounced lookup while typing; Enter (scanner or keyboard) looks up immediately instead.
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => void runLookup(query),
+      query.trim() ? TYPING_DEBOUNCE_MS : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [query, runLookup]);
+
+  const outcome = lookup?.result ?? null;
+  const results = outcome?.kind === 'results' ? outcome.items : [];
   const active = results[Math.min(highlight, results.length - 1)];
-
-  const focusSearch = () => {
-    setMode((m) => (m === 'payment' ? m : 'bill'));
-    searchRef.current?.focus();
-  };
 
   useImperativeHandle(handleRef, () => ({
     // Synchronous on purpose: called from keydown so the keystroke itself lands in the input.
@@ -89,10 +123,10 @@ export function CheckoutPage({
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  const unitFor = (m: PreviewMedicine) => unitChoice[m.id] ?? m.defaultUnitCode;
+  const unitFor = (p: CheckoutProduct) => unitChoice[p.id] ?? p.defaultUnitId;
 
-  const add = (medicine: PreviewMedicine, unitCode: string, via: 'scan' | 'search') => {
-    const result = dispatch({ type: 'add', medicine, unitCode });
+  const add = (product: CheckoutProduct, unitId: string, via: 'scan' | 'search') => {
+    const result = dispatch({ type: 'add', product, unitId });
     setFeedback({
       tone: result.ok ? 'ok' : 'warn',
       message: via === 'scan' && result.ok ? `Scanned · ${result.message}` : result.message,
@@ -107,10 +141,35 @@ export function CheckoutPage({
 
   const cycleUnit = (direction: 1 | -1) => {
     if (!active) return;
-    const codes = active.units.map((u) => u.code);
-    const index = codes.indexOf(unitFor(active));
-    const next = codes[(index + direction + codes.length) % codes.length];
+    const ids = active.units.map((u) => u.id);
+    const index = ids.indexOf(unitFor(active));
+    const next = ids[(index + direction + ids.length) % ids.length];
     if (next) setUnitChoice((c) => ({ ...c, [active.id]: next }));
+  };
+
+  const submit = async () => {
+    const q = query;
+    // Reuse the displayed result when it is current; otherwise look up now (fast scanner input).
+    const current = lookup && lookup.query === q ? lookup.result : await runLookup(q);
+    if (!current) return;
+    switch (current.kind) {
+      case 'barcode_match':
+        add(current.product, current.unitId, 'scan');
+        break;
+      case 'barcode_unknown':
+        setFeedback({ tone: 'warn', message: `Barcode not found: ${current.code}` });
+        break;
+      case 'barcode_unavailable':
+        setFeedback({ tone: 'warn', message: unavailableMessage(current) });
+        break;
+      case 'results': {
+        const pick = lookup?.query === q ? (active ?? current.items[0]) : current.items[0];
+        if (pick) add(pick, unitFor(pick), 'search');
+        break;
+      }
+      default:
+        break;
+    }
   };
 
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -133,10 +192,7 @@ export function CheckoutPage({
         break;
       case 'Enter':
         e.preventDefault();
-        if (outcome.kind === 'barcode_match') add(outcome.medicine, outcome.unitCode, 'scan');
-        else if (outcome.kind === 'barcode_unknown')
-          setFeedback({ tone: 'warn', message: `Barcode not found: ${outcome.code}` });
-        else if (active) add(active, unitFor(active), 'search');
+        if (query.trim()) void submit();
         break;
       case 'Escape':
         if (query) {
@@ -149,20 +205,18 @@ export function CheckoutPage({
     }
   };
 
-  const runSample = (sample: string) => {
-    setQuery(sample);
-    setHighlight(0);
-    searchRef.current?.focus();
-  };
-
   return (
     <div className="flex h-full min-h-0">
       <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2.5 border-b border-preview-200 bg-preview-50 px-5 py-1.5 text-[13px] text-preview-700">
-          <PreviewBadge label="Checkout preview" />
-          <p className="min-w-0 truncate">
-            Transactions are not saved. Medicines below are{' '}
-            <strong className="font-semibold">fictional preview data</strong> held in memory only.
+          <PreviewBadge label="Sales not enabled" />
+          <p
+            className="min-w-0 truncate"
+            title="Products, prices and stock are real. Completing sales, payment and receipts are built in milestone M2."
+          >
+            Catalog and stock are live.{' '}
+            <strong className="font-semibold">The bill is not saved</strong> — completing sales
+            arrives in M2.
           </p>
         </div>
 
@@ -200,15 +254,16 @@ export function CheckoutPage({
         </div>
 
         <div className="mx-5 mb-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-          {outcome.kind === 'results' && (
+          {outcome?.kind === 'results' && (
             <>
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-muted px-4 text-xs text-ink-subtle">
                 <span>
                   <span className="font-semibold text-ink-muted">{results.length}</span>{' '}
-                  {results.length === 1 ? 'match' : 'matches'} for “{query.trim()}”
+                  {results.length === 1 ? 'match' : 'matches'} for “{lookup?.query.trim()}”
+                  {outcome.truncated && ' — refine the search to see more'}
                 </span>
                 <span className="hidden items-center gap-1 lg:flex">
-                  Stock & expiry shown are preview values
+                  Stock excludes expired batches
                 </span>
               </div>
               <ul
@@ -223,11 +278,11 @@ export function CheckoutPage({
                     optionId={`opt-${m.id}`}
                     medicine={m}
                     highlighted={m.id === active?.id}
-                    selectedUnitCode={unitFor(m)}
+                    selectedUnitId={unitFor(m)}
                     onHover={() => setHighlight(i)}
                     onAdd={() => add(m, unitFor(m), 'search')}
-                    onSelectUnit={(code) => {
-                      setUnitChoice((c) => ({ ...c, [m.id]: code }));
+                    onSelectUnit={(unitId) => {
+                      setUnitChoice((c) => ({ ...c, [m.id]: unitId }));
                       setHighlight(i);
                       searchRef.current?.focus();
                     }}
@@ -237,9 +292,15 @@ export function CheckoutPage({
             </>
           )}
 
-          {outcome.kind === 'idle' && <IdleState onSample={runSample} />}
+          {(outcome === null || outcome.kind === 'idle') && (
+            <IdleState
+              catalogSize={outcome?.kind === 'idle' ? outcome.catalogSize : null}
+              isAdmin={isAdmin}
+              onManageProducts={onManageProducts}
+            />
+          )}
 
-          {outcome.kind === 'no_results' && (
+          {outcome?.kind === 'no_results' && (
             <EmptyState
               icon={<Search aria-hidden />}
               title={`No medicine matches “${outcome.query}”`}
@@ -250,23 +311,37 @@ export function CheckoutPage({
             </EmptyState>
           )}
 
-          {outcome.kind === 'barcode_match' && (
+          {outcome?.kind === 'barcode_match' && (
             <EmptyState
               icon={<ScanBarcode aria-hidden />}
-              title={`${outcome.medicine.brand} ${outcome.medicine.strength}`}
+              title={productTitle(outcome.product)}
               className="flex-1"
               action={
                 <span className="inline-flex items-center gap-1.5 text-xs text-ink-subtle">
-                  <Kbd>Enter</Kbd> adds 1 {outcome.unitCode.toLowerCase()} — scanners send Enter
-                  automatically
+                  <Kbd>Enter</Kbd> adds 1{' '}
+                  {outcome.product.units
+                    .find((u) => u.id === outcome.unitId)
+                    ?.label.toLowerCase() ?? 'unit'}{' '}
+                  — scanners send Enter automatically
                 </span>
               }
             >
-              Barcode {outcome.code} matches this preview medicine.
+              Barcode {outcome.code} is set up for this product.
             </EmptyState>
           )}
 
-          {outcome.kind === 'barcode_unknown' && (
+          {outcome?.kind === 'barcode_unavailable' && (
+            <EmptyState
+              tone="warning"
+              icon={<CircleAlert aria-hidden />}
+              title="Barcode cannot be sold"
+              className="flex-1"
+            >
+              {unavailableMessage(outcome)}. Nothing was added.
+            </EmptyState>
+          )}
+
+          {outcome?.kind === 'barcode_unknown' && (
             <EmptyState
               tone="warning"
               icon={<CircleAlert aria-hidden />}
@@ -280,24 +355,34 @@ export function CheckoutPage({
                     onClick={() => {
                       setQuery('');
                       setFeedback(null);
-                      focusSearch();
+                      searchRef.current?.focus();
                     }}
                   >
                     Search by name
                   </Button>
-                  <Button
-                    variant="secondary"
-                    disabled
-                    title="Product setup requires an admin and is built in M1"
-                  >
-                    Set up new product
-                  </Button>
+                  {isAdmin ? (
+                    <Button
+                      variant="secondary"
+                      icon={<Pill aria-hidden className="size-4" />}
+                      onClick={onManageProducts}
+                    >
+                      Set up in Products
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      disabled
+                      title="Only an administrator can set up products"
+                    >
+                      Set up new product
+                    </Button>
+                  )}
                 </>
               }
             >
-              <span className="tabular font-medium text-ink-muted">{outcome.code}</span> is not in
-              the catalog. Nothing was added. Search by name instead; new products are set up by an
-              admin (available in M1).
+              <span className="font-medium text-ink-muted tabular">{outcome.code}</span> is not in
+              the catalog. Nothing was added. Search by name instead, or ask an administrator to add
+              this barcode to the product.
             </EmptyState>
           )}
         </div>
@@ -328,15 +413,35 @@ export function CheckoutPage({
   );
 }
 
-function IdleState({ onSample }: { onSample: (q: string) => void }) {
-  const samples: Array<{ label: string; query: string; hint: string }> = [
-    { label: 'para', query: 'para', hint: 'brand name' },
-    { label: 'omeprazole', query: 'omeprazole', hint: 'generic name' },
-    { label: '2900000000014', query: '2900000000014', hint: 'preview barcode' },
-    { label: '4006381333931', query: '4006381333931', hint: 'unknown barcode' },
-    { label: 'calcivit', query: 'calcivit', hint: 'long name' },
-    { label: 'diclo', query: 'diclo', hint: 'expired stock' },
-  ];
+function IdleState({
+  catalogSize,
+  isAdmin,
+  onManageProducts,
+}: {
+  catalogSize: number | null;
+  isAdmin: boolean;
+  onManageProducts: () => void;
+}) {
+  if (catalogSize === 0) {
+    return (
+      <EmptyState
+        icon={<Pill aria-hidden />}
+        title="No products in the catalog yet"
+        className="flex-1"
+        action={
+          isAdmin ? (
+            <Button variant="primary" onClick={onManageProducts}>
+              Add products
+            </Button>
+          ) : undefined
+        }
+      >
+        {isAdmin
+          ? 'Add medicines with their units, prices and barcodes, then record opening stock or a purchase.'
+          : 'Ask an administrator to add medicines in Products.'}
+      </EmptyState>
+    );
+  }
   return (
     <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center">
       <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-accent-50 text-accent-700">
@@ -347,22 +452,12 @@ function IdleState({ onSample }: { onSample: (q: string) => void }) {
         Scan the pack barcode, or type part of a brand or generic name. Results show strength, form,
         selling unit, price and stock warnings.
       </p>
-      <div className="mt-5 w-full max-w-lg rounded-lg border border-dashed border-preview-200 bg-preview-50/50 p-3">
-        <p className="mb-2 text-xs font-semibold text-preview-700">Try the preview catalog</p>
-        <div className="flex flex-wrap justify-center gap-1.5">
-          {samples.map((s) => (
-            <button
-              key={s.query}
-              type="button"
-              onClick={() => onSample(s.query)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-ink hover:border-accent-600 hover:text-accent-700"
-            >
-              <span className="font-medium tabular">{s.label}</span>
-              <span className="text-xs text-ink-subtle">{s.hint}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {catalogSize !== null && (
+        <p className="mt-3 text-xs text-ink-subtle tabular">
+          {catalogSize.toLocaleString('en-US')} active {catalogSize === 1 ? 'product' : 'products'}{' '}
+          in the catalog
+        </p>
+      )}
     </div>
   );
 }

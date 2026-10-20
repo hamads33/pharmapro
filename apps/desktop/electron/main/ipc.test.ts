@@ -67,6 +67,7 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
     confirmPassword: 'abcdefgh',
   },
   setUserActive: { userId: id, isActive: false },
+  resetUserPassword: { userId: id, password: 'abcdefgh', confirmPassword: 'abcdefgh' },
   checkoutLookup: { query: '' },
   listProducts: {},
   getProduct: { id },
@@ -147,7 +148,7 @@ describe('authorization matrix (every method)', () => {
     const t = makeBackend();
     for (const m of methods.filter((x) => IPC_METHODS[x].access !== 'public')) {
       const r = await (
-        t.call as (
+        t.call as unknown as (
           m: IpcMethod,
           ...a: unknown[]
         ) => Promise<{ ok: boolean; error?: { code: string } }>
@@ -180,7 +181,7 @@ describe('authorization matrix (every method)', () => {
     );
     for (const m of adminOnly) {
       const r = await (
-        t.call as (
+        t.call as unknown as (
           m: IpcMethod,
           ...a: unknown[]
         ) => Promise<{ ok: boolean; error?: { code: string } }>

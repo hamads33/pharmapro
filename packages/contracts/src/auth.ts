@@ -83,3 +83,8 @@ export const UserSummary = z.object({
   createdAt: z.string(),
 });
 export type UserSummary = z.infer<typeof UserSummary>;
+
+export const ResetUserPasswordInput = z
+  .object({ userId: Id, password: NewPassword, confirmPassword: z.string() })
+  .refine(passwordsMatch, mismatch);
+export type ResetUserPasswordInput = z.input<typeof ResetUserPasswordInput>;

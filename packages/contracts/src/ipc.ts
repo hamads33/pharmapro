@@ -5,6 +5,7 @@ import {
   ChangeOwnPasswordInput,
   CreateUserInput,
   SessionUser,
+  ResetUserPasswordInput,
   SetUserActiveInput,
   SetupFirstAdminInput,
   SignInInput,
@@ -116,6 +117,7 @@ export const IPC_SCHEMAS = {
   listUsers: { input: NoInput, output: z.object({ items: z.array(UserSummary) }) },
   createUser: { input: CreateUserInput, output: UserSummary },
   setUserActive: { input: SetUserActiveInput, output: UserSummary },
+  resetUserPassword: { input: ResetUserPasswordInput, output: UserSummary },
 
   checkoutLookup: { input: CheckoutLookupInput, output: CheckoutLookupResult },
 

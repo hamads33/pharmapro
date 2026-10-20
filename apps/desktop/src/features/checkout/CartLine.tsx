@@ -1,8 +1,8 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { formatPaisa } from '@pharmapro/domain';
+import { formatPaisa, paisa } from '@pharmapro/domain';
 import { MoneyAmount } from '../../components/MoneyAmount';
-import { lineTotal, MAX_LINE_QUANTITY } from './cart';
+import { lineTotal, MAX_LINE_QUANTITY, productTitle } from './cart';
 import type { CartLine as CartLineModel } from './cart';
 
 export function CartLine({
@@ -24,7 +24,7 @@ export function CartLine({
   const ref = useRef<HTMLLIElement>(null);
   const [draft, setDraft] = useState(String(line.quantity));
   const [editing, setEditing] = useState(false);
-  const name = `${line.medicine.brand} ${line.medicine.strength}`;
+  const name = productTitle(line.product);
 
   useEffect(() => {
     if (flashKey !== null) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -39,7 +39,7 @@ export function CartLine({
 
   const unitNote =
     line.unit.baseUnitsPerUnit > 1
-      ? `${line.unit.label} · ${line.unit.baseUnitsPerUnit} ${line.medicine.baseUnitPlural}`
+      ? `${line.unit.label} · ${line.unit.baseUnitsPerUnit} ${line.product.baseUnitPlural}`
       : line.unit.label;
 
   return (
@@ -59,9 +59,9 @@ export function CartLine({
         <div className="min-w-0 flex-1">
           <p
             className="line-clamp-2 text-[14px] leading-5 font-semibold text-ink"
-            title={`${name} ${line.medicine.dosageForm}`}
+            title={`${name} ${line.product.dosageForm}`}
           >
-            {name} <span className="font-normal text-ink-subtle">{line.medicine.dosageForm}</span>
+            {name} <span className="font-normal text-ink-subtle">{line.product.dosageForm}</span>
           </p>
         </div>
         <MoneyAmount
@@ -76,7 +76,7 @@ export function CartLine({
             {unitNote}
           </span>
           <span className="max-w-full truncate text-xs text-ink-subtle tabular">
-            @ {formatPaisa(line.unit.pricePaisa)}
+            @ {formatPaisa(paisa(line.unit.pricePaisa))}
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">

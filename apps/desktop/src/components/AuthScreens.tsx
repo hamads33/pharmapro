@@ -1,0 +1,223 @@
+import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import type { SessionUser } from '@pharmapro/contracts';
+import { call } from '../lib/bridge';
+import { Button } from './Button';
+import { TextField, useFieldErrors } from './form';
+import { Notice } from './Notice';
+
+function AuthFrame({
+  icon,
+  title,
+  subtitle,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className="flex h-full items-center justify-center overflow-y-auto bg-canvas p-6">
+      <div className="w-full max-w-sm">
+        <div className="mb-5 flex items-center gap-2.5">
+          <div
+            aria-hidden
+            className="flex size-9 items-center justify-center rounded-lg bg-accent-600 text-white"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            >
+              <path d="M10 4v12M4 10h12" />
+            </svg>
+          </div>
+          <div className="leading-tight">
+            <p className="text-[15px] font-semibold text-ink">PharmaPro POS</p>
+            <p className="text-xs text-ink-subtle">Works offline · this computer only</p>
+          </div>
+        </div>
+        <section className="rounded-xl border border-line bg-surface p-6 shadow-md">
+          <div className="mb-4 flex items-start gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700 [&>svg]:size-4.5">
+              {icon}
+            </div>
+            <div>
+              <h1 className="text-base font-semibold text-ink">{title}</h1>
+              <p className="text-[13px] text-ink-subtle">{subtitle}</p>
+            </div>
+          </div>
+          {children}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/** Shown once, on a fresh installation with no users. Creates the first administrator. */
+export function FirstRunSetup({ onDone }: { onDone: (user: SessionUser) => void }) {
+  const [form, setForm] = useState({
+    displayName: '',
+    username: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const errors = useFieldErrors();
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+
+  const set = (key: keyof typeof form) => (v: string) => {
+    setForm((f) => ({ ...f, [key]: v }));
+    errors.clear(key);
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const r = await call('setupFirstAdmin', form);
+    setBusy(false);
+    if (r.ok) onDone(r.data);
+    else {
+      errors.set(r.error.fieldErrors ?? {});
+      setMessage(r.error.fieldErrors ? null : r.error.message);
+    }
+  };
+
+  return (
+    <AuthFrame
+      icon={<ShieldCheck aria-hidden />}
+      title="Create the administrator account"
+      subtitle="First-time setup. The administrator manages products, stock, purchases and staff accounts."
+    >
+      <form className="space-y-3" onSubmit={submit} noValidate>
+        <TextField
+          inputRef={first}
+          label="Full name"
+          value={form.displayName}
+          onChange={set('displayName')}
+          error={errors.get('displayName')}
+          required
+        />
+        <TextField
+          label="Username"
+          value={form.username}
+          onChange={set('username')}
+          error={errors.get('username')}
+          hint="Letters, numbers, dot or dash. Used to sign in."
+          required
+        />
+        <TextField
+          label="Password"
+          type="password"
+          value={form.password}
+          onChange={set('password')}
+          error={errors.get('password')}
+          hint="At least 8 characters."
+          required
+        />
+        <TextField
+          label="Confirm password"
+          type="password"
+          value={form.confirmPassword}
+          onChange={set('confirmPassword')}
+          error={errors.get('confirmPassword')}
+          required
+        />
+        {message && <Notice tone="warning">{message}</Notice>}
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+          {busy ? 'Creating…' : 'Create administrator and sign in'}
+        </Button>
+      </form>
+      <Notice className="mt-4">
+        Keep this password safe. Administrators can reset staff passwords, but if the only
+        administrator forgets theirs it cannot be recovered in the app. Add a second administrator
+        later (see Q-11).
+      </Notice>
+    </AuthFrame>
+  );
+}
+
+export function SignInScreen({
+  onDone,
+  locked,
+}: {
+  onDone: (user: SessionUser) => void;
+  locked: boolean;
+}) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const errors = useFieldErrors();
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const r = await call('signIn', { username, password });
+    setBusy(false);
+    if (r.ok) {
+      onDone(r.data);
+      return;
+    }
+    errors.set(r.error.fieldErrors ?? {});
+    if (!r.error.fieldErrors) setMessage(r.error.message);
+    setPassword('');
+  };
+
+  return (
+    <AuthFrame
+      icon={locked ? <Lock aria-hidden /> : <KeyRound aria-hidden />}
+      title={locked ? 'Screen locked' : 'Sign in to start a shift'}
+      subtitle="Sales, stock changes and purchases are recorded under your name."
+    >
+      <form className="space-y-3" onSubmit={submit} noValidate>
+        <TextField
+          inputRef={first}
+          label="Username"
+          value={username}
+          onChange={(v) => {
+            setUsername(v);
+            errors.clear('username');
+          }}
+          error={errors.get('username')}
+          autoCapitalize="none"
+        />
+        <TextField
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(v) => {
+            setPassword(v);
+            errors.clear('password');
+          }}
+          error={errors.get('password')}
+        />
+        {message && (
+          <p
+            role="alert"
+            className="rounded-md bg-danger-50 px-3 py-2 text-[13px] font-medium text-danger-700"
+          >
+            {message}
+          </p>
+        )}
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+          {busy ? 'Checking…' : 'Sign in'}
+        </Button>
+      </form>
+      <p className="mt-4 text-xs text-ink-subtle">
+        Forgot your password? An administrator can reset it in Settings › Users.
+      </p>
+    </AuthFrame>
+  );
+}
