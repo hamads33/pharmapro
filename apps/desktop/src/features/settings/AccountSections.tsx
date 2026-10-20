@@ -121,6 +121,7 @@ export function UsersSection() {
             {
               key: 'actions',
               header: 'Actions',
+              align: 'right',
               width: '15rem',
               render: (u) => (
                 <div className="flex justify-end gap-1">

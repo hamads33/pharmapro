@@ -25,7 +25,7 @@ import { SupplierEditor } from '../suppliers/SuppliersPage';
 import { draftStore, newDraft } from './purchaseDraft';
 import type { DraftLine, PurchaseDraft } from './purchaseDraft';
 
-const COLS = 'grid-cols-[1.75rem_minmax(11rem,1fr)_7.5rem_5rem_7.5rem_6.5rem_7.5rem_7.5rem_2rem]';
+const COLS = 'grid-cols-[1.5rem_minmax(9rem,1fr)_7rem_4.5rem_6.5rem_6rem_6.5rem_6.5rem_2rem]';
 
 export function PurchaseForm({
   onBack,
@@ -172,7 +172,7 @@ export function PurchaseForm({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="space-y-4 px-6 py-4">
+        <div className="space-y-4 px-4 py-4 xl:px-6">
           <section
             aria-label="Invoice"
             className="grid gap-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
@@ -257,7 +257,7 @@ export function PurchaseForm({
               />
             </div>
             <div className="overflow-x-auto">
-              <div className="min-w-[60rem]" role="table" aria-label="Purchase lines">
+              <div className="min-w-[52rem]" role="table" aria-label="Purchase lines">
                 <div
                   role="row"
                   className={cx(

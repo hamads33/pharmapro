@@ -80,7 +80,7 @@ export function InventoryPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Inventory"
-        description="Stock by product and batch. Expired batches are never sellable. Every change is an immutable movement with a user and reason."
+        description="Stock by product and batch. Expired batches are never sellable; every change is recorded with a user and reason."
         actions={
           <AdminOnly note="Viewing only — administrator records stock">
             <Button
@@ -270,13 +270,13 @@ export function InventoryPage() {
               {
                 key: 'batch',
                 header: 'Batch',
-                width: '9rem',
+                width: '7.5rem',
                 render: (r) => <span className="tabular">{r.batchNo}</span>,
               },
               {
                 key: 'expiry',
                 header: 'Expiry',
-                width: '8rem',
+                width: '7rem',
                 render: (r) => (
                   <span
                     className={cx(
@@ -291,7 +291,7 @@ export function InventoryPage() {
               {
                 key: 'qty',
                 header: 'On hand',
-                width: '12rem',
+                width: '9.5rem',
                 align: 'right',
                 render: (r) => (
                   <span
@@ -305,7 +305,7 @@ export function InventoryPage() {
               {
                 key: 'status',
                 header: 'Status',
-                width: '9.5rem',
+                width: '9rem',
                 render: (r) => (
                   <Chip tone={batchStatus[r.status].tone}>
                     {batchStatus[r.status].label(r.daysToExpiry)}
@@ -313,15 +313,14 @@ export function InventoryPage() {
                 ),
               },
               {
-                key: 'actions',
-                header: 'Actions',
-                width: isAdmin ? '11rem' : '6.5rem',
+                // Row click/Enter also opens history; this labelled button is extra on wide screens.
+                key: 'history',
+                header: 'History',
+                align: 'right',
+                width: '7rem',
+                hideBelow: 'xl',
                 render: (r) => (
-                  <div
-                    className="flex justify-end gap-1"
-                    onClick={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => e.stopPropagation()}
-                  >
+                  <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -331,20 +330,35 @@ export function InventoryPage() {
                     >
                       History
                     </Button>
-                    {isAdmin && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        icon={<SlidersHorizontal aria-hidden className="size-4" />}
-                        onClick={() => setAdjusting(r)}
-                        aria-label={`Adjust batch ${r.batchNo}`}
-                      >
-                        Adjust
-                      </Button>
-                    )}
-                  </div>
+                  </span>
                 ),
               },
+              ...(isAdmin
+                ? [
+                    {
+                      key: 'adjust',
+                      header: 'Adjust',
+                      align: 'right' as const,
+                      width: '6.5rem',
+                      render: (r: BatchStockRow) => (
+                        <span
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={<SlidersHorizontal aria-hidden className="size-4" />}
+                            onClick={() => setAdjusting(r)}
+                            aria-label={`Adjust batch ${r.batchNo}`}
+                          >
+                            Adjust
+                          </Button>
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
             empty={
               <EmptyState icon={<Boxes aria-hidden />} title="No batches match">

@@ -1,4 +1,4 @@
-import { describeBaseQuantity, formatExpiry } from '@pharmapro/domain';
+import { describeBaseQuantity, formatExpiry, formatKarachiTime } from '@pharmapro/domain';
 
 export { formatExpiry };
 
@@ -25,18 +25,17 @@ export function productTitle(p: { brandName: string; strength: string }): string
   return [p.brandName, p.strength].filter(Boolean).join(' ');
 }
 
-const dateTime = new Intl.DateTimeFormat('en-GB', {
+const datePart = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Karachi',
   day: '2-digit',
   month: 'short',
   year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
 });
 
+/** "21 Oct 2026, 3:43 AM" in Pakistan time, matching the top bar clock. */
 export function formatDateTime(iso: string): string {
-  return dateTime.format(new Date(iso));
+  const d = new Date(iso);
+  return `${datePart.format(d)}, ${formatKarachiTime(d)}`;
 }
 
 export function formatDate(isoDate: string): string {

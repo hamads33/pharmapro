@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSupplier, makeBackend, productInput, signInAdmin } from '../test/fixtures';
 import type { TestBackend } from '../test/fixtures';
 
@@ -168,6 +168,7 @@ describe('purchase posting', () => {
   });
 
   it('rolls back when the database rejects a write mid-way', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // the failure is logged by design
     // Force a failure on the second movement insert to prove atomicity of the whole document.
     t.db
       .exec(`CREATE TRIGGER fail_second AFTER INSERT ON stock_movements WHEN (SELECT count(*) FROM stock_movements) = 2

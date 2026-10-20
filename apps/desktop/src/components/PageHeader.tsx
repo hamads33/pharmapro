@@ -12,8 +12,8 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line bg-surface px-6 py-4">
-      <div className="min-w-0">
+    <header className="flex items-start justify-between gap-x-6 border-b border-line bg-surface px-6 py-4">
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
           {badges}

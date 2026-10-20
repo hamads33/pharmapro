@@ -360,7 +360,7 @@ function UnitsSection({
       >
         <div
           role="row"
-          className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(9rem,11rem)_8.5rem_3.5rem_2.25rem] items-center gap-2 bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-subtle"
+          className="grid grid-cols-[3.25rem_minmax(0,1fr)_12.5rem_8.5rem_3rem_2.25rem] items-center gap-2 bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-subtle"
         >
           <span role="columnheader">Default</span>
           <span role="columnheader">Unit</span>
@@ -383,7 +383,7 @@ function UnitsSection({
           const labelError = errors[`units.${i}.label`];
           return (
             <div key={u.id} role="row" className="border-t border-line px-3 py-2">
-              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(9rem,11rem)_8.5rem_3.5rem_2.25rem] items-center gap-2">
+              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_12.5rem_8.5rem_3rem_2.25rem] items-center gap-2">
                 <span role="cell" className="flex justify-center">
                   <input
                     type="radio"
@@ -529,7 +529,7 @@ function UnitsSection({
                 </span>
               </div>
               {(labelError || factorError || priceError || suggestion !== null) && (
-                <div className="mt-1 grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(9rem,11rem)_8.5rem_3.5rem_2.25rem] gap-2 text-xs">
+                <div className="mt-1 grid grid-cols-[3.25rem_minmax(0,1fr)_12.5rem_8.5rem_3rem_2.25rem] gap-2 text-xs">
                   <span />
                   <span role="alert" className="font-medium text-danger-700">
                     {labelError}

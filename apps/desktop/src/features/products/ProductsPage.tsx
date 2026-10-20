@@ -58,7 +58,7 @@ export function ProductsPage() {
     {
       key: 'prices',
       header: 'Units & prices',
-      width: '34%',
+      width: '32%',
       render: (p) => (
         <p
           className="truncate text-[13px] text-ink-muted tabular"
@@ -91,7 +91,7 @@ export function ProductsPage() {
       key: 'barcodes',
       header: 'Barcodes',
       width: '7.5rem',
-      hideBelow: 'md',
+      hideBelow: 'lg',
       render: (p) =>
         p.barcodeCount ? (
           <span className="text-[13px] text-ink-muted">{p.barcodeCount}</span>
@@ -153,7 +153,7 @@ export function ProductsPage() {
             label="Search products"
             value={query}
             onChange={setQuery}
-            placeholder="Search name, generic, SKU or scan a barcode"
+            placeholder="Name, generic, SKU or barcode"
           />
           <Segmented
             label="Product status"

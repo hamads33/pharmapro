@@ -1,6 +1,6 @@
 import { IPC_METHODS } from '@pharmapro/contracts';
 import type { IpcMethod } from '@pharmapro/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { InvokeEventLike, IpcMainLike } from './ipc';
 import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck } from './security';
@@ -220,6 +220,7 @@ describe('unexpected failures', () => {
   it('are reported without internals', async () => {
     const t = makeBackend();
     await signInAdmin(t);
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // the failure is logged by design
     t.db.exec('DROP TABLE audit_log'); // break the schema on purpose
     const r = await t.call('listAuditLog', {});
     expect(r).toEqual({

@@ -15,7 +15,9 @@ import { cx } from '../lib/cx';
  */
 export const inputClass = (invalid?: boolean, extra?: string) =>
   cx(
-    'h-9 w-full min-w-0 rounded-md border bg-surface px-3 text-sm text-ink placeholder:text-ink-disabled',
+    'h-9 min-w-0 rounded-md border bg-surface px-3 text-sm text-ink placeholder:text-ink-disabled',
+    // Full width unless the caller sets a width (two width utilities would conflict).
+    !/(^|\s)w-/.test(extra ?? '') && 'w-full',
     'focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-disabled',
     invalid
       ? 'border-danger-600 focus:ring-danger-50'

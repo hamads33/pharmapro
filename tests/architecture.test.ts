@@ -32,11 +32,28 @@ describe('process isolation (PRD §8)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('main process never imports renderer preview data', () => {
+  it('main process never imports renderer code', () => {
     const offenders = sourceFiles(join(root, 'apps/desktop/electron')).flatMap((file) =>
       importsOf(file)
-        .filter((spec) => spec.includes('/src/') || spec.includes('previewCatalog'))
+        .filter((spec) => spec.includes('/src/'))
         .map((spec) => `${relative(root, file)} -> ${spec}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('the M0 fictional preview catalog is gone: checkout reads the real catalog over IPC', () => {
+    const files = sourceFiles(join(root, 'apps/desktop/src'));
+    expect(files.some((f) => f.endsWith('previewCatalog.ts'))).toBe(false);
+    const checkout = readFileSync(
+      join(root, 'apps/desktop/src/features/checkout/CheckoutPage.tsx'),
+      'utf8',
+    );
+    expect(checkout).toContain("call('checkoutLookup'");
+  });
+
+  it('the renderer never writes SQL', () => {
+    const offenders = sourceFiles(join(root, 'apps/desktop/src')).filter((file) =>
+      /\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i.test(readFileSync(file, 'utf8')),
     );
     expect(offenders).toEqual([]);
   });
