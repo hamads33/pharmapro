@@ -1,6 +1,6 @@
 {
   "name": "@pharmapro/domain",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Pure value types and utilities (money, units, barcodes). No I/O.",

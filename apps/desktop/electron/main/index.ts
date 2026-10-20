@@ -16,6 +16,8 @@ const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
 const isTrustedUrl = createTrustedUrlCheck(devServerUrl);
 
 app.setName(APP_NAME);
+// Pakistan date conventions (dd/mm/yyyy) for built-in date inputs.
+app.commandLine.appendSwitch('lang', 'en-GB');
 // Explicit, stable data location: %APPDATA%\PharmaPro POS on Windows. Tests and development
 // may isolate data with PHARMAPRO_USER_DATA_DIR; packaged builds ignore the override.
 const userDataOverride = process.env['PHARMAPRO_USER_DATA_DIR'];

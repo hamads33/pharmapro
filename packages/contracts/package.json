@@ -1,6 +1,6 @@
 {
   "name": "@pharmapro/contracts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Shared runtime-validated contracts: desktop IPC and cloud API shapes.",

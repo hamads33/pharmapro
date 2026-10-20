@@ -1,0 +1,146 @@
+import { Cloud, Keyboard, Lock, Printer, ScanBarcode, UserRound } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { formatKarachiDate, formatKarachiTime } from '@pharmapro/domain';
+import type { Loadable } from '../lib/useSystemStatus';
+import type { DeviceStatus, SyncStatus } from '@pharmapro/contracts';
+import { useNow } from '../lib/useNow';
+import { StatusDot, stateLabel } from './StatusIndicator';
+import type { IndicatorState } from './StatusIndicator';
+import { Kbd } from './Kbd';
+
+function Chip({
+  icon,
+  name,
+  state,
+  detail,
+  onClick,
+}: {
+  icon: ReactNode;
+  name: string;
+  state: IndicatorState;
+  detail: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={detail}
+      aria-label={`${name}: ${stateLabel[state]}. ${detail}`}
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2 text-xs text-ink-muted hover:bg-surface-muted [&>svg]:size-3.5 [&>svg]:text-ink-subtle"
+    >
+      {icon}
+      <span className="font-medium text-ink">{name}</span>
+      <StatusDot state={state} />
+      <span className="hidden xl:inline">{stateLabel[state]}</span>
+    </button>
+  );
+}
+
+export function TopStatusBar({
+  devices,
+  sync,
+  onOpenDevices,
+  onOpenSync,
+  onShowShortcuts,
+  onLock,
+}: {
+  devices: Loadable<DeviceStatus>;
+  sync: Loadable<SyncStatus>;
+  onOpenDevices: () => void;
+  onOpenSync: () => void;
+  onShowShortcuts: () => void;
+  onLock: () => void;
+}) {
+  const now = useNow();
+  const stateOf = <T,>(l: Loadable<T>, pick: (v: T) => IndicatorState): IndicatorState =>
+    l.state === 'loaded' ? pick(l.value) : l.state === 'failed' ? 'error' : 'checking';
+  const detailOf = <T,>(l: Loadable<T>, pick: (v: T) => string): string =>
+    l.state === 'loaded' ? pick(l.value) : l.state === 'failed' ? l.message : 'Checking…';
+
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface pr-3 pl-4">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div
+          aria-hidden
+          className="flex size-7 items-center justify-center rounded-lg bg-accent-600 text-white"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          >
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[15px] font-semibold tracking-tight text-ink">PharmaPro</span>
+          <span className="text-xs font-medium text-ink-subtle">POS</span>
+        </div>
+        <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+        <span
+          className="truncate text-[13px] text-ink-subtle"
+          title="Pharmacy name, address and receipt header are set up in Settings (M1)"
+        >
+          Pharmacy profile not set up
+        </span>
+      </div>
+
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <p
+          className="mr-1 hidden text-right text-xs leading-4 text-ink-muted tabular lg:block"
+          title="Pakistan time (Asia/Karachi)"
+        >
+          <span className="block font-semibold text-ink">{formatKarachiTime(now)}</span>
+          {formatKarachiDate(now)}
+        </p>
+        <Chip
+          icon={<Cloud aria-hidden />}
+          name="Sync"
+          state={stateOf(sync, (s) => s.state)}
+          detail={detailOf(sync, (s) => s.detail)}
+          onClick={onOpenSync}
+        />
+        <Chip
+          icon={<Printer aria-hidden />}
+          name="Printer"
+          state={stateOf(devices, (d) => d.printer.state)}
+          detail={detailOf(devices, (d) => d.printer.detail)}
+          onClick={onOpenDevices}
+        />
+        <Chip
+          icon={<ScanBarcode aria-hidden />}
+          name="Scanner"
+          state={stateOf(devices, (d) => d.scanner.state)}
+          detail={detailOf(devices, (d) => d.scanner.detail)}
+          onClick={onOpenDevices}
+        />
+        <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
+        <button
+          type="button"
+          onClick={onShowShortcuts}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-muted hover:bg-surface-sunken"
+        >
+          <Keyboard aria-hidden className="size-4" />
+          <span className="hidden min-[1500px]:inline">Shortcuts</span>
+          <Kbd>F1</Kbd>
+        </button>
+        <button
+          type="button"
+          onClick={onLock}
+          title="Lock screen (sign-in preview)"
+          className="inline-flex h-8 items-center gap-2 rounded-md border border-line pr-2 pl-1 text-xs hover:bg-surface-muted"
+        >
+          <span className="flex size-6 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle">
+            <UserRound aria-hidden className="size-3.5" />
+          </span>
+          <span className="font-medium text-ink-muted">Not signed in</span>
+          <Lock aria-hidden className="size-3.5 text-ink-subtle" />
+        </button>
+      </div>
+    </header>
+  );
+}

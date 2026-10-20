@@ -1,6 +1,6 @@
 {
   "name": "@pharmapro/ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Shared design tokens (Tailwind v4 theme) and the bundled Inter font for desktop and owner web.",

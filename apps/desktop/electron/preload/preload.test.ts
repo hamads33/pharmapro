@@ -2,7 +2,7 @@ import { IPC_CHANNELS } from '@pharmapro/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const exposed = new Map<string, unknown>();
-const invoke = vi.fn(async (channel: string) => ({ channel }));
+const invoke = vi.fn(async (channel: string, ..._args: unknown[]) => ({ channel }));
 
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (key: string, api: unknown) => exposed.set(key, api) },

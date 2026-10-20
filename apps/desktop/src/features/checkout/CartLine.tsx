@@ -1,0 +1,141 @@
+import { Minus, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { formatPaisa } from '@pharmapro/domain';
+import { MoneyAmount } from '../../components/MoneyAmount';
+import { lineTotal, MAX_LINE_QUANTITY } from './cart';
+import type { CartLine as CartLineModel } from './cart';
+
+export function CartLine({
+  line,
+  index,
+  flashKey,
+  onSetQuantity,
+  onRemove,
+  onDoneEditing,
+}: {
+  line: CartLineModel;
+  index: number;
+  /** Changes whenever this line was just added/scanned; replays the highlight. */
+  flashKey: number | null;
+  onSetQuantity: (quantity: number) => void;
+  onRemove: () => void;
+  onDoneEditing: () => void;
+}) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [draft, setDraft] = useState(String(line.quantity));
+  const [editing, setEditing] = useState(false);
+  const name = `${line.medicine.brand} ${line.medicine.strength}`;
+
+  useEffect(() => {
+    if (flashKey !== null) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [flashKey]);
+
+  const commit = () => {
+    const parsed = Number(draft);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed !== line.quantity) onSetQuantity(parsed);
+    setDraft(String(line.quantity));
+    setEditing(false);
+  };
+
+  const unitNote =
+    line.unit.baseUnitsPerUnit > 1
+      ? `${line.unit.label} · ${line.unit.baseUnitsPerUnit} ${line.medicine.baseUnitPlural}`
+      : line.unit.label;
+
+  return (
+    <li
+      ref={ref}
+      className="relative border-b border-line px-4 py-2.5 @container"
+      aria-label={`Line ${index + 1}: ${name}, ${line.quantity} ${line.unit.label}`}
+    >
+      {flashKey !== null && (
+        <span
+          key={flashKey}
+          aria-hidden
+          className="animate-flash pointer-events-none absolute inset-0"
+        />
+      )}
+      <div className="relative flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p
+            className="line-clamp-2 text-[14px] leading-5 font-semibold text-ink"
+            title={`${name} ${line.medicine.dosageForm}`}
+          >
+            {name} <span className="font-normal text-ink-subtle">{line.medicine.dosageForm}</span>
+          </p>
+        </div>
+        <MoneyAmount
+          value={lineTotal(line)}
+          className="pt-px text-[15px] font-semibold text-ink"
+          symbolClassName="text-xs"
+        />
+      </div>
+      <div className="relative mt-1.5 flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 @[26rem]:flex-row @[26rem]:items-center @[26rem]:gap-2">
+          <span className="inline-flex h-6 max-w-full items-center truncate rounded bg-surface-sunken px-1.5 text-xs font-medium text-ink-muted">
+            {unitNote}
+          </span>
+          <span className="max-w-full truncate text-xs text-ink-subtle tabular">
+            @ {formatPaisa(line.unit.pricePaisa)}
+          </span>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="flex items-center rounded-md border border-line-strong bg-surface">
+            <button
+              type="button"
+              aria-label={`Decrease quantity of ${name}`}
+              disabled={line.quantity <= 1}
+              onClick={() => onSetQuantity(line.quantity - 1)}
+              className="flex size-8 items-center justify-center rounded-l-md text-ink-muted hover:bg-surface-sunken disabled:text-ink-disabled disabled:hover:bg-transparent"
+            >
+              <Minus aria-hidden className="size-4" />
+            </button>
+            <input
+              aria-label={`Quantity of ${name}`}
+              inputMode="numeric"
+              value={editing ? draft : String(line.quantity)}
+              onFocus={(e) => {
+                setEditing(true);
+                setDraft(String(line.quantity));
+                e.currentTarget.select();
+              }}
+              onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 3))}
+              onBlur={commit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  commit();
+                  onDoneEditing();
+                } else if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setDraft(String(line.quantity));
+                  setEditing(false);
+                  onDoneEditing();
+                }
+              }}
+              className="h-8 w-11 border-x border-line bg-transparent text-center text-sm font-semibold tabular focus:bg-accent-50 focus:outline-none"
+            />
+            <button
+              type="button"
+              aria-label={`Increase quantity of ${name}`}
+              disabled={line.quantity >= MAX_LINE_QUANTITY}
+              onClick={() => onSetQuantity(line.quantity + 1)}
+              className="flex size-8 items-center justify-center rounded-r-md text-ink-muted hover:bg-surface-sunken disabled:text-ink-disabled"
+            >
+              <Plus aria-hidden className="size-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove ${name}`}
+            title="Remove line"
+            className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-danger-700 hover:bg-danger-50"
+          >
+            <Trash2 aria-hidden className="size-4" />
+            <span className="hidden @[22rem]:inline">Remove</span>
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}

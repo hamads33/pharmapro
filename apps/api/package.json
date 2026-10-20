@@ -1,6 +1,6 @@
 {
   "name": "@pharmapro/api",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "PharmaPro cloud API (Fastify). M0: config validation, /health, PostgreSQL migration foundation.",
