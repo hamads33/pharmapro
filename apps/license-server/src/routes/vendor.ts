@@ -1,0 +1,580 @@
+import { randomBytes } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { LicenseType } from '@pharmapro/licensing';
+import type { Pool } from '../db/pool';
+import { VendorAuthError, csrfFor, SESSION_ABSOLUTE_MS } from '../auth/vendor-auth';
+import type { VendorAdmin, VendorAuth, VendorRole } from '../auth/vendor-auth';
+import { LicenseError } from '../licensing/service';
+import type { Actor, LicensingService } from '../licensing/service';
+import { AttemptLimiter } from './attempt-limiter';
+
+export const VENDOR_COOKIE = 'pp_vendor';
+export const ephemeralSecret = () => randomBytes(48).toString('base64url');
+
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** What each vendor role may do. Pharmacy owners and cashiers have no account here at all. */
+const CAN: Record<string, VendorRole[]> = {
+  read: ['owner', 'admin', 'support'],
+  note: ['owner', 'admin', 'support'],
+  customers: ['owner', 'admin'],
+  licenses: ['owner', 'admin'],
+  admins: ['owner'],
+};
+
+const text = (max: number) => z.string().trim().max(max);
+const CustomerBody = z
+  .object({
+    businessName: z.string().trim().min(1).max(200),
+    contactName: text(120).default(''),
+    phone: text(40).default(''),
+    email: text(200).default(''),
+    city: text(80).default(''),
+    address: text(400).default(''),
+  })
+  .strict();
+const iso = z.iso.datetime();
+const IssueBody = z
+  .object({
+    customerId: z.string().max(64),
+    type: LicenseType,
+    validFrom: iso.optional(),
+    expiresAt: iso.optional(),
+    durationDays: z.number().int().min(1).max(3660).optional(),
+    maxDevices: z.number().int().min(1).max(1000).default(1),
+    maxBranches: z.number().int().min(1).max(1000).default(1),
+    reason: text(500).default(''),
+  })
+  .strict();
+const Reason = z.string().trim().min(3).max(500);
+
+function cookieValue(header: string | undefined): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === VENDOR_COOKIE) return v.join('=');
+  }
+  return null;
+}
+
+export interface VendorRouteDeps {
+  pool: Pool | null;
+  auth: VendorAuth | null;
+  service: LicensingService | null;
+  secret: string;
+  secureCookie: boolean;
+  allowedOrigins: string[];
+}
+
+export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps) {
+  const loginLimit = new AttemptLimiter(deps.pool, 'vendor_login', 10, 15 * 60_000);
+  const mfaLimit = new AttemptLimiter(deps.pool, 'vendor_mfa', 20, 15 * 60_000);
+  const tokenLimit = new AttemptLimiter(deps.pool, 'vendor_token', 10, 15 * 60_000);
+
+  const setCookie = (reply: FastifyReply, value: string, maxAge: number) =>
+    reply.header(
+      'set-cookie',
+      `${VENDOR_COOKIE}=${value}; Path=/vendor/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${deps.secureCookie ? '; Secure' : ''}`,
+    );
+
+  /** Every state-changing request: same-origin, marked as an XHR, and (if signed in) CSRF token. */
+  function checkPost(request: FastifyRequest, sessionValue: string | null) {
+    const origin = request.headers.origin;
+    if (!origin || !deps.allowedOrigins.includes(origin))
+      throw new HttpError(403, 'csrf', 'Request refused.');
+    if (request.headers['x-requested-with'] !== 'pharmapro-license-admin')
+      throw new HttpError(403, 'csrf', 'Request refused.');
+    if (sessionValue && request.headers['x-csrf-token'] !== csrfFor(sessionValue, deps.secret))
+      throw new HttpError(403, 'csrf', 'Request refused. Reload the page.');
+  }
+
+  async function sessionOf(request: FastifyRequest, need: 'full' | 'mfa_setup' = 'full') {
+    if (!deps.auth)
+      throw new HttpError(503, 'unavailable', 'The licensing database is not configured.');
+    const value = cookieValue(request.headers.cookie);
+    const s = await deps.auth.session(value);
+    if (
+      !s ||
+      (need === 'full' && s.scope !== 'full') ||
+      (need === 'mfa_setup' && s.scope !== 'mfa_setup')
+    )
+      throw new HttpError(401, 'unauthenticated', 'Sign in again.');
+    return { ...s, value: value! };
+  }
+
+  function allow(admin: VendorAdmin, what: keyof typeof CAN) {
+    if (!CAN[what]!.includes(admin.role))
+      throw new HttpError(403, 'forbidden', 'Your role does not allow this.');
+  }
+  const actor = (a: VendorAdmin): Actor & { kind: 'vendor' } => ({
+    kind: 'vendor',
+    adminId: a.id,
+    role: a.role,
+  });
+  const service = () => {
+    if (!deps.service)
+      throw new HttpError(503, 'unavailable', 'The licensing service is not configured.');
+    return deps.service;
+  };
+  function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+    const r = schema.safeParse(body);
+    if (!r.success)
+      throw new HttpError(400, 'invalid_request', r.error.issues[0]?.message ?? 'Invalid request.');
+    return r.data;
+  }
+
+  const handle =
+    (fn: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      reply.header('cache-control', 'no-store');
+      try {
+        return await fn(request, reply);
+      } catch (e) {
+        if (e instanceof HttpError || e instanceof VendorAuthError || e instanceof LicenseError)
+          return reply.code(e.status).send({ error: e.code, message: e.message });
+        request.log.error({ err: e }, 'vendor request failed');
+        return reply
+          .code(500)
+          .send({ error: 'internal', message: 'Something went wrong. Nothing was changed.' });
+      }
+    };
+
+  const me = (admin: VendorAdmin, value: string, scope: string) => ({
+    admin,
+    scope,
+    csrfToken: csrfFor(value, deps.secret),
+  });
+
+  // --- authentication -------------------------------------------------------------------------
+  app.post(
+    '/vendor/v1/auth/login',
+    { bodyLimit: 2048 },
+    handle(async (request, reply) => {
+      checkPost(request, null);
+      if (!deps.auth) throw new HttpError(503, 'unavailable', 'Not configured.');
+      if (await loginLimit.blocked(request.ip))
+        throw new HttpError(
+          429,
+          'rate_limited',
+          'Too many sign-in attempts. Try again in 15 minutes.',
+        );
+      const b = parse(
+        z.object({ email: z.string().max(200), password: z.string().max(256) }).strict(),
+        request.body,
+      );
+      try {
+        const r = await deps.auth.login(b.email, b.password);
+        if (r.kind === 'mfa') return { mfaRequired: true, challenge: r.challenge };
+        setCookie(reply, r.session, 15 * 60);
+        return { mfaSetupRequired: true, csrfToken: csrfFor(r.session, deps.secret) };
+      } catch (e) {
+        if (e instanceof VendorAuthError) await loginLimit.fail(request.ip);
+        throw e;
+      }
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/auth/mfa/verify',
+    { bodyLimit: 1024 },
+    handle(async (request, reply) => {
+      checkPost(request, null);
+      if (!deps.auth) throw new HttpError(503, 'unavailable', 'Not configured.');
+      if (await mfaLimit.blocked(request.ip))
+        throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
+      const b = parse(
+        z.object({ challenge: z.string().max(100), code: z.string().max(12) }).strict(),
+        request.body,
+      );
+      try {
+        const r = await deps.auth.verifyMfa(b.challenge, b.code);
+        setCookie(reply, r.session, SESSION_ABSOLUTE_MS / 1000);
+        return me(r.admin, r.session, 'full');
+      } catch (e) {
+        if (e instanceof VendorAuthError) await mfaLimit.fail(request.ip);
+        throw e;
+      }
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/auth/mfa/setup',
+    handle(async (request) => {
+      const s = await sessionOf(request, 'mfa_setup');
+      checkPost(request, s.value);
+      return deps.auth!.mfaSetupStart(s.admin.id);
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/auth/mfa/setup/confirm',
+    { bodyLimit: 1024 },
+    handle(async (request, reply) => {
+      const s = await sessionOf(request, 'mfa_setup');
+      checkPost(request, s.value);
+      if (await mfaLimit.blocked(request.ip))
+        throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
+      const b = parse(z.object({ code: z.string().max(12) }).strict(), request.body);
+      try {
+        const r = await deps.auth!.mfaSetupConfirm(s.admin.id, s.value, b.code);
+        setCookie(reply, r.session, SESSION_ABSOLUTE_MS / 1000);
+        return me(s.admin, r.session, 'full');
+      } catch (e) {
+        if (e instanceof VendorAuthError) await mfaLimit.fail(request.ip);
+        throw e;
+      }
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/auth/password-token',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      checkPost(request, null);
+      if (!deps.auth) throw new HttpError(503, 'unavailable', 'Not configured.');
+      if (await tokenLimit.blocked(request.ip))
+        throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
+      const b = parse(
+        z.object({ token: z.string().max(100), password: z.string().max(256) }).strict(),
+        request.body,
+      );
+      try {
+        await deps.auth.usePasswordToken(b.token, b.password);
+      } catch (e) {
+        if (e instanceof VendorAuthError && e.code === 'invalid_token')
+          await tokenLimit.fail(request.ip);
+        throw e;
+      }
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/auth/logout',
+    handle(async (request, reply) => {
+      const value = cookieValue(request.headers.cookie);
+      checkPost(request, value);
+      if (value && deps.auth) await deps.auth.logout(value);
+      setCookie(reply, '', 0);
+      return { ok: true };
+    }),
+  );
+
+  app.get(
+    '/vendor/v1/auth/me',
+    handle(async (request) => {
+      if (!deps.auth) throw new HttpError(503, 'unavailable', 'Not configured.');
+      const value = cookieValue(request.headers.cookie);
+      const s = await deps.auth.session(value);
+      if (!s) throw new HttpError(401, 'unauthenticated', 'Sign in.');
+      return me(s.admin, value!, s.scope);
+    }),
+  );
+
+  // --- customers ------------------------------------------------------------------------------
+  app.get(
+    '/vendor/v1/customers',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      const q = parse(
+        z.object({
+          q: z.string().max(100).optional(),
+          status: z.enum(['active', 'archived']).optional(),
+          expiring: z.coerce.number().int().min(0).max(365).optional(),
+        }),
+        request.query,
+      );
+      return {
+        customers: await service().listCustomers({
+          ...(q.q ? { q: q.q } : {}),
+          ...(q.status ? { status: q.status } : {}),
+          ...(q.expiring !== undefined ? { expiringWithinDays: q.expiring } : {}),
+        }),
+      };
+    }),
+  );
+  app.post(
+    '/vendor/v1/customers',
+    { bodyLimit: 8192 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'customers');
+      return service().createCustomer(actor(s.admin), parse(CustomerBody, request.body));
+    }),
+  );
+  app.get(
+    '/vendor/v1/customers/:id',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      return service().getCustomer((request.params as { id: string }).id);
+    }),
+  );
+  app.post(
+    '/vendor/v1/customers/:id',
+    { bodyLimit: 8192 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'customers');
+      const b = parse(
+        CustomerBody.extend({ status: z.enum(['active', 'archived']) }),
+        request.body,
+      );
+      return service().updateCustomer(actor(s.admin), (request.params as { id: string }).id, b);
+    }),
+  );
+  app.post(
+    '/vendor/v1/customers/:id/notes',
+    { bodyLimit: 8192 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'note');
+      const b = parse(
+        z.object({ body: z.string().trim().min(1).max(4000) }).strict(),
+        request.body,
+      );
+      await service().addNote(actor(s.admin), (request.params as { id: string }).id, b.body);
+      return { ok: true };
+    }),
+  );
+
+  // --- licences -------------------------------------------------------------------------------
+  app.post(
+    '/vendor/v1/licenses',
+    { bodyLimit: 4096 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      return service().issueLicense(actor(s.admin), parse(IssueBody, request.body));
+    }),
+  );
+  app.get(
+    '/vendor/v1/licenses/:id',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      return service().getLicense((request.params as { id: string }).id);
+    }),
+  );
+  app.post(
+    '/vendor/v1/licenses/:id/renew',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z
+          .object({
+            expiresAt: iso.optional(),
+            extendDays: z.number().int().min(1).max(3660).optional(),
+            reason: Reason,
+          })
+          .strict(),
+        request.body,
+      );
+      if (!b.expiresAt && !b.extendDays)
+        throw new HttpError(400, 'invalid_request', 'Give a new end date or a number of days.');
+      return service().renew(actor(s.admin), (request.params as { id: string }).id, b);
+    }),
+  );
+  app.post(
+    '/vendor/v1/licenses/:id/convert',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z
+          .object({
+            type: LicenseType,
+            expiresAt: iso.optional(),
+            durationDays: z.number().int().min(1).max(3660).optional(),
+            reason: Reason,
+          })
+          .strict(),
+        request.body,
+      );
+      return service().convert(actor(s.admin), (request.params as { id: string }).id, b);
+    }),
+  );
+  app.post(
+    '/vendor/v1/licenses/:id/status',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z.object({ status: z.enum(['active', 'suspended', 'revoked']), reason: Reason }).strict(),
+        request.body,
+      );
+      return service().setStatus(
+        actor(s.admin),
+        (request.params as { id: string }).id,
+        b.status,
+        b.reason,
+      );
+    }),
+  );
+  app.post(
+    '/vendor/v1/licenses/:id/terms',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z
+          .object({
+            maxDevices: z.number().int().min(1).max(1000),
+            maxBranches: z.number().int().min(1).max(1000),
+            reason: Reason,
+          })
+          .strict(),
+        request.body,
+      );
+      return service().changeTerms(actor(s.admin), (request.params as { id: string }).id, b);
+    }),
+  );
+
+  // --- computers, offline activation, transfers ------------------------------------------------
+  app.post(
+    '/vendor/v1/installations/:id/release',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(z.object({ reason: Reason, identityCheck: Reason }).strict(), request.body);
+      await service().releaseInstallation(
+        actor(s.admin),
+        (request.params as { id: string }).id,
+        b.reason,
+        b.identityCheck,
+      );
+      return { ok: true };
+    }),
+  );
+  app.post(
+    '/vendor/v1/installations/:id/entitlement',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      return {
+        license: await service().entitlementFor(
+          actor(s.admin),
+          (request.params as { id: string }).id,
+        ),
+      };
+    }),
+  );
+  app.post(
+    '/vendor/v1/offline-activations',
+    { bodyLimit: 8192 },
+    handle(async (request, reply) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z
+          .object({ request: z.string().max(6000), licenseId: z.string().max(64).optional() })
+          .strict(),
+        request.body,
+      );
+      const r = await service().offlineActivate(actor(s.admin), b.request, b.licenseId);
+      if (!r.ok) return reply.code(409).send({ error: r.code, message: r.message });
+      return { license: r.license, reused: r.reused };
+    }),
+  );
+  app.get(
+    '/vendor/v1/transfers',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      const q = parse(
+        z.object({ status: z.enum(['requested', 'approved', 'rejected']).optional() }),
+        request.query,
+      );
+      return { transfers: await service().listTransfers(q.status) };
+    }),
+  );
+  app.post(
+    '/vendor/v1/transfers/:id/decision',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'licenses');
+      const b = parse(
+        z
+          .object({
+            approve: z.boolean(),
+            identityCheck: Reason,
+            releaseInstallationId: z.string().max(64).optional(),
+          })
+          .strict(),
+        request.body,
+      );
+      await service().decideTransfer(actor(s.admin), (request.params as { id: string }).id, b);
+      return { ok: true };
+    }),
+  );
+
+  app.get(
+    '/vendor/v1/audit',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      const q = parse(
+        z.object({
+          customerId: z.string().max(64).optional(),
+          licenseId: z.string().max(64).optional(),
+        }),
+        request.query,
+      );
+      return {
+        events: await service().auditLog({
+          ...(q.customerId ? { customerId: q.customerId } : {}),
+          ...(q.licenseId ? { licenseId: q.licenseId } : {}),
+        }),
+      };
+    }),
+  );
+  app.get(
+    '/vendor/v1/admins',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'admins');
+      return { admins: await deps.auth!.listAdmins() };
+    }),
+  );
+  app.get(
+    '/vendor/v1/signing-keys',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'read');
+      // Public halves and status only; the private key never leaves its file.
+      const { rows } = await deps.pool!.query(
+        'SELECT kid, algorithm, public_key, status, created_at, activated_at, retired_at FROM signing_keys ORDER BY created_at',
+      );
+      return { keys: rows };
+    }),
+  );
+}
