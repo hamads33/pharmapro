@@ -12,7 +12,13 @@ export interface LaunchedApp {
 
 /** Starts the built desktop app with an isolated, throwaway user-data directory. */
 export async function launchDesktop(
-  options: { width?: number; height?: number; userDataDir?: string } = {},
+  options: {
+    width?: number;
+    height?: number;
+    userDataDir?: string;
+    /** Extra environment, e.g. the simulated printer for printing tests. */
+    env?: Record<string, string>;
+  } = {},
 ): Promise<LaunchedApp> {
   const userDataDir = options.userDataDir ?? mkdtempSync(join(tmpdir(), 'pharmapro-e2e-'));
   // Launch the app directory (package.json "main" -> out/main/index.js), as a packaged build does.
@@ -23,7 +29,12 @@ export async function launchDesktop(
     args.unshift('--no-sandbox');
   const app = await electron.launch({
     args,
-    env: { ...process.env, PHARMAPRO_USER_DATA_DIR: userDataDir, PHARMAPRO_START_MAXIMIZED: '0' },
+    env: {
+      ...process.env,
+      PHARMAPRO_USER_DATA_DIR: userDataDir,
+      PHARMAPRO_START_MAXIMIZED: '0',
+      ...options.env,
+    },
   });
   const page = await app.firstWindow();
   if (options.width && options.height) {

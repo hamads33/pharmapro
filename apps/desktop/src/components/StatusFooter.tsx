@@ -37,7 +37,7 @@ export function StatusFooter({
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-4 text-xs text-ink-subtle">
       <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
         <span aria-hidden className="size-2 rounded-full bg-ok-600" />
-        Offline cash sales on · receipts are not printed yet (no printer)
+        Offline cash sales on · receipts print after each sale is saved
       </span>
       <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="db-status">
         <Database aria-hidden className="size-3.5" />

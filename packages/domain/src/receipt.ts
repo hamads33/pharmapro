@@ -167,6 +167,7 @@ body {
 .grand { font-size: ${base + 5}px; font-weight: 700; }
 .foot { margin-top: 4px; font-size: ${base - 0.5}px; white-space: pre-line; }
 .small { font-size: ${base - 1}px; }
+.summary { margin-top: 3px; }
 `;
 }
 
@@ -229,7 +230,7 @@ export function receiptHtml(
   row('Change', money(data.changePaisa));
   parts.push(`<div class="totals">${rows.join('\n')}</div>`);
   parts.push(
-    `<p class="small">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} · paid in cash</p>`,
+    `<p class="small summary">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} · paid in cash</p>`,
   );
 
   const foot: string[] = [];

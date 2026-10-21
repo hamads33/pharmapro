@@ -18,6 +18,7 @@ import { SuppliersPage } from './features/suppliers/SuppliersPage';
 import { AuthContext } from './lib/auth';
 import { call } from './lib/bridge';
 import { isEditableTarget } from './lib/keyboard';
+import { useIpcQuery } from './lib/useIpcQuery';
 import { useSystemStatus } from './lib/useSystemStatus';
 import { ReturnsPage } from './pages/OperationsPages';
 import { ReportsPage } from './pages/ReportsPage';
@@ -91,6 +92,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   // The checkout bill lives here so it survives navigating away and back, and is saved as this
   // user's draft so locking the screen or a restart never loses it.
   const session = useCheckoutSession(status.refresh);
+  const profile = useIpcQuery('getPharmacyProfile', undefined);
 
   const lock = useCallback(async () => {
     if (await session.flush()) onLock();
@@ -153,6 +155,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
     <div className="flex h-full flex-col">
       <TopStatusBar
         user={user}
+        pharmacyName={profile.data ? profile.data.name || null : undefined}
         devices={status.devices}
         sync={status.sync}
         onOpenDevices={() => {
@@ -188,6 +191,8 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
               app={status.app}
               database={status.database}
               devices={status.devices}
+              onDevicesChanged={status.refresh}
+              onProfileChanged={profile.reload}
             />
           )}
         </main>

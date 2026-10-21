@@ -45,6 +45,7 @@ export function TopStatusBar({
   onOpenSync,
   onShowShortcuts,
   onLock,
+  pharmacyName,
   user,
 }: {
   devices: Loadable<DeviceStatus>;
@@ -53,6 +54,8 @@ export function TopStatusBar({
   onOpenSync: () => void;
   onShowShortcuts: () => void;
   onLock: () => void;
+  /** undefined while loading; null when no profile is set up. */
+  pharmacyName: string | null | undefined;
   user: SessionUser;
 }) {
   const now = useNow();
@@ -85,10 +88,14 @@ export function TopStatusBar({
         </div>
         <span aria-hidden className="mx-1 h-5 w-px bg-line" />
         <span
-          className="truncate text-[13px] text-ink-subtle"
-          title="Pharmacy name, address and receipt header are set up in Settings (M1)"
+          className={`truncate text-[13px] ${pharmacyName ? 'font-medium text-ink-muted' : 'text-ink-subtle'}`}
+          title={
+            pharmacyName
+              ? 'Pharmacy name printed on receipts (Settings › Pharmacy profile)'
+              : 'Pharmacy name, address and receipt footer are set up in Settings › Pharmacy profile'
+          }
         >
-          Pharmacy profile not set up
+          {pharmacyName === undefined ? '' : pharmacyName || 'Pharmacy profile not set up'}
         </span>
       </div>
 

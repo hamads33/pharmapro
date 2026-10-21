@@ -24,6 +24,7 @@ import { cx } from '../../lib/cx';
 import { formatDateTime } from '../../lib/format';
 import { cartTotals, productTitle, quickTenders } from './cart';
 import type { CartState } from './cart';
+import { PrintStatusPanel } from '../printing/PrintStatusPanel';
 import { CartLine } from './CartLine';
 import type { CompleteOutcome, DraftSaveState } from './useCheckoutSession';
 
@@ -511,8 +512,8 @@ function PaymentPanel({
           ) : (
             <>
               <Printer aria-hidden className="mt-px size-3.5 shrink-0" />
-              Saved on this computer. No receipt printer is set up yet — the receipt is kept to
-              print later.
+              The sale is saved on this computer first; the receipt prints after that. A printer
+              problem never undoes the sale.
             </>
           )}
         </p>
@@ -543,10 +544,6 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
             {sale.lines.length === 1 ? 'line' : 'lines'}
           </p>
         </div>
-        <dl className="space-y-1.5 text-[14px]">
-          <Row label="Total" value={sale.totalPaisa} strong />
-          <Row label="Cash received" value={sale.tenderedPaisa} />
-        </dl>
         <div className="flex items-baseline justify-between rounded-lg bg-surface-muted px-4 py-3">
           <span className="text-[15px] font-semibold text-ink">Change to give</span>
           <MoneyAmount
@@ -556,13 +553,13 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
           />
         </div>
         <div className="space-y-2">
-          <Chip tone="warn" icon={<Printer aria-hidden className="size-3.5" />}>
-            Receipt not printed — no printer set up
-          </Chip>
-          <p className="text-xs text-ink-subtle">
-            The receipt is saved as a pending print job and can be printed once a printer is set up.
-            Give the customer the receipt number if they ask.
-          </p>
+          <PrintStatusPanel key={sale.id} saleId={sale.id} compact />
+        </div>
+        <dl className="space-y-1.5 border-t border-line pt-3 text-[14px]">
+          <Row label="Total" value={sale.totalPaisa} strong />
+          <Row label="Cash received" value={sale.tenderedPaisa} />
+        </dl>
+        <div className="space-y-2">
           <Chip tone="neutral" icon={<CloudOff aria-hidden className="size-3.5" />}>
             Queued for cloud sync (not set up yet)
           </Chip>

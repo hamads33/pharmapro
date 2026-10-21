@@ -118,6 +118,10 @@ void app.whenReady().then(() => {
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(database?.db),
     printerDriver,
+    // Development/test only: a short driver timeout to exercise the "uncertain" path quickly.
+    ...(!app.isPackaged && process.env['PHARMAPRO_PRINT_TIMEOUT_MS']
+      ? { printTimeoutMs: Number(process.env['PHARMAPRO_PRINT_TIMEOUT_MS']) }
+      : {}),
   });
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,

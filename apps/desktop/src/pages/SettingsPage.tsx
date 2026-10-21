@@ -14,7 +14,6 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { classifyBarcode } from '@pharmapro/domain';
 import type { AppInfo, DeviceStatus, LocalDatabaseStatus } from '@pharmapro/contracts';
-import { Button } from '../components/Button';
 import { FormField } from '../components/FormField';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
@@ -26,6 +25,11 @@ import {
   StockIntegrityCheck,
   UsersSection,
 } from '../features/settings/AccountSections';
+import {
+  PharmacyProfileSection,
+  PrinterSection,
+  ReceiptLayoutSection,
+} from '../features/settings/PrintingSections';
 import type { Loadable } from '../lib/useSystemStatus';
 
 export type SettingsSection =
@@ -44,7 +48,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'users', label: 'Users & roles', icon: Users },
   { id: 'activity', label: 'Activity log', icon: ScrollText },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
-  { id: 'receipt', label: 'Receipt', icon: ReceiptText },
+  { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
   { id: 'backup', label: 'Backup', icon: DatabaseBackup },
@@ -57,9 +61,13 @@ export function SettingsPage({
   app,
   database,
   devices,
+  onDevicesChanged,
+  onProfileChanged,
 }: {
   section: SettingsSection;
   onSection: (s: SettingsSection) => void;
+  onDevicesChanged: () => void;
+  onProfileChanged: () => void;
   app: Loadable<AppInfo>;
   database: Loadable<LocalDatabaseStatus>;
   devices: Loadable<DeviceStatus>;
@@ -68,7 +76,7 @@ export function SettingsPage({
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Settings"
-        description="Your account, staff, activity log, devices and diagnostics."
+        description="Your account, staff, activity log, pharmacy profile, receipt printer and diagnostics."
       />
       <div className="flex min-h-0 flex-1">
         <nav
@@ -98,13 +106,13 @@ export function SettingsPage({
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="max-w-3xl space-y-4 px-6 py-5">
-            {section === 'profile' && <ProfileSection />}
-            {section === 'receipt' && <ReceiptSection />}
+            {section === 'profile' && <PharmacyProfileSection onSaved={onProfileChanged} />}
+            {section === 'receipt' && <ReceiptLayoutSection onSaved={onDevicesChanged} />}
             {section === 'account' && <MyAccountSection />}
             {section === 'users' && <UsersSection />}
             {section === 'activity' && <ActivityLogSection />}
             {section === 'scanner' && <ScannerSection devices={devices} />}
-            {section === 'printer' && <PrinterSection devices={devices} />}
+            {section === 'printer' && <PrinterSection onChanged={onDevicesChanged} />}
             {section === 'backup' && (
               <Placeholder title="Backup" milestone="M4">
                 Consistent snapshots of the local database to a chosen location, with a tested
@@ -156,73 +164,6 @@ function Placeholder({
       }
     >
       <p className="text-sm text-ink-subtle">{children}</p>
-    </SectionCard>
-  );
-}
-
-function ProfileSection() {
-  return (
-    <SectionCard
-      title="Pharmacy profile"
-      status={<span className="text-xs font-medium text-warn-700">Not yet implemented · M1</span>}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          label="Pharmacy name"
-          placeholder="As printed on receipts"
-          disabled
-          className="sm:col-span-2"
-        />
-        <FormField label="Phone" placeholder="03xx-xxxxxxx" disabled />
-        <FormField
-          label="Licence number"
-          placeholder="Pending D-01"
-          disabled
-          hint="Licence type depends on province (D-01)."
-        />
-        <FormField label="Address" placeholder="Street, city" disabled className="sm:col-span-2" />
-      </div>
-      <div className="flex justify-end">
-        <Button variant="primary" disabled>
-          Save profile
-        </Button>
-      </div>
-    </SectionCard>
-  );
-}
-
-function ReceiptSection() {
-  return (
-    <SectionCard
-      title="Receipt layout"
-      status={<span className="text-xs font-medium text-warn-700">Not yet implemented · M2B</span>}
-    >
-      <p className="text-sm text-ink-subtle">
-        80 mm paper is recommended but not confirmed (D-05). Urdu/bilingual receipts are pending
-        D-13. Tax lines depend on FBR applicability (D-02).
-      </p>
-      <div className="mx-auto w-72 rounded-md border border-dashed border-line-strong bg-surface-muted p-4 font-mono text-[11px] leading-4 text-ink-muted">
-        <p className="text-center font-semibold">SAMPLE — NOT A RECEIPT</p>
-        <p className="text-center">[Pharmacy name]</p>
-        <p className="text-center">[Address · Phone]</p>
-        <p className="my-1 border-t border-dashed border-line-strong" />
-        <p>Receipt [number] · [date time]</p>
-        <p className="my-1 border-t border-dashed border-line-strong" />
-        <p>[Medicine strength]</p>
-        <p className="flex justify-between">
-          <span>[qty] x [unit] @ [price]</span>
-          <span>[total]</span>
-        </p>
-        <p className="my-1 border-t border-dashed border-line-strong" />
-        <p className="flex justify-between font-semibold">
-          <span>TOTAL</span>
-          <span>[Rs]</span>
-        </p>
-        <p className="flex justify-between">
-          <span>Cash / Change</span>
-          <span>[Rs] / [Rs]</span>
-        </p>
-      </div>
     </SectionCard>
   );
 }
@@ -284,38 +225,6 @@ function ScannerSection({ devices }: { devices: Loadable<DeviceStatus> }) {
           </dd>
         </dl>
       )}
-    </SectionCard>
-  );
-}
-
-function PrinterSection({ devices }: { devices: Loadable<DeviceStatus> }) {
-  const printer = devices.state === 'loaded' ? devices.value.printer : null;
-  return (
-    <SectionCard
-      title="Receipt printer"
-      status={
-        printer && (
-          <StatusIndicator
-            state={printer.state}
-            label={printer.label}
-            className="text-xs font-medium text-ink-muted"
-          />
-        )
-      }
-    >
-      <p className="text-sm text-ink-subtle">{printer?.detail ?? 'Reading printer status…'}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled>
-          Choose printer
-        </Button>
-        <Button variant="secondary" disabled>
-          Print test receipt
-        </Button>
-        <span className="text-xs text-ink-subtle">
-          Available once printing is built (M2B) and a printer is chosen. Sales already save their
-          receipts as pending print jobs.
-        </span>
-      </div>
     </SectionCard>
   );
 }

@@ -111,7 +111,7 @@ test('scan, review, F4, cash, Enter: the sale is saved with a receipt number and
   await expect(completed()).toBeVisible();
   await expect(completed()).toContainText(/[0-9A-F]{4}-000001/);
   await expect(completed()).toContainText(/Change to give\s*Rs\s*70\.00/);
-  await expect(completed()).toContainText('Receipt not printed — no printer set up');
+  await expect(completed()).toContainText('Receipt: not printed yet'); // no printer chosen in this walkthrough
   await expect(search()).toBeFocused();
   expect(await eligible('Paramol')).toBe(before - 210);
 

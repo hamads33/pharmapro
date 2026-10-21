@@ -1,4 +1,4 @@
-import { Printer, QrCode, ReceiptText } from 'lucide-react';
+import { QrCode, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
 import type { PrintJobStatus, SaleDetail, SaleListItem } from '@pharmapro/contracts';
 import { formatExpiry, formatPaisa, karachiToday, paisa } from '@pharmapro/domain';
@@ -9,10 +9,12 @@ import { Dialog } from '../../components/Dialog';
 import { EmptyState } from '../../components/EmptyState';
 import { ListTable, SearchBox, Segmented } from '../../components/ListTable';
 import { PageHeader } from '../../components/PageHeader';
+import { Notice } from '../../components/Notice';
 import { useToast } from '../../components/Toast';
 import { call } from '../../lib/bridge';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { useIpcQuery } from '../../lib/useIpcQuery';
+import { PrintStatusPanel } from '../printing/PrintStatusPanel';
 
 type Range = 'today' | 'all';
 
@@ -37,13 +39,16 @@ export function SalesPage() {
     { debounceMs: query ? 150 : 0 },
   );
   const [detail, setDetail] = useState<SaleDetail | null>(null);
+  const attention = useIpcQuery('listPrintJobs', { filter: 'attention', limit: 1 });
+  const counts = attention.data?.counts;
+  const waiting = counts ? counts.pending + counts.failed + counts.uncertain : 0;
   const data = list.data;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Sales history"
-        description="Every completed bill saved on this computer. A sale cannot be edited; refunds arrive with returns (M2B)."
+        description="Every completed bill saved on this computer. A sale cannot be edited; reprints are marked copies. Refunds arrive later (M2B-2)."
       />
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -71,6 +76,19 @@ export function SalesPage() {
             </p>
           )}
         </div>
+        {counts && waiting > 0 && (
+          <Notice tone="warning" title="Receipts waiting">
+            {[
+              counts.uncertain > 0 &&
+                `${counts.uncertain} may or may not have printed (check the paper)`,
+              counts.failed > 0 && `${counts.failed} failed to print`,
+              counts.pending > 0 && `${counts.pending} not printed yet`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            . Open a sale to print, retry or record what happened. Sales themselves are saved.
+          </Notice>
+        )}
         <ListTable<SaleListItem>
           caption="Completed sales"
           total={data?.total}
@@ -145,12 +163,27 @@ export function SalesPage() {
           }
         />
       </div>
-      <SaleDetailSheet sale={detail} onClose={() => setDetail(null)} />
+      <SaleDetailSheet
+        sale={detail}
+        onClose={() => setDetail(null)}
+        onPrintChanged={() => {
+          list.reload();
+          attention.reload();
+        }}
+      />
     </div>
   );
 }
 
-function SaleDetailSheet({ sale, onClose }: { sale: SaleDetail | null; onClose: () => void }) {
+function SaleDetailSheet({
+  sale,
+  onClose,
+  onPrintChanged,
+}: {
+  sale: SaleDetail | null;
+  onClose: () => void;
+  onPrintChanged: () => void;
+}) {
   return (
     <Dialog
       open={sale !== null}
@@ -163,29 +196,16 @@ function SaleDetailSheet({ sale, onClose }: { sale: SaleDetail | null; onClose: 
           ? `${formatDateTime(sale.completedAt)} · cashier ${sale.cashierName} · business date ${formatDate(sale.businessDate)}`
           : undefined
       }
-      footer={
-        <>
-          <Button
-            variant="secondary"
-            disabled
-            icon={<Printer aria-hidden className="size-4" />}
-            title="Receipt printing arrives with M2B once a printer is chosen (D-05)"
-          >
-            Reprint receipt
-          </Button>
-          <Button onClick={onClose}>Close</Button>
-        </>
-      }
+      footer={<Button onClick={onClose}>Close</Button>}
     >
       {sale && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <Chip tone={printLabel[sale.printJob.status].tone}>
-              Receipt: {printLabel[sale.printJob.status].label.toLowerCase()}
-              {sale.printJob.status === 'pending' && ' (no printer set up)'}
-            </Chip>
-            <Chip tone="neutral">Paid in cash</Chip>
-          </div>
+          <section aria-label="Receipt printing" className="space-y-2">
+            <h3 className="text-xs font-semibold tracking-wide text-ink-subtle uppercase">
+              Receipt printing · paid in cash
+            </h3>
+            <PrintStatusPanel key={sale.id} saleId={sale.id} onChanged={onPrintChanged} />
+          </section>
           <table className="w-full table-fixed text-sm">
             <caption className="sr-only">Sale lines</caption>
             <thead className="border-b border-line text-xs font-semibold text-ink-subtle uppercase">
