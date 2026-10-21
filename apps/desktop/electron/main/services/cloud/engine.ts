@@ -590,13 +590,22 @@ export class SyncEngine {
       acked,
       SYNC_LIMITS.maxBatchEvents,
     );
-    const out: JournalRow[] = [];
+    let out: JournalRow[] = [];
     let bytes = 0;
     for (const r of rows) {
       const size = (r.data?.length ?? 0) + 300;
       if (out.length > 0 && bytes + size > SYNC_LIMITS.maxBatchBytes * 0.75) break;
       bytes += size;
       out.push(r);
+    }
+    // A full batch ends just before the last sale/return header it contains, so that header goes
+    // with its lines, payments and refunds in the next batch. Otherwise the cloud could briefly
+    // hold half a sale between two batches and report the data as inconsistent.
+    const cutShort = out.length < rows.length || rows.length === SYNC_LIMITS.maxBatchEvents;
+    if (cutShort) {
+      let k = out.length - 1;
+      while (k > 0 && out[k]!.table_name !== 'sales' && out[k]!.table_name !== 'returns') k--;
+      if (k > 0 && out[k]!.origin === 'live') out = out.slice(0, k);
     }
     return out;
   }

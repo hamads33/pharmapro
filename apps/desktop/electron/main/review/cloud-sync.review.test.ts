@@ -673,6 +673,43 @@ describe.skipIf(!testDb)(
   },
 );
 
+describe.skipIf(!testDb)('M4B sync batches never split a sale (real PostgreSQL)', () => {
+  it(
+    'every uploaded batch holds each sale with all its lines and payments',
+    { timeout: 120_000 },
+    async () => {
+      const batches: Array<
+        Array<{ table: string; key: string; data: Record<string, unknown> | null }>
+      > = [];
+      const { t } = desktop(async (url, init) => {
+        if (url.endsWith('/batches'))
+          batches.push((JSON.parse(String(init.body)) as { events: never[] }).events);
+        return fetch(url, init);
+      });
+      const c = await cloud();
+      const { other } = await history(t, 10);
+      // Well over one 500-event batch of live changes.
+      for (let i = 0; i < 60; i++) await sell(t, other.id, other.unitIds.tab);
+      await pair(t, c);
+      await drain(t);
+      expect(batches.length).toBeGreaterThan(1);
+      for (const events of batches) {
+        for (const e of events.filter((x) => x.table === 'sales')) {
+          const lines = events.filter(
+            (x) => x.table === 'sale_items' && x.data?.['sale_id'] === e.key,
+          );
+          const paid = events.filter(
+            (x) => x.table === 'payments' && x.data?.['sale_id'] === e.key,
+          );
+          expect(lines.length, `sale ${e.key}`).toBe(Number(e.data?.['line_count']));
+          expect(paid.length, `sale ${e.key}`).toBe(1);
+        }
+      }
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+    },
+  );
+});
+
 describe.skipIf(!testDb)('M4B Q-66 dry-run recovery report (real PostgreSQL)', () => {
   const journal = (t: TestBackend) =>
     (
