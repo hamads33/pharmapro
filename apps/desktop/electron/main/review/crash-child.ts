@@ -7,6 +7,7 @@
  */
 import { openLocalDatabase } from '../db/sqlite';
 import { PurchasingService } from '../services/purchasing';
+import { killSelf } from './child-process';
 
 const [dbPath, inputJson, actorJson, mode] = process.argv.slice(2);
 const db = openLocalDatabase(dbPath!);
@@ -14,7 +15,7 @@ const prepare = db.prepare.bind(db);
 let movementInserts = 0;
 db.prepare = ((sql: string) => {
   if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2) {
-    process.kill(process.pid, 'SIGKILL');
+    killSelf();
   }
   return prepare(sql);
 }) as typeof db.prepare;
@@ -24,5 +25,5 @@ service.post(
   { actor: JSON.parse(actorJson!), now: new Date('2026-10-21T05:00:00Z') },
   JSON.parse(inputJson!),
 );
-if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+if (mode === 'after-commit') killSelf();
 process.stdout.write('completed-normally');

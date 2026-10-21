@@ -14,7 +14,14 @@ export type LocalDatabase = DatabaseSync;
 export function openLocalDatabase(path: string): LocalDatabase {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  applyConnectionPragmas(db);
+  try {
+    applyConnectionPragmas(db);
+  } catch (error) {
+    // e.g. a damaged file ("not a database"): never leave it open. On Windows an open handle
+    // locks the file, so it could not be moved aside or replaced by a restore.
+    db.close();
+    throw error;
+  }
   return db;
 }
 

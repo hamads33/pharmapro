@@ -10,7 +10,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -28,9 +27,9 @@ import { openLocalDatabase } from '../db/sqlite';
 import type { Fetch } from '../services/cloud/engine';
 import { createSupplier, makeBackend, productInput, signInAdmin } from '../test/fixtures';
 import type { TestBackend } from '../test/fixtures';
+import { killedBySelf, TSX_IMPORT } from './child-process';
 
 const testDb = process.env['TEST_DATABASE_URL'];
-const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
 const child = resolve(import.meta.dirname, 'sale-child.ts');
 
 const cleanup: Array<() => Promise<void> | void> = [];
@@ -418,30 +417,33 @@ describe.skipIf(!testDb)(
       t.db.close();
       // Async spawn: the test's cloud server runs in this process and must keep answering.
       const syncChild = (mode: string) =>
-        new Promise<{ signal: NodeJS.Signals | null; stdout: string; stderr: string }>(
-          (done, fail) => {
-            const p = spawn(process.execPath, [
-              '--import',
-              tsxLoader,
-              child,
-              join(dir, 'pharmapro.sqlite'),
-              'sync',
-              '{}',
-              '{}',
-              mode,
-            ]);
-            let stdout = '';
-            let stderr = '';
-            p.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
-            p.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
-            p.on('error', fail);
-            p.on('close', (_code, signal) => done({ signal, stdout, stderr }));
-          },
-        );
+        new Promise<{
+          signal: NodeJS.Signals | null;
+          status: number | null;
+          stdout: string;
+          stderr: string;
+        }>((done, fail) => {
+          const p = spawn(process.execPath, [
+            '--import',
+            TSX_IMPORT,
+            child,
+            join(dir, 'pharmapro.sqlite'),
+            'sync',
+            '{}',
+            '{}',
+            mode,
+          ]);
+          let stdout = '';
+          let stderr = '';
+          p.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+          p.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+          p.on('error', fail);
+          p.on('close', (status, signal) => done({ signal, status, stdout, stderr }));
+        });
       const first = await syncChild('kill-before-send');
-      expect(first.signal, first.stderr + first.stdout).toBe('SIGKILL');
+      expect(killedBySelf(first), first.stderr + first.stdout).toBe(true);
       expect(await c.count('sync_events')).toBe(0);
-      expect((await syncChild('kill-after-response')).signal).toBe('SIGKILL');
+      expect(killedBySelf(await syncChild('kill-after-response'))).toBe(true);
       const stored = await c.count('sync_events');
       expect(stored).toBeGreaterThan(0);
       const reopened = openLocalDatabase(join(dir, 'pharmapro.sqlite'));
@@ -476,7 +478,7 @@ describe.skipIf(!testDb)(
         new Promise<string>((done, fail) => {
           const p = spawn(process.execPath, [
             '--import',
-            tsxLoader,
+            TSX_IMPORT,
             child,
             join(dir, 'pharmapro.sqlite'),
             'sync',

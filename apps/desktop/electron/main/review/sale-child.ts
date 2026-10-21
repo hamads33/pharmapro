@@ -24,6 +24,7 @@ import { SyncEngine } from '../services/cloud/engine';
 import { InsecureDevSecretStore } from '../services/cloud/secret-store';
 import { ReturnsService } from '../services/returns';
 import { SalesService } from '../services/sales';
+import { killSelf } from './child-process';
 
 const [dbPath, op, inputJson, actorJson, mode] = process.argv.slice(2);
 const db = openLocalDatabase(dbPath!);
@@ -32,11 +33,10 @@ let movementInserts = 0;
 let lotInserts = 0;
 db.prepare = ((sql: string) => {
   if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2)
-    process.kill(process.pid, 'SIGKILL');
+    killSelf();
   if (mode === 'mid' && sql.includes('INSERT INTO quarantine_lots') && ++lotInserts === 2)
-    process.kill(process.pid, 'SIGKILL');
-  if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events'))
-    process.kill(process.pid, 'SIGKILL');
+    killSelf();
+  if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events')) killSelf();
   return prepare(sql);
 }) as typeof db.prepare;
 
@@ -44,7 +44,7 @@ const ctx = { actor: JSON.parse(actorJson!), now: new Date('2026-10-21T05:00:00Z
 try {
   if (op === 'sale') {
     const sale = new SalesService(db, new ClockGuard(db)).complete(ctx, JSON.parse(inputJson!));
-    if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+    if (mode === 'after-commit') killSelf();
     process.stdout.write(
       JSON.stringify({ ok: true, receiptNo: sale.receiptNo, already: sale.alreadyCompleted }),
     );
@@ -53,7 +53,7 @@ try {
     const service = new ReturnsService(db, clock, new AuthService(db, { now: () => ctx.now }));
     void service.complete(ctx, JSON.parse(inputJson!)).then(
       (r) => {
-        if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+        if (mode === 'after-commit') killSelf();
         process.stdout.write(
           JSON.stringify({ ok: true, returnNo: r.returnNo, already: r.alreadyCompleted }),
         );
@@ -72,11 +72,11 @@ try {
       appVersion: '0.1.0-test',
       allowInsecureHttp: true,
       fetch: async (url, init) => {
-        if (mode === 'kill-before-send') process.kill(process.pid, 'SIGKILL');
+        if (mode === 'kill-before-send') killSelf();
         const res = await fetch(url, init);
         if (mode === 'kill-after-response' && url.endsWith('/batches') && res.ok) {
           await res.clone().text();
-          process.kill(process.pid, 'SIGKILL');
+          killSelf();
         }
         return res;
       },
@@ -95,7 +95,7 @@ try {
   } else if (op === 'print') {
     const driver = new SimulatedPrinterDriver();
     driver.print = () => {
-      if (mode === 'kill-in-driver') process.kill(process.pid, 'SIGKILL');
+      if (mode === 'kill-in-driver') killSelf();
       return Promise.resolve({ ok: true });
     };
     const service = new PrintService(db, driver);
@@ -105,7 +105,7 @@ try {
   } else {
     const drafts = new DraftService(db, new CatalogService(db, () => '2026-10-21'));
     drafts.save(ctx, JSON.parse(inputJson!));
-    if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+    if (mode === 'after-commit') killSelf();
     process.stdout.write(JSON.stringify({ ok: true }));
   }
 } catch (error) {

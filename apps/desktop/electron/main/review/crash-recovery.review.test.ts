@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it } from 'vitest';
 import { initLocalDatabase } from '../db/local-database';
 import { SQLITE_MIGRATIONS } from '../db/migrations';
@@ -18,8 +17,8 @@ import { dispatch } from '../ipc';
 import type { LocalDatabase } from '../db/sqlite';
 import { getDeviceStatus } from '../services/devices';
 import { getSyncStatus } from '../services/sync';
+import { killedBySelf, TSX_IMPORT } from './child-process';
 
-const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
 const child = resolve(import.meta.dirname, 'crash-child.ts');
 const dirs: string[] = [];
 afterEach(() => {
@@ -133,7 +132,7 @@ function runChild(dir: string, input: unknown, admin: unknown, mode: 'mid' | 'af
     process.execPath,
     [
       '--import',
-      tsxLoader,
+      TSX_IMPORT,
       child,
       join(dir, 'pharmapro.sqlite'),
       JSON.stringify(input),
@@ -164,7 +163,7 @@ describe('M1 review — crash recovery with a real killed process', () => {
   it('a crash in the middle of posting leaves no partial purchase, and the same request can be posted again', async () => {
     const { dir, admin, input } = await prepare();
     const r = runChild(dir, input, admin, 'mid');
-    expect(r.signal).toBe('SIGKILL');
+    expect(killedBySelf(r), r.stderr).toBe(true);
     expect(r.stdout).not.toContain('completed-normally');
 
     const handle = reopen(dir);
@@ -202,7 +201,7 @@ describe('M1 review — crash recovery with a real killed process', () => {
   it('a crash immediately after commit keeps the whole purchase (durable), and a retry is idempotent', async () => {
     const { dir, admin, input } = await prepare();
     const r = runChild(dir, input, admin, 'after-commit');
-    expect(r.signal).toBe('SIGKILL');
+    expect(killedBySelf(r), r.stderr).toBe(true);
 
     const handle = reopen(dir);
     const db = handle.db!;

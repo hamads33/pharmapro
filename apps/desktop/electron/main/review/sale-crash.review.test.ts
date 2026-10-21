@@ -8,7 +8,6 @@ import { spawn, spawnSync } from 'node:child_process';
 import { pinClockHighWater } from '../test/fixtures';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -23,8 +22,8 @@ import {
   SIMULATED_PRINTER_NAME,
   SimulatedPrinterDriver,
 } from '../services/printing/simulated-driver';
+import { killedBySelf, TSX_IMPORT } from './child-process';
 
-const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
 const child = resolve(import.meta.dirname, 'sale-child.ts');
 const dirs: string[] = [];
 afterEach(() => {
@@ -131,7 +130,7 @@ async function prepare() {
 
 const args = (dir: string, op: string, input: unknown, actor: unknown, mode: string) => [
   '--import',
-  tsxLoader,
+  TSX_IMPORT,
   child,
   join(dir, 'pharmapro.sqlite'),
   op,
@@ -184,7 +183,7 @@ describe('M2A — sale crash recovery with a real killed process', () => {
       const { dir, admin, saleInput } = await prepare();
       const input = saleInput(40); // spans batches A (30) and B (10): two movements
       const r = runChild(dir, 'sale', input, admin, mode);
-      expect(r.signal).toBe('SIGKILL');
+      expect(killedBySelf(r), r.stderr).toBe(true);
 
       const handle = reopen(dir);
       const db = handle.db!;
@@ -210,7 +209,7 @@ describe('M2A — sale crash recovery with a real killed process', () => {
   it('a kill right after COMMIT keeps the whole sale; the retry returns it without a second deduction', async () => {
     const { dir, admin, saleInput } = await prepare();
     const input = saleInput(40);
-    expect(runChild(dir, 'sale', input, admin, 'after-commit').signal).toBe('SIGKILL');
+    expect(killedBySelf(runChild(dir, 'sale', input, admin, 'after-commit'))).toBe(true);
 
     const handle = reopen(dir);
     const db = handle.db!;
@@ -244,7 +243,7 @@ describe('M2A — sale crash recovery with a real killed process', () => {
       saleId,
       lines: [{ product, unitId: unitTab, quantity: 3, pinnedBatch: null, packs: [] }],
     };
-    expect(runChild(dir, 'draft', draft, admin, 'after-commit').signal).toBe('SIGKILL');
+    expect(killedBySelf(runChild(dir, 'draft', draft, admin, 'after-commit'))).toBe(true);
 
     const handle = reopen(dir);
     const call = backendFor(handle.db!);
@@ -341,7 +340,7 @@ describe('M2B-2 — return crash recovery with a real killed process', () => {
       let handle = reopen(dir);
       const baseline = before(handle.db!);
       handle.close();
-      expect(runChild(dir, 'return', input, admin, mode).signal).toBe('SIGKILL');
+      expect(killedBySelf(runChild(dir, 'return', input, admin, mode))).toBe(true);
 
       handle = reopen(dir);
       const db = handle.db!;
@@ -372,7 +371,7 @@ describe('M2B-2 — return crash recovery with a real killed process', () => {
 
   it('a kill right after COMMIT keeps the whole return; the retry never refunds twice', async () => {
     const { dir, admin, input } = await soldForReturn();
-    expect(runChild(dir, 'return', input, admin, 'after-commit').signal).toBe('SIGKILL');
+    expect(killedBySelf(runChild(dir, 'return', input, admin, 'after-commit'))).toBe(true);
     const handle = reopen(dir);
     const db = handle.db!;
     expect(count(db, 'returns')).toBe(1);
@@ -426,7 +425,7 @@ describe('M2B-1 — app killed while a receipt is printing', () => {
     handle.close();
 
     const r = runChild(dir, 'print', { jobId }, admin, 'kill-in-driver');
-    expect(r.signal).toBe('SIGKILL');
+    expect(killedBySelf(r), r.stderr).toBe(true);
 
     handle = reopen(dir);
     const db = handle.db!;
