@@ -47,7 +47,8 @@ describe.skipIf(!RUN)('M3A sync performance with a realistic pharmacy history', 
       .all() as Array<{ name: string }>;
     for (const t of triggers) db.exec(`DROP TRIGGER ${t.name}`);
     db.exec(
-      "DROP TABLE sync_journal; DROP TABLE sync_state; DELETE FROM sqlite_sequence WHERE name = 'sync_journal'; DELETE FROM schema_migrations WHERE version = 6",
+      // Later migrations (0007 backup settings, 0009 journal archive) are rolled back too.
+      "DROP TABLE IF EXISTS sync_journal_archive; DROP TABLE IF EXISTS backup_settings; DROP TABLE sync_journal; DROP TABLE sync_state; DELETE FROM sqlite_sequence WHERE name IN ('sync_journal', 'sync_journal_archive'); DELETE FROM schema_migrations WHERE version >= 6",
     );
     const t0 = performance.now();
     migrate(db, SQLITE_MIGRATIONS);

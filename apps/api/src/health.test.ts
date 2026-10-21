@@ -80,3 +80,30 @@ describe('GET /health', () => {
     }
   });
 });
+
+describe('security headers (M4B)', () => {
+  it('every response carries them; HSTS only with Secure cookies', async () => {
+    const { buildApp: build } = await import('./app');
+    const { loadConfig: load } = await import('./config');
+    const secure = await build({ config: load({ NODE_ENV: 'test' }) });
+    const r = await secure.inject({ method: 'GET', url: '/health/live' });
+    expect(r.headers).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      'strict-transport-security': 'max-age=31536000; includeSubDomains',
+    });
+    expect((await secure.inject({ method: 'GET', url: '/nope' })).headers['x-frame-options']).toBe(
+      'DENY',
+    );
+    await secure.close();
+    const plain = await build({ config: load({ NODE_ENV: 'test', OWNER_COOKIE_SECURE: '0' }) });
+    expect(
+      (await plain.inject({ method: 'GET', url: '/health/live' })).headers[
+        'strict-transport-security'
+      ],
+    ).toBeUndefined();
+    await plain.close();
+  });
+});

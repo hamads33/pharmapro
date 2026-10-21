@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "productName": "PharmaPro POS",
-  "description": "PharmaPro cashier desktop (Electron + React). M0 scaffold: checkout is a preview only.",
+  "description": "PharmaPro cashier desktop (Electron + React): offline checkout, purchasing, inventory, returns, receipts, backups and cloud sync.",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -12,14 +12,13 @@
     "start": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
-    "test:e2e": "electron-vite build && playwright test"
-  },
-  "dependencies": {
-    "@pharmapro/contracts": "workspace:*",
-    "@pharmapro/domain": "workspace:*",
-    "@pharmapro/ui": "workspace:*"
+    "test:e2e": "electron-vite build && playwright test",
+    "dist:win": "electron-vite build && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
+    "@pharmapro/contracts": "workspace:*",
+    "@pharmapro/domain": "workspace:*",
+    "@pharmapro/ui": "workspace:*",
     "@playwright/test": "1.56.1",
     "@tailwindcss/vite": "4.1.18",
     "@testing-library/dom": "10.4.1",
@@ -29,6 +28,7 @@
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "5.2.0",
     "electron": "41.10.7",
+    "electron-builder": "26.16.1",
     "electron-vite": "4.0.1",
     "jsdom": "26.1.0",
     "lucide-react": "0.544.0",
@@ -37,5 +37,6 @@
     "tailwindcss": "4.1.18",
     "tsx": "4.20.6",
     "vite": "7.3.7"
-  }
+  },
+  "author": "PharmaPro"
 }

@@ -1,0 +1,35 @@
+[Unit]
+Description=PharmaPro cloud API (Fastify)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pharmapro
+Group=pharmapro
+WorkingDirectory=/opt/pharmapro/current/apps/api
+# NODE_ENV=production, DATABASE_URL (pharmapro_app), OWNER_SESSION_SECRET, OWNER_MFA_KEY,
+# CORS_ORIGINS, TRUST_PROXY=1, HOST=127.0.0.1, PORT=4000 — file mode 600, owned by root.
+EnvironmentFile=/etc/pharmapro/api.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+RestartSec=5
+# Isolation from the other sites on the server
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=512M
+CPUQuota=100%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

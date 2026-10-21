@@ -11,7 +11,7 @@ import {
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import type { CheckoutLookupResult, CheckoutProduct } from '@pharmapro/contracts';
-import { formatExpiry, GS } from '@pharmapro/domain';
+import { formatExpiry, GS, looksLikeBarcode } from '@pharmapro/domain';
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -261,6 +261,14 @@ export function CheckoutPage({
       case 'Enter':
         e.preventDefault();
         if (query.trim()) void submit();
+        break;
+      case 'Tab':
+        // Scanners set to a Tab suffix (instead of Enter) must still add the item rather than
+        // move focus away and lose the scan. Typed names keep normal Tab navigation.
+        if (!e.shiftKey && query.trim() && (looksLikeBarcode(query.trim()) || query.includes(GS))) {
+          e.preventDefault();
+          void submit();
+        }
         break;
       case 'Escape':
         if (query) {

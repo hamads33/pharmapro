@@ -67,6 +67,18 @@ export async function buildApp({
     credentials: true,
     allowedHeaders: ['content-type', 'x-csrf-token', 'x-requested-with'],
   });
+  // Security headers on every API response (JSON only: nothing here is meant to be framed,
+  // sniffed or rendered as a page). HSTS only where cookies are Secure (HTTPS deployments).
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('x-frame-options', 'DENY');
+    reply.header('referrer-policy', 'no-referrer');
+    reply.header('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
+    reply.header('cross-origin-resource-policy', 'same-site');
+    reply.header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+    if (config.OWNER_COOKIE_SECURE)
+      reply.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  });
   registerHealthRoutes(app, {
     version: API_VERSION,
     pool: dbPool,

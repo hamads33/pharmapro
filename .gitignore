@@ -15,3 +15,5 @@ test-results/
 playwright-report/
 .vite/
 .DS_Store
+dist-installer/
+dist-linux-smoke/

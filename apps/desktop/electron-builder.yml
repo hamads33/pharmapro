@@ -1,0 +1,36 @@
+# Windows installer (M4B). Reproducible build: `pnpm --filter @pharmapro/desktop dist:win`.
+# The app is fully bundled by electron-vite (main, preload, renderer); no runtime node_modules.
+appId: pk.pharmapro.pos
+productName: PharmaPro POS
+copyright: PharmaPro
+directories:
+  output: dist-installer
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+electronLanguages: [en-GB, en-US]
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # Code signing is NOT configured: no certificate is available (see docs/M4B_WINDOWS_HARDWARE_REVIEW.md).
+  # An unsigned installer triggers Windows SmartScreen; do not distribute it beyond the pilot PC.
+  signAndEditExecutable: false
+  verifyUpdateCodeSignature: false
+nsis:
+  oneClick: false
+  perMachine: false # installs for the Windows user; data stays in %APPDATA%\PharmaPro POS
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: PharmaPro POS
+  # NEVER delete the pharmacy's database, backups or archive on uninstall.
+  deleteAppDataOnUninstall: false
+  artifactName: PharmaPro-POS-Setup-${version}-${arch}.${ext}
+publish: null
