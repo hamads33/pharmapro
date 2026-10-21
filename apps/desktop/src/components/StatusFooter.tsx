@@ -1,3 +1,4 @@
+import { formatDateTime } from '../lib/format';
 import { Database } from 'lucide-react';
 import type { AppInfo, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contracts';
 import type { Loadable } from '../lib/useSystemStatus';
@@ -29,8 +30,10 @@ export function StatusFooter({
   const lastSync =
     sync.state === 'loaded'
       ? sync.value.lastSuccessAt
-        ? `Last sync ${new Date(sync.value.lastSuccessAt).toLocaleString()}`
-        : 'Cloud sync not set up · never synced'
+        ? `Last sync ${formatDateTime(sync.value.lastSuccessAt)} · ${(sync.value.pendingEvents ?? 0).toLocaleString('en-US')} waiting`
+        : sync.value.connection
+          ? 'Cloud sync paired · not synced yet'
+          : 'Cloud sync not set up · never synced'
       : 'Cloud sync status unavailable';
 
   return (

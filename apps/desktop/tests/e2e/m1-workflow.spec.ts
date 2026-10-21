@@ -36,13 +36,13 @@ test('fresh install asks for the first administrator, then opens checkout', asyn
   await expect(search()).toBeFocused();
 });
 
-test('renderer stays isolated and the database is migrated to schema v5', async () => {
+test('renderer stays isolated and the database is migrated to schema v6', async () => {
   const surface = await page.evaluate(() => ({
     require: typeof (window as unknown as { require?: unknown }).require,
     process: typeof (window as unknown as { process?: unknown }).process,
   }));
   expect(surface).toEqual({ require: 'undefined', process: 'undefined' });
-  await expect(page.getByTestId('db-status')).toContainText('schema v5');
+  await expect(page.getByTestId('db-status')).toContainText('schema v6');
   expect(existsSync(join(userDataDir, 'data', 'pharmapro.sqlite'))).toBe(true);
 });
 

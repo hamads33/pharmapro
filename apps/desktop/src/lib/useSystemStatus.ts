@@ -51,6 +51,16 @@ export function useSystemStatus(): SystemStatus {
     };
   }, [generation]);
 
+  // The sync chip in the status bar follows the background sync (a local read; no network).
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      void load(() => fetchData('getSyncStatus')).then((s) => {
+        if (s.state === 'loaded') setSync(s);
+      });
+    }, 15_000);
+    return () => window.clearInterval(t);
+  }, []);
+
   const refresh = useCallback(() => setGeneration((g) => g + 1), []);
   return { app, database, devices, sync, refresh };
 }

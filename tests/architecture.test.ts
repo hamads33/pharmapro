@@ -35,7 +35,8 @@ describe('process isolation (PRD §8)', () => {
   it('main process never imports renderer code', () => {
     const offenders = sourceFiles(join(root, 'apps/desktop/electron')).flatMap((file) =>
       importsOf(file)
-        .filter((spec) => spec.includes('/src/'))
+        // Renderer code lives in apps/desktop/src (tests may import the cloud API's own src/).
+        .filter((spec) => spec.includes('/src/') && !spec.includes('/api/src/'))
         .map((spec) => `${relative(root, file)} -> ${spec}`),
     );
     expect(offenders).toEqual([]);
