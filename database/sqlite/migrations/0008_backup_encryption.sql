@@ -11,5 +11,5 @@ ALTER TABLE backup_settings ADD COLUMN encryption_key TEXT; -- os:/dev: protecte
 ALTER TABLE backup_settings ADD COLUMN encryption_set_at TEXT;
 ALTER TABLE backup_settings ADD COLUMN extra_last_success_at TEXT;
 ALTER TABLE backup_settings ADD COLUMN extra_last_error TEXT;
--- 1 when the extra folder is on the same disk as the main backups (no real redundancy).
+-- 1 when the extra folder is on the same disk as the main backups (not an independent copy).
 ALTER TABLE backup_settings ADD COLUMN extra_same_device INTEGER CHECK (extra_same_device IN (0, 1));

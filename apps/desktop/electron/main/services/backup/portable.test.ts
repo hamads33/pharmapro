@@ -258,7 +258,7 @@ describe('Q-69 portable encrypted backups', () => {
       });
     };
     const flipped = Buffer.from(bytes);
-    flipped[bytes.length - 2_000_000] ^= 0x01;
+    flipped[bytes.length - 2_000_000] = flipped[bytes.length - 2_000_000]! ^ 0x01;
     expect(variant('flip', flipped)).toMatchObject({ ok: false, code: 'corrupt' });
     const chunkLen = 4 + (1 << 20) + 16;
     const headerEnd = 12 + bytes.readUInt32BE(8);
@@ -274,7 +274,7 @@ describe('Q-69 portable encrypted backups', () => {
     ]);
     expect(variant('swap', swapped)).toMatchObject({ ok: false, code: 'corrupt' });
     const header = Buffer.from(bytes);
-    header[20] ^= 0x01; // inside the header JSON
+    header[20] = header[20]! ^ 0x01; // inside the header JSON
     expect(variant('header', header).ok).toBe(false);
     expect(variant('plain', readFileSync(src))).toMatchObject({ ok: false, code: 'not_a_backup' });
     expect(

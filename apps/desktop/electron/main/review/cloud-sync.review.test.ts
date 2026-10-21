@@ -7,7 +7,7 @@
  *
  * Needs TEST_DATABASE_URL (a PostgreSQL role that may create databases).
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +19,7 @@ import { buildApp } from '../../../../api/src/app';
 import { loadConfig } from '../../../../api/src/config';
 import { OwnerReports } from '../../../../api/src/owner/reports';
 import { SyncService } from '../../../../api/src/sync/service';
+import { recoveryReport } from '../../../../api/src/sync/verify';
 import type { IngestHook } from '../../../../api/src/sync/service';
 import { freshDatabase } from '../../../../api/src/sync/test-db';
 import { createPool } from '../../../../api/src/db/pool';
@@ -672,6 +673,70 @@ describe.skipIf(!testDb)(
   },
 );
 
+describe.skipIf(!testDb)('M4B Q-66 dry-run recovery report (real PostgreSQL)', () => {
+  const journal = (t: TestBackend) =>
+    (
+      t.db
+        .prepare(
+          'SELECT seq, event_id AS eventId, table_name AS "table" FROM sync_journal ORDER BY seq',
+        )
+        .all() as Array<{ seq: number; eventId: string; table: string }>
+    ).map((e) => ({ ...e, seq: Number(e.seq) }));
+  const installation = (t: TestBackend) =>
+    (t.db.prepare('SELECT installation_id AS id FROM sync_state').get() as { id: string }).id;
+
+  it('lists exactly the receipts the cloud holds beyond an older backup, never allows activation, and detects divergence', async () => {
+    const c = await cloud();
+    const { t, dir } = desktop();
+    const { other } = await history(t, 2);
+    await pair(t, c);
+    await drain(t);
+    const atBackup = journal(t); // what a backup taken now would hold
+    const backupFile = join(dir, 'backup.sqlite');
+    t.db.exec(`VACUUM INTO '${backupFile}'`);
+    expect((await recoveryReport(c.db.pool, installation(t), atBackup)).verdict).toBe(
+      'same_history',
+    );
+    const later = [];
+    for (let i = 0; i < 3; i++) later.push(await sell(t, other.id, other.unitIds.tab));
+    await drain(t);
+    const r = await recoveryReport(c.db.pool, installation(t), atBackup);
+    expect(r.verdict).toBe('cloud_has_newer_records');
+    expect(r.activationAllowed).toBe(false);
+    expect(r.cloudOnly.sales.map((s) => s.receiptNo).sort()).toEqual(
+      later.map((s) => s.receiptNo).sort(),
+    );
+    expect(r.cloudOnly.salesTotalPaisa).toBe(later.reduce((a, s) => a + s.totalPaisa, 0));
+    expect(r.cloudOnly.paymentsPaisa).toBe(r.cloudOnly.salesTotalPaisa);
+    expect(r.compared.matched).toBe(atBackup.length);
+    // Another installation wrote different events under the same sequence numbers.
+    const forged = atBackup.map((e, i) => (i === 5 ? { ...e, eventId: 'f'.repeat(32) } : e));
+    const d = await recoveryReport(c.db.pool, installation(t), forged);
+    expect(d.verdict).toBe('histories_diverged');
+    expect(d.divergedAt?.seq).toBe(atBackup[5]!.seq);
+    // The operator script gives the same answer from the backup FILE (a real tsx process).
+    const out = spawnSync(
+      'pnpm',
+      ['exec', 'tsx', 'scripts/recovery/compare-backup.ts', backupFile],
+      {
+        cwd: resolve(import.meta.dirname, '../../../../..'),
+        env: { ...process.env, DATABASE_URL: c.db.url },
+        encoding: 'utf8',
+      },
+    );
+    expect(out.status, out.stderr).toBe(2); // the cloud is ahead of this backup
+    const parsed = JSON.parse(out.stdout.slice(out.stdout.indexOf('{'))) as {
+      verdict: string;
+      recovery: { verdict: string; cloudOnly: { sales: unknown[] } };
+    };
+    expect(parsed.verdict).toBe('cloud_ahead_of_backup');
+    expect(parsed.recovery.verdict).toBe('cloud_has_newer_records');
+    expect(parsed.recovery.cloudOnly.sales).toHaveLength(3);
+    // The report changed nothing in the cloud.
+    expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+  });
+});
+
 describe.skipIf(!testDb)(
   'M4A cloud database restored to an earlier point (real PostgreSQL)',
   () => {
@@ -698,7 +763,7 @@ describe.skipIf(!testDb)(
       }
     }
 
-    async function scenario() {
+    async function scenario(options: { ageBeforeRestore?: boolean } = {}) {
       const db = await freshDatabase();
       const name = new URL(db.url).pathname.slice(1);
       await db.pool.end();
@@ -727,7 +792,14 @@ describe.skipIf(!testDb)(
       api = await apiOn(db.url);
       t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
       for (let i = 0; i < 4; i++) await sell(t, other.id, other.unitIds.tab);
-      const before = await drain(t);
+      let before = await drain(t);
+      if (options.ageBeforeRestore) {
+        // 31 days later: one more sale and sync; pruning moves every older confirmed event into
+        // the local archive (Q-67), so the journal alone could no longer repair the cloud.
+        t.setNow('2026-11-21T05:00:00Z');
+        await sell(t, other.id, other.unitIds.tab);
+        before = await drain(t);
+      }
       await api.close();
       // 3. The provider restores the backup (point in time before step 2).
       api = await apiOn(snapUrl);
@@ -769,6 +841,51 @@ describe.skipIf(!testDb)(
           .prepare("SELECT summary FROM audit_log WHERE action = 'sync.resend_authorised'")
           .all();
         expect(audit).toHaveLength(1);
+      },
+    );
+
+    it(
+      'Q-67: beyond 30 days the original events come back from the local archive; the cloud matches again',
+      { timeout: 60_000 },
+      async () => {
+        const { t, snapUrl, before } = await scenario({ ageBeforeRestore: true });
+        const archived = t.db
+          .prepare('SELECT sum(event_count) AS n FROM sync_journal_archive')
+          .get() as { n: number };
+        expect(archived.n).toBeGreaterThan(0);
+        const pool = createPoolOnce(snapUrl, cleanup);
+        const cloudHas = Number(
+          (
+            (await pool.query('SELECT accepted_through_seq AS n FROM sync_installation'))
+              .rows[0] as {
+              n: number;
+            }
+          ).n,
+        );
+        // The journal alone no longer holds what the cloud lost.
+        const inJournal = t.db
+          .prepare('SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?')
+          .get(cloudHas, before.ackedSeq) as { n: number };
+        expect(inJournal.n).toBeLessThan(before.ackedSeq - cloudHas);
+        expect((await t.ok('syncNow')).lastErrorCode).toBe('cloud_behind');
+        await t.ok('resendToCloud', { password: 'correct horse', confirm: true });
+        expect(await drain(t)).toMatchObject({ pendingEvents: 0, lastError: null });
+        expect((await t.ok('reconcileSync')).lastReconciliation).toMatchObject({
+          matched: true,
+          differences: [],
+        });
+        const remote = (
+          await pool.query('SELECT id FROM store_sales ORDER BY receipt_seq')
+        ).rows.map((r) => (r as { id: string }).id);
+        const local = (
+          t.db.prepare('SELECT id FROM sales ORDER BY receipt_seq').all() as Array<{ id: string }>
+        ).map((r) => r.id);
+        expect(remote).toEqual(local);
+        const audit = t.db
+          .prepare("SELECT summary FROM audit_log WHERE action = 'sync.resend_authorised'")
+          .get() as { summary: string };
+        expect(audit.summary).toMatch(/restored from the local archive/);
+        expect(() => t.db.exec('DELETE FROM sync_journal_archive')).toThrow(/append-only/);
       },
     );
 

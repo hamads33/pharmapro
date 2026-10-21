@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { hostname } from 'node:os';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import type {
   ReconcileResponse,
   SyncBatchAccepted,
@@ -444,10 +446,37 @@ export class SyncEngine {
         s.acked_seq,
       )?.n ?? 0;
     const lost = s.acked_seq - cloudHas;
-    if (kept !== lost)
+    let fromArchive = 0;
+    if (kept !== lost) {
+      // Older than 30 days: bring the original events back from the archive (Q-67), atomically.
+      try {
+        transaction(this.db, () => {
+          fromArchive = this.restoreFromArchive(cloudHas, s.acked_seq);
+          const now =
+            one<{ n: number }>(
+              this.db,
+              'SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?',
+              cloudHas,
+              s.acked_seq,
+            )?.n ?? 0;
+          if (now !== lost) throw new AppError('BLOCKED', 'gap');
+        });
+      } catch (error) {
+        if (!(error instanceof AppError) || error.message !== 'gap') throw error;
+        fromArchive = -1;
+      }
+    }
+    const keptNow =
+      one<{ n: number }>(
+        this.db,
+        'SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?',
+        cloudHas,
+        s.acked_seq,
+      )?.n ?? 0;
+    if (keptNow !== lost)
       throw new AppError(
         'BLOCKED',
-        `The cloud is missing changes ${cloudHas + 1}–${s.acked_seq}, but ${lost - kept} of them were already removed from this computer (kept ${SYNC_LIMITS.localRetentionDays} days after the cloud confirmed them). They cannot be sent again safely. Nothing was changed; contact support (Disaster recovery › cloud history missing events).`,
+        `The cloud is missing changes ${cloudHas + 1}–${s.acked_seq}, but ${lost - keptNow} of them were already removed from this computer and are not in its archive (kept ${SYNC_LIMITS.localRetentionDays} days after the cloud confirmed them). They cannot be sent again safely. Nothing was changed; contact support (Disaster recovery › cloud history missing events).`,
       );
     transaction(this.db, () => {
       run(this.db, 'UPDATE sync_state SET rewind_to = ? WHERE id = 1', cloudHas);
@@ -463,8 +492,8 @@ export class SyncEngine {
         action: 'sync.resend_authorised',
         entityType: 'sync',
         entityId: s.device_id ?? undefined,
-        summary: `Authorised sending changes ${cloudHas + 1}–${s.acked_seq} to the cloud again (the cloud lost them)`,
-        details: { cloudHas, previousAcked: s.acked_seq },
+        summary: `Authorised sending changes ${cloudHas + 1}–${s.acked_seq} to the cloud again (the cloud lost them)${fromArchive > 0 ? `; ${fromArchive} restored from the local archive` : ''}`,
+        details: { cloudHas, previousAcked: s.acked_seq, fromArchive: Math.max(0, fromArchive) },
         at: ctx.now,
       });
     });
@@ -752,11 +781,103 @@ export class SyncEngine {
     const cutoff = new Date(
       this.now().getTime() - SYNC_LIMITS.localRetentionDays * 86_400_000,
     ).toISOString();
-    run(
+    // Q-67: confirmed events leave the live journal after 30 days (unchanged) but are MOVED into
+    // the append-only archive in the same transaction, never simply destroyed.
+    transaction(this.db, () => {
+      const rows = all<JournalRow>(
+        this.db,
+        `SELECT * FROM sync_journal j
+          WHERE j.seq <= (SELECT acked_seq FROM sync_state WHERE id = 1) AND j.created_at < ?
+            AND NOT EXISTS (SELECT 1 FROM sync_journal_archive a WHERE j.seq BETWEEN a.from_seq AND a.to_seq)
+          ORDER BY j.seq`,
+        cutoff,
+      );
+      let group: JournalRow[] = [];
+      const flush = () => {
+        if (group.length === 0) return;
+        const payload = gzipSync(Buffer.from(JSON.stringify(group), 'utf8'));
+        run(
+          this.db,
+          'INSERT INTO sync_journal_archive (from_seq, to_seq, event_count, sha256, payload, archived_at) VALUES (?, ?, ?, ?, ?, ?)',
+          group[0]!.seq,
+          group.at(-1)!.seq,
+          group.length,
+          createHash('sha256').update(payload).digest('hex'),
+          payload,
+          this.now().toISOString(),
+        );
+        group = [];
+      };
+      for (const r of rows) {
+        if (group.length > 0 && (r.seq !== group.at(-1)!.seq + 1 || group.length >= 5000)) flush();
+        group.push(r);
+      }
+      flush();
+      run(
+        this.db,
+        'DELETE FROM sync_journal WHERE seq <= (SELECT acked_seq FROM sync_state WHERE id = 1) AND created_at < ?',
+        cutoff,
+      );
+    });
+  }
+
+  /**
+   * Puts archived events back into the journal (same seq, id and data) for a resend. Verifies the
+   * archive's checksum and that every event is the original. Returns how many were restored.
+   */
+  private restoreFromArchive(from: number, to: number): number {
+    const archives = all<{
+      id: number;
+      from_seq: number;
+      to_seq: number;
+      sha256: string;
+      payload: Uint8Array;
+    }>(
       this.db,
-      'DELETE FROM sync_journal WHERE seq <= (SELECT acked_seq FROM sync_state WHERE id = 1) AND created_at < ?',
-      cutoff,
+      'SELECT * FROM sync_journal_archive WHERE to_seq >= ? AND from_seq <= ? ORDER BY from_seq',
+      from,
+      to,
     );
+    let restored = 0;
+    for (const a of archives) {
+      const payload = Buffer.from(a.payload);
+      if (createHash('sha256').update(payload).digest('hex') !== a.sha256)
+        throw new AppError(
+          'BLOCKED',
+          `The local archive of sent changes ${a.from_seq}–${a.to_seq} is damaged, so they cannot be sent again safely. Nothing was changed; contact support.`,
+        );
+      const rows = JSON.parse(gunzipSync(payload).toString('utf8')) as JournalRow[];
+      for (const r of rows) {
+        if (r.seq <= from || r.seq > to) continue;
+        const existing = one<{ event_id: string }>(
+          this.db,
+          'SELECT event_id FROM sync_journal WHERE seq = ?',
+          r.seq,
+        );
+        if (existing) {
+          if (existing.event_id !== r.event_id)
+            throw new AppError(
+              'BLOCKED',
+              `Change ${r.seq} differs between the journal and its archive. Nothing was changed; contact support.`,
+            );
+          continue;
+        }
+        run(
+          this.db,
+          'INSERT INTO sync_journal (seq, event_id, table_name, op, row_key, data, origin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          r.seq,
+          r.event_id,
+          r.table_name,
+          r.op,
+          r.row_key,
+          r.data,
+          r.origin,
+          r.created_at,
+        );
+        restored++;
+      }
+    }
+    return restored;
   }
 
   // -------------------------------------------------------------------------------------------
