@@ -96,8 +96,72 @@ function Field({
 export function LoginPage({ onSignedIn }: { onSignedIn: (me: owner.OwnerMe) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submit = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Sign-in failed.');
+      if (err instanceof ApiError && err.code === 'invalid_token') {
+        // The second step expired: start again from the password.
+        setChallenge(null);
+        setPassword('');
+      }
+      setCode('');
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (challenge)
+    return (
+      <Shell
+        title="Two-step verification"
+        subtitle="Enter the 6-digit code from your authenticator app, or one of your recovery codes"
+        icon={<LockKeyhole aria-hidden />}
+      >
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit(async () =>
+              onSignedIn(
+                await apiPost<owner.OwnerMe>('/owner/v1/auth/mfa/verify', { challenge, code }),
+              ),
+            );
+          }}
+        >
+          <Field
+            label="Verification code"
+            value={code}
+            onChange={setCode}
+            type="text"
+            autoComplete="one-time-code"
+          />
+          {error && (
+            <p role="alert" className="text-[13px] font-medium text-danger-700">
+              {error}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            className="h-10 w-full"
+            disabled={busy || code.trim().length < 6}
+          >
+            {busy ? 'Checking…' : 'Verify'}
+          </Button>
+          <p className="text-xs text-ink-subtle">
+            Lost your phone and your recovery codes? Your PharmaPro administrator can reset two-step
+            verification after confirming who you are.
+          </p>
+        </form>
+      </Shell>
+    );
   return (
     <Shell
       title="Sign in"
@@ -106,18 +170,18 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (me: owner.OwnerMe) => v
     >
       <form
         className="space-y-3"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
-          setError(null);
-          try {
-            onSignedIn(await apiPost<owner.OwnerMe>('/owner/v1/auth/login', { email, password }));
-          } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Sign-in failed.');
-            setPassword('');
-          } finally {
-            setBusy(false);
-          }
+          void submit(async () => {
+            const r = await apiPost<owner.LoginResponse>('/owner/v1/auth/login', {
+              email,
+              password,
+            });
+            if ('mfaRequired' in r) {
+              setChallenge(r.challenge);
+              setPassword('');
+            } else onSignedIn(r);
+          });
         }}
       >
         <Field

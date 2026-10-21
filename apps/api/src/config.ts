@@ -26,6 +26,12 @@ const ConfigSchema = z.object({
   DATABASE_HEALTH_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2000),
   /** HMAC key for owner-session CSRF tokens; required (≥ 32 chars) in production. */
   OWNER_SESSION_SECRET: z.string().min(32).optional(),
+  /**
+   * Encrypts owner two-step verification secrets and keys recovery-code hashes. Required
+   * (≥ 32 chars, different from OWNER_SESSION_SECRET) in production. Keep it stable: changing it
+   * makes every enrolled authenticator unusable (operator then resets two-step verification).
+   */
+  OWNER_MFA_KEY: z.string().min(32).optional(),
   /** Owner cookies are Secure (HTTPS only) unless explicitly disabled outside production. */
   OWNER_COOKIE_SECURE: z
     .enum(['0', '1'])
@@ -72,6 +78,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   ) {
     throw new ConfigError(
       'Invalid API configuration:\n  - OWNER_SESSION_SECRET (32+ characters) and OWNER_COOKIE_SECURE=1 are required when NODE_ENV=production',
+    );
+  }
+  if (
+    result.data.NODE_ENV === 'production' &&
+    (!result.data.OWNER_MFA_KEY || result.data.OWNER_MFA_KEY === result.data.OWNER_SESSION_SECRET)
+  ) {
+    throw new ConfigError(
+      'Invalid API configuration:\n  - OWNER_MFA_KEY (32+ characters, different from OWNER_SESSION_SECRET) is required when NODE_ENV=production',
     );
   }
   return result.data;

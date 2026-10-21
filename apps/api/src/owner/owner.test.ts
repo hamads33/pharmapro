@@ -249,7 +249,7 @@ describe.skipIf(!testDb)('M3B owner authentication and access control (real Post
     expect((await get('/owner/v1/auth/me', s.cookie)).statusCode).toBe(401);
   });
 
-  it('one-time password links work once; weak passwords and MFA-enabled accounts are refused; changing the password ends other sessions', async () => {
+  it('one-time password links work once; weak passwords are refused; MFA accounts get only a challenge; changing the password ends other sessions', async () => {
     const auth = new OwnerAuth(db.pool, FAST);
     const { token } = await auth.invite('new@example.com', 'New Owner');
     expect(
@@ -274,19 +274,17 @@ describe.skipIf(!testDb)('M3B owner authentication and access control (real Post
     expect(changed.statusCode).toBe(200);
     expect((await get('/owner/v1/auth/me', a.cookie)).statusCode).toBe(200);
     expect((await get('/owner/v1/auth/me', b.cookie)).statusCode).toBe(401);
+    // With two-step verification on, the password alone yields a challenge, never a session.
     await db.pool.query(
-      "UPDATE owner_accounts SET mfa_enabled = true WHERE email = 'new@example.com'",
+      "UPDATE owner_accounts SET mfa_enabled = true, mfa_totp_secret = '\\x00'::bytea WHERE email = 'new@example.com'",
     );
-    expect(
-      (
-        await post('/owner/v1/auth/login', {
-          email: 'new@example.com',
-          password: 'an even longer secret',
-        })
-      ).json(),
-    ).toMatchObject({
-      error: 'mfa_unavailable',
+    const half = await post('/owner/v1/auth/login', {
+      email: 'new@example.com',
+      password: 'an even longer secret',
     });
+    expect(half.statusCode).toBe(200);
+    expect(half.json()).toMatchObject({ mfaRequired: true, challenge: expect.any(String) });
+    expect(half.headers['set-cookie']).toBeUndefined();
     await auth.disable('new@example.com');
     expect((await get('/owner/v1/auth/me', a.cookie)).statusCode).toBe(401);
   });
@@ -297,7 +295,9 @@ describe.skipIf(!testDb)('M3B owner authentication and access control (real Post
       .split('\n')
       .filter((l) => l.includes('/owner/') && l.includes('POST'));
     for (const l of ownerPosts)
-      expect(l).toMatch(/auth\/(login|logout|password-token|change-password)/);
+      expect(l).toMatch(
+        /auth\/(login|logout|password-token|change-password|mfa\/(verify|setup|enable|disable|recovery-codes))/,
+      );
     for (const method of ['PUT', 'PATCH', 'DELETE'] as const)
       expect(
         (await app.inject({ method, url: '/owner/v1/sales', headers: { cookie } })).statusCode,

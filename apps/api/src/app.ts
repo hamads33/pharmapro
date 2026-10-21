@@ -6,6 +6,7 @@ import { createPool } from './db/pool';
 import type { Pool } from './db/pool';
 import { registerHealthRoutes } from './routes/health';
 import { registerSyncRoutes } from './routes/sync';
+import { mfaKey } from './owner/totp';
 import { ephemeralSecret, registerOwnerRoutes } from './routes/owner';
 import type { ScryptParams } from './owner/auth';
 import type { IngestHook } from './sync/service';
@@ -42,6 +43,13 @@ export async function buildApp({
               'req.headers.cookie',
               'req.body.pairingCode',
               'req.body.password',
+              'req.body.currentPassword',
+              'req.body.newPassword',
+              'req.body.token',
+              'req.body.code',
+              'req.body.challenge',
+              'req.headers["x-csrf-token"]',
+              'res.headers["set-cookie"]',
             ],
           },
     disableRequestLogging: config.NODE_ENV === 'test',
@@ -65,9 +73,12 @@ export async function buildApp({
     dbTimeoutMs: config.DATABASE_HEALTH_TIMEOUT_MS,
     startedAt: Date.now(),
   });
+  const ownerSecret = config.OWNER_SESSION_SECRET ?? ephemeralSecret();
   registerOwnerRoutes(app, {
     pool: dbPool,
-    secret: config.OWNER_SESSION_SECRET ?? ephemeralSecret(),
+    secret: ownerSecret,
+    // Development/tests without OWNER_MFA_KEY derive one (production requires its own key).
+    mfaKey: mfaKey(config.OWNER_MFA_KEY ?? `derived:${ownerSecret}`),
     secureCookie: config.OWNER_COOKIE_SECURE,
     allowedOrigins: config.CORS_ORIGINS,
     cashierReports: config.OWNER_CASHIER_REPORTS,

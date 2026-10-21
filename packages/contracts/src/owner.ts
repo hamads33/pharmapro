@@ -95,7 +95,34 @@ export const PasswordTokenInput = z.object({
 export const ChangePasswordInput = z.object({
   currentPassword: z.string().min(1).max(256),
   newPassword: z.string().max(256),
+  /** Required when two-step verification is on. */
+  code: z.string().trim().max(20).optional(),
 });
+
+// Two-step verification (M4A). A code is a 6-digit TOTP or a recovery code like K7QX2-M9PLD.
+const MfaCode = z.string().trim().min(6, 'Enter the code').max(20);
+export const MfaVerifyInput = z.object({
+  challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  code: MfaCode,
+});
+export const MfaSetupInput = z.object({ password: z.string().min(1).max(256) });
+export const MfaEnableInput = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code'),
+});
+/** Sensitive operations: password AND a current code. */
+export const MfaReauthInput = z.object({ password: z.string().min(1).max(256), code: MfaCode });
+
+export type LoginResponse = OwnerMe | { mfaRequired: true; challenge: string; expiresAt: string };
+export interface MfaSetup {
+  secret: string;
+  otpauthUri: string;
+}
+export interface RecoveryCodes {
+  recoveryCodes: string[];
+}
 
 // ---------------------------------------------------------------------------------------------
 // Responses (types shared by the API and the dashboard)
@@ -105,6 +132,7 @@ export interface OwnerMe {
   account: { id: string; email: string; displayName: string };
   csrfToken: string;
   features: { cashierReports: boolean };
+  mfa: { enabled: boolean; recoveryCodesLeft: number };
 }
 
 export interface Page<T> {

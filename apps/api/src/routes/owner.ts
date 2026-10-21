@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { owner as O } from '@pharmapro/contracts';
@@ -71,6 +71,8 @@ function range<T extends { from: string; to: string }>(input: T): T {
 export interface OwnerRouteDeps {
   pool: Pool | null;
   secret: string;
+  /** mfaKey(OWNER_MFA_KEY): encrypts TOTP secrets, keys recovery-code hashes. */
+  mfaKey?: Buffer;
   secureCookie: boolean;
   allowedOrigins: string[];
   cashierReports: boolean;
@@ -83,7 +85,9 @@ export interface OwnerRouteDeps {
  * sign-in, sign-out and password changes. No endpoint can change stock or financial records.
  */
 export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps): void {
-  const auth = deps.pool ? new OwnerAuth(deps.pool, deps.scrypt) : null;
+  const auth = deps.pool
+    ? new OwnerAuth(deps.pool, deps.scrypt, deps.mfaKey ?? null, deps.now)
+    : null;
   const reports = deps.pool
     ? new OwnerReports(deps.pool, {
         cashierReports: deps.cashierReports,
@@ -91,6 +95,8 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
       })
     : null;
   const loginLimiter = new Limiter(10, 15 * 60_000);
+  // Per network address; each account also locks after 5 wrong codes.
+  const mfaLimiter = new Limiter(30, 15 * 60_000);
   const tokenLimiter = new Limiter(10, 15 * 60_000);
 
   const setCookie = (reply: FastifyReply, value: string, maxAgeSeconds: number) =>
@@ -99,11 +105,20 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
       `${OWNER_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSeconds}${deps.secureCookie ? '; Secure' : ''}`,
     );
 
-  const me = (account: OwnerAccount, sessionValue: string): O.OwnerMe => ({
+  const me = async (account: OwnerAccount, sessionValue: string): Promise<O.OwnerMe> => ({
     account,
     csrfToken: csrfFor(sessionValue, deps.secret),
     features: { cashierReports: deps.cashierReports },
+    mfa: await auth!.mfaStatus(account.id),
   });
+
+  /** Constant-time check of the per-session anti-forgery token. */
+  const checkCsrf = (request: FastifyRequest, sessionValue: string) => {
+    const sent = Buffer.from(String(request.headers['x-csrf-token'] ?? ''));
+    const expected = Buffer.from(csrfFor(sessionValue, deps.secret));
+    if (sent.length !== expected.length || !timingSafeEqual(sent, expected))
+      throw new HttpError(403, 'csrf', 'Invalid request token.');
+  };
 
   /** State-changing requests: allowed origin (if sent) and a header a cross-site form cannot set. */
   const checkPostOrigin = (request: FastifyRequest) => {
@@ -177,6 +192,12 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
           ip,
           userAgent: request.headers['user-agent'] ?? null,
         });
+        if (r.mfaRequired)
+          return {
+            mfaRequired: true,
+            challenge: r.challenge,
+            expiresAt: r.expiresAt.toISOString(),
+          };
         setCookie(reply, r.sessionValue, Math.floor(SESSION_ABSOLUTE_MS / 1000));
         return me(r.account, r.sessionValue);
       } catch (error) {
@@ -192,8 +213,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
     handle(async (request, reply) => {
       checkPostOrigin(request);
       const s = await session(request);
-      if (request.headers['x-csrf-token'] !== csrfFor(s.value, deps.secret))
-        throw new HttpError(403, 'csrf', 'Invalid request token.');
+      checkCsrf(request, s.value);
       await auth!.logout(s.idHash, s.account.id, request.ip);
       setCookie(reply, '', 0);
       return { ok: true };
@@ -226,8 +246,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
     handle(async (request) => {
       checkPostOrigin(request);
       const s = await session(request);
-      if (request.headers['x-csrf-token'] !== csrfFor(s.value, deps.secret))
-        throw new HttpError(403, 'csrf', 'Invalid request token.');
+      checkCsrf(request, s.value);
       const input = parse(O.ChangePasswordInput, request.body);
       await auth!.changePassword(
         s.account,
@@ -235,10 +254,70 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
         input.currentPassword,
         input.newPassword,
         request.ip,
+        input.code,
       );
       return { ok: true };
     }),
   );
+
+  // ---- two-step verification -------------------------------------------------------------------
+
+  app.post(
+    '/owner/v1/auth/mfa/verify',
+    { bodyLimit: 2048 },
+    handle(async (request, reply) => {
+      checkPostOrigin(request);
+      if (!auth) throw new HttpError(503, 'unavailable', 'The cloud database is not configured.');
+      if (mfaLimiter.blocked(request.ip))
+        throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
+      const input = parse(O.MfaVerifyInput, request.body);
+      try {
+        const r = await auth.completeMfa(input.challenge, input.code, {
+          ip: request.ip,
+          userAgent: request.headers['user-agent'] ?? null,
+        });
+        setCookie(reply, r.sessionValue, Math.floor(SESSION_ABSOLUTE_MS / 1000));
+        return me(r.account, r.sessionValue);
+      } catch (error) {
+        if (error instanceof OwnerAuthError) mfaLimiter.fail(request.ip);
+        throw error;
+      }
+    }),
+  );
+
+  /** POST with a session and the anti-forgery token. */
+  const sessionPost = (
+    path: string,
+    fn: (request: FastifyRequest, s: Awaited<ReturnType<typeof session>>) => Promise<unknown>,
+  ) =>
+    app.post(
+      path,
+      { bodyLimit: 2048 },
+      handle(async (request) => {
+        checkPostOrigin(request);
+        const s = await session(request);
+        checkCsrf(request, s.value);
+        return fn(request, s);
+      }),
+    );
+
+  sessionPost('/owner/v1/auth/mfa/setup', async (request, s): Promise<O.MfaSetup> => {
+    const input = parse(O.MfaSetupInput, request.body);
+    return auth!.mfaSetup(s.account, input.password, request.ip);
+  });
+  sessionPost('/owner/v1/auth/mfa/enable', async (request, s): Promise<O.RecoveryCodes> => {
+    const input = parse(O.MfaEnableInput, request.body);
+    return auth!.mfaEnable(s.account, s.idHash, input.code, request.ip);
+  });
+  sessionPost('/owner/v1/auth/mfa/disable', async (request, s) => {
+    const input = parse(O.MfaReauthInput, request.body);
+    await auth!.mfaDisable(s.account, s.idHash, input.password, input.code, request.ip);
+    return { ok: true };
+  });
+  sessionPost('/owner/v1/auth/mfa/recovery-codes', async (request, s): Promise<O.RecoveryCodes> => {
+    const input = parse(O.MfaReauthInput, request.body);
+    return auth!.regenerateRecoveryCodes(s.account, input.password, input.code, request.ip);
+  });
 
   app.get(
     '/owner/v1/auth/me',

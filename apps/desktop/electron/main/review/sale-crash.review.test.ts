@@ -5,6 +5,7 @@
  * file through the normal startup path and checks nothing is partial, lost or doubled.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { pinClockHighWater } from '../test/fixtures';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -69,6 +70,7 @@ async function prepare() {
   const dir = mkdtempSync(join(tmpdir(), 'pharmapro-sale-crash-'));
   dirs.push(dir);
   const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
   const call = backendFor(handle.db!);
   const admin = await call('setupFirstAdmin', {
     username: 'owner',
@@ -153,6 +155,7 @@ const runChildAsync = (dir: string, op: string, input: unknown, actor: unknown) 
 
 function reopen(dir: string) {
   const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
   expect(handle.status().state).toBe('ready');
   const db = handle.db!;
   expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
@@ -227,6 +230,7 @@ describe('M2A — sale crash recovery with a real killed process', () => {
   it('an unfinished bill saved before a crash is restored to the same cashier after restart', async () => {
     const { dir, admin, productId, unitTab } = await prepare();
     const handle0 = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+    pinClockHighWater(handle0.db!, '2026-10-21T05:00:00Z');
     const call0 = backendFor(handle0.db!);
     await call0('signIn', { username: 'owner', password: 'password-1' });
     const product = (
@@ -301,6 +305,7 @@ describe('M2B-2 — return crash recovery with a real killed process', () => {
       JSON.parse(runChild(prepared.dir, 'sale', sale, prepared.admin, 'none').stdout),
     ).toMatchObject({ ok: true });
     const handle = initLocalDatabase(prepared.dir, SQLITE_MIGRATIONS);
+    pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
     const itemId = (
       handle.db!.prepare('SELECT id FROM sale_items WHERE sale_id = ?').get(sale.saleId) as {
         id: string;

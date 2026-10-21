@@ -6,6 +6,7 @@ import { loadConfig } from '../../api/src/config';
 import { OwnerAuth } from '../../api/src/owner/auth';
 import { buildFixture, ingestFixture } from '../../api/src/owner/fixture';
 import { karachiToday } from '../../api/src/owner/reports';
+import { base32Decode, stepOf, totpAt } from '../../api/src/owner/totp';
 import { SyncService } from '../../api/src/sync/service';
 import { freshDatabase } from '../../api/src/sync/test-db';
 
@@ -245,6 +246,51 @@ test('stale and inconsistent cloud data are flagged on every page', async ({ pag
   await expect(page.getByTestId('data-health')).toContainText('may be unreliable');
   if (process.env['SCREENSHOTS'] === '1')
     await page.screenshot({ path: `${SHOTS}/1366x768-desktop-inconsistent.png` });
+});
+
+test('two-step verification: set up with an authenticator, then sign-in needs a code', async ({
+  page,
+}) => {
+  const email = 'mfa.owner@pharmacy.example';
+  const auth = new OwnerAuth(db.pool, { N: 1024, r: 8, p: 1 });
+  const { token } = await auth.invite(email, 'Bilal Owner');
+  await auth.usePasswordToken(token, PASSWORD, null);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.goto('/#/account');
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Set up two-step verification' }).click();
+  await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
+  const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
+  await page.getByLabel('6-digit code').fill(totpAt(base32Decode(secret), stepOf(new Date())));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const codes = page.getByTestId('recovery-codes');
+  await expect(codes).toContainText('Save these recovery codes now');
+  if (process.env['SCREENSHOTS'] === '1')
+    await page.screenshot({ path: `${SHOTS}/1366x768-desktop-mfa-enabled.png` });
+  const recovery = (await codes.locator('li').first().textContent())!.trim();
+  await page.getByRole('button', { name: 'Sign out' }).first().click();
+  // Password alone is not enough.
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();
+  if (process.env['SCREENSHOTS'] === '1') {
+    for (const size of SIZES.slice(0, 2)) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await noHorizontalScroll(page, `${size.name} mfa`);
+      await page.screenshot({ path: `${SHOTS}/${size.name}-mfa-challenge.png` });
+    }
+  }
+  await page.getByLabel('Verification code').fill('000000');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('alert')).toContainText('not correct');
+  await page.getByLabel('Verification code').fill(recovery);
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 });
 
 test('signing out ends the session', async ({ page }) => {

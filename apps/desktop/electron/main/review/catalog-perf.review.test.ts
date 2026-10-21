@@ -7,6 +7,7 @@
  * database: owner / password-1.
  */
 import { randomUUID } from 'node:crypto';
+import { pinClockHighWater } from '../test/fixtures';
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -187,6 +188,7 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
     const keepDir = process.env['PERF_DB_DIR'];
     const dir = keepDir ? join(keepDir, 'data') : mkdtempSync(join(tmpdir(), 'pharmapro-perf-'));
     const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+    pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
     const db = handle.db!;
     let clock = new Date('2026-10-21T05:00:00Z');
     const backend = createBackend({

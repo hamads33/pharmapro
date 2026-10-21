@@ -7,6 +7,25 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type pg from 'pg';
+import {
+  decryptSecret,
+  encryptSecret,
+  newRecoveryCodes,
+  newTotpSecret,
+  normaliseRecoveryCode,
+  otpauthUri,
+  base32Encode,
+  recoveryCodeHash,
+  verifyTotp,
+} from './totp';
+
+export const MFA_CHALLENGE_MS = 5 * 60_000;
+const MFA_CHALLENGE_ATTEMPTS = 5;
+const MFA_PENDING_MS = 15 * 60_000;
+
+export type LoginResult =
+  | { mfaRequired: false; sessionValue: string; account: OwnerAccount; expiresAt: Date }
+  | { mfaRequired: true; challenge: string; expiresAt: Date };
 
 /**
  * Owner web authentication (M3B). Completely separate from desktop device tokens (sync) and from
@@ -20,8 +39,11 @@ import type pg from 'pg';
  * - Brute force: per-account lockout (5 failures → 15 min) plus per-address limits in the route;
  *   unknown accounts spend the same hashing time.
  * - Recovery: one-time setup/reset tokens issued by the server operator (CLI), 30 min, single use.
- * - MFA readiness: accounts carry `mfa_enabled` / `mfa_totp_secret`; enrolment is not built and an
- *   account with MFA enabled cannot sign in until it is (no silent bypass).
+ * - Two-step verification (M4A): TOTP with replay protection and one-time recovery codes. With it
+ *   on, a correct password only yields a short-lived challenge (5 min, 5 attempts); the session is
+ *   created after the code. Secrets are AES-256-GCM encrypted with OWNER_MFA_KEY; recovery codes are
+ *   stored as keyed hashes. Turning it off, regenerating codes or changing the password needs the
+ *   password again (and a code when it is on). The operator can reset it (CLI, audited).
  */
 
 export interface ScryptParams {
@@ -46,6 +68,8 @@ export class OwnerAuthError extends Error {
       | 'invalid_token'
       | 'weak_password'
       | 'mfa_unavailable'
+      | 'mfa_invalid'
+      | 'mfa_state'
       | 'unauthenticated'
       | 'csrf',
     message: string,
@@ -121,6 +145,10 @@ interface AccountRow {
   failed_attempts: number;
   locked_until: Date | null;
   mfa_enabled: boolean;
+  mfa_totp_secret: Buffer | null;
+  mfa_pending_secret: Buffer | null;
+  mfa_pending_until: Date | null;
+  mfa_last_step: string | number;
 }
 
 export class OwnerAuth {
@@ -128,7 +156,20 @@ export class OwnerAuth {
   constructor(
     private readonly pool: pg.Pool,
     private readonly scryptParams: ScryptParams = DEFAULT_SCRYPT,
+    /** 32-byte key for MFA secrets and recovery codes (mfaKey(OWNER_MFA_KEY)). */
+    private readonly mfaSecretKey: Buffer | null = null,
+    private readonly now: () => Date = () => new Date(),
   ) {}
+
+  private key(): Buffer {
+    if (!this.mfaSecretKey)
+      throw new OwnerAuthError(
+        503,
+        'mfa_unavailable',
+        'Two-step verification is not configured on this server.',
+      );
+    return this.mfaSecretKey;
+  }
 
   private audit(accountId: string | null, action: string, ip: string | null, detail?: string) {
     return this.pool
@@ -247,7 +288,7 @@ export class OwnerAuth {
     email: string,
     password: string,
     meta: { ip: string | null; userAgent: string | null },
-  ): Promise<{ sessionValue: string; account: OwnerAccount; expiresAt: Date }> {
+  ): Promise<LoginResult> {
     const r = await this.pool.query<AccountRow>('SELECT * FROM owner_accounts WHERE email = $1', [
       email.trim().toLowerCase(),
     ]);
@@ -279,28 +320,333 @@ export class OwnerAuth {
       await this.audit(a.id, failures >= MAX_FAILURES ? 'login.locked' : 'login.failed', meta.ip);
       throw new OwnerAuthError(401, 'invalid_credentials', 'E-mail or password is incorrect.');
     }
-    if (a.mfa_enabled)
-      throw new OwnerAuthError(
-        403,
-        'mfa_unavailable',
-        'Two-step verification is switched on for this account but is not available in this version.',
-      );
     await this.pool.query(
       'UPDATE owner_accounts SET failed_attempts = 0, locked_until = NULL WHERE id = $1',
       [a.id],
     );
+    if (a.mfa_enabled) {
+      // The password was right; the session is only created after the second step.
+      this.key();
+      const challenge = randomBytes(32).toString('base64url');
+      const expiresAt = new Date(this.now().getTime() + MFA_CHALLENGE_MS);
+      await this.pool.query(
+        'INSERT INTO owner_mfa_challenges (id_hash, account_id, expires_at, ip) VALUES ($1, $2, $3, $4)',
+        [sha256(challenge), a.id, expiresAt, meta.ip],
+      );
+      await this.audit(a.id, 'login.password_ok_mfa_required', meta.ip);
+      return { mfaRequired: true, challenge, expiresAt };
+    }
+    const created = await this.createSession(a, meta);
+    await this.audit(a.id, 'login.success', meta.ip);
+    return { mfaRequired: false, ...created };
+  }
+
+  private async createSession(
+    a: Pick<AccountRow, 'id' | 'email' | 'display_name'>,
+    meta: { ip: string | null; userAgent: string | null },
+  ): Promise<{ sessionValue: string; account: OwnerAccount; expiresAt: Date }> {
     const sessionValue = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + SESSION_ABSOLUTE_MS);
     await this.pool.query(
       'INSERT INTO owner_sessions (id_hash, account_id, expires_at, ip, user_agent) VALUES ($1, $2, $3, $4, $5)',
       [sha256(sessionValue), a.id, expiresAt, meta.ip, meta.userAgent?.slice(0, 200) ?? null],
     );
-    await this.audit(a.id, 'login.success', meta.ip);
     return {
       sessionValue,
       account: { id: a.id, email: a.email, displayName: a.display_name },
       expiresAt,
     };
+  }
+
+  // ---- two-step verification ------------------------------------------------------------------
+
+  private async account(
+    id: string,
+    client: pg.Pool | pg.PoolClient = this.pool,
+  ): Promise<AccountRow> {
+    const r = await client.query<AccountRow>(
+      'SELECT * FROM owner_accounts WHERE id = $1 FOR UPDATE',
+      [id],
+    );
+    if (!r.rows[0]) throw new OwnerAuthError(401, 'unauthenticated', 'Sign in to continue.');
+    return r.rows[0];
+  }
+
+  /**
+   * Checks a TOTP code (never one already used) or an unused recovery code, inside the caller's
+   * transaction (the account row is locked, so two requests cannot use the same code). Records
+   * the used step / code. Failures count towards the account lockout.
+   */
+  private async secondFactor(
+    client: pg.PoolClient,
+    a: AccountRow,
+    code: string,
+    ip: string | null,
+  ): Promise<'totp' | 'recovery'> {
+    if (a.locked_until && a.locked_until.getTime() > this.now().getTime())
+      throw new OwnerAuthError(429, 'locked', 'Too many failed attempts. Try again in 15 minutes.');
+    const key = this.key();
+    const trimmed = code.trim();
+    if (/^\d{6}$/.test(trimmed) && a.mfa_totp_secret) {
+      const step = verifyTotp(
+        decryptSecret(key, a.mfa_totp_secret),
+        trimmed,
+        this.now(),
+        Number(a.mfa_last_step),
+      );
+      if (step !== null) {
+        await client.query(
+          'UPDATE owner_accounts SET mfa_last_step = $2, failed_attempts = 0, locked_until = NULL WHERE id = $1',
+          [a.id, step],
+        );
+        return 'totp';
+      }
+    } else if (normaliseRecoveryCode(trimmed).length === 10) {
+      const used = await client.query(
+        'UPDATE owner_recovery_codes SET used_at = now() WHERE account_id = $1 AND code_hash = $2 AND used_at IS NULL',
+        [a.id, recoveryCodeHash(key, trimmed)],
+      );
+      if (used.rowCount === 1) {
+        await client.query(
+          'UPDATE owner_accounts SET failed_attempts = 0, locked_until = NULL WHERE id = $1',
+          [a.id],
+        );
+        await this.audit(a.id, 'mfa.recovery_code_used', ip);
+        return 'recovery';
+      }
+    }
+    const failures = a.failed_attempts + 1;
+    await client.query(
+      'UPDATE owner_accounts SET failed_attempts = $2, locked_until = $3 WHERE id = $1',
+      [
+        a.id,
+        failures >= MAX_FAILURES ? 0 : failures,
+        failures >= MAX_FAILURES ? new Date(this.now().getTime() + LOCK_MS) : null,
+      ],
+    );
+    // Committed even though the request fails, so failures always count.
+    await client.query('COMMIT');
+    await client.query('BEGIN');
+    await this.audit(a.id, failures >= MAX_FAILURES ? 'mfa.locked' : 'mfa.failed', ip);
+    throw new OwnerAuthError(401, 'mfa_invalid', 'The code is not correct (or was already used).');
+  }
+
+  private async tx<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const out = await fn(client);
+      await client.query('COMMIT');
+      return out;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Second sign-in step: challenge from a correct password + a TOTP or recovery code. */
+  async completeMfa(
+    challenge: string,
+    code: string,
+    meta: { ip: string | null; userAgent: string | null },
+  ): Promise<{
+    sessionValue: string;
+    account: OwnerAccount;
+    expiresAt: Date;
+    via: 'totp' | 'recovery';
+  }> {
+    const invalid = () =>
+      new OwnerAuthError(
+        401,
+        'invalid_token',
+        'The sign-in expired. Enter your e-mail and password again.',
+      );
+    if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) throw invalid();
+    const { a, via } = await this.tx(async (client) => {
+      const c = await client.query<{
+        account_id: string;
+        expires_at: Date;
+        attempts: number;
+        used_at: Date | null;
+      }>(
+        'SELECT account_id, expires_at, attempts, used_at FROM owner_mfa_challenges WHERE id_hash = $1 FOR UPDATE',
+        [sha256(challenge)],
+      );
+      const row = c.rows[0];
+      if (
+        !row ||
+        row.used_at ||
+        row.expires_at.getTime() < this.now().getTime() ||
+        row.attempts >= MFA_CHALLENGE_ATTEMPTS
+      )
+        throw invalid();
+      await client.query(
+        'UPDATE owner_mfa_challenges SET attempts = attempts + 1 WHERE id_hash = $1',
+        [sha256(challenge)],
+      );
+      const a = await this.account(row.account_id, client);
+      if (a.status !== 'active' || !a.mfa_enabled) throw invalid();
+      const via = await this.secondFactor(client, a, code, meta.ip);
+      await client.query('UPDATE owner_mfa_challenges SET used_at = now() WHERE id_hash = $1', [
+        sha256(challenge),
+      ]);
+      return { a, via };
+    });
+    const created = await this.createSession(a, meta);
+    await this.audit(a.id, `login.success_${via}`, meta.ip);
+    return { ...created, via };
+  }
+
+  private async requirePassword(a: AccountRow, password: string, ip: string | null) {
+    if (!a.password_hash || !(await verifyPassword(password, a.password_hash))) {
+      await this.audit(a.id, 'reauth.failed', ip);
+      throw new OwnerAuthError(401, 'invalid_credentials', 'The password is incorrect.');
+    }
+  }
+
+  async mfaStatus(accountId: string): Promise<{ enabled: boolean; recoveryCodesLeft: number }> {
+    const r = await this.pool.query<{ mfa_enabled: boolean; left: number }>(
+      `SELECT a.mfa_enabled, (SELECT count(*)::int FROM owner_recovery_codes c WHERE c.account_id = a.id AND c.used_at IS NULL) AS left
+         FROM owner_accounts a WHERE a.id = $1`,
+      [accountId],
+    );
+    return { enabled: !!r.rows[0]?.mfa_enabled, recoveryCodesLeft: r.rows[0]?.left ?? 0 };
+  }
+
+  /** Step 1 of enrolment (password required): a new secret to put in the authenticator app. */
+  async mfaSetup(
+    account: OwnerAccount,
+    password: string,
+    ip: string | null,
+  ): Promise<{ secret: string; otpauthUri: string }> {
+    const key = this.key();
+    return this.tx(async (client) => {
+      const a = await this.account(account.id, client);
+      if (a.mfa_enabled)
+        throw new OwnerAuthError(409, 'mfa_state', 'Two-step verification is already on.');
+      await this.requirePassword(a, password, ip);
+      const secret = newTotpSecret();
+      await client.query(
+        'UPDATE owner_accounts SET mfa_pending_secret = $2, mfa_pending_until = $3 WHERE id = $1',
+        [a.id, encryptSecret(key, secret), new Date(this.now().getTime() + MFA_PENDING_MS)],
+      );
+      await this.audit(a.id, 'mfa.setup_started', ip);
+      return { secret: base32Encode(secret), otpauthUri: otpauthUri(secret, a.email) };
+    });
+  }
+
+  /** Step 2: a code from the app proves it works; then it is on. Returns the recovery codes ONCE. */
+  async mfaEnable(
+    account: OwnerAccount,
+    idHash: Buffer,
+    code: string,
+    ip: string | null,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const key = this.key();
+    const codes = await this.tx(async (client) => {
+      const a = await this.account(account.id, client);
+      if (a.mfa_enabled)
+        throw new OwnerAuthError(409, 'mfa_state', 'Two-step verification is already on.');
+      if (
+        !a.mfa_pending_secret ||
+        !a.mfa_pending_until ||
+        a.mfa_pending_until.getTime() < this.now().getTime()
+      )
+        throw new OwnerAuthError(
+          409,
+          'mfa_state',
+          'Start the set-up again (it expires after 15 minutes).',
+        );
+      const step = verifyTotp(decryptSecret(key, a.mfa_pending_secret), code.trim(), this.now(), 0);
+      if (step === null)
+        throw new OwnerAuthError(
+          401,
+          'mfa_invalid',
+          'The code is not correct. Check the time on your phone.',
+        );
+      const codes = newRecoveryCodes();
+      await client.query('DELETE FROM owner_recovery_codes WHERE account_id = $1', [a.id]);
+      for (const c of codes)
+        await client.query(
+          'INSERT INTO owner_recovery_codes (account_id, code_hash) VALUES ($1, $2)',
+          [a.id, recoveryCodeHash(key, c)],
+        );
+      await client.query(
+        `UPDATE owner_accounts SET mfa_enabled = true, mfa_totp_secret = mfa_pending_secret, mfa_pending_secret = NULL,
+           mfa_pending_until = NULL, mfa_last_step = $2, mfa_enabled_at = now() WHERE id = $1`,
+        [a.id, step],
+      );
+      return codes;
+    });
+    await this.revokeAll(account.id, idHash);
+    await this.audit(account.id, 'mfa.enabled', ip);
+    return { recoveryCodes: codes };
+  }
+
+  /** Turning it off needs the password AND a current code (or a recovery code). */
+  async mfaDisable(
+    account: OwnerAccount,
+    idHash: Buffer,
+    password: string,
+    code: string,
+    ip: string | null,
+  ): Promise<void> {
+    await this.tx(async (client) => {
+      const a = await this.account(account.id, client);
+      if (!a.mfa_enabled)
+        throw new OwnerAuthError(409, 'mfa_state', 'Two-step verification is not on.');
+      await this.requirePassword(a, password, ip);
+      await this.secondFactor(client, a, code, ip);
+      await client.query(
+        'UPDATE owner_accounts SET mfa_enabled = false, mfa_totp_secret = NULL, mfa_enabled_at = NULL WHERE id = $1',
+        [a.id],
+      );
+      await client.query('DELETE FROM owner_recovery_codes WHERE account_id = $1', [a.id]);
+    });
+    await this.revokeAll(account.id, idHash);
+    await this.audit(account.id, 'mfa.disabled', ip);
+  }
+
+  async regenerateRecoveryCodes(
+    account: OwnerAccount,
+    password: string,
+    code: string,
+    ip: string | null,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const key = this.key();
+    const codes = await this.tx(async (client) => {
+      const a = await this.account(account.id, client);
+      if (!a.mfa_enabled)
+        throw new OwnerAuthError(409, 'mfa_state', 'Two-step verification is not on.');
+      await this.requirePassword(a, password, ip);
+      await this.secondFactor(client, a, code, ip);
+      const codes = newRecoveryCodes();
+      await client.query('DELETE FROM owner_recovery_codes WHERE account_id = $1', [a.id]);
+      for (const c of codes)
+        await client.query(
+          'INSERT INTO owner_recovery_codes (account_id, code_hash) VALUES ($1, $2)',
+          [a.id, recoveryCodeHash(key, c)],
+        );
+      return codes;
+    });
+    await this.audit(account.id, 'mfa.recovery_codes_regenerated', ip);
+    return { recoveryCodes: codes };
+  }
+
+  /** Operator recovery (phone lost AND recovery codes lost): CLI only, audited, ends all sessions. */
+  async operatorResetMfa(email: string, reason: string): Promise<void> {
+    const r = await this.pool.query<{ id: string }>(
+      `UPDATE owner_accounts SET mfa_enabled = false, mfa_totp_secret = NULL, mfa_pending_secret = NULL,
+         mfa_pending_until = NULL, mfa_enabled_at = NULL WHERE email = $1 RETURNING id`,
+      [email.trim().toLowerCase()],
+    );
+    const id = r.rows[0]?.id;
+    if (!id) throw new Error('No owner account with that e-mail.');
+    await this.pool.query('DELETE FROM owner_recovery_codes WHERE account_id = $1', [id]);
+    await this.revokeAll(id);
+    await this.audit(id, 'mfa.reset_by_operator', null, reason.slice(0, 200));
   }
 
   /** Resolves a cookie value to an account; enforces idle and absolute expiry. */
@@ -350,19 +696,27 @@ export class OwnerAuth {
     current: string,
     next: string,
     ip: string | null,
+    code?: string,
   ): Promise<void> {
-    const r = await this.pool.query<{ password_hash: string }>(
-      'SELECT password_hash FROM owner_accounts WHERE id = $1',
-      [account.id],
-    );
-    if (!r.rows[0]?.password_hash || !(await verifyPassword(current, r.rows[0].password_hash)))
-      throw new OwnerAuthError(401, 'invalid_credentials', 'The current password is incorrect.');
     const weak = checkPasswordStrength(next, account.email);
-    if (weak) throw new OwnerAuthError(400, 'weak_password', weak);
-    await this.pool.query(
-      'UPDATE owner_accounts SET password_hash = $2, password_changed_at = now() WHERE id = $1',
-      [account.id, await hashPassword(next, this.scryptParams)],
-    );
+    await this.tx(async (client) => {
+      const a = await this.account(account.id, client);
+      if (!a.password_hash || !(await verifyPassword(current, a.password_hash))) {
+        await this.audit(a.id, 'reauth.failed', ip);
+        throw new OwnerAuthError(401, 'invalid_credentials', 'The current password is incorrect.');
+      }
+      // With two-step verification on, a stolen session plus password is not enough.
+      if (a.mfa_enabled) {
+        if (!code)
+          throw new OwnerAuthError(401, 'mfa_invalid', 'Enter a code from your authenticator app.');
+        await this.secondFactor(client, a, code, ip);
+      }
+      if (weak) throw new OwnerAuthError(400, 'weak_password', weak);
+      await client.query(
+        'UPDATE owner_accounts SET password_hash = $2, password_changed_at = now() WHERE id = $1',
+        [a.id, await hashPassword(next, this.scryptParams)],
+      );
+    });
     await this.revokeAll(account.id, idHash);
     await this.audit(account.id, 'password.changed', ip);
   }

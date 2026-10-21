@@ -25,6 +25,7 @@ import { InventoryPage } from './pages/Inventory';
 import { PurchasesPage, ReturnsPage, SyncPage } from './pages/More';
 import { OverviewPage } from './pages/Overview';
 import { ReportsPage, SalesPage } from './pages/Sales';
+import { TwoStepSection } from './pages/Security';
 
 const NAV: Array<{ path: string; label: string; icon: LucideIcon }> = [
   { path: '/', label: 'Overview', icon: LayoutDashboard },
@@ -279,6 +280,7 @@ function Account({ me, onSignOut }: { me: owner.OwnerMe; onSignOut: () => void }
 function AccountPage({ me }: { me: owner.OwnerMe }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [code, setCode] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <div className="space-y-4">
@@ -297,10 +299,12 @@ function AccountPage({ me }: { me: owner.OwnerMe }) {
               await apiPost('/owner/v1/auth/change-password', {
                 currentPassword: current,
                 newPassword: next,
+                ...(me.mfa.enabled ? { code } : {}),
               });
               setMsg({ ok: true, text: 'Password changed.' });
               setCurrent('');
               setNext('');
+              setCode('');
             } catch (err) {
               setMsg({
                 ok: false,
@@ -329,6 +333,17 @@ function AccountPage({ me }: { me: owner.OwnerMe }) {
               className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-sm focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
             />
           </label>
+          {me.mfa.enabled && (
+            <label className="block text-[13px] font-medium text-ink-muted">
+              Code from your authenticator app
+              <input
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-sm focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+              />
+            </label>
+          )}
           {msg && (
             <p
               role={msg.ok ? 'status' : 'alert'}
@@ -343,10 +358,10 @@ function AccountPage({ me }: { me: owner.OwnerMe }) {
         </form>
         <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-subtle">
           <PackageOpen aria-hidden className="size-3.5" />
-          Two-step verification is not available yet. Lost access? Ask your PharmaPro administrator
-          for a one-time reset link.
+          Lost access? Ask your PharmaPro administrator for a one-time reset link.
         </p>
       </Card>
+      <TwoStepSection />
     </div>
   );
 }

@@ -6,7 +6,7 @@
  *   pnpm --filter @pharmapro/api sync:admin status          freshness + latest reconciliation
  *   pnpm --filter @pharmapro/api sync:admin rejected        events refused by the cloud
  *   pnpm --filter @pharmapro/api sync:admin verify          check a cloud database (live or test restore)
- *   … owner-invite <email> <name> | owner-reset <email> | owner-disable <email>   owner web accounts
+ *   … owner-invite <email> <name> | owner-reset <email> | owner-reset-mfa <email> <reason> | owner-disable <email>   owner web accounts
  */
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
@@ -89,6 +89,19 @@ try {
       );
       break;
     }
+    case 'owner-reset-mfa': {
+      // Phone AND recovery codes lost. Verify the owner's identity out of band first.
+      const [email, ...why] = process.argv.slice(3);
+      if (!email || why.length === 0)
+        throw new Error(
+          'Usage: owner-reset-mfa <email> <reason, e.g. "phone lost, identity checked in person">',
+        );
+      await new OwnerAuth(pool).operatorResetMfa(email, why.join(' '));
+      console.info(
+        'Two-step verification removed, recovery codes deleted and every session ended (audited). The owner should set it up again after signing in.',
+      );
+      break;
+    }
     case 'owner-disable': {
       if (!arg) throw new Error('Usage: owner-disable <email>');
       await new OwnerAuth(pool).disable(arg);
@@ -97,7 +110,7 @@ try {
     }
     default:
       console.error(
-        'Commands: pair | devices | revoke <id|active> | status | verify | rejected | owner-invite <email> <name> | owner-reset <email> | owner-disable <email>',
+        'Commands: pair | devices | revoke <id|active> | status | verify | rejected | owner-invite <email> <name> | owner-reset <email> | owner-reset-mfa <email> <reason> | owner-disable <email>',
       );
       process.exitCode = 1;
   }

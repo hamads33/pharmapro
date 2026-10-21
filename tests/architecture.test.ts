@@ -87,7 +87,9 @@ describe('process isolation (PRD §8)', () => {
     }
     // The cloud side offers the owner no write endpoint other than the session ones.
     const routes = readFileSync(join(root, 'apps/api/src/routes/owner.ts'), 'utf8');
-    for (const m of routes.matchAll(/\.(post|put|patch|delete)(?:<[^>]*>)?\(\s*['"`]([^'"`]+)/g))
+    for (const m of routes.matchAll(
+      /(?:\.|session)(post|put|patch|delete|Post)(?:<[^>]*>)?\(\s*['"`]([^'"`]+)/g,
+    ))
       expect(m[2]).toMatch(/^\/owner\/v1\/auth\//);
     expect(routes).not.toMatch(/\.(put|patch|delete)\(/);
   });

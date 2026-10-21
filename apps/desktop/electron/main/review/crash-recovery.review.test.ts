@@ -4,6 +4,7 @@
  * after commit. The parent then reopens the file exactly as the app does at startup.
  */
 import { spawnSync } from 'node:child_process';
+import { pinClockHighWater } from '../test/fixtures';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,6 +62,7 @@ async function prepare() {
   const dir = mkdtempSync(join(tmpdir(), 'pharmapro-crash-'));
   dirs.push(dir);
   const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
   const { call } = backendFor(handle.db!);
   const admin = await call('setupFirstAdmin', {
     username: 'owner',
@@ -147,6 +149,7 @@ function runChild(dir: string, input: unknown, admin: unknown, mode: 'mid' | 'af
 
 function reopen(dir: string) {
   const handle = initLocalDatabase(dir, SQLITE_MIGRATIONS);
+  pinClockHighWater(handle.db!, '2026-10-21T05:00:00Z');
   expect(handle.status().state).toBe('ready');
   const db = handle.db!;
   expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });

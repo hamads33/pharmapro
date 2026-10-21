@@ -20,6 +20,19 @@ import type { Fetch } from '../services/cloud/engine';
 import { BackupService, runSnapshotInline } from '../services/backup/backup-service';
 import type { BackupServiceOptions } from '../services/backup/backup-service';
 
+/**
+ * Migration 0003 seeds the clock-rollback high-water mark from the REAL time. Tests run on their own
+ * fixed clock, so the mark is moved back to it; otherwise every sale is (correctly) blocked as a
+ * clock rollback once the real time passes the test clock.
+ */
+export function pinClockHighWater(db: LocalDatabase, iso: string | Date): void {
+  const at = new Date(iso).toISOString();
+  db.prepare("UPDATE app_meta SET value = ? WHERE key = 'clock_high_water_utc' AND value > ?").run(
+    at,
+    at,
+  );
+}
+
 /** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
 export function makeBackend(
   start = '2026-10-21T05:00:00Z',
@@ -35,6 +48,7 @@ export function makeBackend(
 ) {
   const db: LocalDatabase = options.db ?? openLocalDatabase(':memory:');
   migrate(db, migrations);
+  if (migrations.length >= 3) pinClockHighWater(db, start);
   const printer = new SimulatedPrinterDriver();
   let clock = new Date(start);
   const backup = options.backup
