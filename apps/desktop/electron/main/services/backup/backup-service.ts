@@ -35,7 +35,14 @@ import { AppError } from '../../errors';
 import { writeAudit } from '../audit';
 import { InventoryService } from '../inventory';
 import { verifyPassword } from '../password';
-import { explainFsError, readJson, sha256File, writeJsonAtomic } from './files';
+import {
+  ensurePrivateDir,
+  explainFsError,
+  readJson,
+  restrictFile,
+  sha256File,
+  writeJsonAtomic,
+} from './files';
 import { snapshotJob } from './snapshot-job';
 import { KDF_DEFAULT, portableJob } from './portable-crypto';
 import type { DecryptInput, EncryptInput, PortableHeader, PortableResult } from './portable-crypto';
@@ -127,7 +134,7 @@ export function writePreUpgradeBackup(o: {
   now?: Date;
 }): string {
   const at = o.now ?? new Date();
-  mkdirSync(o.backupDir, { recursive: true, mode: 0o700 });
+  ensurePrivateDir(o.backupDir);
   let file = `pharmapro-backup-${stamp(at)}-pre-upgrade-v${o.fromVersion}.sqlite`;
   for (let n = 2; existsSync(join(o.backupDir, file)); n++)
     file = `pharmapro-backup-${stamp(at)}-pre-upgrade-v${o.fromVersion}-${n}.sqlite`;
@@ -140,6 +147,7 @@ export function writePreUpgradeBackup(o: {
     target: partial,
   });
   renameSync(partial, target);
+  restrictFile(target);
   const manifest: Manifest = {
     format: 1,
     file,
@@ -428,7 +436,7 @@ export class BackupService {
     const partial = `${target}.partial`;
     try {
       try {
-        mkdirSync(this.o.backupDir, { recursive: true, mode: 0o700 });
+        ensurePrivateDir(this.o.backupDir);
         if (existsSync(partial)) unlinkSync(partial);
       } catch (e) {
         throw new AppError('BLOCKED', explainFsError(e, 'the backup folder').message);
@@ -461,6 +469,7 @@ export class BackupService {
         );
       }
       renameSync(partial, target);
+      restrictFile(target);
       const manifest: Manifest = {
         format: 1,
         file,
@@ -709,7 +718,7 @@ export class BackupService {
     return this.exclusive(async () => {
       if (!existsSync(path))
         throw new AppError('NOT_FOUND', 'That file was not found (is the USB drive connected?).');
-      mkdirSync(this.o.backupDir, { recursive: true, mode: 0o700 });
+      ensurePrivateDir(this.o.backupDir);
       this.checkSpace(this.o.backupDir, statSync(path).size, 'the backup folder');
       const partial = join(this.o.backupDir, `import-${randomBytes(6).toString('hex')}.partial`);
       try {
@@ -745,6 +754,7 @@ export class BackupService {
         for (let n = 2; existsSync(join(this.o.backupDir, file)); n++)
           file = `pharmapro-backup-${stamp(at)}-imported-${n}.sqlite`;
         renameSync(partial, join(this.o.backupDir, file));
+        restrictFile(join(this.o.backupDir, file));
         const manifest: Manifest = {
           ...original,
           format: 1,

@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
+  chmodSync,
   closeSync,
   existsSync,
+  mkdirSync,
   fsyncSync,
   openSync,
   readFileSync,
@@ -9,6 +11,24 @@ import {
   renameSync,
   writeFileSync,
 } from 'node:fs';
+
+/**
+ * Backups hold the whole pharmacy database UNENCRYPTED (only the `.ppbak` second copy is
+ * encrypted), so the folder and files are kept private to the Windows/OS user:
+ *  - POSIX: folder 0700 and files 0600, also tightened when the folder already existed;
+ *  - Windows: Node cannot set ACLs; the folder lives in the user's own %APPDATA%, which inherits
+ *    "user + SYSTEM + Administrators" only. That, plus BitLocker for a stolen disk, is the
+ *    protection (docs/BACKUP_ENCRYPTION.md, WINDOWS_VERIFICATION W-57/W-71).
+ */
+export function ensurePrivateDir(dir: string): void {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') chmodSync(dir, 0o700);
+}
+
+/** See ensurePrivateDir. On Windows this only keeps the file writable (no read-only bit). */
+export function restrictFile(path: string): void {
+  chmodSync(path, 0o600);
+}
 
 /** SHA-256 of a file, read in 1 MiB chunks. */
 export function sha256File(path: string): string {

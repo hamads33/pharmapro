@@ -8,11 +8,12 @@
  * Needs TEST_DATABASE_URL (a PostgreSQL role that may create databases).
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../api/src/app';
@@ -923,6 +924,238 @@ describe.skipIf(!testDb)(
           .get() as { summary: string };
         expect(audit.summary).toMatch(/restored from the local archive/);
         expect(() => t.db.exec('DELETE FROM sync_journal_archive')).toThrow(/append-only/);
+      },
+    );
+
+    /** A sale of two lines followed at once by a cash refund of one unit of the first line. */
+    async function saleWithRefund(t: TestBackend, productId: string, tab: string, strip: string) {
+      const lines = [
+        { productId, unitId: tab, quantity: 2, unitPricePaisa: 350 },
+        { productId, unitId: strip, quantity: 1, unitPricePaisa: 3_200 },
+      ];
+      const sale = await t.ok('completeSale', {
+        saleId: randomUUID(),
+        lines,
+        payment: { method: 'cash', tenderedPaisa: 3_900 },
+        expectedTotalPaisa: 3_900,
+      });
+      const lookup = await t.ok('getSaleForReturn', { saleId: sale.id });
+      await t.ok('completeReturn', {
+        returnId: randomUUID(),
+        saleId: sale.id,
+        kind: 'refund',
+        reason: 'changed_mind',
+        reasonNote: 'Not needed',
+        lines: [
+          {
+            saleItemId: lookup.lines[0]!.saleItemId,
+            quantity: 1,
+            condition: 'sealed_intact',
+            stockAction: 'quarantine',
+            serialCodeIds: [],
+          },
+        ],
+        expectedRefundPaisa: 350,
+        authorization: { mode: 'self' },
+        confirmed: true,
+      });
+    }
+
+    /**
+     * Q-67 over a long history: the cloud's backup is taken on day 0, then the pharmacy trades for
+     * 75 more days (sales and refunds, synced every few days, so pruning archives several separate
+     * ranges), then the provider restores day 0. The cloud lost 75 days, most of them no longer
+     * in the live journal.
+     */
+    async function longScenario() {
+      const db = await freshDatabase();
+      const name = new URL(db.url).pathname.slice(1);
+      await db.pool.end();
+      const snap = `${name}_pitr`;
+      const snapUrl = Object.assign(new URL(db.url), { pathname: `/${snap}` }).toString();
+      cleanup.push(async () => {
+        await admin(`DROP DATABASE IF EXISTS ${snap} WITH (FORCE)`);
+        await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      });
+      const { t } = desktop();
+      const { other } = await history(t, 3);
+      let api = await apiOn(db.url);
+      const pairingPool = createPool(db.url);
+      const { code } = await new SyncService(pairingPool).createPairingCode();
+      await pairingPool.end();
+      await t.ok('enrollSyncDevice', { apiUrl: api.base, pairingCode: code, deviceName: 'PC' });
+      await drain(t);
+      await api.close();
+      await admin(`CREATE DATABASE ${snap} TEMPLATE ${name}`);
+      api = await apiOn(db.url);
+      t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
+      const day0 = Date.parse('2026-10-21T05:00:00Z');
+      for (const d of [3, 12, 24, 33, 41, 52, 60, 68, 75]) {
+        t.setNow(new Date(day0 + d * 86_400_000).toISOString());
+        await sell(t, other.id, other.unitIds.tab);
+        await saleWithRefund(t, other.id, other.unitIds.tab, other.unitIds.strip);
+        await drain(t);
+      }
+      const before = await t.ok('getSyncStatus');
+      await api.close();
+      api = await apiOn(snapUrl);
+      cleanup.push(() => api.close());
+      t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
+      await sell(t, other.id, other.unitIds.tab); // the pharmacy keeps selling
+      expect((await t.ok('syncNow')).lastErrorCode).toBe('cloud_behind');
+      const cloud = createPoolOnce(snapUrl, cleanup);
+      return { t, cloud, before };
+    }
+    const journalCount = (t: TestBackend) =>
+      (t.db.prepare('SELECT count(*) AS n FROM sync_journal').get() as { n: number }).n;
+    const archives = (t: TestBackend) =>
+      t.db
+        .prepare(
+          'SELECT id, from_seq, to_seq, event_count FROM sync_journal_archive ORDER BY from_seq',
+        )
+        .all() as Array<{ id: number; from_seq: number; to_seq: number; event_count: number }>;
+    /** Simulates damage below the application (disk, manual edit): the triggers are bypassed. */
+    function tamper(t: TestBackend, sql: string, ...args: unknown[]) {
+      t.db.exec(
+        'DROP TRIGGER sync_journal_archive_no_update; DROP TRIGGER sync_journal_archive_no_delete;',
+      );
+      t.db.prepare(sql).run(...(args as never[]));
+    }
+    async function expectRefusedUnchanged(
+      t: TestBackend,
+      before: { ackedSeq: number | null },
+      message: RegExp,
+    ) {
+      const journal = journalCount(t);
+      const r = await t.call('resendToCloud', { password: 'correct horse', confirm: true });
+      expect(r.ok === false && r.error.code).toBe('BLOCKED');
+      expect(r.ok === false && r.error.message).toMatch(message);
+      expect(journalCount(t)).toBe(journal); // nothing half-restored (one transaction)
+      expect((await t.ok('getSyncStatus')).ackedSeq).toBe(before.ackedSeq);
+    }
+
+    it(
+      'Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles',
+      { timeout: 180_000 },
+      async () => {
+        const { t, cloud, before } = await longScenario();
+        const ranges = archives(t);
+        expect(ranges.length).toBeGreaterThanOrEqual(3); // pruned on several different days
+        const cloudHas = Number(
+          (
+            (await cloud.query('SELECT accepted_through_seq AS n FROM sync_installation'))
+              .rows[0] as { n: number }
+          ).n,
+        );
+        const lost = before.ackedSeq! - cloudHas;
+        const inJournal = (
+          t.db
+            .prepare('SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?')
+            .get(cloudHas, before.ackedSeq) as { n: number }
+        ).n;
+        expect(inJournal).toBeLessThan(lost / 2); // most of what the cloud lost is archive-only
+        // A duplicated archive entry (e.g. written twice) is harmless: same events, same ids.
+        const first = ranges.find((r) => r.to_seq > cloudHas)!;
+        t.db
+          .prepare(
+            'INSERT INTO sync_journal_archive (from_seq, to_seq, event_count, sha256, payload, archived_at) SELECT from_seq, to_seq, event_count, sha256, payload, archived_at FROM sync_journal_archive WHERE id = ?',
+          )
+          .run(first.id);
+        await t.ok('resendToCloud', { password: 'correct horse', confirm: true });
+        expect(await drain(t)).toMatchObject({ pendingEvents: 0, lastError: null });
+        expect((await t.ok('reconcileSync')).lastReconciliation).toMatchObject({
+          matched: true,
+          differences: [],
+        });
+        // Exactly once: a second resend has nothing to do.
+        const again = await t.call('resendToCloud', { password: 'correct horse', confirm: true });
+        expect(again.ok === false && again.error.code).toBe('CONFLICT');
+        // Every sale and return is whole on both sides (lines, payments, refunds), no duplicates.
+        const localSales = t.db
+          .prepare(
+            `SELECT s.id, s.total_paisa AS total, (SELECT count(*) FROM sale_items i WHERE i.sale_id = s.id) AS lines,
+                    (SELECT coalesce(sum(p.amount_paisa), 0) FROM payments p WHERE p.sale_id = s.id) AS paid
+               FROM sales s ORDER BY s.receipt_seq`,
+          )
+          .all();
+        const cloudSales = (
+          await cloud.query(
+            `SELECT s.id, s.total_paisa AS total, (SELECT count(*) FROM store_sale_items i WHERE i.sale_id = s.id)::int AS lines,
+                    (SELECT coalesce(sum(p.amount_paisa), 0) FROM store_payments p WHERE p.sale_id = s.id)::bigint AS paid
+               FROM store_sales s ORDER BY s.receipt_seq`,
+          )
+        ).rows;
+        expect(cloudSales).toEqual(localSales.map((r) => ({ ...(r as object) })));
+        expect(localSales.length).toBe(3 + 2 * 9 + 1);
+        const localReturns = t.db
+          .prepare(
+            `SELECT r.id, r.refund_paisa AS refund, (SELECT count(*) FROM return_items i WHERE i.return_id = r.id) AS lines
+               FROM returns r ORDER BY r.id`,
+          )
+          .all();
+        const cloudReturns = (
+          await cloud.query(
+            `SELECT r.id, r.refund_paisa AS refund, (SELECT count(*) FROM store_return_items i WHERE i.return_id = r.id)::int AS lines
+               FROM store_returns r ORDER BY r.id`,
+          )
+        ).rows;
+        expect(cloudReturns).toEqual(localReturns.map((r) => ({ ...(r as object) })));
+        expect(localReturns.length).toBe(2 + 9);
+        // Money: sales, payments and refunds total the same on both sides.
+        const money = (rows: Array<Record<string, unknown>>, k: string) =>
+          rows.reduce((s, r) => s + Number(r[k]), 0);
+        expect(money(cloudSales, 'total')).toBe(money(localSales as never, 'total'));
+        expect(money(cloudSales, 'paid')).toBe(money(localSales as never, 'paid'));
+        expect(money(cloudReturns, 'refund')).toBe(money(localReturns as never, 'refund'));
+      },
+    );
+
+    it(
+      'Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing',
+      { timeout: 180_000 },
+      async () => {
+        const { t, before } = await longScenario();
+        const ranges = archives(t);
+        const last = ranges.at(-1)!;
+        // 1. Damaged bytes (checksum no longer matches). The LAST range is damaged, so earlier
+        //    ranges were already restored inside the transaction: all of it must roll back.
+        const saved = t.db
+          .prepare('SELECT payload FROM sync_journal_archive WHERE id = ?')
+          .get(last.id) as {
+          payload: Uint8Array;
+        };
+        const flipped = Buffer.from(saved.payload);
+        flipped[flipped.length - 5]! ^= 0xff;
+        tamper(t, 'UPDATE sync_journal_archive SET payload = ? WHERE id = ?', flipped, last.id);
+        await expectRefusedUnchanged(t, before, /archive of sent changes .* is damaged/);
+        // 2. Checksum recomputed, but an event repeated in place of another (or ids changed).
+        const rows = JSON.parse(gunzipSync(Buffer.from(saved.payload)).toString('utf8')) as Array<
+          Record<string, unknown>
+        >;
+        for (const bad of [
+          rows.map((r, i) => (i === 1 ? { ...rows[0]! } : r)), // duplicate event, one missing
+          rows.map((r, i) => (i === 0 ? { ...r, event_id: rows[1]!.event_id } : r)), // repeated id
+          rows.slice(1), // one event dropped
+        ]) {
+          const payload = gzipSync(Buffer.from(JSON.stringify(bad)));
+          t.db
+            .prepare('UPDATE sync_journal_archive SET payload = ?, sha256 = ? WHERE id = ?')
+            .run(payload, createHash('sha256').update(payload).digest('hex'), last.id);
+          await expectRefusedUnchanged(t, before, /inconsistent/);
+        }
+        // 3. Incomplete: an archived range is missing altogether (e.g. history pruned before M4B).
+        t.db
+          .prepare('UPDATE sync_journal_archive SET payload = ?, sha256 = ? WHERE id = ?')
+          .run(
+            Buffer.from(saved.payload),
+            createHash('sha256').update(Buffer.from(saved.payload)).digest('hex'),
+            last.id,
+          );
+        const middle = ranges[Math.floor(ranges.length / 2)]!;
+        t.db.prepare('DELETE FROM sync_journal_archive WHERE id = ?').run(middle.id);
+        await expectRefusedUnchanged(t, before, /not in its archive/);
+        // Nothing was invented: the cloud still stops honestly and local sales continue.
+        expect((await t.ok('syncNow')).lastErrorCode).toBe('cloud_behind');
       },
     );
 

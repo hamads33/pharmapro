@@ -839,6 +839,7 @@ export class SyncEngine {
       id: number;
       from_seq: number;
       to_seq: number;
+      event_count: number;
       sha256: string;
       payload: Uint8Array;
     }>(
@@ -856,6 +857,28 @@ export class SyncEngine {
           `The local archive of sent changes ${a.from_seq}–${a.to_seq} is damaged, so they cannot be sent again safely. Nothing was changed; contact support.`,
         );
       const rows = JSON.parse(gunzipSync(payload).toString('utf8')) as JournalRow[];
+      // A matching checksum is not enough: the archive must hold exactly the events it claims
+      // (consecutive numbers from_seq..to_seq, each once, each with its own event id).
+      const ids = new Set<string>();
+      const consistent =
+        Array.isArray(rows) &&
+        rows.length === a.event_count &&
+        rows.every((r, i) => {
+          const ok =
+            r.seq === a.from_seq + i &&
+            typeof r.event_id === 'string' &&
+            r.event_id.length > 0 &&
+            !ids.has(r.event_id) &&
+            typeof r.table_name === 'string' &&
+            (r.data === null || typeof r.data === 'string');
+          ids.add(r.event_id);
+          return ok;
+        });
+      if (!consistent)
+        throw new AppError(
+          'BLOCKED',
+          `The local archive of sent changes ${a.from_seq}–${a.to_seq} is inconsistent (missing, repeated or altered events), so they cannot be sent again safely. Nothing was changed; contact support.`,
+        );
       for (const r of rows) {
         if (r.seq <= from || r.seq > to) continue;
         const existing = one<{ event_id: string }>(

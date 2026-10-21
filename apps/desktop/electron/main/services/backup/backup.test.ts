@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -114,6 +116,21 @@ describe('local backups (real file-backed SQLite)', () => {
     // Checkout kept working and the live ledger is intact.
     expect((await t.ok('checkStockIntegrity')).mismatches).toEqual([]);
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps unencrypted backups private to the user: folder 0700 (tightened if it already existed), files 0600',
+    async () => {
+      const { t, backup, backupDir } = pharmacy();
+      mkdirSync(backupDir, { recursive: true });
+      chmodSync(backupDir, 0o755); // e.g. created by hand or by an older version
+      await stock(t);
+      const entry = await backup.backupNow('manual', t.backend.sessions.current());
+      const mode = (p: string) => statSync(p).mode & 0o777;
+      expect(mode(backupDir)).toBe(0o700);
+      expect(mode(join(backupDir, entry.file))).toBe(0o600);
+      expect(mode(join(backupDir, `${entry.file}.json`))).toBe(0o600);
+    },
+  );
 
   it('never keeps the sync credential (or its bytes) in a backup', async () => {
     const { t, db, backup, backupDir } = pharmacy();
