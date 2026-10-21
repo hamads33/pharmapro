@@ -2,7 +2,7 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M2A (offline checkout and sales engine).** On top of M1's catalog, inventory and purchasing, cashiers complete real **cash sales** offline: one SQLite transaction per sale with FEFO batch deduction, receipt numbers, sales history, unfinished bills kept across lock/restart, 2D GS1 pack scanning and a clock-rollback guard. **Receipts are not printed yet** (M2B) and **cloud sync is not active** (M3). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: Milestone M2B-1 (Windows thermal receipt printing).** Cashiers complete real offline **cash sales** (M2A), and receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (80 mm). The app has a persistent print queue, safe handling of interrupted prints, marked reprints, printer settings and a receipt preview. **Physical printing is not yet verified on Windows** (see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md)). Refunds (M2B-2) and cloud sync (M3) are not built. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Repository layout
 
@@ -18,7 +18,7 @@ packages/
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
-docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A release reviews, WINDOWS_VERIFICATION, screenshots/
+docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1 release reviews, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
 tests/          Repository-wide architecture tests
 ```
 
@@ -44,6 +44,7 @@ pnpm downloads the Electron binary during install. This is the only dependency a
 
 - **Desktop:** on first launch, create the administrator account; sign in on later launches. The SQLite database is created at `%APPDATA%\PharmaPro POS\data\pharmapro.sqlite` on Windows (`~/.config/PharmaPro POS/data/` on Linux). In development you can isolate it with `PHARMAPRO_USER_DATA_DIR=<dir>`. On Linux as root (containers), run `pnpm --filter @pharmapro/desktop exec electron-vite dev -- --no-sandbox`.
 - **API:** copy `apps/api/.env.example` to `apps/api/.env`. Without `DATABASE_URL` the API starts and `/health` honestly reports `database: not_configured` (HTTP 503, `status: degraded`).
+- **Receipt printer:** Settings › Receipt printer lists the printers installed in Windows; see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md) for the XP-T80Q driver. Without a printer, start the desktop with `PHARMAPRO_SIMULATED_PRINTER=1` for a clearly labelled simulated printer (development builds only; ignored when packaged).
 - **Dashboard:** reads `VITE_API_BASE_URL` (default `http://localhost:4000`). With the API stopped it shows "Cloud API unreachable".
 
 ### PostgreSQL (optional in M0)
@@ -65,7 +66,7 @@ pnpm test             # vitest: domain, contracts, desktop main/preload/cart, AP
 pnpm test:pg          # API tests including real-PostgreSQL migration + health tests
 pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
-pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A set at 4, dashboard at 4)
+pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A and M2B-1 sets at 4, receipt PDFs, dashboard at 4)
 pnpm check            # format + lint + typecheck + test + build
 
 # Release-review extras (see docs/M1_RELEASE_REVIEW.md and docs/M2A_RELEASE_REVIEW.md)

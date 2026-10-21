@@ -1,5 +1,7 @@
 # M2A release review — offline checkout and sales engine
 
+> **Update (M2B-1, 2026-10-21):** receipt printing for the confirmed Xprinter XP-T80Q is now built through the Windows driver (simulated tests pass; physical printing NOT VERIFIED). P-04 is re-assessed in [`M2B1_RELEASE_REVIEW.md`](M2B1_RELEASE_REVIEW.md). Statements below about "no printer adapter" describe M2A.
+
 Date: 2026-10-21. Scope: M2A only (genuine offline cash sales). Environment: Linux container, Electron 38 under Xvfb, Node 22, SQLite 3.50 (`node:sqlite`). **No Windows PC, scanner or printer was available.**
 
 **Verdict**

@@ -4,23 +4,23 @@ Items the PRD marks **DEFERRED** (§11), plus questions raised while building M0
 
 ## From PRD §11
 
-| ID   | Open question                                                  | Where M0 references it                                                |
-| ---- | -------------------------------------------------------------- | --------------------------------------------------------------------- |
-| D-01 | Province / licence type (pharmacy vs medical store)            | Settings › Pharmacy profile "Licence number" hint                     |
-| D-02 | FBR POS / digital-invoicing applicability, tax rules           | Cart "Discount / tax: Not configured"; receipt sample                 |
-| D-03 | DRAP retailer Track & Trace process and API                    | `Gs1Parser` interface only (`packages/domain/src/barcode.ts`)         |
-| D-04 | Scanner model, data mode, GS1 payload handling                 | Scanner status "Not verified"; scan-burst thresholds are placeholders |
-| D-05 | Printer model, 58 vs 80 mm, driver vs ESC/POS, cutter          | Printer status "Not set up"; `ReceiptPrinter` interface only          |
-| D-06 | Starting product database and stock import format              | Manual product entry and opening stock (no import yet, see Q-18)      |
-| D-07 | Catalog size and workstation specs (performance)               | Not measured                                                          |
-| D-08 | Cash-only vs card/wallet/split/credit (udhar)                  | Payment preview: "Card / wallet — Not decided (D-08)"                 |
-| D-09 | Prescriptions, controlled medicines, qualified-person approval | Not represented                                                       |
-| D-10 | Discount limits, pricing policy, return acceptance rules       | Returns page notice; no discount UI; per-unit prices only (Q-03)      |
-| D-11 | Supplier ledger depth, opening balances                        | Supplier contact records only; no payables ledger                     |
-| D-12 | Cloud host, region, SLA, retention, backup destination         | None; API runs locally only                                           |
-| D-13 | English/Urdu UI, bilingual receipts                            | English only; receipt sample notes it                                 |
-| D-14 | Installer signing and auto-update                              | No installer yet                                                      |
-| D-15 | Dashboard availability and remotely editable settings          | Dashboard is read-only                                                |
+| ID   | Open question                                                  | Where M0 references it                                                                                                                                                             |
+| ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-01 | Province / licence type (pharmacy vs medical store)            | Settings › Pharmacy profile "Licence number" hint                                                                                                                                  |
+| D-02 | FBR POS / digital-invoicing applicability, tax rules           | Cart "Discount / tax: Not configured"; receipt sample                                                                                                                              |
+| D-03 | DRAP retailer Track & Trace process and API                    | `Gs1Parser` interface only (`packages/domain/src/barcode.ts`)                                                                                                                      |
+| D-04 | Scanner model, data mode, GS1 payload handling                 | **Model identified: iTech IT-5 VF-USB** (keyboard mode). Data mode / GS1 transmission still to verify (W-15…W-20, W-35, Q-26)                                                      |
+| D-05 | Printer model, 58 vs 80 mm, driver vs ESC/POS, cutter          | **Confirmed: Xprinter XP-T80Q, USB, 80 mm thermal paper, Windows.** Printing through the Windows driver (D-05a). Driver behaviour and physical output **not verified** (W-21…W-47) |
+| D-06 | Starting product database and stock import format              | Manual product entry and opening stock (no import yet, see Q-18)                                                                                                                   |
+| D-07 | Catalog size and workstation specs (performance)               | Not measured                                                                                                                                                                       |
+| D-08 | Cash-only vs card/wallet/split/credit (udhar)                  | Payment preview: "Card / wallet — Not decided (D-08)"                                                                                                                              |
+| D-09 | Prescriptions, controlled medicines, qualified-person approval | Not represented                                                                                                                                                                    |
+| D-10 | Discount limits, pricing policy, return acceptance rules       | Returns page notice; no discount UI; per-unit prices only (Q-03)                                                                                                                   |
+| D-11 | Supplier ledger depth, opening balances                        | Supplier contact records only; no payables ledger                                                                                                                                  |
+| D-12 | Cloud host, region, SLA, retention, backup destination         | None; API runs locally only                                                                                                                                                        |
+| D-13 | English/Urdu UI, bilingual receipts                            | English only; receipt sample notes it                                                                                                                                              |
+| D-14 | Installer signing and auto-update                              | No installer yet                                                                                                                                                                   |
+| D-15 | Dashboard availability and remotely editable settings          | Dashboard is read-only                                                                                                                                                             |
 
 ## Approved provisionally by the owner (before M1)
 
@@ -97,3 +97,40 @@ Each item below is implemented in the most conservative way that does not lock i
 | Q-26 | **Scanner GS1 setup (D-04).** Many keyboard-wedge scanners transmit the GS1 group separator as Ctrl+], some as another key or not at all. Which scanner, and configured how?                                                                               | The scan box turns Ctrl+] into ASCII 29. A code whose variable field could have swallowed a missing separator is **refused**, never guessed. Must be verified with the purchased scanner (W-35) | **Yes** (W-19, W-35)                       |
 | Q-27 | **Sales history visibility.** Should cashiers see all sales (all users) or only their own?                                                                                                                                                                 | All signed-in users see all sales (read-only)                                                                                                                                                   | No                                         |
 | Q-28 | **Large cash amounts.** Warn when cash received is far above the total (typing slip, e.g. Rs 50,000 for Rs 500)?                                                                                                                                           | No limit beyond the contract maximum; change is shown in large type before completing                                                                                                           | No                                         |
+
+## Hardware confirmed by the owner (M2B-1)
+
+| Item            | Confirmed                                               | Status                                                                                                                                  |
+| --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Receipt printer | **Xprinter XP-T80Q**, USB, 80 mm thermal paper, Windows | Integrated through the Windows driver (M2B-1). **Physical printing NOT VERIFIED** until W-21…W-47 pass on Windows with the real printer |
+| Barcode scanner | **iTech IT-5 VF-USB**                                   | Existing keyboard-wedge integration unchanged (not rebuilt). **NOT VERIFIED** on the checkout PC (W-15…W-20, W-35)                      |
+
+### D-05a: Windows driver or raw ESC/POS (decided provisionally in M2B-1)
+
+**Decision:** print through the installed **Windows printer driver**, using Chromium printing in the Electron main process. Raw ESC/POS is not implemented.
+
+Reasons:
+
+- **Native code.** Raw ESC/POS on Windows needs either a native spooler binding (`OpenPrinter` / `WritePrinter` with the RAW datatype) or direct USB/serial access. That means a native addon rebuilt for every Electron version, which is the main risk this project avoided by choosing `node:sqlite` (Q-06).
+- **What the driver path already gives us.** Unicode text, Windows-managed cutting and feeds, and the ordinary print queue (users can see and clear stuck jobs).
+- **Proven on Windows.** Driver printing is the documented, supported path for USB thermal printers on Windows.
+
+Costs and risks:
+
+- **No status read-back.** The app cannot read paper or cover status (ESC/POS `DLE EOT` would need raw access), so "completed" means "the driver accepted the job".
+- **Paper size and cutting depend on the driver.** The driver's paper size and cut settings must be configured correctly (PRINTER_SETUP §2, W-41).
+- **Slower than raw text.** Graphics-mode output may be slower than raw text. To be measured (W-40).
+
+**Revisit if** W-23 / W-41 / W-45 show the driver behaves badly: for example, it hides failures, splits long bills, or prints jobs late after a spooler restart. The `PrinterDriver` interface in `services/printing/driver.ts` allows an ESC/POS adapter to be added without changing the queue, the sale or the UI.
+
+## Raised during M2B-1 (owner approval needed; provisional behaviour shipped)
+
+| #    | Question                                                                                                                                                            | Provisional behaviour                                                                                                                                                                                | Blocks go-live printing? |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Q-29 | **Automatic printing.** Print every receipt automatically right after the sale, or only when the cashier presses Print?                                             | On by default; admin can switch it off (Settings › Receipt printer)                                                                                                                                  | No                       |
+| Q-30 | **Who may reprint, and how often?** Reprints are marked "REPRINT · COPY n" and audited. Should cashiers be allowed, and should there be a limit or a reason?        | Any signed-in user may reprint; no limit; every reprint is in the activity log with its copy number                                                                                                  | Approve                  |
+| Q-31 | **Cash drawer.** Is a drawer connected to the XP-T80Q's drawer port, and should it open after cash sales?                                                           | Not built; nothing is sent to the drawer port                                                                                                                                                        | Only if a drawer is used |
+| Q-32 | **Receipt content.** Is the current layout acceptable? Needed additions: NTN / FBR invoice fields (D-02), Urdu text (D-13), return-policy or pharmacist line, logo? | Pharmacy name, address (2 lines), phone, optional licence no., receipt no., date/time (PKT), cashier, items (qty × unit @ price, line total), TOTAL, cash, change, item/unit count, free-text footer | Approve layout (W-24)    |
+| Q-33 | **Uncertain prints.** When the app stopped mid-print, a person chooses "It printed" or "It did not print". May cashiers decide this, or only an administrator?      | Any signed-in user; audited                                                                                                                                                                          | Approve                  |
+| Q-34 | **Pharmacy identity on old receipts.** Sales completed before M2B-1 have no frozen identity; their receipts and reprints use the current profile. Acceptable?       | Current profile for pre-M2B-1 sales; frozen snapshot for all later sales                                                                                                                             | No                       |
+| Q-35 | **Paper / cut settings in the driver.** Confirm long-roll paper size and "cut after document" are the shop's driver settings (PRINTER_SETUP §2)                     | Documented; cannot be set from the app                                                                                                                                                               | **Yes** (W-41)           |
