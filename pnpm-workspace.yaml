@@ -7,3 +7,6 @@ packages:
 onlyBuiltDependencies:
   - electron
   - esbuild
+
+overrides:
+  "@types/node": 22.20.5
