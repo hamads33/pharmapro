@@ -54,7 +54,10 @@ describe('upgrade from schema v4 (M2B-1) to v5 (M2B-2 returns)', () => {
     };
     expect(before.allocations).toHaveLength(2); // the sale spanned both batches
 
-    expect(migrate(t.db, SQLITE_MIGRATIONS.slice(0, 5))).toMatchObject({ fromVersion: 4, toVersion: 5 });
+    expect(migrate(t.db, SQLITE_MIGRATIONS.slice(0, 5))).toMatchObject({
+      fromVersion: 4,
+      toVersion: 5,
+    });
 
     expect(snapshot('SELECT * FROM stock_movements ORDER BY id')).toEqual(before.movements);
     expect(snapshot('SELECT * FROM sale_allocations ORDER BY id')).toEqual(before.allocations);

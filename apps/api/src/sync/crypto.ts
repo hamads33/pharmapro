@@ -19,7 +19,9 @@ export function newDeviceId(): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** `Bearer <deviceId>.<secret>` → parts, or null for anything malformed. */
-export function parseBearer(header: string | undefined): { deviceId: string; secret: string } | null {
+export function parseBearer(
+  header: string | undefined,
+): { deviceId: string; secret: string } | null {
   if (!header || header.length > 200) return null;
   const m = /^Bearer ([0-9a-f-]{36})\.([A-Za-z0-9_-]{43})$/.exec(header);
   if (!m || !UUID.test(m[1]!)) return null;

@@ -468,7 +468,16 @@ describe('M1/M2A review — randomized ledger reconciliation', () => {
         )
         .get() as { n: number };
       expect(badSales.n).toBe(0);
-      expect((await t.ok('getSyncStatus')).pendingEvents).toBe(stats.sales);
+      // Every change is journaled for sync, including one row per completed sale.
+      const sync = await t.ok('getSyncStatus');
+      expect(sync.pendingEvents).toBe(sync.latestSeq);
+      expect(
+        (
+          t.db
+            .prepare("SELECT count(*) AS n FROM sync_journal WHERE table_name = 'sales'")
+            .get() as { n: number }
+        ).n,
+      ).toBe(stats.sales);
     }, 120_000);
   }
 });

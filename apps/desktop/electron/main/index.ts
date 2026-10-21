@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, safeStorage, session, shell } from 'electron';
 import type { AppInfo } from '@pharmapro/contracts';
 import { initLocalDatabase } from './db/local-database';
 import type { LocalDatabaseHandle } from './db/local-database';
@@ -10,11 +10,35 @@ import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck, secureWebPreferences } from './security';
 import { getDeviceStatus } from './services/devices';
 import { getSyncStatus } from './services/sync';
+import type { SyncEngine } from './services/cloud/engine';
+import {
+  InsecureDevSecretStore,
+  OsSecretStore,
+  UnavailableSecretStore,
+} from './services/cloud/secret-store';
+import type { SecretStore } from './services/cloud/secret-store';
 import type { PrinterDriver } from './services/printing/driver';
 import { ElectronPrinterDriver } from './services/printing/electron-driver';
 import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 
 const APP_NAME = 'PharmaPro POS';
+let syncEngine: SyncEngine | null = null;
+
+/**
+ * The cloud credential is encrypted by Windows (DPAPI via safeStorage). Linux "basic_text" storage
+ * is not real protection, so it counts as unavailable. Development/tests may opt into a clearly
+ * insecure store; a packaged build never does.
+ */
+function secretStore(): SecretStore {
+  const dev = !app.isPackaged && process.env['PHARMAPRO_INSECURE_SECRET_STORE'] === '1';
+  if (dev) return new InsecureDevSecretStore();
+  const basicText =
+    process.platform === 'linux' &&
+    (safeStorage as { getSelectedStorageBackend?: () => string }).getSelectedStorageBackend?.() ===
+      'basic_text';
+  if (safeStorage.isEncryptionAvailable() && !basicText) return new OsSecretStore(safeStorage);
+  return new UnavailableSecretStore();
+}
 const here = dirname(fileURLToPath(import.meta.url));
 const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
 const isTrustedUrl = createTrustedUrlCheck(devServerUrl);
@@ -111,18 +135,27 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M2B-2',
+      milestone: 'M3A',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(database?.db),
     printerDriver,
+    sync: {
+      secrets: secretStore(),
+      appVersion: app.getVersion(),
+      // http:// to localhost only in development/tests; installed builds require https://.
+      allowInsecureHttp: !app.isPackaged && process.env['PHARMAPRO_ALLOW_HTTP_SYNC'] === '1',
+    },
     // Development/test only: a short driver timeout to exercise the "uncertain" path quickly.
     ...(!app.isPackaged && process.env['PHARMAPRO_PRINT_TIMEOUT_MS']
       ? { printTimeoutMs: Number(process.env['PHARMAPRO_PRINT_TIMEOUT_MS']) }
       : {}),
   });
+  syncEngine = backend.cloud;
+  // Background upload; never blocks checkout. Starts only if this computer is paired.
+  syncEngine?.start();
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,
     now: () => new Date(),
@@ -139,6 +172,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  syncEngine?.stop();
   database?.close();
   database = null;
 });

@@ -40,7 +40,7 @@ function backendFor(db: LocalDatabase) {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2B-2',
+      milestone: 'M3A',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
@@ -218,7 +218,9 @@ describe('M2A — sale crash recovery with a real killed process', () => {
     expect((await call('completeSale', input))['alreadyCompleted']).toBe(true);
     expect(onHand(db)).toBe(40);
     expect(count(db, 'sales')).toBe(1);
-    expect(await call('getSyncStatus')).toMatchObject({ pendingEvents: 1 });
+    expect(
+      db.prepare("SELECT count(*) AS n FROM sync_journal WHERE table_name = 'sales'").get(),
+    ).toEqual({ n: 1 });
     handle.close();
   });
 

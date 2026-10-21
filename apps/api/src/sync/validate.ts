@@ -23,7 +23,9 @@ function rowSchema(spec: SyncTableSpec) {
  * Validates one event against the table specification. Identifiers used in SQL come only from
  * the specification, never from the payload, so a payload cannot name another table or column.
  */
-export function validateEvent(e: SyncEvent): { ok: true; spec: SyncTableSpec } | { ok: false; reason: string } {
+export function validateEvent(
+  e: SyncEvent,
+): { ok: true; spec: SyncTableSpec } | { ok: false; reason: string } {
   const spec = SYNC_TABLE_BY_NAME.get(e.table);
   if (!spec) return { ok: false, reason: `table "${e.table.slice(0, 64)}" is not synchronized` };
   if (!spec.mutable && e.op !== 'insert')

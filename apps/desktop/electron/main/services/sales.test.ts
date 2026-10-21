@@ -172,7 +172,16 @@ describe('completing a cash sale (SAL-01…SAL-04)', () => {
     });
 
     const sync = await t.ok('getSyncStatus');
-    expect(sync).toMatchObject({ state: 'not_configured', pendingEvents: 1 });
+    // Not paired: every change (here the sale's rows) waits in the sync journal.
+    expect(sync).toMatchObject({ state: 'not_configured', phase: 'not_configured' });
+    expect(sync.pendingEvents).toBeGreaterThan(0);
+    expect(
+      t.db
+        .prepare(
+          "SELECT count(*) AS n FROM sync_journal WHERE table_name = 'sales' AND row_key = ?",
+        )
+        .get(r.id),
+    ).toEqual({ n: 1 });
     expect((await t.ok('checkStockIntegrity')).mismatches).toEqual([]);
   });
 

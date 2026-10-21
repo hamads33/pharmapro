@@ -1,6 +1,11 @@
 import type pg from 'pg';
 import { SYNC_LIMITS, SYNC_PROTOCOL_VERSION, SYNC_SPEC_VERSION } from '@pharmapro/contracts';
-import type { SyncBatchRequest, SyncErrorCode, SyncEvent, SyncTableSpec } from '@pharmapro/contracts';
+import type {
+  SyncBatchRequest,
+  SyncErrorCode,
+  SyncEvent,
+  SyncTableSpec,
+} from '@pharmapro/contracts';
 import {
   hashSecret,
   newDeviceId,
@@ -49,13 +54,15 @@ export class SyncService {
   // -------------------------------------------------------------------------------------------
 
   /** Operator: creates a one-time pairing code (shown once; only its hash is stored). */
-  async createPairingCode(minutes: number = SYNC_LIMITS.pairingCodeMinutes): Promise<{ code: string; expiresAt: Date }> {
+  async createPairingCode(
+    minutes: number = SYNC_LIMITS.pairingCodeMinutes,
+  ): Promise<{ code: string; expiresAt: Date }> {
     const code = newPairingCode();
     const expiresAt = new Date(Date.now() + minutes * 60_000);
-    await this.pool.query('INSERT INTO sync_pairing_codes (code_hash, expires_at) VALUES ($1, $2)', [
-      hashSecret(normalizePairingCode(code)),
-      expiresAt,
-    ]);
+    await this.pool.query(
+      'INSERT INTO sync_pairing_codes (code_hash, expires_at) VALUES ($1, $2)',
+      [hashSecret(normalizePairingCode(code)), expiresAt],
+    );
     return { code, expiresAt };
   }
 
@@ -74,7 +81,11 @@ export class SyncService {
       );
       const c = code.rows[0];
       if (!c || c.used_at || c.expires_at.getTime() < Date.now())
-        throw new SyncError('pairing_failed', 401, 'The pairing code is wrong, expired or already used.');
+        throw new SyncError(
+          'pairing_failed',
+          401,
+          'The pairing code is wrong, expired or already used.',
+        );
       await client.query('LOCK TABLE sync_installation IN SHARE ROW EXCLUSIVE MODE');
       const inst = await client.query<{ installation_id: string; accepted_through_seq: number }>(
         'SELECT installation_id, accepted_through_seq FROM sync_installation',
@@ -94,10 +105,10 @@ export class SyncService {
           'A device is already paired. Revoke it on the server before pairing again.',
         );
       if (!existing)
-        await client.query('INSERT INTO sync_installation (installation_id, app_version) VALUES ($1, $2)', [
-          input.installationId,
-          input.appVersion,
-        ]);
+        await client.query(
+          'INSERT INTO sync_installation (installation_id, app_version) VALUES ($1, $2)',
+          [input.installationId, input.appVersion],
+        );
       const deviceId = newDeviceId();
       const secret = newSecret();
       await client.query(
@@ -124,13 +135,16 @@ export class SyncService {
 
   /** Verifies a device token. A pending (rotated) secret is promoted on first use. */
   async authenticate(deviceId: string, secret: string): Promise<DeviceRow> {
-    const r = await this.pool.query<DeviceRow>('SELECT * FROM sync_devices WHERE id = $1', [deviceId]);
+    const r = await this.pool.query<DeviceRow>('SELECT * FROM sync_devices WHERE id = $1', [
+      deviceId,
+    ]);
     const d = r.rows[0];
     const h = hashSecret(secret);
     if (!d) throw new SyncError('unauthorized', 401, 'Unknown device.');
     const current = sameHash(d.secret_hash, h);
     const pending = sameHash(d.pending_secret_hash, h);
-    if (!current && !pending) throw new SyncError('unauthorized', 401, 'Invalid device credential.');
+    if (!current && !pending)
+      throw new SyncError('unauthorized', 401, 'Invalid device credential.');
     if (d.status !== 'active') throw new SyncError('revoked', 403, 'This device has been revoked.');
     if (pending) {
       await this.pool.query(
@@ -148,11 +162,10 @@ export class SyncService {
   /** Issues a new secret; the old one keeps working until the new one is first used. */
   async rotate(device: DeviceRow): Promise<string> {
     const secret = newSecret();
-    await this.pool.query('UPDATE sync_devices SET pending_secret_hash = $2 WHERE id = $1 AND status = $3', [
-      device.id,
-      hashSecret(secret),
-      'active',
-    ]);
+    await this.pool.query(
+      'UPDATE sync_devices SET pending_secret_hash = $2 WHERE id = $1 AND status = $3',
+      [device.id, hashSecret(secret), 'active'],
+    );
     return `${device.id}.${secret}`;
   }
 
@@ -225,7 +238,11 @@ export class SyncService {
    */
   async ingest(device: DeviceRow, batch: SyncBatchRequest) {
     if (batch.protocol !== SYNC_PROTOCOL_VERSION || batch.specVersion !== SYNC_SPEC_VERSION) {
-      await this.recordRejected(device, 'unsupported_version', `protocol ${batch.protocol} / spec ${batch.specVersion}`);
+      await this.recordRejected(
+        device,
+        'unsupported_version',
+        `protocol ${batch.protocol} / spec ${batch.specVersion}`,
+      );
       throw new SyncError(
         'unsupported_version',
         422,
@@ -233,17 +250,27 @@ export class SyncService {
       );
     }
     if (batch.installationId !== device.installation_id)
-      throw new SyncError('installation_mismatch', 409, 'This device belongs to a different installation.');
+      throw new SyncError(
+        'installation_mismatch',
+        409,
+        'This device belongs to a different installation.',
+      );
     const events = batch.events;
     for (let i = 1; i < events.length; i++)
       if (events[i]!.seq !== events[0]!.seq + i)
-        throw new SyncError('invalid_request', 400, 'Events must be in order with consecutive sequence numbers.');
+        throw new SyncError(
+          'invalid_request',
+          400,
+          'Events must be in order with consecutive sequence numbers.',
+        );
     const specs: SyncTableSpec[] = [];
     for (const e of events) {
       const v = validateEvent(e);
       if (!v.ok) {
         await this.recordRejected(device, 'rejected_event', v.reason, e);
-        throw new SyncError('rejected_event', 422, `Event ${e.seq} was rejected: ${v.reason}`, { seq: e.seq });
+        throw new SyncError('rejected_event', 422, `Event ${e.seq} was rejected: ${v.reason}`, {
+          seq: e.seq,
+        });
       }
       specs.push(v.spec);
     }
@@ -255,10 +282,12 @@ export class SyncService {
         'SELECT accepted_through_seq FROM sync_installation WHERE installation_id = $1 FOR UPDATE',
         [device.installation_id],
       );
-      const dev = await client.query<{ status: string }>('SELECT status FROM sync_devices WHERE id = $1 FOR SHARE', [
-        device.id,
-      ]);
-      if (dev.rows[0]?.status !== 'active') throw new SyncError('revoked', 403, 'This device has been revoked.');
+      const dev = await client.query<{ status: string }>(
+        'SELECT status FROM sync_devices WHERE id = $1 FOR SHARE',
+        [device.id],
+      );
+      if (dev.rows[0]?.status !== 'active')
+        throw new SyncError('revoked', 403, 'This device has been revoked.');
       const accepted = inst.rows[0]!.accepted_through_seq;
       if (events[0]!.seq > accepted + 1)
         throw new SyncError('sequence_gap', 409, `The cloud expects event ${accepted + 1} next.`, {
@@ -275,9 +304,14 @@ export class SyncService {
             [device.installation_id, e.seq],
           );
           if (prior.rows[0]?.payload_hash !== hash)
-            throw new SyncError('event_conflict', 409, `Event ${e.seq} differs from the one already stored.`, {
-              seq: e.seq,
-            });
+            throw new SyncError(
+              'event_conflict',
+              409,
+              `Event ${e.seq} differs from the one already stored.`,
+              {
+                seq: e.seq,
+              },
+            );
           duplicates++;
           continue;
         }
@@ -300,9 +334,14 @@ export class SyncService {
           ],
         );
         if (ins.rowCount === 0)
-          throw new SyncError('event_conflict', 409, `Event id of ${e.seq} was already used by another event.`, {
-            seq: e.seq,
-          });
+          throw new SyncError(
+            'event_conflict',
+            409,
+            `Event id of ${e.seq} was already used by another event.`,
+            {
+              seq: e.seq,
+            },
+          );
         await this.project(client, specs[i]!, e);
         stored++;
         await this.hooks.afterEvent?.(e.seq);
@@ -311,7 +350,13 @@ export class SyncService {
       await client.query(
         `UPDATE sync_installation SET accepted_through_seq = $2, last_batch_at = now(), snapshot_through_seq = $3,
             local_schema_version = $4, app_version = $5 WHERE installation_id = $1`,
-        [device.installation_id, through, batch.snapshotThroughSeq, batch.localSchemaVersion, batch.appVersion],
+        [
+          device.installation_id,
+          through,
+          batch.snapshotThroughSeq,
+          batch.localSchemaVersion,
+          batch.appVersion,
+        ],
       );
       await client.query(
         'INSERT INTO sync_batches (device_id, first_seq, last_seq, stored, duplicates) VALUES ($1, $2, $3, $4, $5)',
@@ -322,14 +367,23 @@ export class SyncService {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       if (error instanceof SyncError && error.code === 'event_conflict')
-        await this.recordRejected(device, error.code, error.message, events.find((e) => e.seq === error.extra.seq));
+        await this.recordRejected(
+          device,
+          error.code,
+          error.message,
+          events.find((e) => e.seq === error.extra.seq),
+        );
       if (error instanceof SyncError) throw error;
       // A projection that fails (e.g. a constraint) is a rejected event, kept for investigation.
       const reason = error instanceof Error ? error.message : String(error);
       // SQLSTATE class 22 (data exception) / 23 (constraint): the data, not the connection.
       if (/^(22|23)/.test((error as { code?: string }).code ?? '')) {
         await this.recordRejected(device, 'rejected_event', reason);
-        throw new SyncError('rejected_event', 422, `The cloud could not store this batch: ${reason}`);
+        throw new SyncError(
+          'rejected_event',
+          422,
+          `The cloud could not store this batch: ${reason}`,
+        );
       }
       throw error;
     } finally {
@@ -342,7 +396,10 @@ export class SyncService {
     const table = q(`store_${spec.name}`);
     const key = q(spec.key);
     if (e.op === 'delete') {
-      await client.query(`DELETE FROM ${table} WHERE ${key}::text = $1 AND _seq < $2`, [e.key, e.seq]);
+      await client.query(`DELETE FROM ${table} WHERE ${key}::text = $1 AND _seq < $2`, [
+        e.key,
+        e.seq,
+      ]);
       return;
     }
     const cols = Object.keys(spec.columns);
@@ -365,13 +422,21 @@ export class SyncService {
     );
     if (ins.rowCount === 0) {
       // Same immutable record again (e.g. after a re-snapshot): it must be identical.
-      const existing = await client.query(`SELECT ${colList} FROM ${table} WHERE ${key}::text = $1`, [e.key]);
+      const existing = await client.query(
+        `SELECT ${colList} FROM ${table} WHERE ${key}::text = $1`,
+        [e.key],
+      );
       const row = existing.rows[0] as Record<string, unknown>;
       const differs = cols.some((c, i) => (row[c] ?? null) !== values[i]);
       if (differs)
-        throw new SyncError('event_conflict', 409, `${spec.name} ${e.key} is immutable and already stored with different values.`, {
-          seq: e.seq,
-        });
+        throw new SyncError(
+          'event_conflict',
+          409,
+          `${spec.name} ${e.key} is immutable and already stored with different values.`,
+          {
+            seq: e.seq,
+          },
+        );
       return;
     }
     if (spec.name === 'stock_movements') await this.applyMovement(client, e);
@@ -379,7 +444,13 @@ export class SyncService {
 
   /** The cloud computes balances from movements and records (never hides) any disagreement. */
   private async applyMovement(client: pg.PoolClient, e: SyncEvent) {
-    const m = e.data as { id: number; batch_id: string; product_id: string; quantity_base: number; balance_after_base: number };
+    const m = e.data as {
+      id: number;
+      batch_id: string;
+      product_id: string;
+      quantity_base: number;
+      balance_after_base: number;
+    };
     const prev = await client.query<{ quantity_base: number; last_movement_id: number }>(
       'SELECT quantity_base, last_movement_id FROM store_batch_balances WHERE batch_id = $1 FOR UPDATE',
       [m.batch_id],
@@ -387,16 +458,18 @@ export class SyncService {
     const before = prev.rows[0]?.quantity_base ?? 0;
     const after = before + m.quantity_base;
     const issue = (problem: string) =>
-      client.query('INSERT INTO sync_integrity_issues (seq, table_name, row_key, problem) VALUES ($1, $2, $3, $4)', [
-        e.seq,
-        'stock_movements',
-        e.key,
-        problem,
-      ]);
+      client.query(
+        'INSERT INTO sync_integrity_issues (seq, table_name, row_key, problem) VALUES ($1, $2, $3, $4)',
+        [e.seq, 'stock_movements', e.key, problem],
+      );
     if (prev.rows[0] && m.id <= prev.rows[0].last_movement_id)
-      await issue(`movement ${m.id} arrived after movement ${prev.rows[0].last_movement_id} of the same batch`);
+      await issue(
+        `movement ${m.id} arrived after movement ${prev.rows[0].last_movement_id} of the same batch`,
+      );
     if (after !== m.balance_after_base)
-      await issue(`batch ${m.batch_id}: cloud balance ${after} but the desktop recorded ${m.balance_after_base}`);
+      await issue(
+        `batch ${m.batch_id}: cloud balance ${after} but the desktop recorded ${m.balance_after_base}`,
+      );
     if (after < 0) await issue(`batch ${m.batch_id}: balance below zero (${after})`);
     await client.query(
       `INSERT INTO store_batch_balances (batch_id, product_id, quantity_base, movement_count, last_movement_id)

@@ -34,7 +34,14 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
       });
     await t.call('completeSale', {
       saleId: randomUUID(),
-      lines: [{ productId: product.id, unitId: product.unitIds.strip, quantity: 2, unitPricePaisa: 3_200 }],
+      lines: [
+        {
+          productId: product.id,
+          unitId: product.unitIds.strip,
+          quantity: 2,
+          unitPricePaisa: 3_200,
+        },
+      ],
       payment: { method: 'cash', tenderedPaisa: 6_400 },
       expectedTotalPaisa: 6_400,
     });
@@ -57,21 +64,30 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
         t,
         `SELECT count(*) AS n FROM ${spec.name} R${spec.where ? ` WHERE ${spec.where}` : ''}`,
       );
-      expect(count(t, 'SELECT count(*) AS n FROM sync_journal WHERE table_name = ?', spec.name), spec.name).toBe(rows);
+      expect(
+        count(t, 'SELECT count(*) AS n FROM sync_journal WHERE table_name = ?', spec.name),
+        spec.name,
+      ).toBe(rows);
     }
     expect(count(t, "SELECT count(*) AS n FROM sync_journal WHERE table_name = 'sales'")).toBe(1);
-    expect(count(t, "SELECT count(*) AS n FROM sync_journal WHERE table_name = 'stock_movements'")).toBe(4);
+    expect(
+      count(t, "SELECT count(*) AS n FROM sync_journal WHERE table_name = 'stock_movements'"),
+    ).toBe(4);
     const all = JSON.stringify(t.db.prepare('SELECT data FROM sync_journal').all());
     expect(all).not.toMatch(/password_hash|scrypt|failed_attempts|"username"/);
     // The snapshot preserves source ids and receipt numbers exactly.
-    const sale = t.db.prepare("SELECT data FROM sync_journal WHERE table_name = 'sales'").get() as { data: string };
+    const sale = t.db.prepare("SELECT data FROM sync_journal WHERE table_name = 'sales'").get() as {
+      data: string;
+    };
     const local = t.db.prepare('SELECT id, receipt_no, total_paisa FROM sales').get();
     expect(JSON.parse(sale.data)).toMatchObject(local as object);
 
     // Live capture: a product edit is journaled; a failed sign-in (updated_at only) is not.
     const before = total;
     await t.ok('saveProduct', { ...product, brandName: 'Paramol Forte' });
-    const live = t.db.prepare('SELECT table_name, op, origin FROM sync_journal WHERE seq > ?').all(before) as Array<{
+    const live = t.db
+      .prepare('SELECT table_name, op, origin FROM sync_journal WHERE seq > ?')
+      .all(before) as Array<{
       table_name: string;
     }>;
     expect(live.map((r) => r.table_name)).toContain('products');
@@ -81,14 +97,24 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
     await t.call('signIn', { username: 'owner', password: 'wrong password' });
     // Its audit entry is synced; the users row (lockout counter only) is not.
     expect(
-      count(t, "SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND table_name = 'users'", afterEdit),
+      count(
+        t,
+        "SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND table_name = 'users'",
+        afterEdit,
+      ),
     ).toBe(0);
     expect(
-      count(t, "SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND table_name = 'audit_log'", afterEdit),
+      count(
+        t,
+        "SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND table_name = 'audit_log'",
+        afterEdit,
+      ),
     ).toBeGreaterThan(0);
 
     // Journal rows are immutable; unacknowledged rows cannot be pruned.
-    expect(() => t.db.exec("UPDATE sync_journal SET data = '{}' WHERE seq = 1")).toThrow(/immutable/);
+    expect(() => t.db.exec("UPDATE sync_journal SET data = '{}' WHERE seq = 1")).toThrow(
+      /immutable/,
+    );
     expect(() => t.db.exec('DELETE FROM sync_journal WHERE seq = 1')).toThrow(/acknowledged/);
     expect(() => t.db.exec('UPDATE sync_state SET acked_seq = 999999')).toThrow(/forward/);
   });

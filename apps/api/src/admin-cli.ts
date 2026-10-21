@@ -23,24 +23,36 @@ try {
   switch (command) {
     case 'pair': {
       const { code, expiresAt } = await service.createPairingCode();
-      console.info(`Pairing code: ${code}\nValid until ${expiresAt.toISOString()} (one use). Enter it in the desktop Sync Center.`);
+      console.info(
+        `Pairing code: ${code}\nValid until ${expiresAt.toISOString()} (one use). Enter it in the desktop Sync Center.`,
+      );
       break;
     }
     case 'devices':
+      // eslint-disable-next-line no-console -- operator CLI output
       console.table(await service.listDevices());
       break;
     case 'revoke': {
       if (!arg) throw new Error('Usage: revoke <device-id | active>');
       const n = await service.revoke(arg as 'active');
-      console.info(n ? `Revoked ${n} device(s). Its credential stops working immediately.` : 'No active device matched.');
+      console.info(
+        n
+          ? `Revoked ${n} device(s). Its credential stops working immediately.`
+          : 'No active device matched.',
+      );
       break;
     }
     case 'status':
       console.info(JSON.stringify(await freshness(pool), null, 2));
       break;
     case 'rejected':
+      // eslint-disable-next-line no-console -- operator CLI output
       console.table(
-        (await pool.query('SELECT id, received_at, seq, code, reason FROM sync_rejected_events ORDER BY id DESC LIMIT 50')).rows,
+        (
+          await pool.query(
+            'SELECT id, received_at, seq, code, reason FROM sync_rejected_events ORDER BY id DESC LIMIT 50',
+          )
+        ).rows,
       );
       break;
     default:

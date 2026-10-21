@@ -18,12 +18,19 @@ export interface BuildOptions {
   afterSyncEvent?: IngestHook;
 }
 
-export async function buildApp({ config, pool, afterSyncEvent }: BuildOptions): Promise<FastifyInstance> {
+export async function buildApp({
+  config,
+  pool,
+  afterSyncEvent,
+}: BuildOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
       config.NODE_ENV === 'test'
         ? false
-        : { level: config.LOG_LEVEL, redact: ['req.headers.authorization', 'req.body.pairingCode'] },
+        : {
+            level: config.LOG_LEVEL,
+            redact: ['req.headers.authorization', 'req.body.pairingCode'],
+          },
     disableRequestLogging: config.NODE_ENV === 'test',
   });
 
@@ -38,7 +45,10 @@ export async function buildApp({ config, pool, afterSyncEvent }: BuildOptions): 
     dbTimeoutMs: config.DATABASE_HEALTH_TIMEOUT_MS,
     startedAt: Date.now(),
   });
-  registerSyncRoutes(app, { pool: dbPool, ...(afterSyncEvent ? { afterEvent: afterSyncEvent } : {}) });
+  registerSyncRoutes(app, {
+    pool: dbPool,
+    ...(afterSyncEvent ? { afterEvent: afterSyncEvent } : {}),
+  });
 
   app.addHook('onClose', async () => {
     if (ownsPool) await dbPool?.end();

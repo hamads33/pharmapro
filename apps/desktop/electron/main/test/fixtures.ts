@@ -15,12 +15,14 @@ import { getDeviceStatus } from '../services/devices';
 import { getSyncStatus } from '../services/sync';
 import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
 import { dispatch } from '../ipc';
+import { InsecureDevSecretStore } from '../services/cloud/secret-store';
+import type { Fetch } from '../services/cloud/engine';
 
 /** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
 export function makeBackend(
   start = '2026-10-21T05:00:00Z',
   migrations = SQLITE_MIGRATIONS,
-  options: { db?: LocalDatabase; printTimeoutMs?: number } = {},
+  options: { db?: LocalDatabase; printTimeoutMs?: number; fetch?: Fetch } = {},
 ) {
   const db: LocalDatabase = options.db ?? openLocalDatabase(':memory:');
   migrate(db, migrations);
@@ -34,7 +36,7 @@ export function makeBackend(
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2B-2',
+      milestone: 'M3A',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
@@ -44,6 +46,17 @@ export function makeBackend(
     // The print service needs schema v4; old-schema upgrade tests run without it.
     ...(migrations === SQLITE_MIGRATIONS ? { printerDriver: printer } : {}),
     printTimeoutMs: options.printTimeoutMs ?? 200,
+    // Sync needs schema v6; the engine is not started (tests drive it with syncNow).
+    ...(migrations === SQLITE_MIGRATIONS
+      ? {
+          sync: {
+            secrets: new InsecureDevSecretStore(),
+            appVersion: '0.1.0-test',
+            allowInsecureHttp: true,
+            ...(options.fetch ? { fetch: options.fetch } : {}),
+          },
+        }
+      : {}),
   });
   const call = <M extends IpcMethod>(
     method: M,

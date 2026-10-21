@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
+import type { z } from 'zod';
 import {
   EnrollRequest,
   ReconcileRequest,
@@ -28,7 +28,8 @@ class AttemptLimiter {
   }
   fail(key: string): void {
     const h = this.hits.get(key);
-    if (!h || h.until <= Date.now()) this.hits.set(key, { n: 1, until: Date.now() + this.windowMs });
+    if (!h || h.until <= Date.now())
+      this.hits.set(key, { n: 1, until: Date.now() + this.windowMs });
     else h.n++;
   }
 }
@@ -57,18 +58,31 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): v
     sendError(reply, new SyncError('unavailable', 503, 'The cloud database is not configured.'));
 
   const withDevice =
-    (handler: (device: DeviceRow, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    (
+      handler: (
+        device: DeviceRow,
+        request: FastifyRequest,
+        reply: FastifyReply,
+      ) => Promise<unknown>,
+    ) =>
     async (request: FastifyRequest, reply: FastifyReply) => {
       if (!service) return unavailable(reply);
       const bearer = parseBearer(request.headers.authorization);
-      if (!bearer) return sendError(reply, new SyncError('unauthorized', 401, 'A device credential is required.'));
+      if (!bearer)
+        return sendError(
+          reply,
+          new SyncError('unauthorized', 401, 'A device credential is required.'),
+        );
       try {
         const device = await service.authenticate(bearer.deviceId, bearer.secret);
         return await handler(device, request, reply);
       } catch (error) {
         if (error instanceof SyncError) return sendError(reply, error);
         request.log.error({ err: error }, 'sync request failed');
-        return sendError(reply, new SyncError('unavailable', 503, 'The cloud could not process the request. Try again.'));
+        return sendError(
+          reply,
+          new SyncError('unavailable', 503, 'The cloud could not process the request. Try again.'),
+        );
       }
     };
 
@@ -90,7 +104,10 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): v
     if (!service) return unavailable(reply);
     const ip = request.ip;
     if (pairing.blocked(ip) || pairing.blocked('*'))
-      return sendError(reply, new SyncError('rate_limited', 429, 'Too many pairing attempts. Wait 15 minutes.'));
+      return sendError(
+        reply,
+        new SyncError('rate_limited', 429, 'Too many pairing attempts. Wait 15 minutes.'),
+      );
     try {
       const input = parse(EnrollRequest, request.body);
       return await service.enroll(input);
@@ -146,7 +163,11 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): v
     withDevice(async (device, request) => {
       const input = parse(ReconcileRequest, request.body);
       if (input.installationId !== device.installation_id)
-        throw new SyncError('installation_mismatch', 409, 'This device belongs to a different installation.');
+        throw new SyncError(
+          'installation_mismatch',
+          409,
+          'This device belongs to a different installation.',
+        );
       return reconcile(deps.pool!, device, input.throughSeq, input.summary);
     }),
   );

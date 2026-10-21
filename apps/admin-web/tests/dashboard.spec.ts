@@ -10,7 +10,10 @@ const healthBody = (database: object) => ({
   uptimeSeconds: 12,
   checks: {
     database,
-    sync: { status: 'not_configured', detail: 'The cloud database is not available or not migrated' },
+    sync: {
+      status: 'not_configured',
+      detail: 'The cloud database is not available or not migrated',
+    },
   },
 });
 

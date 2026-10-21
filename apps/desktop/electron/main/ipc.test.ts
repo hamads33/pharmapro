@@ -80,6 +80,12 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   },
   listSales: {},
   getSale: { id },
+  enrollSyncDevice: {
+    apiUrl: 'https://cloud.example.com',
+    pairingCode: 'ABCD-EFGH-JKLM',
+    deviceName: 'PC',
+  },
+  disconnectSync: { confirm: true },
   getSaleForReturn: { saleId: id },
   completeReturn: {
     returnId: id,

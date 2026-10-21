@@ -19,27 +19,34 @@ export function balancesDigest(rows: Array<{ batch_id: string; quantity_base: nu
 const SUMS: Record<string, string> = {
   'sales.count': 'SELECT count(*)::bigint AS v FROM store_sales',
   'sales.total_paisa': 'SELECT coalesce(sum(total_paisa), 0)::bigint AS v FROM store_sales',
-  'sale_items.line_total_paisa': 'SELECT coalesce(sum(line_total_paisa), 0)::bigint AS v FROM store_sale_items',
+  'sale_items.line_total_paisa':
+    'SELECT coalesce(sum(line_total_paisa), 0)::bigint AS v FROM store_sale_items',
   'payments.amount_paisa': 'SELECT coalesce(sum(amount_paisa), 0)::bigint AS v FROM store_payments',
   'returns.count': 'SELECT count(*)::bigint AS v FROM store_returns',
   'returns.refund_paisa': 'SELECT coalesce(sum(refund_paisa), 0)::bigint AS v FROM store_returns',
   'refunds.amount_paisa': 'SELECT coalesce(sum(amount_paisa), 0)::bigint AS v FROM store_refunds',
   'stock_movements.count': 'SELECT count(*)::bigint AS v FROM store_stock_movements',
-  'stock_movements.quantity_base': 'SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_stock_movements',
-  'stock.on_hand_base': 'SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_batch_balances',
+  'stock_movements.quantity_base':
+    'SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_stock_movements',
+  'stock.on_hand_base':
+    'SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_batch_balances',
   'quarantine.held_base': `SELECT (coalesce((SELECT sum(quantity_base) FROM store_quarantine_lots), 0)
       - coalesce((SELECT sum(quantity_base) FROM store_quarantine_dispositions), 0))::bigint AS v`,
   'purchases.count': 'SELECT count(*)::bigint AS v FROM store_purchases',
-  'purchases.total_cost_paisa': 'SELECT coalesce(sum(total_cost_paisa), 0)::bigint AS v FROM store_purchases',
+  'purchases.total_cost_paisa':
+    'SELECT coalesce(sum(total_cost_paisa), 0)::bigint AS v FROM store_purchases',
   'products.count': 'SELECT count(*)::bigint AS v FROM store_products',
   'stock_batches.count': 'SELECT count(*)::bigint AS v FROM store_stock_batches',
   'audit_log.count': 'SELECT count(*)::bigint AS v FROM store_audit_log',
 };
 
 /** The same metrics the desktop computes from SQLite, computed independently from the cloud. */
-export async function cloudSummary(db: pg.Pool | pg.PoolClient): Promise<Record<string, number | string>> {
+export async function cloudSummary(
+  db: pg.Pool | pg.PoolClient,
+): Promise<Record<string, number | string>> {
   const out: Record<string, number | string> = {};
-  for (const [metric, sql] of Object.entries(SUMS)) out[metric] = (await db.query<{ v: number }>(sql)).rows[0]!.v;
+  for (const [metric, sql] of Object.entries(SUMS))
+    out[metric] = (await db.query<{ v: number }>(sql)).rows[0]!.v;
   const balances = await db.query<{ batch_id: string; quantity_base: number }>(
     'SELECT batch_id, quantity_base FROM store_batch_balances',
   );
@@ -48,9 +55,16 @@ export async function cloudSummary(db: pg.Pool | pg.PoolClient): Promise<Record<
 }
 
 /** Accounting identities that must hold inside the cloud data alone. */
-export async function cloudProblems(db: pg.Pool | pg.PoolClient, installationId: string): Promise<string[]> {
+export async function cloudProblems(
+  db: pg.Pool | pg.PoolClient,
+  installationId: string,
+): Promise<string[]> {
   const problems: string[] = [];
-  const list = async (sql: string, fmt: (r: Record<string, unknown>) => string, params: unknown[] = []) => {
+  const list = async (
+    sql: string,
+    fmt: (r: Record<string, unknown>) => string,
+    params: unknown[] = [],
+  ) => {
     for (const r of (await db.query(sql, params)).rows) problems.push(fmt(r));
   };
   await list(
@@ -81,7 +95,8 @@ export async function cloudProblems(db: pg.Pool | pg.PoolClient, installationId:
       WHERE b.quantity_base <> (SELECT coalesce(sum(m.quantity_base), 0) FROM store_stock_movements m WHERE m.batch_id = b.batch_id)
          OR b.quantity_base < 0
       LIMIT 20`,
-    (r) => `Batch ${String(r['batch_id'])}: balance ${String(r['quantity_base'])} vs movements ${String(r['ledger'])}`,
+    (r) =>
+      `Batch ${String(r['batch_id'])}: balance ${String(r['quantity_base'])} vs movements ${String(r['ledger'])}`,
   );
   await list(
     `SELECT l.id FROM store_quarantine_lots l
@@ -93,7 +108,8 @@ export async function cloudProblems(db: pg.Pool | pg.PoolClient, installationId:
     `SELECT i.installation_id, i.accepted_through_seq, (SELECT count(*) FROM sync_events e WHERE e.installation_id = i.installation_id) AS n
        FROM sync_installation i WHERE i.installation_id = $1
         AND i.accepted_through_seq <> (SELECT count(*) FROM sync_events e WHERE e.installation_id = i.installation_id)`,
-    (r) => `Event log has ${String(r['n'])} events but ${String(r['accepted_through_seq'])} were acknowledged`,
+    (r) =>
+      `Event log has ${String(r['n'])} events but ${String(r['accepted_through_seq'])} were acknowledged`,
     [installationId],
   );
   await list(
@@ -128,11 +144,13 @@ export async function reconcile(
     const cloud = await cloudSummary(client);
     const problems = await cloudProblems(client, device.installation_id);
     await client.query('COMMIT');
-    const differences = RECONCILIATION_METRICS.filter((m) => local[m] !== cloud[m]).map((metric) => ({
-      metric,
-      local: local[metric] ?? null,
-      cloud: cloud[metric] ?? null,
-    }));
+    const differences = RECONCILIATION_METRICS.filter((m) => local[m] !== cloud[m]).map(
+      (metric) => ({
+        metric,
+        local: local[metric] ?? null,
+        cloud: cloud[metric] ?? null,
+      }),
+    );
     const matched = differences.length === 0 && problems.length === 0;
     const row = await pool.query<{ checked_at: Date }>(
       `INSERT INTO sync_reconciliations (device_id, through_seq, matched, differences, cloud_problems)
@@ -164,7 +182,9 @@ export async function freshness(pool: pg.Pool): Promise<CloudSyncFreshness> {
     accepted_through_seq: number;
     snapshot_through_seq: number;
     last_batch_at: Date | null;
-  }>('SELECT installation_id, accepted_through_seq, snapshot_through_seq, last_batch_at FROM sync_installation');
+  }>(
+    'SELECT installation_id, accepted_through_seq, snapshot_through_seq, last_batch_at FROM sync_installation',
+  );
   const i = inst.rows[0];
   if (!i)
     return {
@@ -181,22 +201,39 @@ export async function freshness(pool: pg.Pool): Promise<CloudSyncFreshness> {
   );
   const issues = await pool.query('SELECT 1 FROM sync_integrity_issues LIMIT 1');
   const last = rec.rows[0];
-  const initialSyncComplete = i.accepted_through_seq >= i.snapshot_through_seq && i.snapshot_through_seq > 0;
+  const initialSyncComplete =
+    i.accepted_through_seq >= i.snapshot_through_seq && i.snapshot_through_seq > 0;
   const lastBatchAt = i.last_batch_at?.toISOString() ?? null;
   const base = {
     lastBatchAt,
     acceptedThroughSeq: i.accepted_through_seq,
     initialSyncComplete,
     lastReconciliation: last
-      ? { checkedAt: last.checked_at.toISOString(), matched: last.matched, throughSeq: last.through_seq }
+      ? {
+          checkedAt: last.checked_at.toISOString(),
+          matched: last.matched,
+          throughSeq: last.through_seq,
+        }
       : null,
   };
   if (issues.rowCount || (last && !last.matched))
-    return { ...base, status: 'inconsistent', detail: 'Cloud data failed a consistency check. Do not rely on it until investigated.' };
+    return {
+      ...base,
+      status: 'inconsistent',
+      detail: 'Cloud data failed a consistency check. Do not rely on it until investigated.',
+    };
   if (!active.rowCount)
-    return { ...base, status: 'revoked', detail: 'The checkout computer was disconnected. Cloud data stops at the last batch.' };
+    return {
+      ...base,
+      status: 'revoked',
+      detail: 'The checkout computer was disconnected. Cloud data stops at the last batch.',
+    };
   if (!initialSyncComplete)
-    return { ...base, status: 'stale', detail: 'Initial upload of existing records is still in progress. Totals are incomplete.' };
+    return {
+      ...base,
+      status: 'stale',
+      detail: 'Initial upload of existing records is still in progress. Totals are incomplete.',
+    };
   const ageMin = i.last_batch_at ? (Date.now() - i.last_batch_at.getTime()) / 60_000 : Infinity;
   if (ageMin > STALE_AFTER_MINUTES)
     return {

@@ -17,6 +17,9 @@ import { InventoryService } from './services/inventory';
 import type { ScryptParams } from './services/password';
 import { PurchasingService } from './services/purchasing';
 import { ReturnsService } from './services/returns';
+import { SyncEngine } from './services/cloud/engine';
+import type { Fetch } from './services/cloud/engine';
+import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 
@@ -32,6 +35,14 @@ export interface HandlerDeps {
   printerDriver?: PrinterDriver;
   /** Driver answer timeout before a print is recorded as uncertain. */
   printTimeoutMs?: number;
+  /** Cloud sync (M3A). Omitted: sync stays "not running". */
+  sync?: {
+    secrets: SecretStore;
+    appVersion: string;
+    fetch?: Fetch;
+    allowInsecureHttp?: boolean;
+    idleIntervalMs?: number;
+  };
 }
 
 export interface Backend {
@@ -40,6 +51,7 @@ export interface Backend {
   auth: AuthService | null;
   sessions: { current(): ReturnType<AuthService['current']> };
   print: PrintService | null;
+  cloud: SyncEngine | null;
 }
 
 const unavailable = (): never => {
@@ -65,6 +77,7 @@ export function createBackend(deps: HandlerDeps): Backend {
   const sales = db && clock ? new SalesService(db, clock) : null;
   const drafts = db && catalog ? new DraftService(db, catalog) : null;
   const returns = db && clock && auth ? new ReturnsService(db, clock, auth) : null;
+  const cloud = db && deps.sync ? new SyncEngine(db, { ...deps.sync, now }) : null;
   const print =
     db && deps.printerDriver
       ? new PrintService(db, deps.printerDriver, {
@@ -82,7 +95,15 @@ export function createBackend(deps: HandlerDeps): Backend {
     getDatabaseStatus: () => deps.databaseStatus(),
     getDeviceStatus: async () =>
       print ? getDeviceStatus(await print.health()) : deps.deviceStatus(),
-    getSyncStatus: () => deps.syncStatus(),
+    getSyncStatus: () => (cloud ? cloud.status() : deps.syncStatus()),
+    enrollSyncDevice: (input, ctx) => need(cloud).enroll(act(ctx), input),
+    syncNow: async () => {
+      await need(cloud).syncNow();
+      return need(cloud).status();
+    },
+    rotateSyncCredential: (_input, ctx) => need(cloud).rotate(act(ctx)),
+    disconnectSync: (_input, ctx) => need(cloud).disconnect(act(ctx)),
+    reconcileSync: () => need(cloud).reconcile(),
 
     getAuthState: () => need(auth).state(),
     setupFirstAdmin: (input) => need(auth).setupFirstAdmin(input),
@@ -180,5 +201,5 @@ export function createBackend(deps: HandlerDeps): Backend {
     listAuditLog: (input) => need(inventory).listAuditLog(input),
   };
 
-  return { handlers, auth, sessions: { current: () => auth?.current() ?? null }, print };
+  return { handlers, auth, sessions: { current: () => auth?.current() ?? null }, print, cloud };
 }

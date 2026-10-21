@@ -83,7 +83,10 @@ export function registerHealthRoutes(app: FastifyInstance, deps: HealthDeps): vo
                 status: 'not_configured' as const,
                 detail: 'Sync status could not be read',
               }))
-            : { status: 'not_configured', detail: 'The cloud database is not available or not migrated' },
+            : {
+                status: 'not_configured',
+                detail: 'The cloud database is not available or not migrated',
+              },
       },
     };
     reply.header('cache-control', 'no-store');

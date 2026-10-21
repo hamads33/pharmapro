@@ -13,6 +13,11 @@ export const IPC_METHODS = {
   getDatabaseStatus: { channel: 'db:get-status', access: 'public' },
   getDeviceStatus: { channel: 'devices:get-status', access: 'public' },
   getSyncStatus: { channel: 'sync:get-status', access: 'public' },
+  enrollSyncDevice: { channel: 'sync:enroll', access: 'admin' },
+  syncNow: { channel: 'sync:now', access: 'signed_in' },
+  rotateSyncCredential: { channel: 'sync:rotate', access: 'admin' },
+  disconnectSync: { channel: 'sync:disconnect', access: 'admin' },
+  reconcileSync: { channel: 'sync:reconcile', access: 'signed_in' },
 
   getAuthState: { channel: 'auth:get-state', access: 'public' },
   setupFirstAdmin: { channel: 'auth:setup-first-admin', access: 'public' },

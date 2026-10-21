@@ -261,7 +261,13 @@ INSERT INTO service_metadata (key, value) VALUES ('sync_protocol', '1');
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
   const root = resolve(import.meta.dirname, '..');
-  writeFileSync(resolve(root, 'database/sqlite/migrations/0006_sync_journal.sql'), sqliteSyncMigration());
-  writeFileSync(resolve(root, 'database/postgres/migrations/0002_sync.sql'), postgresSyncMigration());
-  console.log('wrote 0006_sync_journal.sql and 0002_sync.sql');
+  writeFileSync(
+    resolve(root, 'database/sqlite/migrations/0006_sync_journal.sql'),
+    sqliteSyncMigration(),
+  );
+  writeFileSync(
+    resolve(root, 'database/postgres/migrations/0002_sync.sql'),
+    postgresSyncMigration(),
+  );
+  console.info('wrote 0006_sync_journal.sql and 0002_sync.sql');
 }

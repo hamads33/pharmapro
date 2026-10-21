@@ -12,7 +12,7 @@ import { freshDatabase } from './test-db';
 const testDb = process.env['TEST_DATABASE_URL'];
 const INSTALLATION = 'a'.repeat(32);
 
-let cleanup: Array<() => Promise<void>> = [];
+const cleanup: Array<() => Promise<void>> = [];
 afterEach(async () => {
   for (const c of cleanup.splice(0).reverse()) await c();
 });
@@ -77,7 +77,13 @@ function product(seq: number, name = `P${seq}`): SyncEvent {
     createdAt: '2026-10-21T05:00:00.000Z',
   };
 }
-function movement(seq: number, movementId: number, batch: string, qty: number, after?: number): SyncEvent {
+function movement(
+  seq: number,
+  movementId: number,
+  batch: string,
+  qty: number,
+  after?: number,
+): SyncEvent {
   const bal = (movementBalance.get(batch) ?? 0) + qty;
   movementBalance.set(batch, bal);
   return {
@@ -128,35 +134,79 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     expect(bad.json()).toMatchObject({ error: 'pairing_failed' });
 
     const { code } = await t.service.createPairingCode();
-    const ok = await t.post('/sync/v1/enroll', { pairingCode: code, installationId: INSTALLATION, deviceName: 'PC', appVersion: '0' });
+    const ok = await t.post('/sync/v1/enroll', {
+      pairingCode: code,
+      installationId: INSTALLATION,
+      deviceName: 'PC',
+      appVersion: '0',
+    });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ expectedSeq: 1, token: expect.stringMatching(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/) });
+    expect(ok.json()).toMatchObject({
+      expectedSeq: 1,
+      token: expect.stringMatching(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/),
+    });
     // The secret is never stored in clear.
     const stored = await t.db.pool.query('SELECT secret_hash FROM sync_devices');
     expect(JSON.stringify(stored.rows)).not.toContain(ok.json().token.split('.')[1]);
 
-    const reuse = await t.post('/sync/v1/enroll', { pairingCode: code, installationId: INSTALLATION, deviceName: 'PC', appVersion: '0' });
+    const reuse = await t.post('/sync/v1/enroll', {
+      pairingCode: code,
+      installationId: INSTALLATION,
+      deviceName: 'PC',
+      appVersion: '0',
+    });
     expect(reuse.json()).toMatchObject({ error: 'pairing_failed' });
     const second = await t.service.createPairingCode();
     expect(
-      (await t.post('/sync/v1/enroll', { pairingCode: second.code, installationId: INSTALLATION, deviceName: 'PC2', appVersion: '0' })).json(),
+      (
+        await t.post('/sync/v1/enroll', {
+          pairingCode: second.code,
+          installationId: INSTALLATION,
+          deviceName: 'PC2',
+          appVersion: '0',
+        })
+      ).json(),
     ).toMatchObject({ error: 'already_enrolled' });
     await t.service.revoke('active');
     expect(
-      (await t.post('/sync/v1/enroll', { pairingCode: second.code, installationId: 'b'.repeat(32), deviceName: 'PC2', appVersion: '0' })).json(),
+      (
+        await t.post('/sync/v1/enroll', {
+          pairingCode: second.code,
+          installationId: 'b'.repeat(32),
+          deviceName: 'PC2',
+          appVersion: '0',
+        })
+      ).json(),
     ).toMatchObject({ error: 'installation_mismatch' });
     const expired = await t.service.createPairingCode(-1);
     expect(
-      (await t.post('/sync/v1/enroll', { pairingCode: expired.code, installationId: INSTALLATION, deviceName: 'PC2', appVersion: '0' })).json(),
+      (
+        await t.post('/sync/v1/enroll', {
+          pairingCode: expired.code,
+          installationId: INSTALLATION,
+          deviceName: 'PC2',
+          appVersion: '0',
+        })
+      ).json(),
     ).toMatchObject({ error: 'pairing_failed' });
   });
 
   it('limits pairing attempts', async () => {
     const t = await setup();
     for (let i = 0; i < 5; i++)
-      await t.post('/sync/v1/enroll', { pairingCode: 'AAAA-BBBB-CCC' + i, installationId: INSTALLATION, deviceName: 'X', appVersion: '0' });
+      await t.post('/sync/v1/enroll', {
+        pairingCode: 'AAAA-BBBB-CCC' + i,
+        installationId: INSTALLATION,
+        deviceName: 'X',
+        appVersion: '0',
+      });
     const { code } = await t.service.createPairingCode();
-    const r = await t.post('/sync/v1/enroll', { pairingCode: code, installationId: INSTALLATION, deviceName: 'X', appVersion: '0' });
+    const r = await t.post('/sync/v1/enroll', {
+      pairingCode: code,
+      installationId: INSTALLATION,
+      deviceName: 'X',
+      appVersion: '0',
+    });
     expect(r.statusCode).toBe(429);
   });
 
@@ -174,7 +224,9 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
       duplicates: 3,
     });
     // Overlapping batch: 2..4 → only 4 is new.
-    expect((await t.post('/sync/v1/batches', batch([events[1]!, events[2]!, product(4)]), token)).json()).toEqual({
+    expect(
+      (await t.post('/sync/v1/batches', batch([events[1]!, events[2]!, product(4)]), token)).json(),
+    ).toEqual({
       acceptedThroughSeq: 4,
       stored: 1,
       duplicates: 2,
@@ -184,7 +236,9 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     expect(gap.statusCode).toBe(409);
     expect(gap.json()).toMatchObject({ error: 'sequence_gap', expectedSeq: 5 });
     // Out of order inside a batch.
-    expect((await t.post('/sync/v1/batches', batch([product(6), product(5)]), token)).json()).toMatchObject({
+    expect(
+      (await t.post('/sync/v1/batches', batch([product(6), product(5)]), token)).json(),
+    ).toMatchObject({
       error: 'invalid_request',
     });
     // Same seq with different content: conflict, kept for investigation.
@@ -192,11 +246,21 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     const conflict = await t.post('/sync/v1/batches', batch([changed]), token);
     expect(conflict.statusCode).toBe(409);
     expect(conflict.json()).toMatchObject({ error: 'event_conflict', seq: 1 });
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM store_products')).rows[0]).toEqual({ n: 4 });
-    expect((await t.db.pool.query("SELECT brand_name FROM store_products WHERE id = 'prod-1'")).rows[0]).toEqual({
+    expect(
+      (await t.db.pool.query('SELECT count(*)::int AS n FROM store_products')).rows[0],
+    ).toEqual({ n: 4 });
+    expect(
+      (await t.db.pool.query("SELECT brand_name FROM store_products WHERE id = 'prod-1'")).rows[0],
+    ).toEqual({
       brand_name: 'P1',
     });
-    expect((await t.db.pool.query("SELECT count(*)::int AS n FROM sync_rejected_events WHERE code = 'event_conflict'")).rows[0]).toEqual({ n: 1 });
+    expect(
+      (
+        await t.db.pool.query(
+          "SELECT count(*)::int AS n FROM sync_rejected_events WHERE code = 'event_conflict'",
+        )
+      ).rows[0],
+    ).toEqual({ n: 1 });
     // The event log is immutable.
     await expect(t.db.pool.query('DELETE FROM sync_events')).rejects.toThrow(/immutable/);
   });
@@ -205,9 +269,16 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     const t = await setup();
     const { token } = await t.enroll();
     const p1 = product(1, 'Old');
-    const p2 = { ...product(2, 'New'), key: 'prod-1', data: { ...product(2, 'New').data, id: 'prod-1' } };
+    const p2 = {
+      ...product(2, 'New'),
+      key: 'prod-1',
+      data: { ...product(2, 'New').data, id: 'prod-1' },
+    };
     await t.post('/sync/v1/batches', batch([p1, p2]), token);
-    expect((await t.db.pool.query("SELECT brand_name, _seq FROM store_products WHERE id = 'prod-1'")).rows[0]).toEqual({
+    expect(
+      (await t.db.pool.query("SELECT brand_name, _seq FROM store_products WHERE id = 'prod-1'"))
+        .rows[0],
+    ).toEqual({
       brand_name: 'New',
       _seq: 2,
     });
@@ -225,24 +296,57 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     const { token } = await t.enroll();
     const cases: Array<[string, SyncEvent]> = [
       ['unknown table', { ...product(1), table: 'pg_authid' }],
-      ['users credential column', { ...product(1), table: 'users', data: { id: 'x', password_hash: 'h' } }],
-      ['SQL in column name', { ...product(1), data: { ...product(1).data, 'brand_name"; DROP TABLE store_sales; --': 'x' } }],
+      [
+        'users credential column',
+        { ...product(1), table: 'users', data: { id: 'x', password_hash: 'h' } },
+      ],
+      [
+        'SQL in column name',
+        {
+          ...product(1),
+          data: { ...product(1).data, 'brand_name"; DROP TABLE store_sales; --': 'x' },
+        },
+      ],
       ['wrong type', { ...product(1), data: { ...product(1).data, is_active: '1' } }],
       ['key mismatch', { ...product(1), key: 'other' }],
       ['update of immutable', { ...movement(1, 1, 'B', 1), op: 'upsert' }],
       ['delete of non-deletable', { ...product(1), op: 'delete', data: null }],
-      ['unsafe integer', { ...movement(1, 1, 'B', 1), data: { ...movement(1, 1, 'B', 1).data, quantity_base: 2 ** 60 } }],
-      ['oversized', { ...product(1), data: { ...product(1).data, brand_name: 'x'.repeat(70_000) } }],
+      [
+        'unsafe integer',
+        {
+          ...movement(1, 1, 'B', 1),
+          data: { ...movement(1, 1, 'B', 1).data, quantity_base: 2 ** 60 },
+        },
+      ],
+      [
+        'oversized',
+        { ...product(1), data: { ...product(1).data, brand_name: 'x'.repeat(70_000) } },
+      ],
     ];
     for (const [label, e] of cases) {
       const r = await t.post('/sync/v1/batches', batch([e]), token);
       expect([400, 413, 422], label).toContain(r.statusCode);
     }
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({ n: 0 });
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_rejected_events')).rows[0]!.n).toBeGreaterThanOrEqual(6);
-    expect((await t.db.pool.query("SELECT to_regclass('store_sales')::text AS t")).rows[0]).toEqual({ t: 'store_sales' });
+    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({
+      n: 0,
+    });
+    expect(
+      (await t.db.pool.query('SELECT count(*)::int AS n FROM sync_rejected_events')).rows[0]!.n,
+    ).toBeGreaterThanOrEqual(6);
+    expect((await t.db.pool.query("SELECT to_regclass('store_sales')::text AS t")).rows[0]).toEqual(
+      { t: 'store_sales' },
+    );
     // A body over the limit is refused before parsing.
-    const huge = await t.post('/sync/v1/batches', batch(Array.from({ length: 500 }, (_, i) => ({ ...product(i + 1), data: { ...product(i + 1).data, brand_name: 'x'.repeat(5000) } }))), token);
+    const huge = await t.post(
+      '/sync/v1/batches',
+      batch(
+        Array.from({ length: 500 }, (_, i) => ({
+          ...product(i + 1),
+          data: { ...product(i + 1).data, brand_name: 'x'.repeat(5000) },
+        })),
+      ),
+      token,
+    );
     expect(huge.statusCode).toBe(413);
   });
 
@@ -260,7 +364,10 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     const t = await setup();
     const { token, deviceId } = await t.enroll();
     expect((await t.post('/sync/v1/batches', batch([product(1)]))).statusCode).toBe(401);
-    expect((await t.post('/sync/v1/batches', batch([product(1)]), `${deviceId}.${'A'.repeat(43)}`)).statusCode).toBe(401);
+    expect(
+      (await t.post('/sync/v1/batches', batch([product(1)]), `${deviceId}.${'A'.repeat(43)}`))
+        .statusCode,
+    ).toBe(401);
     expect((await t.post('/sync/v1/batches', batch([product(1)]), token)).statusCode).toBe(200);
     await t.service.revoke(deviceId);
     const r = await t.post('/sync/v1/batches', batch([product(2)]), token);
@@ -275,50 +382,102 @@ describe.skipIf(!testDb)('M3A sync API (real PostgreSQL)', () => {
     const next = (rot.json() as { token: string }).token;
     expect(next).not.toBe(token);
     // Desktop crashed before saving the new token: the old one still works.
-    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/device', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect(
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/sync/v1/device',
+          headers: { authorization: `Bearer ${token}` },
+        })
+      ).statusCode,
+    ).toBe(200);
     // First use of the new token promotes it; the old one stops working.
-    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/device', headers: { authorization: `Bearer ${next}` } })).statusCode).toBe(200);
-    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/device', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(401);
+    expect(
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/sync/v1/device',
+          headers: { authorization: `Bearer ${next}` },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/sync/v1/device',
+          headers: { authorization: `Bearer ${token}` },
+        })
+      ).statusCode,
+    ).toBe(401);
   });
 
   it('concurrent retries of the same batch store it exactly once', async () => {
     const t = await setup();
     const { token } = await t.enroll();
     const events = Array.from({ length: 50 }, (_, i) => product(i + 1));
-    const results = await Promise.all(Array.from({ length: 6 }, () => t.post('/sync/v1/batches', batch(events), token)));
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => t.post('/sync/v1/batches', batch(events), token)),
+    );
     expect(results.every((r) => r.statusCode === 200)).toBe(true);
     expect(results.reduce((s, r) => s + (r.json() as { stored: number }).stored, 0)).toBe(50);
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({ n: 50 });
+    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({
+      n: 50,
+    });
   });
 
   it('a crash in the middle of ingestion stores nothing; the retry stores everything once', async () => {
     let crash = true;
     const t = await setup((seq) => {
-      if (crash && seq === 3) throw Object.assign(new Error('connection terminated'), { code: 'ECONNRESET' });
+      if (crash && seq === 3)
+        throw Object.assign(new Error('connection terminated'), { code: 'ECONNRESET' });
     });
     const { token } = await t.enroll();
     const events = Array.from({ length: 5 }, (_, i) => product(i + 1));
     const r = await t.post('/sync/v1/batches', batch(events), token);
     expect(r.statusCode).toBe(503);
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({ n: 0 });
-    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM store_products')).rows[0]).toEqual({ n: 0 });
+    expect((await t.db.pool.query('SELECT count(*)::int AS n FROM sync_events')).rows[0]).toEqual({
+      n: 0,
+    });
+    expect(
+      (await t.db.pool.query('SELECT count(*)::int AS n FROM store_products')).rows[0],
+    ).toEqual({ n: 0 });
     crash = false;
-    expect((await t.post('/sync/v1/batches', batch(events), token)).json()).toMatchObject({ acceptedThroughSeq: 5, stored: 5 });
+    expect((await t.post('/sync/v1/batches', batch(events), token)).json()).toMatchObject({
+      acceptedThroughSeq: 5,
+      stored: 5,
+    });
   });
 
   it('computes stock from movements and flags (never hides) a disagreement', async () => {
     const t = await setup();
     const { token } = await t.enroll();
     movementBalance = new Map();
-    await t.post('/sync/v1/batches', batch([movement(1, 1, 'B1', 100), movement(2, 2, 'B1', -30), movement(3, 3, 'B2', 5)]), token);
-    expect((await t.db.pool.query('SELECT batch_id, quantity_base FROM store_batch_balances ORDER BY batch_id')).rows).toEqual([
+    await t.post(
+      '/sync/v1/batches',
+      batch([movement(1, 1, 'B1', 100), movement(2, 2, 'B1', -30), movement(3, 3, 'B2', 5)]),
+      token,
+    );
+    expect(
+      (
+        await t.db.pool.query(
+          'SELECT batch_id, quantity_base FROM store_batch_balances ORDER BY batch_id',
+        )
+      ).rows,
+    ).toEqual([
       { batch_id: 'B1', quantity_base: 70 },
       { batch_id: 'B2', quantity_base: 5 },
     ]);
-    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({ status: 'receiving' });
+    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({
+      status: 'receiving',
+    });
     await t.post('/sync/v1/batches', batch([movement(4, 4, 'B1', -10, 999)]), token);
-    expect((await t.db.pool.query('SELECT problem FROM sync_integrity_issues')).rows[0]!.problem).toMatch(/desktop recorded 999/);
-    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({ status: 'inconsistent' });
+    expect(
+      (await t.db.pool.query('SELECT problem FROM sync_integrity_issues')).rows[0]!.problem,
+    ).toMatch(/desktop recorded 999/);
+    expect((await t.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({
+      status: 'inconsistent',
+    });
     const health = await t.app.inject({ method: 'GET', url: '/health' });
     expect(health.json().checks.sync).toMatchObject({ status: 'inconsistent' });
   });

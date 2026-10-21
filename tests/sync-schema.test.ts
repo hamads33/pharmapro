@@ -6,9 +6,9 @@ import { postgresSyncMigration, sqliteSyncMigration } from '../scripts/sync-sche
 const root = resolve(import.meta.dirname, '..');
 describe('M3A sync migrations are generated from SYNC_TABLES', () => {
   it('the committed SQLite and PostgreSQL migrations match the specification', () => {
-    expect(readFileSync(resolve(root, 'database/sqlite/migrations/0006_sync_journal.sql'), 'utf8')).toBe(
-      sqliteSyncMigration(),
-    );
+    expect(
+      readFileSync(resolve(root, 'database/sqlite/migrations/0006_sync_journal.sql'), 'utf8'),
+    ).toBe(sqliteSyncMigration());
     expect(readFileSync(resolve(root, 'database/postgres/migrations/0002_sync.sql'), 'utf8')).toBe(
       postgresSyncMigration(),
     );

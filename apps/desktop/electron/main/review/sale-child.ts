@@ -6,6 +6,9 @@
  *   after-commit   killed immediately after the transaction committed
  *   none           runs normally and prints the outcome as JSON (used for two-process races)
  * op "return": records a return; mode "mid" is killed while writing the 2nd quarantine lot.
+ * op "sync": uploads the sync journal to the cloud at input.apiUrl; mode "kill-before-send" dies before
+ * the request, "kill-after-response" dies after the cloud committed and answered but BEFORE the
+ * local acknowledgement is written.
  * op "print": prints a receipt job; mode "kill-in-driver" is SIGKILLed while the (simulated)
  * driver has the job, i.e. after the claim was committed and before the result is recorded.
  */
@@ -17,6 +20,8 @@ import { ClockGuard } from '../services/clock';
 import { DraftService } from '../services/drafts';
 import { PrintService } from '../services/printing/print-service';
 import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
+import { SyncEngine } from '../services/cloud/engine';
+import { InsecureDevSecretStore } from '../services/cloud/secret-store';
 import { ReturnsService } from '../services/returns';
 import { SalesService } from '../services/sales';
 
@@ -61,6 +66,32 @@ try {
           }),
         ),
     );
+  } else if (op === 'sync') {
+    const engine = new SyncEngine(db, {
+      secrets: new InsecureDevSecretStore(),
+      appVersion: '0.1.0-test',
+      allowInsecureHttp: true,
+      fetch: async (url, init) => {
+        if (mode === 'kill-before-send') process.kill(process.pid, 'SIGKILL');
+        const res = await fetch(url, init);
+        if (mode === 'kill-after-response' && url.endsWith('/batches') && res.ok) {
+          await res.clone().text();
+          process.kill(process.pid, 'SIGKILL');
+        }
+        return res;
+      },
+    });
+    void engine.syncNow().then(() => {
+      const st = engine.status();
+      process.stdout.write(
+        JSON.stringify({
+          ok: true,
+          acked: st.ackedSeq,
+          pending: st.pendingEvents,
+          phase: st.phase,
+        }),
+      );
+    });
   } else if (op === 'print') {
     const driver = new SimulatedPrinterDriver();
     driver.print = () => {

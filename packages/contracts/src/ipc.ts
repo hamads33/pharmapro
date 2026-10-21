@@ -99,7 +99,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M2B-2'),
+  milestone: z.literal('M3A'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -132,16 +132,59 @@ export const DeviceStatus = z.object({
 export type DeviceStatus = z.infer<typeof DeviceStatus>;
 
 export const SyncStatus = z.object({
+  /** Coarse state for the status bar chip. */
   state: IntegrationState,
-  /** Pending outbox events; null until the outbox exists (M3). Never a made-up zero. */
+  /** What the background sync is doing right now. */
+  phase: z.enum(['not_configured', 'idle', 'syncing', 'offline', 'error', 'revoked']),
+  /** Changes recorded on this computer and not yet stored by the cloud. Never a made-up zero. */
   pendingEvents: z.number().int().nonnegative().nullable(),
   lastSuccessAt: z.string().nullable(),
+  lastAttemptAt: z.string().nullable(),
+  nextAttemptAt: z.string().nullable(),
   lastError: z.string().nullable(),
+  lastErrorCode: z.string().nullable(),
   detail: z.string(),
+  /** Highest change sequence the cloud has acknowledged / the latest local change. */
+  ackedSeq: z.number().int().nonnegative().nullable(),
+  latestSeq: z.number().int().nonnegative().nullable(),
+  /** Upload of the records that existed before sync was installed. */
+  initialSync: z
+    .object({ total: z.number().int(), done: z.number().int(), complete: z.boolean() })
+    .nullable(),
+  connection: z
+    .object({ apiUrl: z.string(), deviceId: z.string(), enrolledAt: z.string().nullable() })
+    .nullable(),
+  /** How the device credential is protected on this computer. */
+  credentialProtection: z.enum(['os', 'insecure_dev', 'unavailable']),
+  lastReconciliation: z
+    .object({
+      matched: z.boolean(),
+      throughSeq: z.number().int(),
+      checkedAt: z.string(),
+      differences: z.array(z.string()),
+      cloudProblems: z.array(z.string()),
+    })
+    .nullable(),
 });
 export type SyncStatus = z.infer<typeof SyncStatus>;
 
 const NoInput = z.undefined();
+
+export const EnrollSyncInput = z.object({
+  apiUrl: z
+    .string()
+    .trim()
+    .min(1, 'Enter the cloud address')
+    .max(200)
+    .refine((v) => URL.canParse(v), 'Enter a full address, e.g. https://cloud.example.com'),
+  pairingCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{4}-?[A-Z0-9]{4}-?[A-Z0-9]{4}$/, 'The code looks like ABCD-EFGH-JKLM'),
+  deviceName: z.string().trim().min(1, 'Name this computer').max(80),
+});
+export const DisconnectSyncInput = z.object({ confirm: z.literal(true) });
 const Ok = z.object({ ok: z.literal(true) });
 
 /** Input and output schema for every method in IPC_METHODS. Main validates both. */
@@ -150,6 +193,11 @@ export const IPC_SCHEMAS = {
   getDatabaseStatus: { input: NoInput, output: LocalDatabaseStatus },
   getDeviceStatus: { input: NoInput, output: DeviceStatus },
   getSyncStatus: { input: NoInput, output: SyncStatus },
+  enrollSyncDevice: { input: EnrollSyncInput, output: SyncStatus },
+  syncNow: { input: NoInput, output: SyncStatus },
+  rotateSyncCredential: { input: NoInput, output: SyncStatus },
+  disconnectSync: { input: DisconnectSyncInput, output: SyncStatus },
+  reconcileSync: { input: NoInput, output: SyncStatus },
 
   getAuthState: { input: NoInput, output: AuthState },
   setupFirstAdmin: { input: SetupFirstAdminInput, output: SessionUser },

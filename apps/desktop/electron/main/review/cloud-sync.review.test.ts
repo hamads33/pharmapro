@@ -1,0 +1,615 @@
+/**
+ * M3A: the REAL desktop sync engine against the REAL cloud API over HTTP, with a real PostgreSQL
+ * database and a file-backed SQLite database. Covers pairing, the initial upload of existing
+ * history, lost responses, network loss, cloud restarts, local process kills before/after the
+ * acknowledgement, concurrent uploads, version mismatch, revocation, rotation, large offline
+ * backlogs and full local ↔ cloud reconciliation.
+ *
+ * Needs TEST_DATABASE_URL (a PostgreSQL role that may create databases).
+ */
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../../../../api/src/app';
+import { loadConfig } from '../../../../api/src/config';
+import { SyncService } from '../../../../api/src/sync/service';
+import type { IngestHook } from '../../../../api/src/sync/service';
+import { freshDatabase } from '../../../../api/src/sync/test-db';
+import { openLocalDatabase } from '../db/sqlite';
+import type { Fetch } from '../services/cloud/engine';
+import { createSupplier, makeBackend, productInput, signInAdmin } from '../test/fixtures';
+import type { TestBackend } from '../test/fixtures';
+
+const testDb = process.env['TEST_DATABASE_URL'];
+const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
+const child = resolve(import.meta.dirname, 'sale-child.ts');
+
+const cleanup: Array<() => Promise<void> | void> = [];
+afterEach(async () => {
+  for (const c of cleanup.splice(0).reverse()) await c();
+});
+
+async function cloud(
+  afterSyncEvent?: IngestHook,
+  existing?: Awaited<ReturnType<typeof freshDatabase>>,
+) {
+  const db = existing ?? (await freshDatabase());
+  const app = await buildApp({
+    config: loadConfig({ NODE_ENV: 'test' }),
+    pool: db.pool,
+    ...(afterSyncEvent ? { afterSyncEvent } : {}),
+  });
+  await app.listen({ host: '127.0.0.1', port: 0 });
+  const url = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  if (!existing) cleanup.push(db.drop);
+  cleanup.push(() => app.close());
+  const service = new SyncService(db.pool);
+  const count = async (table: string) =>
+    (await db.pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]!.n;
+  return { db, app, url, service, count };
+}
+
+/** A file-backed desktop database (as on the pharmacy PC). */
+function desktop(fetch?: Fetch) {
+  const dir = mkdtempSync(join(tmpdir(), 'pharmapro-sync-'));
+  const file = join(dir, 'pharmapro.sqlite');
+  const db = openLocalDatabase(file);
+  const t = makeBackend('2026-10-21T05:00:00Z', undefined, { db, ...(fetch ? { fetch } : {}) });
+  cleanup.push(() => {
+    try {
+      db.close();
+    } catch {
+      // already closed by the test
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+  return { t, dir, file };
+}
+
+/** Realistic mixed history: catalog, purchase, opening stock, adjustment, sales, returns. */
+async function history(t: TestBackend, sales = 6) {
+  await signInAdmin(t);
+  const product = productInput();
+  await t.ok('saveProduct', product);
+  const other = productInput({
+    brandName: 'Coughex',
+    barcodes: [{ code: '8964000000028', unitId: '' }],
+  });
+  other.barcodes = [{ code: '8964000000028', unitId: other.unitIds.box }];
+  await t.ok('saveProduct', other);
+  const supplier = await createSupplier(t);
+  await t.ok('postPurchase', {
+    requestId: randomUUID(),
+    supplierId: supplier.id,
+    supplierInvoiceNo: 'INV-1',
+    invoiceDate: '2026-10-20',
+    notes: '',
+    lines: [
+      {
+        productId: product.id,
+        unitId: product.unitIds.box,
+        quantity: 3,
+        batchNo: 'B-LATE',
+        expiryDate: '2027-12-31',
+        unitCostPaisa: 25_000,
+      },
+      {
+        productId: other.id,
+        unitId: other.unitIds.strip,
+        quantity: 20,
+        batchNo: 'C-1',
+        expiryDate: '2027-09-30',
+        unitCostPaisa: 2_000,
+      },
+    ],
+  });
+  const op = await t.ok('recordOpeningStock', {
+    requestId: randomUUID(),
+    productId: product.id,
+    unitId: product.unitIds.tab,
+    quantity: 25,
+    batchNo: 'B-EARLY',
+    expiryDate: '2027-01-31',
+    unitCostPaisa: 200,
+    sourceNote: 'Shelf count',
+  });
+  await t.ok('postAdjustment', {
+    requestId: randomUUID(),
+    batchId: op.batchId,
+    direction: 'decrease',
+    unitId: product.unitIds.tab,
+    quantity: 2,
+    reasonCode: 'damaged',
+    note: 'Crushed',
+  });
+  const saleIds: string[] = [];
+  for (let i = 0; i < sales; i++) {
+    const lines = [
+      {
+        productId: product.id,
+        unitId: product.unitIds.strip,
+        quantity: 1 + (i % 2),
+        unitPricePaisa: 3_200,
+      },
+      { productId: other.id, unitId: other.unitIds.tab, quantity: 3, unitPricePaisa: 350 },
+    ];
+    const total = lines.reduce((s, l) => s + l.quantity * l.unitPricePaisa, 0);
+    const sale = await t.ok('completeSale', {
+      saleId: randomUUID(),
+      lines,
+      payment: { method: 'cash', tenderedPaisa: total + 100 },
+      expectedTotalPaisa: total,
+    });
+    saleIds.push(sale.id);
+  }
+  const lookup = await t.ok('getSaleForReturn', { saleId: saleIds[0]! });
+  await t.ok('completeReturn', {
+    returnId: randomUUID(),
+    saleId: saleIds[0]!,
+    kind: 'refund',
+    reason: 'changed_mind',
+    reasonNote: 'Not needed',
+    lines: [
+      {
+        saleItemId: lookup.lines[0]!.saleItemId,
+        quantity: 1,
+        condition: 'sealed_intact',
+        stockAction: 'quarantine',
+        serialCodeIds: [],
+      },
+    ],
+    expectedRefundPaisa: 3_200,
+    authorization: { mode: 'self' },
+    confirmed: true,
+  });
+  await t.ok('completeReturn', {
+    returnId: randomUUID(),
+    saleId: saleIds[0]!,
+    kind: 'inventory_only',
+    reason: 'wrong_item',
+    reasonNote: 'Swapped',
+    lines: [
+      {
+        saleItemId: lookup.lines[1]!.saleItemId,
+        quantity: 1,
+        condition: 'damaged',
+        stockAction: 'dispose',
+        serialCodeIds: [],
+      },
+    ],
+    expectedRefundPaisa: 0,
+    authorization: { mode: 'self' },
+    confirmed: true,
+  });
+  return { product, other, saleIds };
+}
+
+async function pair(t: TestBackend, c: Awaited<ReturnType<typeof cloud>>) {
+  const { code } = await c.service.createPairingCode();
+  return t.ok('enrollSyncDevice', { apiUrl: c.url, pairingCode: code, deviceName: 'Checkout PC' });
+}
+
+async function drain(t: TestBackend) {
+  for (let i = 0; i < 100; i++) {
+    const s = await t.ok('syncNow');
+    if (s.pendingEvents === 0 || s.phase !== 'idle') return s;
+  }
+  throw new Error('sync did not finish');
+}
+
+async function sell(t: TestBackend, productId: string, unitId: string) {
+  return t.ok('completeSale', {
+    saleId: randomUUID(),
+    lines: [{ productId, unitId, quantity: 1, unitPricePaisa: 350 }],
+    payment: { method: 'cash', tenderedPaisa: 350 },
+    expectedTotalPaisa: 350,
+  });
+}
+
+describe.skipIf(!testDb)(
+  'M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite)',
+  () => {
+    it('pairs an existing installation, uploads all history once, preserves ids and numbers, and reconciles', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      const { saleIds } = await history(t);
+      const before = await t.ok('getSyncStatus');
+      expect(before).toMatchObject({ phase: 'not_configured', connection: null });
+      expect(before.pendingEvents).toBeGreaterThan(50);
+
+      const paired = await pair(t, c);
+      expect(paired).toMatchObject({
+        connection: { apiUrl: c.url },
+        credentialProtection: 'insecure_dev',
+      });
+      // The stored credential is not the token in clear text... (dev store: base64 marker)
+      expect(
+        String(
+          (t.db.prepare('SELECT credential FROM sync_state').get() as { credential: string })
+            .credential,
+        ),
+      ).toMatch(/^dev:/);
+
+      const done = await drain(t);
+      expect(done).toMatchObject({ phase: 'idle', pendingEvents: 0, lastError: null });
+      expect(done.initialSync).toMatchObject({ complete: true });
+      expect(done.ackedSeq).toBe(done.latestSeq);
+
+      // Same ids, same receipt numbers, no duplicates.
+      const local = t.db
+        .prepare('SELECT id, receipt_no, total_paisa FROM sales ORDER BY receipt_seq')
+        .all();
+      const remote = (
+        await c.db.pool.query(
+          'SELECT id, receipt_no, total_paisa FROM store_sales ORDER BY receipt_seq',
+        )
+      ).rows;
+      expect(remote).toEqual(local);
+      expect(remote.map((r) => (r as { id: string }).id)).toEqual(saleIds);
+      expect(await c.count('store_stock_movements')).toBe(
+        (t.db.prepare('SELECT count(*) AS n FROM stock_movements').get() as { n: number }).n,
+      );
+      expect(await c.count('sync_events')).toBe(done.ackedSeq);
+      // No credentials in the cloud.
+      const users = JSON.stringify((await c.db.pool.query('SELECT * FROM store_users')).rows);
+      expect(users).not.toMatch(/password|scrypt|owner"/);
+      // Outbox domain events are marked sent once the cloud stored them.
+      expect(
+        t.db.prepare("SELECT count(*) AS n FROM outbox_events WHERE status = 'pending'").get(),
+      ).toEqual({ n: 0 });
+
+      const rec = await t.ok('reconcileSync');
+      expect(rec.lastReconciliation).toMatchObject({
+        matched: true,
+        differences: [],
+        cloudProblems: [],
+      });
+      expect((await c.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({
+        status: 'receiving',
+        initialSyncComplete: true,
+        lastReconciliation: { matched: true },
+      });
+    });
+
+    it('sales continue while the cloud is unreachable; changes are sent later in order', async () => {
+      let online = false;
+      const { t } = desktop(async (url, init) => {
+        if (!online) throw new TypeError('fetch failed');
+        return fetch(url, init);
+      });
+      const c = await cloud();
+      const { other } = await history(t, 2);
+      online = true;
+      await pair(t, c);
+      await drain(t);
+      online = false;
+      // Offline: checkout works, the sync just reports offline.
+      const sale = await sell(t, other.id, other.unitIds.tab);
+      const off = await t.ok('syncNow');
+      expect(off).toMatchObject({ phase: 'offline', lastErrorCode: 'offline' });
+      expect(off.pendingEvents).toBeGreaterThan(0);
+      expect(off.detail).toMatch(/Sales continue normally/);
+      online = true;
+      const back = await drain(t);
+      expect(back).toMatchObject({ phase: 'idle', pendingEvents: 0, lastError: null });
+      expect(
+        (await c.db.pool.query('SELECT id FROM store_sales WHERE id = $1', [sale.id])).rowCount,
+      ).toBe(1);
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+    });
+
+    it('a lost response after the cloud stored a batch is retried without duplicating anything', async () => {
+      let loseNext = 0;
+      const { t } = desktop(async (url, init) => {
+        const res = await fetch(url, init);
+        if (url.endsWith('/batches') && loseNext > 0) {
+          loseNext--;
+          await res.text();
+          throw new TypeError('socket hang up');
+        }
+        return res;
+      });
+      const c = await cloud();
+      await history(t, 3);
+      await pair(t, c);
+      loseNext = 2;
+      const first = await t.ok('syncNow');
+      expect(first.phase).toBe('offline');
+      expect(first.ackedSeq).toBe(0);
+      expect(await c.count('sync_events')).toBeGreaterThan(0); // the cloud did store it
+      await t.ok('syncNow');
+      const done = await drain(t);
+      expect(done.pendingEvents).toBe(0);
+      expect(await c.count('sync_events')).toBe(done.ackedSeq);
+      const dup = await c.db.pool.query<{ d: number }>(
+        'SELECT coalesce(sum(duplicates), 0)::int AS d FROM sync_batches',
+      );
+      expect(dup.rows[0]!.d).toBeGreaterThan(0);
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+    });
+
+    it('a cloud failure in the middle of ingestion stores nothing; the desktop retries and the cloud restarts cleanly', async () => {
+      let crashAt: number | null = 40;
+      const db = await freshDatabase();
+      cleanup.push(db.drop);
+      let c = await cloud((seq) => {
+        if (seq === crashAt)
+          throw Object.assign(new Error('terminating connection'), { code: '57P01' });
+      }, db);
+      const { t } = desktop();
+      await history(t, 3);
+      await pair(t, c);
+      const failed = await t.ok('syncNow');
+      expect(failed.phase).toBe('offline');
+      expect(failed.ackedSeq).toBe(0);
+      expect(await c.count('sync_events')).toBe(0);
+      // The cloud process restarts (new server, same database), then sync resumes.
+      await c.app.close();
+      crashAt = null;
+      c = await cloud(undefined, db);
+      run(t, `UPDATE sync_state SET api_url = '${c.url}'`);
+      const done = await drain(t);
+      expect(done).toMatchObject({ pendingEvents: 0, phase: 'idle' });
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+    });
+
+    it('a desktop killed before sending or after the cloud answered (before the local acknowledgement) loses and duplicates nothing', async () => {
+      const c = await cloud();
+      const { t, dir } = desktop();
+      await history(t, 4);
+      await pair(t, c);
+      t.db.close();
+      // Async spawn: the test's cloud server runs in this process and must keep answering.
+      const syncChild = (mode: string) =>
+        new Promise<{ signal: NodeJS.Signals | null; stdout: string; stderr: string }>(
+          (done, fail) => {
+            const p = spawn(process.execPath, [
+              '--import',
+              tsxLoader,
+              child,
+              join(dir, 'pharmapro.sqlite'),
+              'sync',
+              '{}',
+              '{}',
+              mode,
+            ]);
+            let stdout = '';
+            let stderr = '';
+            p.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+            p.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+            p.on('error', fail);
+            p.on('close', (_code, signal) => done({ signal, stdout, stderr }));
+          },
+        );
+      const first = await syncChild('kill-before-send');
+      expect(first.signal, first.stderr + first.stdout).toBe('SIGKILL');
+      expect(await c.count('sync_events')).toBe(0);
+      expect((await syncChild('kill-after-response')).signal).toBe('SIGKILL');
+      const stored = await c.count('sync_events');
+      expect(stored).toBeGreaterThan(0);
+      const reopened = openLocalDatabase(join(dir, 'pharmapro.sqlite'));
+      // The cloud stored the batch, but this computer never recorded the acknowledgement.
+      expect(reopened.prepare('SELECT acked_seq FROM sync_state').get()).toEqual({ acked_seq: 0 });
+      reopened.close();
+      const out = JSON.parse((await syncChild('none')).stdout) as {
+        ok: boolean;
+        pending: number;
+        acked: number;
+      };
+      expect(out).toMatchObject({ ok: true, pending: 0 });
+      expect(await c.count('sync_events')).toBe(out.acked);
+      const dup = await c.db.pool.query<{ d: number }>(
+        'SELECT coalesce(sum(duplicates), 0)::int AS d FROM sync_batches',
+      );
+      expect(dup.rows[0]!.d).toBeGreaterThan(0);
+    });
+
+    it('two processes uploading the same journal at the same time store every event once', async () => {
+      const c = await cloud();
+      const { t, dir } = desktop();
+      await history(t, 6);
+      await pair(t, c);
+      const latest = (
+        t.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'sync_journal'").get() as {
+          seq: number;
+        }
+      ).seq;
+      t.db.close();
+      const run2 = () =>
+        new Promise<string>((done, fail) => {
+          const p = spawn(process.execPath, [
+            '--import',
+            tsxLoader,
+            child,
+            join(dir, 'pharmapro.sqlite'),
+            'sync',
+            '{}',
+            '{}',
+            'none',
+          ]);
+          let out = '';
+          p.stdout.on('data', (d: Buffer) => (out += d.toString()));
+          p.on('error', fail);
+          p.on('close', () => done(out));
+        });
+      await Promise.all([run2(), run2()]);
+      expect(await c.count('sync_events')).toBe(latest);
+      const ev = await c.db.pool.query<{ n: number }>(
+        'SELECT count(DISTINCT seq)::int AS n FROM sync_events',
+      );
+      expect(ev.rows[0]!.n).toBe(latest);
+    });
+
+    it('stops (never re-sends over history) when the cloud was restored from an older backup', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      const { other } = await history(t, 2);
+      await pair(t, c);
+      const synced = await drain(t);
+      // Simulate an operator restoring an older cloud backup: the last 10 events are gone.
+      await c.db.pool.query('ALTER TABLE sync_events DISABLE TRIGGER sync_events_no_change');
+      await c.db.pool.query('DELETE FROM sync_events WHERE seq > $1', [synced.ackedSeq! - 10]);
+      await c.db.pool.query('UPDATE sync_installation SET accepted_through_seq = $1', [
+        synced.ackedSeq! - 10,
+      ]);
+      await c.db.pool.query('ALTER TABLE sync_events ENABLE TRIGGER sync_events_no_change');
+      await sell(t, other.id, other.unitIds.tab);
+      const s = await t.ok('syncNow');
+      expect(s).toMatchObject({
+        phase: 'error',
+        lastErrorCode: 'cloud_behind',
+        nextAttemptAt: null,
+      });
+      expect(s.lastError).toMatch(/contact support/);
+      // Nothing on this computer was changed or lost.
+      expect(s.ackedSeq).toBe(synced.ackedSeq);
+      expect(s.pendingEvents).toBeGreaterThan(0);
+    });
+
+    it('a protocol/spec mismatch keeps the changes on this computer and shows a clear error', async () => {
+      const c = await cloud();
+      const { t } = desktop(async (url, init) => {
+        if (url.endsWith('/batches') && typeof init.body === 'string')
+          return fetch(url, {
+            ...init,
+            body: init.body.replace('"specVersion":1', '"specVersion":99'),
+          });
+        return fetch(url, init);
+      });
+      await history(t, 1);
+      await pair(t, c);
+      const s = await t.ok('syncNow');
+      expect(s).toMatchObject({
+        phase: 'error',
+        lastErrorCode: 'unsupported_version',
+        ackedSeq: 0,
+      });
+      expect(s.pendingEvents).toBe(s.latestSeq);
+      expect(await c.count('sync_events')).toBe(0);
+      // Checkout is unaffected.
+      expect((await t.ok('listSales', {})).total).toBe(1);
+    });
+
+    it('revocation stops sync at once; local work continues; re-pairing continues the same history', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      const { other } = await history(t, 2);
+      await pair(t, c);
+      await drain(t);
+      await c.service.revoke('active');
+      await sell(t, other.id, other.unitIds.tab);
+      const s = await t.ok('syncNow');
+      expect(s).toMatchObject({ phase: 'revoked', lastErrorCode: 'revoked', nextAttemptAt: null });
+      expect(s.pendingEvents).toBeGreaterThan(0);
+      await t.ok('disconnectSync', { confirm: true });
+      await pair(t, c);
+      const done = await drain(t);
+      expect(done.pendingEvents).toBe(0);
+      expect(await c.count('sync_events')).toBe(done.ackedSeq);
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+      expect(
+        t.db
+          .prepare(
+            "SELECT count(*) AS n FROM audit_log WHERE action IN ('sync.paired', 'sync.disconnected')",
+          )
+          .get(),
+      ).toEqual({ n: 3 });
+    });
+
+    it('rotates the device credential without interrupting sync', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      await history(t, 1);
+      await pair(t, c);
+      const before = (
+        t.db.prepare('SELECT credential FROM sync_state').get() as { credential: string }
+      ).credential;
+      await t.ok('rotateSyncCredential');
+      const after = t.db.prepare('SELECT credential, pending_credential FROM sync_state').get() as {
+        credential: string;
+        pending_credential: string | null;
+      };
+      expect(after.credential).not.toBe(before);
+      expect(after.pending_credential).toBeNull();
+      expect((await drain(t)).pendingEvents).toBe(0);
+      expect(
+        (await c.db.pool.query('SELECT rotated_at IS NOT NULL AS r FROM sync_devices')).rows[0],
+      ).toEqual({ r: true });
+    });
+
+    it('refuses plain http to a remote host and pairing codes it cannot verify', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      await signInAdmin(t);
+      expect(
+        await t.call('enrollSyncDevice', {
+          apiUrl: 'http://cloud.example.com',
+          pairingCode: 'ABCD-EFGH-JKLM',
+          deviceName: 'PC',
+        }),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION', fieldErrors: { apiUrl: expect.stringContaining('https') } },
+      });
+      expect(
+        await t.call('enrollSyncDevice', {
+          apiUrl: c.url,
+          pairingCode: 'ABCD-EFGH-JKLM',
+          deviceName: 'PC',
+        }),
+      ).toMatchObject({ ok: false, error: { fieldErrors: { pairingCode: expect.any(String) } } });
+      expect((await t.ok('getSyncStatus')).connection).toBeNull();
+    });
+
+    it('detects a cloud that disagrees with this computer', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      await history(t, 2);
+      await pair(t, c);
+      await drain(t);
+      await c.db.pool.query(
+        'UPDATE store_sales SET total_paisa = total_paisa + 1 WHERE receipt_seq = 1',
+      );
+      const rec = (await t.ok('reconcileSync')).lastReconciliation!;
+      expect(rec.matched).toBe(false);
+      expect(rec.differences.join(' ')).toMatch(/sales.total_paisa/);
+      expect(rec.cloudProblems.join(' ')).toMatch(/payments do not equal the total/);
+      expect((await c.app.inject({ method: 'GET', url: '/sync/v1/status' })).json()).toMatchObject({
+        status: 'inconsistent',
+      });
+    });
+
+    it('uploads a multi-day offline backlog in bounded batches and reconciles', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      const { other } = await history(t, 1);
+      for (let day = 0; day < 4; day++) {
+        t.setNow(`2026-10-${22 + day}T05:00:00Z`);
+        for (let i = 0; i < 40; i++) await sell(t, other.id, other.unitIds.tab);
+      }
+      await pair(t, c);
+      const started = performance.now();
+      const done = await drain(t);
+      const ms = performance.now() - started;
+      expect(done.pendingEvents).toBe(0);
+      const batches = await c.db.pool.query<{ n: number; max: number }>(
+        'SELECT count(*)::int AS n, max(last_seq - first_seq + 1)::int AS max FROM sync_batches',
+      );
+      expect(batches.rows[0]!.max).toBeLessThanOrEqual(500);
+      expect(batches.rows[0]!.n).toBeGreaterThan(1);
+      expect((await t.ok('reconcileSync')).lastReconciliation?.matched).toBe(true);
+      console.info(
+        `[sync perf] ${done.ackedSeq} events in ${Math.round(ms)} ms (${Math.round((done.ackedSeq! / ms) * 1000)} events/s)`,
+      );
+    });
+  },
+);
+
+function run(t: TestBackend, sql: string) {
+  t.db.exec(sql);
+}

@@ -649,7 +649,11 @@ export const ReconcileResponse = z.object({
   matched: z.boolean(),
   throughSeq: z.number().int(),
   differences: z.array(
-    z.object({ metric: z.string(), local: z.union([z.number(), z.string()]).nullable(), cloud: z.union([z.number(), z.string()]).nullable() }),
+    z.object({
+      metric: z.string(),
+      local: z.union([z.number(), z.string()]).nullable(),
+      cloud: z.union([z.number(), z.string()]).nullable(),
+    }),
   ),
   /** Identities checked inside the cloud only (e.g. sales = payments). Empty = all hold. */
   cloudProblems: z.array(z.string()),
