@@ -90,11 +90,17 @@ export function BackupSection() {
             <dd>
               {!status.settings.extraDirectory
                 ? 'Not set — backups exist only on this PC'
-                : status.extra.sameDevice
-                  ? 'On the same disk as the main backups — NOT a second copy'
-                  : status.extra.lastSuccessAt
-                    ? `Verified ${formatDateTime(status.extra.lastSuccessAt)}${status.encryption.enabled ? ', encrypted' : ', not encrypted'}`
-                    : 'No copy written yet'}
+                : !status.encryption.enabled
+                  ? 'Refused — set a recovery passphrase below (copies are never written unencrypted)'
+                  : status.extra.sameDevice
+                    ? 'On the same disk as the main backups — NOT a second copy'
+                    : status.extra.lastError
+                      ? 'Failed — see the warning below'
+                      : status.extra.lastSuccessAt &&
+                          (!status.encryption.setAt ||
+                            status.extra.lastSuccessAt >= status.encryption.setAt)
+                        ? `Verified ${formatDateTime(status.extra.lastSuccessAt)}, encrypted`
+                        : 'No encrypted copy yet — press Back up now'}
             </dd>
             <dt className="text-ink-subtle">Folder</dt>
             <dd className="font-mono text-[13px] break-all" data-selectable>
@@ -104,6 +110,14 @@ export function BackupSection() {
           {status.lastError && (
             <Notice tone="warning" title="Last backup problem">
               {status.lastError}
+            </Notice>
+          )}
+          {!!status.extra.plainCopies && (
+            <Notice tone="warning" title="Old unencrypted copies on the extra drive">
+              {status.extra.plainCopies} backup file(s) written by an earlier version are not
+              encrypted and can be read by anyone with the drive. Once the second copy shows
+              “Verified, encrypted”, delete the pharmapro-backup-*.sqlite and .json files in{' '}
+              {status.settings.extraDirectory}.
             </Notice>
           )}
           <Notice title="What a backup is">
@@ -246,7 +260,7 @@ function BackupSettingsForm({ status, onSaved }: { status: BackupStatus; onSaved
           onChange={(e) => setForm({ ...form, extraDirectory: e.target.value })}
           hint={
             errors['extraDirectory'] ??
-            'A USB drive or second disk, so a failed or stolen PC does not take the backups with it. Keep it somewhere safe: backups contain business records.'
+            'A USB drive or second disk, so a failed or stolen PC does not take the backups with it. Copies there are always encrypted with the recovery passphrase below; without a passphrase nothing is copied.'
           }
         />
         <div className="flex items-center gap-3">

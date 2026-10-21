@@ -32,7 +32,7 @@
 ## D. Backups
 
 - [ ] Recovery passphrase set; written on paper and kept off-site ([BACKUP_ENCRYPTION.md](BACKUP_ENCRYPTION.md)).
-- [ ] First "Back up now" shows Main OK and Second copy OK (different disk).
+- [ ] Set the recovery passphrase **before** the first "Back up now" (without it the USB copy is refused, Q-72). The first backup then shows Main OK and "Second copy: Verified …, encrypted" (different disk).
 - [ ] Test restore OK; one `.ppbak` imported on another PC or user (W-68).
 
 ## E. Cloud (only after the M4C staging gate)

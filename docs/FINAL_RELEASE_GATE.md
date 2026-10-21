@@ -13,26 +13,26 @@ Last consistency pass: 2026-10-21, after the final engineering review (see "Chan
 - **Production:** the pharmacy's live use.
 - **—** means the column does not apply.
 
-| #   | Gate                                                       | Critical | Code | Automated tests             | Windows            | Scanner    | Printer    | Staging    | Server PITR | Production              |
-| --- | ---------------------------------------------------------- | -------- | ---- | --------------------------- | ------------------ | ---------- | ---------- | ---------- | ----------- | ----------------------- |
-| 1   | Offline sales, stock, FEFO, returns, ledgers               | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 2   | Barcode / GS1 scanning                                     | Yes      | PASS | PASS (simulated keystrokes) | NOT TESTED         | NOT TESTED | —          | —          | —           | BLOCKED                 |
-| 3   | Printing; an uncertain receipt is never silently reprinted | Yes      | PASS | PASS (simulated driver)     | NOT TESTED         | —          | NOT TESTED | —          | —           | BLOCKED                 |
-| 4   | Installer: install, upgrade, uninstall keeps data          | Yes      | PASS | PASS (Linux packaged smoke) | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 5   | Local backup, restore test, staged and startup restore     | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 6   | Backup files private to the user; BitLocker                | Yes      | PASS | PASS (POSIX 0700/0600)      | NOT TESTED (W-71)  | —          | —          | —          | —           | BLOCKED                 |
-| 7   | Q-68 second copy with honest redundancy                    | Yes      | PASS | PASS                        | NOT TESTED (USB)   | —          | —          | —          | —           | BLOCKED                 |
-| 8   | Q-69 encrypted portable backup and import                  | Yes      | PASS | PASS                        | NOT TESTED (DPAPI) | —          | —          | —          | —           | BLOCKED                 |
-| 9   | Q-70 mandatory owner MFA; no endless code guessing         | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 10  | Durable sign-in and pairing limits (survive restarts)      | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 11  | Q-66 supervised recovery (dry run, never auto-activates)   | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 12  | Q-67 archive repair beyond 30 days; fails closed           | Yes      | PASS | PASS (75-day history)       | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 13  | Sync idempotency; a sale or return is never split          | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 14  | Cloud PITR and dump restore                                | Yes      | PASS | PASS (scratch clusters)     | —                  | —          | —          | —          | NOT TESTED  | BLOCKED                 |
-| 15  | HTTPS, TLS and security headers                            | Yes      | PASS | PASS (headers)              | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 16  | Server capacity (Lightsail shared with websites + MariaDB) | Yes      | —    | —                           | —                  | —          | —          | NOT TESTED | —           | BLOCKED (authorisation) |
-| 17  | Code signing                                               | No       | —    | —                           | BLOCKED (no cert)  | —          | —          | —          | —           | —                       |
-| 18  | Performance                                                | No       | PASS | PASS (Linux measured)       | NOT TESTED         | —          | —          | —          | —           | —                       |
+| #   | Gate                                                        | Critical | Code | Automated tests             | Windows            | Scanner    | Printer    | Staging    | Server PITR | Production              |
+| --- | ----------------------------------------------------------- | -------- | ---- | --------------------------- | ------------------ | ---------- | ---------- | ---------- | ----------- | ----------------------- |
+| 1   | Offline sales, stock, FEFO, returns, ledgers                | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
+| 2   | Barcode / GS1 scanning                                      | Yes      | PASS | PASS (simulated keystrokes) | NOT TESTED         | NOT TESTED | —          | —          | —           | BLOCKED                 |
+| 3   | Printing; an uncertain receipt is never silently reprinted  | Yes      | PASS | PASS (simulated driver)     | NOT TESTED         | —          | NOT TESTED | —          | —           | BLOCKED                 |
+| 4   | Installer: install, upgrade, uninstall keeps data           | Yes      | PASS | PASS (Linux packaged smoke) | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
+| 5   | Local backup, restore test, staged and startup restore      | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
+| 6   | Backup files private to the user; BitLocker                 | Yes      | PASS | PASS (POSIX 0700/0600)      | NOT TESTED (W-71)  | —          | —          | —          | —           | BLOCKED                 |
+| 7   | Q-68/Q-72 second copy: honest redundancy, never unencrypted | Yes      | PASS | PASS                        | NOT TESTED (USB)   | —          | —          | —          | —           | BLOCKED                 |
+| 8   | Q-69 encrypted portable backup and import                   | Yes      | PASS | PASS                        | NOT TESTED (DPAPI) | —          | —          | —          | —           | BLOCKED                 |
+| 9   | Q-70 mandatory owner MFA; no endless code guessing          | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 10  | Durable sign-in and pairing limits (survive restarts)       | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 11  | Q-66 supervised recovery (dry run, never auto-activates)    | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 12  | Q-67 archive repair beyond 30 days; fails closed            | Yes      | PASS | PASS (75-day history)       | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 13  | Sync idempotency; a sale or return is never split           | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 14  | Cloud PITR and dump restore                                 | Yes      | PASS | PASS (scratch clusters)     | —                  | —          | —          | —          | NOT TESTED  | BLOCKED                 |
+| 15  | HTTPS, TLS and security headers                             | Yes      | PASS | PASS (headers)              | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
+| 16  | Server capacity (Lightsail shared with websites + MariaDB)  | Yes      | —    | —                           | —                  | —          | —          | NOT TESTED | —           | BLOCKED (authorisation) |
+| 17  | Code signing                                                | No       | —    | —                           | BLOCKED (no cert)  | —          | —          | —          | —           | —                       |
+| 18  | Performance                                                 | No       | PASS | PASS (Linux measured)       | NOT TESTED         | —          | —          | —          | —           | —                       |
 
 The automated PASS for row 14 comes from a drill on scratch clusters, which is why it is not shown under Server PITR.
 
@@ -58,7 +58,7 @@ These were found by this review and fixed. Each has a test.
    - **Problem:** unencrypted backup files took the process umask, and an existing backup folder was never tightened.
    - **Fix:** the folder is forced to 0700 and files to 0600 on POSIX. On Windows the %APPDATA% ACL and BitLocker apply (W-71).
 5. **Documentation contradictions corrected:**
-   - The second copy **is** written unencrypted when no passphrase is set. It is now documented, and the owner decides whether to forbid it (Q-72).
+   - The second copy was written unencrypted when no passphrase was set. The owner approved Q-72 and it is now refused instead (see below).
    - The deployment runbook lacked the `roles.sql` grant after migrations.
    - The new-PC procedure did not mention `.ppbak` import.
    - README, IMPLEMENTATION_STATUS, ARCHITECTURE and SYNC_DEPLOYMENT still described M3A/M4A.
@@ -71,9 +71,9 @@ These were found by this review and fixed. Each has a test.
 | Contracts                    | 11 passed                                                                                 |
 | Dashboard unit               | 3 passed                                                                                  |
 | API                          | 63 passed, 1 skipped (opt-in benchmark)                                                   |
-| Desktop                      | 222 passed, 3 skipped (opt-in benchmarks)                                                 |
+| Desktop                      | 229 passed, 3 skipped (opt-in benchmarks)                                                 |
 | Architecture rules           | 9 passed                                                                                  |
-| **Total**                    | **366 passed, 0 failed**                                                                  |
+| **Total**                    | **373 passed, 0 failed**                                                                  |
 | Desktop E2E (Electron, Xvfb) | 51 passed, 19 skipped (opt-in: screenshots, packaged smoke, one review capture), 0 failed |
 | Dashboard E2E                | 12 passed                                                                                 |
 
@@ -92,6 +92,7 @@ Use a **test** installation with test data only.
    - W-57…W-63: backup, extra copy, restores, damaged database, power cut during restore.
    - W-66…W-69: encrypted USB copy, USB removed, new PC from `.ppbak` with wrong and right passphrase, DPAPI key under another user.
    - W-71: `icacls` on the backup folder, BitLocker "Protection On", another user refused.
+   - W-72: no passphrase → nothing written to the USB; old plain copies reported; USB pulled mid-copy leaves only encrypted bytes.
 5. Sync over HTTPS against **staging**: §H (W-51…W-56).
 6. **Scanner:** HARDWARE_ACCEPTANCE S-01…S-16 on the iTech IT-5, with Enter and Tab suffixes.
 7. **Printer:** HARDWARE_ACCEPTANCE P-01…P-14 on the XP-T80Q, including unplugged, paper out, spooler stopped, cancelled job and restart during printing.
@@ -122,6 +123,6 @@ Each step needs the owner's or operator's authorisation. Do not touch the existi
 
 ### Owner
 
-1. Q-68 (USB custody), Q-69 (passphrase custody) and Q-72 (forbid a plain second copy), plus the open items in DECISIONS_PENDING.
+1. Q-68 (USB custody) and Q-69 (passphrase custody), plus the open items in DECISIONS_PENDING. Q-72 is approved and built.
 2. Code-signing certificate (optional; without one, SmartScreen will warn).
 3. PILOT_CHECKLIST A–D. Then give written approval for production.

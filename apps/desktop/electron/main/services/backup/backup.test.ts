@@ -276,11 +276,20 @@ describe('local backups (real file-backed SQLite)', () => {
       maxTotalMb: 5120,
       extraDirectory: extra,
     });
+    await t.ok('setBackupPassphrase', {
+      currentPassword: 'correct horse',
+      passphrase: 'blue mango river 42',
+      confirm: 'blue mango river 42',
+    });
     expect(backup.isDue()).toBe(true);
     await backup.tick();
     expect(backup.list()).toHaveLength(1);
-    expect(readdirSync(extra).filter((f) => f.endsWith('.sqlite'))).toHaveLength(1);
-    expect(backup.list()[0]!.extraCopy).toBe(join(extra, backup.list()[0]!.file));
+    // Q-72: the copy on the extra folder is always the encrypted .ppbak, never a plain .sqlite.
+    expect(readdirSync(extra).filter((f) => f.endsWith('.sqlite'))).toHaveLength(0);
+    expect(readdirSync(extra).filter((f) => f.endsWith('.ppbak'))).toHaveLength(1);
+    expect(backup.list()[0]!.extraCopy).toBe(
+      join(extra, backup.list()[0]!.file.replace('.sqlite', '.ppbak')),
+    );
     t.setNow('2026-10-21T10:59:00Z');
     expect(backup.isDue()).toBe(false);
     t.setNow('2026-10-21T11:00:00Z');

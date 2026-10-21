@@ -121,6 +121,11 @@ export const BackupStatus = z.object({
     lastSuccessAt: z.string().nullable(),
     lastError: z.string().nullable(),
     sameDevice: z.boolean().nullable(),
+    /**
+     * Unencrypted `.sqlite` backups found in the extra folder (written before Q-72); null when
+     * the folder is not set or cannot be read (e.g. the USB drive is not plugged in).
+     */
+    plainCopies: z.number().int().min(0).nullable(),
   }),
   /** Plain-language explanation when backups cannot run (e.g. the database did not open). */
   note: z.string().nullable(),

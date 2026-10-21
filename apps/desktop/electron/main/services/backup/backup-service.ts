@@ -385,11 +385,23 @@ export class BackupService {
           r?.extra_same_device === null || r?.extra_same_device === undefined
             ? null
             : r.extra_same_device === 1,
+        plainCopies: this.countPlainCopies(),
       },
       note: this.o.db
         ? null
         : 'The database on this computer could not be opened, so no new backup can be taken. You can restore one of the backups below.',
     };
+  }
+
+  /** Q-72: unencrypted copies left on the extra folder by versions before the policy. */
+  private countPlainCopies(): number | null {
+    const extra = this.o.db ? this.settings().extraDirectory : null;
+    if (!extra) return null;
+    try {
+      return readdirSync(extra).filter((f) => /^pharmapro-backup-.*\.sqlite$/.test(f)).length;
+    } catch {
+      return null;
+    }
   }
 
   private needDb(): LocalDatabase {
@@ -566,9 +578,11 @@ export class BackupService {
   }
 
   /**
-   * Second copy (Q-68): to the extra folder, encrypted when a recovery passphrase is set (Q-69),
-   * then verified by reading it back. A failure never affects the main backup or sales; it is
-   * recorded and shown. A folder on the same disk is copied but reported as NOT redundant.
+   * Second copy (Q-68): to the extra folder, ALWAYS encrypted (Q-69, Q-72: a copy that leaves
+   * the PC's private backup folder is never written unencrypted), then verified by reading it
+   * back. Without a readable recovery key the copy is refused before the drive is touched. A
+   * failure never affects the main backup or sales; it is recorded and shown. A folder on the
+   * same disk is copied but reported as NOT redundant.
    */
   private async writeExtraCopy(
     db: LocalDatabase,
@@ -580,7 +594,7 @@ export class BackupService {
     if (!extra) return null;
     let partial: string | null = null;
     try {
-      let key: ReturnType<BackupService['encryptionKey']>;
+      let key: NonNullable<ReturnType<BackupService['encryptionKey']>> | null;
       try {
         key = this.encryptionKey();
       } catch {
@@ -591,6 +605,13 @@ export class BackupService {
           { code: 'EKEY' },
         );
       }
+      if (!key)
+        throw Object.assign(
+          new Error(
+            `no recovery passphrase is set, so nothing was copied to ${extra} (copies leaving this PC are always encrypted). Set one in Settings › Backup › Recovery passphrase, then press Back up now.`,
+          ),
+          { code: 'ENOKEY' },
+        );
       if (!existsSync(extra)) {
         // A USB drive that is not plugged in: do not create the folder on the PC's own disk.
         const parent = join(extra, '..');
@@ -599,43 +620,36 @@ export class BackupService {
       }
       const sameDevice = statSync(extra).dev === statSync(this.o.backupDir).dev;
       this.checkSpace(extra, manifest.sizeBytes, extra);
-      let copy: string;
-      if (key) {
-        copy = join(extra, file.replace(/\.sqlite$/, '.ppbak'));
-        partial = `${copy}.partial`;
-        const enc = await this.runPortable({
-          mode: 'encrypt',
-          input: source,
-          output: partial,
-          manifest: { ...manifest, extraCopy: null },
-          masterKey: key.masterKey,
-          kdf: key.kdf,
-          createdAt: manifest.createdAt,
-          appVersion: this.o.appVersion,
+      // Leftovers of an interrupted earlier copy (power cut, drive pulled) are removed first.
+      for (const f of readdirSync(extra))
+        if (/^pharmapro-backup-.*\.ppbak\.partial$/.test(f)) safeRm(join(extra, f));
+      const copy = join(extra, file.replace(/\.sqlite$/, '.ppbak'));
+      partial = `${copy}.partial`;
+      const enc = await this.runPortable({
+        mode: 'encrypt',
+        input: source,
+        output: partial,
+        manifest: { ...manifest, extraCopy: null },
+        masterKey: key.masterKey,
+        kdf: key.kdf,
+        createdAt: manifest.createdAt,
+        appVersion: this.o.appVersion,
+      });
+      if (!enc.ok) throw Object.assign(new Error(enc.message), { code: 'EIO' });
+      // Read it back with the key (nothing written) and compare with the original copy.
+      const check = await this.runPortable({
+        mode: 'decrypt',
+        input: partial,
+        output: '',
+        masterKey: key.masterKey,
+      });
+      if (!check.ok || check.sha256 !== manifest.sha256)
+        throw Object.assign(new Error('the encrypted copy did not read back correctly'), {
+          code: 'EIO',
         });
-        if (!enc.ok) throw Object.assign(new Error(enc.message), { code: 'EIO' });
-        // Read it back with the key (nothing written) and compare with the original copy.
-        const check = await this.runPortable({
-          mode: 'decrypt',
-          input: partial,
-          output: '',
-          masterKey: key.masterKey,
-        });
-        if (!check.ok || check.sha256 !== manifest.sha256)
-          throw Object.assign(new Error('the encrypted copy did not read back correctly'), {
-            code: 'EIO',
-          });
-      } else {
-        copy = join(extra, file);
-        partial = `${copy}.partial`;
-        copyFileSync(source, partial);
-        if (sha256File(partial) !== manifest.sha256)
-          throw Object.assign(new Error('copy differs'), { code: 'EIO' });
-      }
       renameSync(partial, copy);
       partial = null;
       manifest.extraCopy = copy;
-      if (!key) writeJsonAtomic(`${copy}.json`, manifest);
       writeJsonAtomic(join(this.o.backupDir, `${file}.json`), manifest);
       run(
         db,
@@ -650,7 +664,7 @@ export class BackupService {
       if (partial) safeRm(partial);
       const code = (e as { code?: string }).code;
       const reason =
-        code === 'EKEY' || e instanceof AppError
+        code === 'EKEY' || code === 'ENOKEY' || e instanceof AppError
           ? (e as Error).message
           : code === 'EIO'
             ? `the copy did not verify (${(e as Error).message}); it was removed`

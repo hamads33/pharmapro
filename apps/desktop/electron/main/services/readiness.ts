@@ -127,38 +127,55 @@ export function readiness(input: {
           detail:
             'Backups exist only on this PC: a disk failure or theft loses them too. Set an extra folder on a USB drive in Settings › Backup.',
         }
-      : b.extra.sameDevice
+      : !b.encryption.enabled
         ? {
             id: 'backup_copy',
             group: 'configuration',
             label: 'Second backup copy',
             state: 'attention',
-            detail: `${b.settings.extraDirectory} is on the same disk as the main backups: it is not a second copy. Use a USB drive or another disk.`,
+            detail: `Refused: no recovery passphrase is set, and copies leaving this PC are never written unencrypted. Nothing is being copied to ${b.settings.extraDirectory}. Set one in Settings › Backup › Recovery passphrase.`,
           }
-        : b.extra.lastError
+        : b.extra.sameDevice
           ? {
               id: 'backup_copy',
               group: 'configuration',
               label: 'Second backup copy',
               state: 'attention',
-              detail: b.extra.lastError,
+              detail: `${b.settings.extraDirectory} is on the same disk as the main backups: it is not a second copy. Use a USB drive or another disk.`,
             }
-          : !b.extra.lastSuccessAt
+          : b.extra.lastError
             ? {
                 id: 'backup_copy',
                 group: 'configuration',
                 label: 'Second backup copy',
-                state: 'incomplete',
-                detail: `Set to ${b.settings.extraDirectory}; no copy written yet.`,
+                state: 'attention',
+                detail: b.extra.lastError,
               }
-            : {
-                id: 'backup_copy',
-                group: 'configuration',
-                label: 'Second backup copy',
-                state: 'passed',
-                detail: `Verified copy on another disk ${b.extra.lastSuccessAt} (${b.settings.extraDirectory})${b.encryption.enabled ? ', encrypted' : ', NOT encrypted (set a recovery passphrase)'}.`,
-              },
+            : !b.extra.lastSuccessAt ||
+                (b.encryption.setAt !== null && b.extra.lastSuccessAt < b.encryption.setAt)
+              ? {
+                  id: 'backup_copy',
+                  group: 'configuration',
+                  label: 'Second backup copy',
+                  state: 'incomplete',
+                  detail: `Set to ${b.settings.extraDirectory}; no encrypted copy written with the current passphrase yet. Press Back up now.`,
+                }
+              : {
+                  id: 'backup_copy',
+                  group: 'configuration',
+                  label: 'Second backup copy',
+                  state: 'passed',
+                  detail: `Verified encrypted copy on another disk ${b.extra.lastSuccessAt} (${b.settings.extraDirectory}).`,
+                },
   );
+  if (b?.extra.plainCopies)
+    add({
+      id: 'backup_plain_copies',
+      group: 'configuration',
+      label: 'Old unencrypted copies',
+      state: 'attention',
+      detail: `${b.extra.plainCopies} unencrypted backup file(s) from an earlier version are still in ${b.settings.extraDirectory}; anyone with the drive can read them. Once an encrypted copy shows "Verified", delete the pharmapro-backup-*.sqlite and .json files there.`,
+    });
   add(
     b?.encryption.enabled
       ? {
@@ -174,7 +191,7 @@ export function readiness(input: {
           label: 'Encrypted portable copies',
           state: 'incomplete',
           detail:
-            'No recovery passphrase: copies on the USB drive are readable by anyone who has the drive. Settings › Backup › Recovery passphrase.',
+            'No recovery passphrase, so no copy can leave this PC (copies are never written unencrypted). Settings › Backup › Recovery passphrase.',
         },
   );
   add(
