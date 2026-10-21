@@ -330,6 +330,17 @@ export class LicenseService {
         'This licence file is older than the one already on this computer, so it was not used.',
       );
     writeAtomic(this.path('license.json'), JSON.stringify(r.license as SignedLicense, null, 2));
+    // A NEWER signed licence carries the server's own time. It corrects a high-water mark that a
+    // wrongly future-dated PC clock pushed ahead (an older file can never do this: refused above).
+    if ((state.sequences[r.payload.licenseId] ?? 0) < r.payload.sequence) {
+      const fresh = this.readState().body;
+      this.writeState({
+        ...fresh,
+        highWater: r.payload.issuedAt,
+        sequences: { ...fresh.sequences, [r.payload.licenseId]: r.payload.sequence },
+        blockedSince: null,
+      });
+    }
     return this.status();
   }
 

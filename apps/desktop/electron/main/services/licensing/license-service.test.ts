@@ -252,6 +252,21 @@ describe('M5 desktop licence (real files)', () => {
     expect(fresh.status().state).toBe('expired');
   });
 
+  it('a PC clock wrongly set in the future is corrected by the next newer signed licence (never by an old one)', () => {
+    let now = new Date('2031-01-01T00:00:00Z'); // someone set the year wrong
+    const s = service({ now: () => now });
+    const text = s.createRequestText('', '');
+    s.accept(vendorIssues(text, { sequence: 1 }));
+    expect(s.status().state).toBe('expired');
+    now = new Date('2026-10-22T05:00:00Z'); // clock corrected: still held at the 2031 mark
+    expect(s.status()).toMatchObject({ state: 'expired', clockRollbackDetected: true });
+    expect(() => s.accept(vendorIssues(text, { sequence: 1 }))).not.toThrow(); // same file: no reset
+    expect(s.status().state).toBe('expired');
+    // Online refresh or a new file from the vendor: signed server time 22 Oct 2026.
+    s.accept(vendorIssues(text, { sequence: 2, issuedAt: '2026-10-22T04:59:00.000Z' }));
+    expect(s.status()).toMatchObject({ state: 'activated', clockRollbackDetected: false });
+  });
+
   it('warns before expiry, then grace and emergency continuity keep the pharmacy working, then it stops', () => {
     let now = new Date('2027-10-01T00:00:00Z');
     const { s } = activated({ now: () => now });
