@@ -825,7 +825,7 @@ export class ReturnsService {
     const b: string[] = [];
     if (!this.policy().releaseEnabled)
       b.push(
-        'Releasing returns to sellable stock is switched off until the owner approves (Settings › Returns policy)',
+        'Releasing returns to sellable stock is switched off until the owner approves (Returns › Returned stock)',
       );
     if (lot.serialized === 1)
       b.push(

@@ -11,6 +11,7 @@ import { Dialog } from '../../components/Dialog';
 import { EmptyState } from '../../components/EmptyState';
 import { ListTable, Segmented } from '../../components/ListTable';
 import { Notice } from '../../components/Notice';
+import { useToast } from '../../components/Toast';
 import { Checkbox, IntegerInput, TextField, useFieldErrors } from '../../components/form';
 import { useAuth } from '../../lib/auth';
 import { call } from '../../lib/bridge';
@@ -40,6 +41,7 @@ export function ReturnedStock({ onChanged }: { onChanged: () => void }) {
   const [filter, setFilter] = useState<'open' | 'all'>('open');
   const list = useIpcQuery('listQuarantine', { filter, limit: 200 });
   const [lot, setLot] = useState<QuarantineLot | null>(null);
+  const toast = useToast();
   const data = list.data;
   const reload = () => {
     list.reload();
@@ -142,6 +144,8 @@ export function ReturnedStock({ onChanged }: { onChanged: () => void }) {
         lot={lot}
         onClose={() => setLot(null)}
         onDecided={(next) => {
+          // A fully decided lot leaves the open list; close it and say so.
+          if (!next) toast('ok', 'Decision recorded. Nothing of this return is held any more.');
           setLot(next);
           reload();
         }}

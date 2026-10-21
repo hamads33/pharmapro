@@ -468,69 +468,70 @@ function ReturnForm({
         </p>
       </section>
 
-      <aside aria-label="Refund" className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
-          <Segmented
-            label="Money"
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: 'refund', label: 'Cash refund' },
-              { value: 'inventory_only', label: 'No refund' },
-            ]}
-          />
-          <SelectField
-            label="Reason"
-            required
-            value={reason}
-            placeholder="Choose a reason"
-            onChange={(v) => setReason(v as ReturnReason)}
-            options={REASONS}
-          />
-          <TextField
-            label="What happened"
-            required
-            value={note}
-            onChange={setNote}
-            maxLength={200}
-            placeholder={kind === 'refund' ? 'e.g. bought twice by mistake' : 'e.g. exchanged'}
-            error={errors.get('reasonNote')}
-          />
-        </section>
+      <aside aria-label="Refund" className="flex min-h-0 flex-col gap-3">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+          <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+            <Segmented
+              label="Money"
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'refund', label: 'Cash refund' },
+                { value: 'inventory_only', label: 'No refund' },
+              ]}
+            />
+            <SelectField
+              label="Reason"
+              required
+              value={reason}
+              placeholder="Choose a reason"
+              onChange={(v) => setReason(v as ReturnReason)}
+              options={REASONS}
+            />
+            <TextField
+              label="What happened"
+              required
+              value={note}
+              onChange={setNote}
+              maxLength={200}
+              placeholder={kind === 'refund' ? 'e.g. bought twice by mistake' : 'e.g. exchanged'}
+              error={errors.get('reasonNote')}
+            />
+          </section>
 
-        <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
-          <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
-            <ShieldCheck aria-hidden className="size-4 text-accent-700" /> Administrator
-            authorisation
-          </h3>
-          {isAdmin ? (
-            <p className="text-[13px] text-ink-muted">
-              You ({user.displayName}) authorise this return when you confirm it.
-            </p>
-          ) : (
-            <>
-              <p className="text-xs text-ink-subtle">
-                Every return needs an administrator. Ask one to enter their details.
+          <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
+            <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
+              <ShieldCheck aria-hidden className="size-4 text-accent-700" /> Administrator
+              authorisation
+            </h3>
+            {isAdmin ? (
+              <p className="text-[13px] text-ink-muted">
+                You ({user.displayName}) authorise this return when you confirm it.
               </p>
-              <TextField
-                label="Administrator username"
-                value={adminUser}
-                onChange={setAdminUser}
-                autoComplete="off"
-                error={errors.get('authorization')}
-              />
-              <TextField
-                label="Administrator password"
-                type="password"
-                value={adminPassword}
-                onChange={setAdminPassword}
-                autoComplete="off"
-              />
-            </>
-          )}
-        </section>
-
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+            ) : (
+              <>
+                <p className="text-xs text-ink-subtle">
+                  Every return needs an administrator. Ask one to enter their details.
+                </p>
+                <TextField
+                  label="Administrator username"
+                  value={adminUser}
+                  onChange={setAdminUser}
+                  autoComplete="off"
+                  error={errors.get('authorization')}
+                />
+                <TextField
+                  label="Administrator password"
+                  type="password"
+                  value={adminPassword}
+                  onChange={setAdminPassword}
+                  autoComplete="off"
+                />
+              </>
+            )}
+          </section>
+        </div>
+        <section className="shrink-0 space-y-3 rounded-xl border border-line bg-surface p-4">
           <div className="flex items-baseline justify-between">
             <span className="text-[13px] font-medium text-ink-muted">
               {kind === 'refund' ? 'Cash to refund' : 'No money is refunded'}
