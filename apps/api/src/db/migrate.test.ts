@@ -55,6 +55,7 @@ describe.skipIf(!testDb)('migratePostgres (real PostgreSQL)', () => {
       '0002_sync',
       '0003_owner_dashboard',
       '0004_owner_mfa',
+      '0005_rate_limits',
     ]);
     const second = await migratePostgres(pool, migrations);
     expect(second.applied).toEqual([]);

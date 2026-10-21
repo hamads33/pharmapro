@@ -3,29 +3,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { owner as O } from '@pharmapro/contracts';
 import type { Pool } from '../db/pool';
+import { AttemptLimiter } from './attempt-limiter';
 import { OwnerAuth, OwnerAuthError, SESSION_ABSOLUTE_MS, csrfFor } from '../owner/auth';
 import type { OwnerAccount, ScryptParams } from '../owner/auth';
 import { OwnerReports } from '../owner/reports';
 
 export const OWNER_COOKIE = 'pp_owner';
-
-class Limiter {
-  private readonly hits = new Map<string, { n: number; until: number }>();
-  constructor(
-    private readonly max: number,
-    private readonly windowMs: number,
-  ) {}
-  blocked(key: string) {
-    const h = this.hits.get(key);
-    return !!h && h.until > Date.now() && h.n >= this.max;
-  }
-  fail(key: string) {
-    const h = this.hits.get(key);
-    if (!h || h.until <= Date.now())
-      this.hits.set(key, { n: 1, until: Date.now() + this.windowMs });
-    else h.n++;
-  }
-}
 
 function cookieValue(header: string | undefined): string | null {
   if (!header) return null;
@@ -96,10 +79,10 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
         ...(deps.now ? { now: deps.now } : {}),
       })
     : null;
-  const loginLimiter = new Limiter(10, 15 * 60_000);
+  const loginLimiter = new AttemptLimiter(deps.pool, 'owner_login', 10, 15 * 60_000);
   // Per network address; each account also locks after 5 wrong codes.
-  const mfaLimiter = new Limiter(30, 15 * 60_000);
-  const tokenLimiter = new Limiter(10, 15 * 60_000);
+  const mfaLimiter = new AttemptLimiter(deps.pool, 'owner_mfa', 30, 15 * 60_000);
+  const tokenLimiter = new AttemptLimiter(deps.pool, 'owner_token', 10, 15 * 60_000);
 
   const setCookie = (reply: FastifyReply, value: string, maxAgeSeconds: number) =>
     reply.header(
@@ -188,7 +171,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
       checkPostOrigin(request);
       if (!auth) throw new HttpError(503, 'unavailable', 'The cloud database is not configured.');
       const ip = request.ip;
-      if (loginLimiter.blocked(ip))
+      if (await loginLimiter.blocked(ip))
         throw new HttpError(
           429,
           'rate_limited',
@@ -209,7 +192,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
         setCookie(reply, r.sessionValue, Math.floor(SESSION_ABSOLUTE_MS / 1000));
         return me(r.account, r.sessionValue);
       } catch (error) {
-        if (error instanceof OwnerAuthError) loginLimiter.fail(ip);
+        if (error instanceof OwnerAuthError) await loginLimiter.fail(ip);
         throw error;
       }
     }),
@@ -234,14 +217,14 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
     handle(async (request) => {
       checkPostOrigin(request);
       if (!auth) throw new HttpError(503, 'unavailable', 'The cloud database is not configured.');
-      if (tokenLimiter.blocked(request.ip))
+      if (await tokenLimiter.blocked(request.ip))
         throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
       const input = parse(O.PasswordTokenInput, request.body);
       try {
         await auth.usePasswordToken(input.token, input.password, request.ip);
       } catch (error) {
         if (error instanceof OwnerAuthError && error.code === 'invalid_token')
-          tokenLimiter.fail(request.ip);
+          await tokenLimiter.fail(request.ip);
         throw error;
       }
       return { ok: true };
@@ -276,7 +259,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
     handle(async (request, reply) => {
       checkPostOrigin(request);
       if (!auth) throw new HttpError(503, 'unavailable', 'The cloud database is not configured.');
-      if (mfaLimiter.blocked(request.ip))
+      if (await mfaLimiter.blocked(request.ip))
         throw new HttpError(429, 'rate_limited', 'Too many attempts. Try again in 15 minutes.');
       const input = parse(O.MfaVerifyInput, request.body);
       try {
@@ -287,7 +270,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
         setCookie(reply, r.sessionValue, Math.floor(SESSION_ABSOLUTE_MS / 1000));
         return me(r.account, r.sessionValue);
       } catch (error) {
-        if (error instanceof OwnerAuthError) mfaLimiter.fail(request.ip);
+        if (error instanceof OwnerAuthError) await mfaLimiter.fail(request.ip);
         throw error;
       }
     }),

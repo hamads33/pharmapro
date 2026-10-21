@@ -10,29 +10,11 @@ import {
 } from '@pharmapro/contracts';
 import type { SyncErrorBody } from '@pharmapro/contracts';
 import type { Pool } from '../db/pool';
+import { AttemptLimiter } from './attempt-limiter';
 import { parseBearer } from '../sync/crypto';
 import { freshness, reconcile } from '../sync/reconcile';
 import { SyncError, SyncService } from '../sync/service';
 import type { DeviceRow, IngestHook } from '../sync/service';
-
-/** Simple fixed-window limiter for pairing attempts (per client address and overall). */
-class AttemptLimiter {
-  private readonly hits = new Map<string, { n: number; until: number }>();
-  constructor(
-    private readonly max: number,
-    private readonly windowMs: number,
-  ) {}
-  blocked(key: string): boolean {
-    const h = this.hits.get(key);
-    return !!h && h.until > Date.now() && h.n >= this.max;
-  }
-  fail(key: string): void {
-    const h = this.hits.get(key);
-    if (!h || h.until <= Date.now())
-      this.hits.set(key, { n: 1, until: Date.now() + this.windowMs });
-    else h.n++;
-  }
-}
 
 function sendError(reply: FastifyReply, error: SyncError) {
   const body: SyncErrorBody = { error: error.code, message: error.message, ...error.extra };
@@ -51,7 +33,7 @@ export interface SyncRouteDeps {
  * dashboard only sees `/sync/v1/status` (freshness, no business data).
  */
 export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): void {
-  const pairing = new AttemptLimiter(5, 15 * 60_000);
+  const pairing = new AttemptLimiter(deps.pool, 'pairing', 5, 15 * 60_000);
   const service = deps.pool ? new SyncService(deps.pool, { afterEvent: deps.afterEvent }) : null;
 
   const unavailable = (reply: FastifyReply) =>
@@ -103,7 +85,7 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): v
   app.post('/sync/v1/enroll', { bodyLimit: 4096 }, async (request, reply) => {
     if (!service) return unavailable(reply);
     const ip = request.ip;
-    if (pairing.blocked(ip) || pairing.blocked('*'))
+    if ((await pairing.blocked(ip)) || (await pairing.blocked('*')))
       return sendError(
         reply,
         new SyncError('rate_limited', 429, 'Too many pairing attempts. Wait 15 minutes.'),
@@ -114,8 +96,8 @@ export function registerSyncRoutes(app: FastifyInstance, deps: SyncRouteDeps): v
     } catch (error) {
       if (error instanceof SyncError) {
         if (error.code === 'pairing_failed' || error.code === 'invalid_request') {
-          pairing.fail(ip);
-          pairing.fail('*');
+          await pairing.fail(ip);
+          await pairing.fail('*');
         }
         return sendError(reply, error);
       }

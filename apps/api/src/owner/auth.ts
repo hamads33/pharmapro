@@ -305,7 +305,7 @@ export class OwnerAuth {
       );
       throw new OwnerAuthError(401, 'invalid_credentials', 'E-mail or password is incorrect.');
     }
-    if (a.locked_until && a.locked_until.getTime() > Date.now())
+    if (a.locked_until && a.locked_until.getTime() > this.now().getTime())
       throw new OwnerAuthError(429, 'locked', 'Too many failed attempts. Try again in 15 minutes.');
     if (!(await verifyPassword(password, a.password_hash))) {
       const failures = a.failed_attempts + 1;
@@ -314,16 +314,20 @@ export class OwnerAuth {
         [
           a.id,
           failures >= MAX_FAILURES ? 0 : failures,
-          failures >= MAX_FAILURES ? new Date(Date.now() + LOCK_MS) : null,
+          failures >= MAX_FAILURES ? new Date(this.now().getTime() + LOCK_MS) : null,
         ],
       );
       await this.audit(a.id, failures >= MAX_FAILURES ? 'login.locked' : 'login.failed', meta.ip);
       throw new OwnerAuthError(401, 'invalid_credentials', 'E-mail or password is incorrect.');
     }
-    await this.pool.query(
-      'UPDATE owner_accounts SET failed_attempts = 0, locked_until = NULL WHERE id = $1',
-      [a.id],
-    );
+    // With two-step verification on, a correct password alone must not clear the failure count:
+    // otherwise someone who knows the password could guess codes forever (4 wrong codes, sign in
+    // again, 4 more ...). The count is cleared by a correct second step.
+    if (!a.mfa_enabled)
+      await this.pool.query(
+        'UPDATE owner_accounts SET failed_attempts = 0, locked_until = NULL WHERE id = $1',
+        [a.id],
+      );
     if (a.mfa_enabled) {
       // The password was right; the session is only created after the second step.
       this.key();

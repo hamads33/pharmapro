@@ -209,6 +209,22 @@ describe.skipIf(!testDb)('owner two-step verification (real PostgreSQL)', () => 
     else expect(r.json()).toMatchObject({ error: 'locked' });
   });
 
+  it('a correct password does not reset the count of wrong codes (no endless guessing)', async () => {
+    const o = await enrolled();
+    for (let round = 0; round < 2; round++) {
+      const c = await challenge(o.email);
+      const tries = round === 0 ? 4 : 1;
+      for (let i = 0; i < tries; i++)
+        expect(
+          (await post('/owner/v1/auth/mfa/verify', { challenge: c, code: '000000' })).statusCode,
+        ).toBe(401);
+    }
+    // 5 wrong codes across two sign-ins: locked, even with the right password and code.
+    const r = await post('/owner/v1/auth/login', { email: o.email, password: PASSWORD });
+    expect(r.statusCode).toBe(429);
+    expect(r.json()).toMatchObject({ error: 'locked' });
+  });
+
   it('each recovery code works once', async () => {
     const o = await enrolled();
     const rc = o.recoveryCodes[0]!;
