@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { launchDesktop } from './launch';
-import { setupAdmin, signIn } from './seed';
+import { setupAdmin, signIn, passActivation } from './seed';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -24,6 +24,7 @@ const nav = (name: string) =>
 const billLines = () => page.getByRole('list', { name: 'Bill lines' }).getByRole('listitem');
 
 test('fresh install asks for the first administrator, then opens checkout', async () => {
+  await passActivation(page);
   await expect(
     page.getByRole('heading', { name: 'Create the administrator account' }),
   ).toBeVisible();

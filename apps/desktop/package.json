@@ -18,6 +18,7 @@
   "devDependencies": {
     "@pharmapro/contracts": "workspace:*",
     "@pharmapro/domain": "workspace:*",
+    "@pharmapro/licensing": "workspace:*",
     "@pharmapro/ui": "workspace:*",
     "@playwright/test": "1.56.1",
     "@tailwindcss/vite": "4.1.18",

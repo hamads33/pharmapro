@@ -37,6 +37,16 @@ export function advanceClockHighWater(db: LocalDatabase, at: Date): void {
   );
 }
 
+/** The latest time the business records have seen (used by licensing's own clock guard). */
+export function readClockHighWater(db: LocalDatabase): Date | null {
+  const v = one<{ value: string }>(
+    db,
+    'SELECT value FROM app_meta WHERE key = ?',
+    HIGH_WATER_KEY,
+  )?.value;
+  return v ? new Date(v) : null;
+}
+
 export class ClockGuard {
   constructor(private readonly db: LocalDatabase) {}
 

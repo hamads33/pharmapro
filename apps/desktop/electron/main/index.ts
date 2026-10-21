@@ -23,10 +23,46 @@ import type { SecretStore } from './services/cloud/secret-store';
 import type { PrinterDriver } from './services/printing/driver';
 import { ElectronPrinterDriver } from './services/printing/electron-driver';
 import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
+import { readClockHighWater } from './services/clock';
+import { LicenseService } from './services/licensing/license-service';
+import {
+  LICENSE_ENFORCEMENT,
+  LICENSE_SERVER_URL,
+  PRODUCTION_TRUSTED_KEYS,
+  REFRESH_INTERVAL_MS,
+} from './services/licensing/policy';
 
 const APP_NAME = 'PharmaPro POS';
 let syncEngine: SyncEngine | null = null;
 let backupService: BackupService | null = null;
+let licenseService: LicenseService | null = null;
+
+/**
+ * Licensing configuration (M5). An installed (packaged) build uses ONLY the build-time policy
+ * constants. Development and automated tests may opt into enforcement, extra (test) signing
+ * keys and a local licensing server through PHARMAPRO_LICENSE_* variables, which a packaged
+ * build ignores — they can never switch licensing off in an installed app.
+ */
+function licensingConfig() {
+  if (app.isPackaged)
+    return {
+      mode: LICENSE_ENFORCEMENT,
+      trustedKeys: PRODUCTION_TRUSTED_KEYS,
+      serverUrl: LICENSE_SERVER_URL,
+      allowInsecureHttp: false,
+    };
+  const devKeys = process.env['PHARMAPRO_LICENSE_DEV_KEYS'];
+  return {
+    mode:
+      process.env['PHARMAPRO_LICENSE_ENFORCE'] === '1' ? ('enforce' as const) : LICENSE_ENFORCEMENT,
+    trustedKeys: {
+      ...PRODUCTION_TRUSTED_KEYS,
+      ...(devKeys ? (JSON.parse(devKeys) as Record<string, string>) : {}),
+    },
+    serverUrl: process.env['PHARMAPRO_LICENSE_SERVER_URL'] ?? LICENSE_SERVER_URL,
+    allowInsecureHttp: process.env['PHARMAPRO_ALLOW_HTTP_SYNC'] === '1',
+  };
+}
 
 /**
  * The cloud credential is encrypted by Windows (DPAPI via safeStorage). Linux "basic_text" storage
@@ -192,7 +228,34 @@ void app.whenReady().then(() => {
     });
   }
 
+  licenseService = new LicenseService({
+    dir: join(userData, 'license'),
+    secrets,
+    ...licensingConfig(),
+    appVersion: app.getVersion(),
+    dbHighWater: () => (database?.db ? readClockHighWater(database.db) : null),
+    chooseFile: async () => {
+      const r = await dialog.showOpenDialog({
+        title: 'Choose the PharmaPro licence file',
+        filters: [{ name: 'PharmaPro licence', extensions: ['pplic', 'json'] }],
+        properties: ['openFile'],
+      });
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    },
+    saveFile: async (suggestedName, contents) => {
+      const r = await dialog.showSaveDialog({
+        title: 'Save the activation request',
+        defaultPath: suggestedName,
+      });
+      if (r.canceled || !r.filePath) return null;
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync(r.filePath, contents);
+      return r.filePath;
+    },
+  });
+
   const backend = createBackend({
+    licensing: licenseService,
     db: database.db,
     appInfo: (): AppInfo => ({
       appName: APP_NAME,
@@ -200,7 +263,7 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M4A',
+      milestone: 'M5',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
@@ -224,6 +287,8 @@ void app.whenReady().then(() => {
   syncEngine?.start();
   // Scheduled local backups (first check two minutes after start, then every five minutes).
   backupService.start();
+  // Background licence status refresh (only when a licensing server is configured).
+  licenseService.start(REFRESH_INTERVAL_MS);
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,
     now: () => new Date(),
@@ -242,6 +307,7 @@ app.on('window-all-closed', () => {
 app.on('will-quit', () => {
   syncEngine?.stop();
   backupService?.stop();
+  licenseService?.stop();
   database?.close();
   database = null;
 });

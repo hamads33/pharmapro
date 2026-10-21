@@ -43,6 +43,8 @@ export const ErrorCode = z.enum([
   'RATE_LIMITED',
   // A safety check stopped the action until someone fixes the cause (e.g. PC clock went back).
   'BLOCKED',
+  // The commercial licence does not allow this (new sales/purchases, first setup) right now.
+  'LICENSE_REQUIRED',
   'UNAVAILABLE',
   'INTERNAL',
 ]);

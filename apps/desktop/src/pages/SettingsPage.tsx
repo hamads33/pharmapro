@@ -2,6 +2,7 @@ import {
   Building2,
   DatabaseBackup,
   Info,
+  KeyRound,
   Printer,
   ReceiptText,
   ScanBarcode,
@@ -31,6 +32,7 @@ import {
   ReceiptLayoutSection,
 } from '../features/settings/PrintingSections';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
+import { LicenseSection } from '../features/licensing/LicensePanels';
 import type { Loadable } from '../lib/useSystemStatus';
 
 export type SettingsSection =
@@ -42,6 +44,7 @@ export type SettingsSection =
   | 'scanner'
   | 'printer'
   | 'backup'
+  | 'license'
   | 'about';
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> = [
@@ -53,6 +56,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
   { id: 'backup', label: 'Backup', icon: DatabaseBackup },
+  { id: 'license', label: 'Licence', icon: KeyRound },
   { id: 'about', label: 'Diagnostics', icon: Info },
 ];
 
@@ -64,8 +68,10 @@ export function SettingsPage({
   devices,
   onDevicesChanged,
   onProfileChanged,
+  onLicenseChanged,
 }: {
   section: SettingsSection;
+  onLicenseChanged?: () => void;
   onSection: (s: SettingsSection) => void;
   onDevicesChanged: () => void;
   onProfileChanged: () => void;
@@ -77,7 +83,7 @@ export function SettingsPage({
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Settings"
-        description="Your account, staff, activity log, pharmacy profile, receipt printer, backup and diagnostics."
+        description="Your account, staff, activity log, pharmacy profile, receipt printer, backup, licence and diagnostics."
       />
       <div className="flex min-h-0 flex-1">
         <nav
@@ -115,6 +121,7 @@ export function SettingsPage({
             {section === 'scanner' && <ScannerSection devices={devices} />}
             {section === 'printer' && <PrinterSection onChanged={onDevicesChanged} />}
             {section === 'backup' && <BackupSection />}
+            {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (
               <>
                 <DiagnosticsSection app={app} database={database} />

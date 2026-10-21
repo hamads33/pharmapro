@@ -24,6 +24,7 @@ import type { Fetch } from './services/cloud/engine';
 import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
+import type { LicenseService } from './services/licensing/license-service';
 
 export interface HandlerDeps {
   db: LocalDatabase | null;
@@ -39,6 +40,8 @@ export interface HandlerDeps {
   printTimeoutMs?: number;
   /** Local backups and restore (M4A); built by the caller because it needs the file locations. */
   backup?: BackupService;
+  /** Commercial licensing (M5). Omitted (tests of other features): never gates anything. */
+  licensing?: LicenseService;
   /** Cloud sync (M3A). Omitted: sync stays "not running". */
   sync?: {
     secrets: SecretStore;
@@ -57,6 +60,7 @@ export interface Backend {
   print: PrintService | null;
   cloud: SyncEngine | null;
   backup: BackupService | null;
+  licensing: LicenseService | null;
 }
 
 const unavailable = (): never => {
@@ -95,6 +99,18 @@ export function createBackend(deps: HandlerDeps): Backend {
   const backup = deps.backup ?? null;
   const need = <T>(service: T | null): T => service ?? unavailable();
   const act = (ctx: HandlerContext): ActionContext => ({ actor: actorOf(ctx), now: ctx.now });
+  const licensing = deps.licensing ?? null;
+  // Before any user exists anyone at the PC may activate (first installation); afterwards only
+  // a signed-in administrator manages the licence.
+  const licenseManager = (ctx: HandlerContext) => {
+    if (auth && !auth.state().needsSetup && ctx.session?.role !== 'admin')
+      throw new AppError(
+        'FORBIDDEN',
+        'Only an administrator can manage the licence. Sign in as an administrator.',
+      );
+    return need(licensing);
+  };
+  const saleExists = (id: string) => !!db?.prepare('SELECT 1 FROM sales WHERE id = ?').get(id);
 
   const handlers: IpcHandlers = {
     getAppInfo: () => deps.appInfo(),
@@ -112,10 +128,21 @@ export function createBackend(deps: HandlerDeps): Backend {
     reconcileSync: () => need(cloud).reconcile(),
 
     getAuthState: () => need(auth).state(),
-    setupFirstAdmin: (input) => need(auth).setupFirstAdmin(input),
-    signIn: (input) => need(auth).signIn(input),
+    setupFirstAdmin: (input) => {
+      licensing?.assertCommercialUse('first-time setup');
+      const r = need(auth).setupFirstAdmin(input);
+      licensing?.sessionStarted(now());
+      return r;
+    },
+    signIn: (input) => {
+      // Signing in is never blocked by licensing (backups, reports, returns, recovery).
+      const r = need(auth).signIn(input);
+      licensing?.sessionStarted(now());
+      return r;
+    },
     signOut: () => {
       need(auth).signOut();
+      licensing?.sessionStarted(null);
       return { ok: true as const };
     },
     changeOwnPassword: async (input, ctx) => {
@@ -137,6 +164,8 @@ export function createBackend(deps: HandlerDeps): Backend {
     },
 
     completeSale: (input, ctx) => {
+      // A retry of a sale that is already recorded always returns it (never blocked).
+      if (!saleExists(input.saleId)) licensing?.assertCommercialUse('a new sale');
       const sale = need(sales).complete(act(ctx), input);
       // Print only after the sale is committed (PRT-03); a print problem never affects the sale.
       if (!sale.alreadyCompleted) print?.autoPrint(actorOf(ctx).id, sale.printJob.id);
@@ -192,7 +221,10 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     listPurchases: (input) => need(purchasing).list(input),
     getPurchase: (input) => need(purchasing).get(input.id),
-    postPurchase: (input, ctx) => need(purchasing).post(act(ctx), input),
+    postPurchase: (input, ctx) => {
+      licensing?.assertCommercialUse('posting a new purchase');
+      return need(purchasing).post(act(ctx), input);
+    },
 
     listProductStock: (input) => need(inventory).listProductStock(input),
     listBatchStock: (input) => need(inventory).listBatchStock(input),
@@ -248,8 +280,19 @@ export function createBackend(deps: HandlerDeps): Backend {
                 returns: returns.reconcile().length,
               }
             : null,
+        license: licensing ? licensing.status() : null,
         now: now(),
       }),
+
+    getLicenseStatus: () => need(licensing).status(),
+    activateLicenseOnline: (input, ctx) =>
+      licenseManager(ctx).activateOnline(input.licenseKey, input.label),
+    createActivationRequest: (input, ctx) =>
+      licenseManager(ctx).createRequest(input.licenseKey, input.label, input.save),
+    importLicense: (input, ctx) => licenseManager(ctx).importFromDialogOrText(input.content),
+    requestLicenseTransfer: (input, ctx) =>
+      licenseManager(ctx).requestTransfer(input.licenseKey, input.reason, input.label),
+    refreshLicense: (_input, ctx) => licenseManager(ctx).refresh(),
   };
 
   return {
@@ -259,5 +302,6 @@ export function createBackend(deps: HandlerDeps): Backend {
     print,
     cloud,
     backup,
+    licensing,
   };
 }

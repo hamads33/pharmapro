@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { launchDesktop } from './launch';
-import { seedCatalog, setupAdmin, signIn } from './seed';
+import { seedCatalog, setupAdmin, signIn, passActivation } from './seed';
 
 /**
  * M4B (Q-68, Q-69): an encrypted second copy on a "USB drive" folder, then a BRAND-NEW
@@ -98,6 +98,7 @@ test('the pharmacy PC writes an encrypted, verified copy to the USB folder', asy
 
 test('a brand-new installation restores it from the first-run screen with the passphrase', async () => {
   ({ app, page } = await launchDesktop({ width: 1366, height: 768 }));
+  await passActivation(page);
   await expect(
     page.getByRole('heading', { name: 'Create the administrator account' }),
   ).toBeVisible();

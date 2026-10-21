@@ -104,6 +104,15 @@ export const IPC_METHODS = {
   importEncryptedBackup: { channel: 'backup:import', access: 'public' },
   resendToCloud: { channel: 'sync:resend', access: 'admin' },
   getReadiness: { channel: 'readiness:get', access: 'admin' },
+
+  // Commercial licence (M5). Public so a new installation can activate before any user exists;
+  // once users exist the main process requires a signed-in administrator for every change.
+  getLicenseStatus: { channel: 'license:get-status', access: 'public' },
+  activateLicenseOnline: { channel: 'license:activate-online', access: 'public' },
+  createActivationRequest: { channel: 'license:create-request', access: 'public' },
+  importLicense: { channel: 'license:import', access: 'public' },
+  requestLicenseTransfer: { channel: 'license:request-transfer', access: 'public' },
+  refreshLicense: { channel: 'license:refresh', access: 'signed_in' },
 } as const satisfies Record<string, { channel: string; access: IpcAccess }>;
 
 export type IpcMethod = keyof typeof IPC_METHODS;

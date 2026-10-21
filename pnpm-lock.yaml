@@ -133,6 +133,9 @@ importers:
       '@pharmapro/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pharmapro/licensing':
+        specifier: workspace:*
+        version: link:../../packages/licensing
       '@pharmapro/ui':
         specifier: workspace:*
         version: link:../../packages/ui

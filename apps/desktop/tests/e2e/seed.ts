@@ -219,7 +219,22 @@ export async function seedCatalog(page: Page): Promise<void> {
   });
 }
 
+/**
+ * M5: a new installation first shows the licence activation screen. In builds that do not
+ * enforce licensing (development, these tests) it can be skipped; tests of licensing itself
+ * activate instead (m5-licensing.spec.ts).
+ */
+export async function passActivation(page: Page): Promise<void> {
+  const either = page.getByRole('heading', {
+    name: /Activate PharmaPro|Create the administrator account/,
+  });
+  await either.first().waitFor();
+  if (await page.getByRole('heading', { name: 'Activate PharmaPro' }).isVisible())
+    await page.getByRole('button', { name: 'Continue without activating' }).click();
+}
+
 export async function setupAdmin(page: Page, password = 'owner-pass-1'): Promise<void> {
+  await passActivation(page);
   await page.getByLabel('Full name').fill('Ayesha Owner');
   await page.getByLabel('Username').fill('owner');
   await page.getByLabel('Password', { exact: true }).fill(password);

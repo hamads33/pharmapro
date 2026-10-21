@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { launchDesktop } from './launch';
-import { seedCatalog, setupAdmin } from './seed';
+import { seedCatalog, setupAdmin, passActivation } from './seed';
 
 // Captures review screenshots into docs/screenshots/desktop. Run with SCREENSHOTS=1.
 test.skip(process.env['SCREENSHOTS'] !== '1', 'set SCREENSHOTS=1 to capture review screenshots');
@@ -29,6 +29,7 @@ for (const size of SIZES) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${OUT}/${size.name}-${state}.png` });
     };
+    await passActivation(page);
     await expect(
       page.getByRole('heading', { name: 'Create the administrator account' }),
     ).toBeVisible();

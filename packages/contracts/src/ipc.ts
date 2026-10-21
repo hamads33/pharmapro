@@ -89,6 +89,15 @@ import {
 } from './returns';
 import { IntegrationState } from './status';
 import {
+  ActivateLicenseInput,
+  ActivationRequestResult,
+  CreateActivationRequestInput,
+  ImportLicenseInput,
+  LicenseStatus,
+  RequestTransferInput,
+  TransferRequestResult,
+} from './licensing';
+import {
   BackupFileInput,
   BackupStatus,
   ImportBackupInput,
@@ -109,7 +118,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M4A'),
+  milestone: z.literal('M5'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -286,6 +295,13 @@ export const IPC_SCHEMAS = {
   importEncryptedBackup: { input: ImportBackupInput, output: BackupStatus },
   resendToCloud: { input: ResendToCloudInput, output: SyncStatus },
   getReadiness: { input: NoInput, output: Readiness },
+
+  getLicenseStatus: { input: NoInput, output: LicenseStatus },
+  activateLicenseOnline: { input: ActivateLicenseInput, output: LicenseStatus },
+  createActivationRequest: { input: CreateActivationRequestInput, output: ActivationRequestResult },
+  importLicense: { input: ImportLicenseInput, output: LicenseStatus },
+  requestLicenseTransfer: { input: RequestTransferInput, output: TransferRequestResult },
+  refreshLicense: { input: NoInput, output: LicenseStatus },
 } as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;
 
 export type IpcInput<M extends IpcMethod> = z.input<(typeof IPC_SCHEMAS)[M]['input']>;

@@ -23,6 +23,7 @@ import {
   runSnapshotInline,
 } from '../services/backup/backup-service';
 import type { BackupServiceOptions } from '../services/backup/backup-service';
+import type { LicenseService } from '../services/licensing/license-service';
 
 /**
  * Migration 0003 seeds the clock-rollback high-water mark from the REAL time. Tests run on their own
@@ -45,6 +46,8 @@ export function makeBackend(
     db?: LocalDatabase;
     printTimeoutMs?: number;
     fetch?: Fetch;
+    /** M5 licensing service (omitted: licensing gates nothing, as in tests of other features). */
+    licensing?: LicenseService;
     /** File-backed databases only: locations for a real BackupService. */
     backup?: Pick<BackupServiceOptions, 'dbPath' | 'stateDir' | 'backupDir'> &
       Partial<Pick<BackupServiceOptions, 'runSnapshot' | 'runPortable' | 'secrets' | 'freeBytes'>>;
@@ -69,6 +72,7 @@ export function makeBackend(
     : undefined;
   const backend = createBackend({
     ...(backup ? { backup } : {}),
+    ...(options.licensing ? { licensing: options.licensing } : {}),
     db,
     appInfo: () => ({
       appName: 'T',
@@ -76,7 +80,7 @@ export function makeBackend(
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M4A',
+      milestone: 'M5',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,

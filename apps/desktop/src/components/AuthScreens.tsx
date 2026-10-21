@@ -8,7 +8,7 @@ import { TextField, useFieldErrors } from './form';
 import { Notice } from './Notice';
 import { StartupRestore } from '../features/settings/BackupSections';
 
-function AuthFrame({
+export function AuthFrame({
   icon,
   title,
   subtitle,

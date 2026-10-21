@@ -2,6 +2,7 @@ import type {
   AppInfo,
   BackupStatus,
   DeviceStatus,
+  LicenseStatus,
   LocalDatabaseStatus,
   Readiness,
   ReadinessItem,
@@ -21,6 +22,8 @@ export function readiness(input: {
   sync: SyncStatus;
   backup: BackupStatus | null;
   integrity: { stock: number; returns: number } | null;
+  /** M5 commercial licence (null in tests of other features). */
+  license?: LicenseStatus | null;
   now: Date;
 }): Readiness {
   const items: ReadinessItem[] = [];
@@ -246,6 +249,30 @@ export function readiness(input: {
               detail: input.sync.detail,
             },
   );
+
+  if (input.license) {
+    const l = input.license;
+    const usable = ['activated', 'renewal_due'].includes(l.state);
+    add({
+      id: 'license',
+      group: 'configuration',
+      label: 'Commercial licence',
+      state: usable ? 'passed' : l.commercialUse ? 'attention' : 'incomplete',
+      detail: usable
+        ? `Activated for ${l.customerName ?? 'this pharmacy'}${l.expiresAt ? ` until ${l.expiresAt.slice(0, 10)}` : ' (lifetime)'}${l.mode === 'advisory' ? '; licensing is not enforced in this build' : ''}.`
+        : `${l.state.replace(/_/g, ' ')}${l.mode === 'advisory' ? ' (not enforced in this build)' : ''}. Settings › Licence.`,
+    });
+    add({
+      id: 'license_release',
+      group: 'release',
+      label: 'Licence enforcement',
+      state: l.mode === 'enforce' ? 'unverified' : 'prohibited',
+      detail:
+        l.mode === 'enforce'
+          ? 'Enforcing build: activation, renewal, recovery and emergency continuity must be verified on Windows (docs/M5_RELEASE_REVIEW.md).'
+          : 'Advisory build: licences are shown but nothing is blocked, until the owner approves the commercial policy and Windows verification is done (docs/M5_RELEASE_REVIEW.md).',
+    });
+  }
 
   // --- Windows, hardware, cloud, release: never green from here ---
   add({

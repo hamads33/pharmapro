@@ -26,6 +26,11 @@ import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SyncCenterPage } from './pages/SyncCenterPage';
 import { StartupRestore } from './features/settings/BackupSections';
+import {
+  ActivationScreen,
+  LicenseBanner,
+  useLicenseStatus,
+} from './features/licensing/LicensePanels';
 
 type AuthView =
   | { state: 'loading' }
@@ -37,6 +42,10 @@ type AuthView =
 /** Offline sign-in gate (AUTH-01): nothing behind it renders until the main process has a session. */
 export function App() {
   const [auth, setAuth] = useState<AuthView>({ state: 'loading' });
+  const license = useLicenseStatus();
+  // The activation screen comes before first-time setup (M5). It is passed once the licence is
+  // usable, or skipped by choice only in a build that does not enforce licensing.
+  const [activationPassed, setActivationPassed] = useState(false);
 
   useEffect(() => {
     void call('getAuthState').then((r) => {
@@ -75,8 +84,19 @@ export function App() {
       </main>
     );
   }
-  if (auth.state === 'setup')
+  if (auth.state === 'setup') {
+    if (!license.status && !license.error)
+      return <div className="h-full bg-canvas" aria-busy="true" />;
+    if (license.status && !activationPassed)
+      return (
+        <ActivationScreen
+          status={license.status}
+          onChanged={license.setStatus}
+          onContinue={() => setActivationPassed(true)}
+        />
+      );
     return <FirstRunSetup onDone={(user) => setAuth({ state: 'ready', user })} />;
+  }
   if (auth.state === 'signin')
     return (
       <SignInScreen locked={auth.locked} onDone={(user) => setAuth({ state: 'ready', user })} />
@@ -95,6 +115,7 @@ export function App() {
 /** AppShell: top status bar, labelled navigation rail, page area and status footer. */
 function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) {
   const status = useSystemStatus();
+  const license = useLicenseStatus();
   const [page, setPage] = useState<PageId>('checkout');
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -163,6 +184,17 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
 
   const navigate = (id: PageId) => (id === 'checkout' ? goToCheckout() : setPage(id));
 
+  // Licence state changes with the date and with renewals: look again every five minutes and
+  // whenever Settings is opened.
+  const reloadLicense = license.reload;
+  useEffect(() => {
+    const t = setInterval(() => void reloadLicense(), 5 * 60_000);
+    return () => clearInterval(t);
+  }, [reloadLicense]);
+  useEffect(() => {
+    if (page === 'settings') void reloadLicense();
+  }, [page, reloadLicense]);
+
   return (
     <div className="flex h-full flex-col">
       <TopStatusBar
@@ -178,6 +210,15 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         onShowShortcuts={() => setShortcutsOpen(true)}
         onLock={() => void lock()}
       />
+      {license.status && (
+        <LicenseBanner
+          status={license.status}
+          onOpen={() => {
+            setSettingsSection('license');
+            setPage('settings');
+          }}
+        />
+      )}
       <div className="flex min-h-0 flex-1">
         <NavigationRail current={page} onNavigate={navigate} />
         <main className="min-w-0 flex-1" aria-label={page}>
@@ -205,6 +246,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
               devices={status.devices}
               onDevicesChanged={status.refresh}
               onProfileChanged={profile.reload}
+              onLicenseChanged={() => void license.reload()}
             />
           )}
         </main>

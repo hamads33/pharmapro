@@ -97,12 +97,71 @@ describe('process isolation (PRD §8)', () => {
 
 describe('money and units rules (PRD invariant 8)', () => {
   it('SQL migrations do not declare REAL/FLOAT money or quantity columns', () => {
-    const dirs = ['database/sqlite/migrations', 'database/postgres/migrations'];
+    const dirs = [
+      'database/sqlite/migrations',
+      'database/postgres/migrations',
+      'database/license/migrations',
+    ];
     for (const dir of dirs) {
       for (const file of readdirSync(join(root, dir))) {
         const sql = readFileSync(join(root, dir, file), 'utf8');
         expect(sql, `${dir}/${file}`).not.toMatch(/\b(REAL|FLOAT|DOUBLE)\b/i);
       }
     }
+  });
+});
+
+describe('M5 licensing boundaries', () => {
+  const desktop = [
+    ...sourceFiles(join(root, 'apps/desktop/electron')),
+    ...sourceFiles(join(root, 'apps/desktop/src')),
+  ].filter((f) => !/\.test\.tsx?$/.test(f) && !f.includes('/review/'));
+
+  it('the desktop app never signs licences and contains no private signing key', () => {
+    for (const file of desktop) {
+      const src = readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/\bsignLicense\b/);
+      expect(src, file).not.toMatch(/BEGIN (ED25519 )?PRIVATE KEY/);
+      expect(
+        importsOf(file).filter((s) => s.includes('license-server')),
+        file,
+      ).toEqual([]);
+    }
+  });
+
+  it('no private key file or PEM block is committed anywhere in the repository sources', () => {
+    const all = ['apps', 'packages', 'database', 'deploy', 'scripts'].flatMap((d) =>
+      sourceFiles(join(root, d)),
+    );
+    for (const file of all.filter((f) => !/\.test\.tsx?$/.test(f)))
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/-----BEGIN [A-Z ]*PRIVATE KEY-----/);
+  });
+
+  it('licensing is separate from the pharmacy cloud API and its database', () => {
+    for (const file of sourceFiles(join(root, 'apps/api/src')))
+      expect(
+        importsOf(file).filter((s) => /licen[cs]/.test(s)),
+        file,
+      ).toEqual([]);
+    for (const file of sourceFiles(join(root, 'apps/license-server/src')))
+      expect(
+        importsOf(file).filter((s) => s.includes('/api/src') || s.includes('desktop')),
+        file,
+      ).toEqual([]);
+    const sql = readdirSync(join(root, 'database/license/migrations')).map((f) =>
+      readFileSync(join(root, 'database/license/migrations', f), 'utf8'),
+    );
+    expect(sql.join('\n')).not.toMatch(/CREATE TABLE (sales|stock_|payments|store_|sync_)/i);
+  });
+
+  it('an installed build takes its licensing policy only from build-time constants', () => {
+    const index = readFileSync(join(root, 'apps/desktop/electron/main/index.ts'), 'utf8');
+    const fn = index.slice(
+      index.indexOf('function licensingConfig'),
+      index.indexOf('function licensingConfig') + 1200,
+    );
+    expect(fn).toMatch(
+      /if \(app\.isPackaged\)\s*return \{\s*mode: LICENSE_ENFORCEMENT,\s*trustedKeys: PRODUCTION_TRUSTED_KEYS,\s*serverUrl: LICENSE_SERVER_URL,\s*allowInsecureHttp: false/,
+    );
   });
 });

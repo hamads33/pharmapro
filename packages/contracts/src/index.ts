@@ -11,4 +11,5 @@ export * from './printing';
 export * from './returns';
 export * from './sync';
 export * from './backup';
+export * from './licensing';
 export * as owner from './owner';

@@ -5,7 +5,12 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import type { Plugin } from 'vite';
 
 // Workspace packages are TypeScript source; bundle them instead of leaving runtime imports.
-const bundledWorkspacePackages = ['@pharmapro/contracts', '@pharmapro/domain', '@pharmapro/ui'];
+const bundledWorkspacePackages = [
+  '@pharmapro/contracts',
+  '@pharmapro/domain',
+  '@pharmapro/licensing',
+  '@pharmapro/ui',
+];
 
 /**
  * Content-Security-Policy for the renderer. Production allows only bundled code and assets and

@@ -32,6 +32,13 @@ test('packaged build: installed-mode data location, development overrides ignore
   });
   try {
     const page = await app.firstWindow();
+    // M5: the licence activation screen comes first. This build does not enforce licensing,
+    // so it can be skipped (with an explanation); development overrides cannot change that.
+    await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
+    await expect(
+      page.getByText('Licensing is not enforced in this version of PharmaPro.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Continue without activating' }).click();
     await expect(
       page.getByRole('heading', { name: 'Create the administrator account' }),
     ).toBeVisible();
