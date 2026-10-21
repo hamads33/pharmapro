@@ -95,4 +95,4 @@ Run these on a **test PC or with test data**, not during trading.
 - Urdu or bilingual receipts (D-13).
 - Logo images.
 - FBR invoice fields (D-02).
-- Refunds/returns (M2B-2).
+- Nothing extra for returns: since M2B-2, return receipts ("RETURN · CASH REFUND") print through the same printer and queue (W-48).

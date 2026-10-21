@@ -2,7 +2,7 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M2B-1 (Windows thermal receipt printing).** Cashiers complete real offline **cash sales** (M2A), and receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (80 mm). The app has a persistent print queue, safe handling of interrupted prints, marked reprints, printer settings and a receipt preview. **Physical printing is not yet verified on Windows** (see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md)). Refunds (M2B-2) and cloud sync (M3) are not built. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: Milestone M2B-2 (returns and refunds).** Cashiers complete real offline **cash sales** (M2A); receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (M2B-1); and returns are recorded against the original receipt with administrator authorisation, cash refunds at the original prices, and returned medicine held out of sellable stock until an administrator decides (M2B-2). **Physical printing is not yet verified on Windows** (see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md)). Return policies awaiting the owner are listed in [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md) (Q-36…Q-48). Cloud sync (M3) is not built. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Repository layout
 
@@ -18,7 +18,7 @@ packages/
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
-docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1 release reviews, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
+docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1/M2B-2 release reviews, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
 tests/          Repository-wide architecture tests
 ```
 
@@ -66,7 +66,7 @@ pnpm test             # vitest: domain, contracts, desktop main/preload/cart, AP
 pnpm test:pg          # API tests including real-PostgreSQL migration + health tests
 pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
-pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A and M2B-1 sets at 4, receipt PDFs, dashboard at 4)
+pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A, M2B-1 and M2B-2 sets at 4, receipt PDFs, dashboard at 4)
 pnpm check            # format + lint + typecheck + test + build
 
 # Release-review extras (see docs/M1_RELEASE_REVIEW.md and docs/M2A_RELEASE_REVIEW.md)
