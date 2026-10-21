@@ -45,7 +45,10 @@ describe('upgrade from schema v3 (M2A) to v4 (M2B-1 printing)', () => {
       return { id, status };
     });
 
-    expect(migrate(t.db, SQLITE_MIGRATIONS)).toMatchObject({ fromVersion: 3, toVersion: 4 });
+    expect(migrate(t.db, SQLITE_MIGRATIONS.slice(0, 4))).toMatchObject({
+      fromVersion: 3,
+      toVersion: 4,
+    });
 
     const rows = t.db
       .prepare('SELECT id, status, copy_number, kind, payload, completed_at FROM print_jobs')

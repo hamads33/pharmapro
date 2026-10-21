@@ -601,10 +601,27 @@ export class SalesService {
     }>(
       this.db,
       `SELECT id, status, attempts, last_error,
-              (SELECT count(*) FROM print_jobs r WHERE r.sale_id = j.sale_id AND r.copy_number > 1) AS reprints
-         FROM print_jobs j WHERE sale_id = ? AND copy_number = 1`,
+              (SELECT count(*) FROM print_jobs r WHERE r.sale_id = j.sale_id AND r.return_id IS NULL AND r.copy_number > 1) AS reprints
+         FROM print_jobs j WHERE sale_id = ? AND return_id IS NULL AND copy_number = 1`,
       id,
     )!;
+    const returned = all<{ sale_item_id: string; q: number }>(
+      this.db,
+      `SELECT ri.sale_item_id, sum(ri.quantity) AS q FROM return_items ri
+         JOIN sale_items si ON si.id = ri.sale_item_id WHERE si.sale_id = ? GROUP BY ri.sale_item_id`,
+      id,
+    );
+    const returns = all<{
+      id: string;
+      return_no: string;
+      created_at: string;
+      kind: 'refund' | 'inventory_only';
+      refund_paisa: number;
+    }>(
+      this.db,
+      'SELECT id, return_no, created_at, kind, refund_paisa FROM returns WHERE sale_id = ? ORDER BY return_seq',
+      id,
+    );
     return {
       id: s.id,
       receiptNo: s.receipt_no,
@@ -623,6 +640,7 @@ export class SalesService {
         unitPricePaisa: it.unit_price_paisa,
         lineTotalPaisa: it.line_total_paisa,
         pinned: it.pinned_batch_id !== null,
+        returnedQuantity: returned.find((r) => r.sale_item_id === it.id)?.q ?? 0,
         allocations: allocations
           .filter((a) => a.sale_item_id === it.id)
           .map((a) => ({
@@ -646,6 +664,13 @@ export class SalesService {
         lastError: job.last_error,
       },
       reprintCount: job.reprints,
+      returns: returns.map((r) => ({
+        id: r.id,
+        returnNo: r.return_no,
+        createdAt: r.created_at,
+        kind: r.kind,
+        refundPaisa: r.refund_paisa,
+      })),
       alreadyCompleted,
     };
   }
@@ -679,7 +704,7 @@ export class SalesService {
     }>(
       this.db,
       `SELECT s.id, s.receipt_no, s.completed_at, s.business_date, u.display_name AS cashier_name, s.line_count, s.total_paisa,
-              (SELECT j.status FROM print_jobs j WHERE j.sale_id = s.id AND j.copy_number = 1) AS print_status
+              (SELECT j.status FROM print_jobs j WHERE j.sale_id = s.id AND j.return_id IS NULL AND j.copy_number = 1) AS print_status
          FROM sales s JOIN users u ON u.id = s.cashier_id
          ${clause}
         ORDER BY s.receipt_seq DESC LIMIT ? OFFSET ?`,

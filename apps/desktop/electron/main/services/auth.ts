@@ -126,21 +126,28 @@ export class AuthService {
     return this.current()!;
   }
 
-  async signIn(input: SignInInput): Promise<SessionUser> {
+  /**
+   * Checks a username/password with the same protections as sign-in (constant-time unknown
+   * users, lockout after repeated failures, audited failures). Does not change the session.
+   */
+  private async checkCredentials(
+    username: string,
+    password: string,
+    purpose: 'sign_in' | 'authorization',
+  ): Promise<UserRow> {
     const now = this.options.now();
-    const u = one<UserRow>(
-      this.db,
-      'SELECT * FROM users WHERE username = ?',
-      input.username.trim(),
-    );
+    const failedAction =
+      purpose === 'sign_in' ? 'auth.sign_in_failed' : 'auth.authorization_failed';
+    const what = purpose === 'sign_in' ? 'sign-in' : 'administrator authorisation';
+    const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', username.trim());
     if (!u) {
       // Spend the same time as a real check so usernames cannot be probed by timing.
       this.dummyHash ??= hashPassword('not-a-real-password', this.scrypt);
-      await verifyPassword(input.password, await this.dummyHash);
+      await verifyPassword(password, await this.dummyHash);
       writeAudit(this.db, {
         userId: null,
-        action: 'auth.sign_in_failed',
-        summary: `Failed sign-in for unknown user "${input.username.slice(0, 64)}"`,
+        action: failedAction,
+        summary: `Failed ${what} for unknown user "${username.slice(0, 64)}"`,
         at: now,
       });
       throw new AppError('UNAUTHENTICATED', BAD_CREDENTIALS);
@@ -152,7 +159,7 @@ export class AuthService {
         `Too many failed attempts. Try again in ${seconds} seconds.`,
       );
     }
-    const ok = await verifyPassword(input.password, u.password_hash);
+    const ok = await verifyPassword(password, u.password_hash);
     if (!ok || u.is_active !== 1) {
       transaction(this.db, () => {
         const attempts = u.failed_attempts + 1;
@@ -167,35 +174,51 @@ export class AuthService {
         );
         writeAudit(this.db, {
           userId: u.id,
-          action: lock ? 'auth.locked_out' : 'auth.sign_in_failed',
+          action: lock ? 'auth.locked_out' : failedAction,
           entityType: 'user',
           entityId: u.id,
           summary: lock
             ? `"${u.username}" locked for ${this.lockoutMs / 1000} s after ${attempts} failed attempts`
-            : `Failed sign-in for "${u.username}"`,
+            : `Failed ${what} for "${u.username}"`,
           at: now,
         });
       });
       // Inactive accounts get the same message: do not reveal which part was wrong.
       throw new AppError('UNAUTHENTICATED', BAD_CREDENTIALS);
     }
-    transaction(this.db, () => {
+    if (u.failed_attempts !== 0 || u.locked_until !== null)
       run(
         this.db,
         'UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
         now.toISOString(),
         u.id,
       );
-      writeAudit(this.db, {
-        userId: u.id,
-        action: 'auth.sign_in',
-        entityType: 'user',
-        entityId: u.id,
-        summary: `"${u.username}" signed in`,
-        at: now,
-      });
+    return u;
+  }
+
+  async signIn(input: SignInInput): Promise<SessionUser> {
+    const u = await this.checkCredentials(input.username, input.password, 'sign_in');
+    writeAudit(this.db, {
+      userId: u.id,
+      action: 'auth.sign_in',
+      entityType: 'user',
+      entityId: u.id,
+      summary: `"${u.username}" signed in`,
+      at: this.options.now(),
     });
     this.sessionUserId = u.id;
+    return toSession(u);
+  }
+
+  /**
+   * An administrator authorises one action (e.g. a refund) at the counter without signing in.
+   * Returns that administrator; the cashier stays signed in. The action itself is audited by
+   * the caller with both names.
+   */
+  async verifyAdministrator(username: string, password: string): Promise<SessionUser> {
+    const u = await this.checkCredentials(username, password, 'authorization');
+    if (u.role !== 'admin')
+      throw new AppError('FORBIDDEN', 'These credentials do not belong to an administrator.');
     return toSession(u);
   }
 

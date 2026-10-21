@@ -74,6 +74,19 @@ import {
   ReprintInput,
   ResolveUncertainInput,
 } from './printing';
+import {
+  CompleteReturnInput,
+  DispositionInput,
+  QuarantineList,
+  QuarantineListInput,
+  ReturnDetail,
+  ReturnList,
+  ReturnListInput,
+  ReturnsPolicy,
+  SaleForReturn,
+  SaleForReturnInput,
+  SaveReturnsPolicyInput,
+} from './returns';
 import { IntegrationState } from './status';
 
 /**
@@ -86,7 +99,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M2B-1'),
+  milestone: z.literal('M2B-2'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -172,6 +185,15 @@ export const IPC_SCHEMAS = {
   printJob: { input: PrintJobInput, output: PrintJobView },
   reprintSale: { input: ReprintInput, output: PrintJobView },
   resolveUncertainPrint: { input: ResolveUncertainInput, output: PrintJobView },
+
+  getSaleForReturn: { input: SaleForReturnInput, output: SaleForReturn },
+  completeReturn: { input: CompleteReturnInput, output: ReturnDetail },
+  listReturns: { input: ReturnListInput, output: ReturnList },
+  getReturn: { input: GetByIdInput, output: ReturnDetail },
+  listQuarantine: { input: QuarantineListInput, output: QuarantineList },
+  recordDisposition: { input: DispositionInput, output: QuarantineList },
+  getReturnsPolicy: { input: NoInput, output: ReturnsPolicy },
+  saveReturnsPolicy: { input: SaveReturnsPolicyInput, output: ReturnsPolicy },
 
   listProducts: { input: ProductListInput, output: ProductList },
   getProduct: { input: GetByIdInput, output: ProductDetail },

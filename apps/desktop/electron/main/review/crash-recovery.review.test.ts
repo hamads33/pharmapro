@@ -34,7 +34,7 @@ function backendFor(db: LocalDatabase) {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2B-1',
+      milestone: 'M2B-2',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,

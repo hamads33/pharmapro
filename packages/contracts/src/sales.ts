@@ -57,6 +57,8 @@ export const SaleLine = z.object({
   unitPricePaisa: z.number().int(),
   lineTotalPaisa: z.number().int(),
   pinned: z.boolean(),
+  /** Already returned on later return documents (same unit as quantity). */
+  returnedQuantity: z.number().int(),
   allocations: z.array(
     z.object({ batchNo: z.string(), expiryDate: IsoDate, quantityBase: z.number().int() }),
   ),
@@ -87,6 +89,16 @@ export const SaleDetail = z.object({
   }),
   /** Reprint jobs requested for this sale (each is a separate, visibly marked copy). */
   reprintCount: z.number().int(),
+  /** Returns recorded against this sale (separate documents; the sale itself never changes). */
+  returns: z.array(
+    z.object({
+      id: Id,
+      returnNo: z.string(),
+      createdAt: z.string(),
+      kind: z.enum(['refund', 'inventory_only']),
+      refundPaisa: z.number().int(),
+    }),
+  ),
   /** True when this request repeated an already completed sale (nothing new was written). */
   alreadyCompleted: z.boolean(),
 });

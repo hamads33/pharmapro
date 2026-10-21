@@ -40,7 +40,7 @@ function backendFor(db: LocalDatabase) {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2B-1',
+      milestone: 'M2B-2',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
@@ -277,6 +277,116 @@ describe('M2A — two processes completing sales at the same moment', () => {
     const handle = reopen(dir);
     expect(onHand(handle.db!)).toBe(30);
     expect(count(handle.db!, 'sales')).toBe(1);
+    handle.close();
+  });
+});
+
+describe('M2B-2 — return crash recovery with a real killed process', () => {
+  const RETURN_TABLES = [
+    'returns',
+    'return_items',
+    'return_allocations',
+    'refunds',
+    'quarantine_lots',
+    'outbox_events',
+    'print_jobs',
+  ];
+  /** A completed 40-tablet sale (batch A 30 + batch B 10) and a full-refund return input. */
+  async function soldForReturn() {
+    const prepared = await prepare();
+    const sale = prepared.saleInput(40);
+    expect(
+      JSON.parse(runChild(prepared.dir, 'sale', sale, prepared.admin, 'none').stdout),
+    ).toMatchObject({ ok: true });
+    const handle = initLocalDatabase(prepared.dir, SQLITE_MIGRATIONS);
+    const itemId = (
+      handle.db!.prepare('SELECT id FROM sale_items WHERE sale_id = ?').get(sale.saleId) as {
+        id: string;
+      }
+    ).id;
+    handle.close();
+    const input = {
+      returnId: randomUUID(),
+      saleId: sale.saleId,
+      kind: 'refund',
+      reason: 'changed_mind',
+      reasonNote: 'Not needed',
+      lines: [
+        {
+          saleItemId: itemId,
+          quantity: 40,
+          condition: 'sealed_intact',
+          stockAction: 'quarantine',
+          serialCodeIds: [],
+        },
+      ],
+      expectedRefundPaisa: 4_000,
+      authorization: { mode: 'self' },
+      confirmed: true,
+    };
+    return { ...prepared, input };
+  }
+  const before = (db: LocalDatabase) => RETURN_TABLES.map((x) => count(db, x));
+
+  for (const mode of ['mid', 'before-commit'] as const) {
+    it(`a kill ${mode === 'mid' ? 'between quarantine lots' : 'just before COMMIT'} leaves no partial return or refund; the retry records it once`, async () => {
+      const { dir, admin, input } = await soldForReturn();
+      let handle = reopen(dir);
+      const baseline = before(handle.db!);
+      handle.close();
+      expect(runChild(dir, 'return', input, admin, mode).signal).toBe('SIGKILL');
+
+      handle = reopen(dir);
+      const db = handle.db!;
+      expect(before(db)).toEqual(baseline);
+      expect(db.prepare("SELECT value FROM sequences WHERE name = 'return'").get()).toEqual({
+        value: 0,
+      });
+      expect(onHand(db)).toBe(40);
+      const call = backendFor(db);
+      await call('signIn', { username: 'owner', password: 'password-1' });
+      const r = await call('completeReturn', input);
+      expect(r).toMatchObject({
+        alreadyCompleted: false,
+        returnNo: expect.stringMatching(/-R000001$/),
+        refundPaisa: 4_000,
+      });
+      expect((await call('completeReturn', input))['alreadyCompleted']).toBe(true);
+      expect(count(db, 'refunds')).toBe(1);
+      expect(count(db, 'quarantine_lots')).toBe(2);
+      expect(onHand(db)).toBe(40); // quarantined, not sellable
+      expect(await call('checkStockIntegrity')).toMatchObject({
+        mismatches: [],
+        returnsProblems: [],
+      });
+      handle.close();
+    });
+  }
+
+  it('a kill right after COMMIT keeps the whole return; the retry never refunds twice', async () => {
+    const { dir, admin, input } = await soldForReturn();
+    expect(runChild(dir, 'return', input, admin, 'after-commit').signal).toBe('SIGKILL');
+    const handle = reopen(dir);
+    const db = handle.db!;
+    expect(count(db, 'returns')).toBe(1);
+    expect(count(db, 'refunds')).toBe(1);
+    const call = backendFor(db);
+    await call('signIn', { username: 'owner', password: 'password-1' });
+    expect((await call('completeReturn', input))['alreadyCompleted']).toBe(true);
+    expect(count(db, 'refunds')).toBe(1);
+    handle.close();
+  });
+
+  it('the same return from two processes at once is recorded once', async () => {
+    const { dir, admin, input } = await soldForReturn();
+    const results = await Promise.all([
+      runChildAsync(dir, 'return', input, admin),
+      runChildAsync(dir, 'return', input, admin),
+    ]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(results.filter((r) => r.already === false)).toHaveLength(1);
+    const handle = reopen(dir);
+    expect(count(handle.db!, 'refunds')).toBe(1);
     handle.close();
   });
 });

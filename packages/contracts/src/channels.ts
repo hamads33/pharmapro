@@ -49,6 +49,17 @@ export const IPC_METHODS = {
   printJob: { channel: 'print-jobs:print', access: 'signed_in' },
   reprintSale: { channel: 'print-jobs:reprint', access: 'signed_in' },
   resolveUncertainPrint: { channel: 'print-jobs:resolve-uncertain', access: 'signed_in' },
+
+  // Returns and refunds (M2B-2). Recording a return needs an administrator's authorisation,
+  // checked in the main process (signed-in admin, or admin credentials entered at the counter).
+  getSaleForReturn: { channel: 'returns:sale', access: 'signed_in' },
+  completeReturn: { channel: 'returns:complete', access: 'signed_in' },
+  listReturns: { channel: 'returns:list', access: 'signed_in' },
+  getReturn: { channel: 'returns:get', access: 'signed_in' },
+  listQuarantine: { channel: 'returns:quarantine', access: 'signed_in' },
+  recordDisposition: { channel: 'returns:disposition', access: 'admin' },
+  getReturnsPolicy: { channel: 'returns:policy', access: 'signed_in' },
+  saveReturnsPolicy: { channel: 'returns:save-policy', access: 'admin' },
   confirmClock: { channel: 'clock:confirm', access: 'admin' },
 
   listProducts: { channel: 'products:list', access: 'signed_in' },

@@ -111,7 +111,7 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M2B-1',
+      milestone: 'M2B-2',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },

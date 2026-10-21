@@ -10,7 +10,7 @@ import { AppError } from '../errors';
 export interface MovementInput {
   productId: string;
   batchId: string;
-  kind: 'opening' | 'purchase' | 'adjustment' | 'sale';
+  kind: 'opening' | 'purchase' | 'adjustment' | 'sale' | 'return_release';
   quantityBase: number;
   sourceId: string;
   unitId: string;

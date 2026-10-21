@@ -5,24 +5,30 @@
  *   before-commit  killed while writing the outbox event (the last row before COMMIT)
  *   after-commit   killed immediately after the transaction committed
  *   none           runs normally and prints the outcome as JSON (used for two-process races)
+ * op "return": records a return; mode "mid" is killed while writing the 2nd quarantine lot.
  * op "print": prints a receipt job; mode "kill-in-driver" is SIGKILLed while the (simulated)
  * driver has the job, i.e. after the claim was committed and before the result is recorded.
  */
 import { openLocalDatabase } from '../db/sqlite';
 import { AppError } from '../errors';
+import { AuthService } from '../services/auth';
 import { CatalogService } from '../services/catalog';
 import { ClockGuard } from '../services/clock';
 import { DraftService } from '../services/drafts';
 import { PrintService } from '../services/printing/print-service';
 import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
+import { ReturnsService } from '../services/returns';
 import { SalesService } from '../services/sales';
 
 const [dbPath, op, inputJson, actorJson, mode] = process.argv.slice(2);
 const db = openLocalDatabase(dbPath!);
 const prepare = db.prepare.bind(db);
 let movementInserts = 0;
+let lotInserts = 0;
 db.prepare = ((sql: string) => {
   if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2)
+    process.kill(process.pid, 'SIGKILL');
+  if (mode === 'mid' && sql.includes('INSERT INTO quarantine_lots') && ++lotInserts === 2)
     process.kill(process.pid, 'SIGKILL');
   if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events'))
     process.kill(process.pid, 'SIGKILL');
@@ -36,6 +42,24 @@ try {
     if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
     process.stdout.write(
       JSON.stringify({ ok: true, receiptNo: sale.receiptNo, already: sale.alreadyCompleted }),
+    );
+  } else if (op === 'return') {
+    const clock = new ClockGuard(db);
+    const service = new ReturnsService(db, clock, new AuthService(db, { now: () => ctx.now }));
+    void service.complete(ctx, JSON.parse(inputJson!)).then(
+      (r) => {
+        if (mode === 'after-commit') process.kill(process.pid, 'SIGKILL');
+        process.stdout.write(
+          JSON.stringify({ ok: true, returnNo: r.returnNo, already: r.alreadyCompleted }),
+        );
+      },
+      (error: unknown) =>
+        process.stdout.write(
+          JSON.stringify({
+            ok: false,
+            code: error instanceof AppError ? error.code : String(error),
+          }),
+        ),
     );
   } else if (op === 'print') {
     const driver = new SimulatedPrinterDriver();

@@ -19,6 +19,9 @@ export class MigrationError extends Error {
   override name = 'MigrationError';
 }
 
+/** First-line directive: run this migration with foreign keys off (see migrate()). */
+const FK_OFF_DIRECTIVE = /^-- migrate:foreign-keys-off$/m;
+
 const FILE_PATTERN = /(?:^|\/)(\d{4})_([a-z0-9_]+)\.sql$/;
 
 /** Builds an ordered, gap-free migration list from `{ path: sql }` (e.g. import.meta.glob). */
@@ -116,9 +119,21 @@ export function migrate(
     'INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)',
   );
   for (const migration of pending) {
+    // Table rebuilds of referenced tables follow SQLite's documented procedure: foreign keys are
+    // switched off OUTSIDE the transaction (the pragma is a no-op inside one), and the migration
+    // only commits if `PRAGMA foreign_key_check` finds no violation afterwards.
+    const fkOff = FK_OFF_DIRECTIVE.test(migration.sql);
+    if (fkOff) db.exec('PRAGMA foreign_keys = OFF');
     db.exec('BEGIN IMMEDIATE');
     try {
       db.exec(migration.sql);
+      if (fkOff) {
+        const violations = db.prepare('PRAGMA foreign_key_check').all();
+        if (violations.length > 0)
+          throw new MigrationError(
+            `foreign key check failed after the rebuild (${violations.length} violation(s))`,
+          );
+      }
       record.run(migration.version, migration.name, migration.checksum, now().toISOString());
       db.exec('COMMIT');
     } catch (error) {
@@ -127,6 +142,8 @@ export function migrate(
       throw new MigrationError(
         `Migration ${migration.version} (${migration.name}) failed and was rolled back: ${reason}`,
       );
+    } finally {
+      if (fkOff) db.exec('PRAGMA foreign_keys = ON');
     }
   }
 

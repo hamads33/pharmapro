@@ -164,7 +164,7 @@ export const MovementListInput = z.object({
 export const MovementRow = z.object({
   id: z.number().int(),
   occurredAt: z.string(),
-  kind: z.enum(['opening', 'purchase', 'adjustment', 'sale']),
+  kind: z.enum(['opening', 'purchase', 'adjustment', 'sale', 'return_release']),
   productId: Id,
   productName: z.string(),
   batchNo: z.string(),
@@ -249,6 +249,8 @@ export const StockIntegrity = z.object({
   mismatches: z.array(
     z.object({ batchId: Id, ledgerBase: z.number().int(), balanceBase: z.number().int() }),
   ),
+  /** Returns reconciliation (M2B-2): plain-language problems; empty when everything agrees. */
+  returnsProblems: z.array(z.string()),
 });
 
 // ---------------------------------------------------------------------------------------------

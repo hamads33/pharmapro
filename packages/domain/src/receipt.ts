@@ -295,3 +295,97 @@ export function sampleReceiptData(
     copy: { kind: 'test' },
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Return / refund receipt (M2B-2)
+// ---------------------------------------------------------------------------------------------
+
+export interface ReturnReceiptItem {
+  description: string;
+  unitLabel: string;
+  quantity: number;
+  /** The ORIGINAL sale's unit price. */
+  unitPricePaisa: number;
+  refundPaisa: number;
+}
+
+export interface ReturnReceiptData {
+  returnNumber: string;
+  issuedAtUtc: string;
+  originalReceiptNumber: string;
+  originalIssuedAtUtc: string;
+  /** 'refund' = cash paid back; 'inventory_only' = goods taken back, no money. */
+  kind: 'refund' | 'inventory_only';
+  reason: string;
+  recordedBy: string;
+  authorizedBy: string;
+  items: ReturnReceiptItem[];
+  refundPaisa: number;
+  pharmacy: ReceiptPharmacy | null;
+  copy:
+    | { kind: 'original' }
+    | { kind: 'reprint'; copyNumber: number; reprintedAtUtc: string; reprintedBy: string };
+}
+
+/** Return receipt: same paper rules as the sale receipt, clearly titled and never a sale. */
+export function returnReceiptHtml(
+  data: ReturnReceiptData,
+  format: ReceiptFormat = DEFAULT_RECEIPT_FORMAT,
+): string {
+  validateReceiptFormat(format);
+  const e = escapeHtml;
+  const p = data.pharmacy;
+  const parts: string[] = [];
+  if (p && p.name.trim()) {
+    parts.push(`<p class="center shop">${e(p.name.trim())}</p>`);
+    for (const line of p.addressLines.filter((l) => l.trim()))
+      parts.push(`<p class="center shop-line">${e(line.trim())}</p>`);
+    if (p.phone) parts.push(`<p class="center shop-line">Ph: ${e(p.phone)}</p>`);
+  }
+  parts.push(
+    `<p class="banner">${data.kind === 'refund' ? 'RETURN · CASH REFUND' : 'RETURN · NO REFUND'}</p>`,
+  );
+  if (data.copy.kind === 'reprint')
+    parts.push(`<p class="banner">REPRINT · COPY ${data.copy.copyNumber}</p>`);
+  parts.push('<hr class="rule solid">');
+  parts.push(`<dl class="meta">
+<dt>Return</dt><dd class="num">${e(data.returnNumber)}</dd>
+<dt>Date</dt><dd class="num">${e(formatReceiptDateTime(data.issuedAtUtc))}</dd>
+<dt>Original receipt</dt><dd class="num">${e(data.originalReceiptNumber)}</dd>
+<dt>Sold on</dt><dd class="num">${e(formatReceiptDateTime(data.originalIssuedAtUtc))}</dd>
+<dt>Recorded by</dt><dd>${e(data.recordedBy)}</dd>
+<dt>Authorised by</dt><dd>${e(data.authorizedBy)}</dd>
+</dl>`);
+  parts.push(`<p class="small summary">Reason: ${e(data.reason)}</p>`);
+  parts.push('<hr class="rule">');
+  parts.push('<ol class="items">');
+  data.items.forEach((item, i) => {
+    parts.push(`<li class="item">
+<p class="item-name">${i + 1}. ${e(item.description)}</p>
+<div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.refundPaisa)}</span></div>
+</li>`);
+  });
+  parts.push('</ol>');
+  parts.push('<hr class="rule solid">');
+  parts.push(
+    `<div class="totals"><span class="grand">${data.kind === 'refund' ? 'REFUND Rs' : 'REFUND'}</span><span class="num grand">${data.kind === 'refund' ? money(data.refundPaisa) : 'None'}</span></div>`,
+  );
+  const units = data.items.reduce((n, i) => n + i.quantity, 0);
+  parts.push(
+    `<p class="small summary">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} returned${data.kind === 'refund' ? ' · refunded in cash' : ''}</p>`,
+  );
+  parts.push('<hr class="rule">');
+  parts.push(
+    `<p class="center small">Returned medicines are kept aside for inspection and are not resold automatically.</p>`,
+  );
+  if (data.copy.kind === 'reprint')
+    parts.push(
+      `<p class="center small">Reprinted ${e(formatReceiptDateTime(data.copy.reprintedAtUtc))} by ${e(data.copy.reprintedBy)}.</p>`,
+    );
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Return ${e(data.returnNumber)}</title>
+<style>${css(format)}</style></head>
+<body><main class="receipt">
+${parts.join('\n')}
+</main></body></html>`;
+}

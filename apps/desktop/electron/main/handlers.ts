@@ -16,6 +16,7 @@ import { readProfile, saveProfile } from './services/profile';
 import { InventoryService } from './services/inventory';
 import type { ScryptParams } from './services/password';
 import { PurchasingService } from './services/purchasing';
+import { ReturnsService } from './services/returns';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 
@@ -63,6 +64,7 @@ export function createBackend(deps: HandlerDeps): Backend {
   const clock = db ? new ClockGuard(db) : null;
   const sales = db && clock ? new SalesService(db, clock) : null;
   const drafts = db && catalog ? new DraftService(db, catalog) : null;
+  const returns = db && clock && auth ? new ReturnsService(db, clock, auth) : null;
   const print =
     db && deps.printerDriver
       ? new PrintService(db, deps.printerDriver, {
@@ -116,6 +118,21 @@ export function createBackend(deps: HandlerDeps): Backend {
     listSales: (input) => need(sales).list(input),
     getSale: (input) => need(sales).get(input.id),
 
+    getSaleForReturn: (input, ctx) => need(returns).saleForReturn(input.saleId, ctx.now),
+    completeReturn: async (input, ctx) => {
+      const detail = await need(returns).complete(act(ctx), input);
+      // The return receipt prints only after the return is committed; a print problem never
+      // affects the return or the refund.
+      if (!detail.alreadyCompleted) print?.autoPrint(actorOf(ctx).id, detail.printJob.id);
+      return detail;
+    },
+    listReturns: (input) => need(returns).list(input),
+    getReturn: (input) => need(returns).get(input.id),
+    listQuarantine: (input, ctx) => need(returns).quarantine(input, ctx.now),
+    recordDisposition: (input, ctx) => need(returns).disposition(act(ctx), input),
+    getReturnsPolicy: () => need(returns).policy(),
+    saveReturnsPolicy: (input, ctx) => need(returns).savePolicy(act(ctx), input),
+
     getClockStatus: (_input, ctx) => need(clock).status(ctx.now),
     confirmClock: (input, ctx) => need(clock).confirm(act(ctx), input.note),
 
@@ -134,7 +151,8 @@ export function createBackend(deps: HandlerDeps): Backend {
     },
     listPrintJobs: (input) => need(print).listJobs(input),
     printJob: (input, ctx) => need(print).printJob(actorOf(ctx).id, input.jobId),
-    reprintSale: (input, ctx) => need(print).reprint(act(ctx), input.saleId, input.requestId),
+    reprintSale: (input, ctx) =>
+      need(print).reprint(act(ctx), input.saleId, input.requestId, input.returnId),
     resolveUncertainPrint: (input, ctx) =>
       need(print).resolveUncertain(act(ctx), input.jobId, input.resolution),
     listProducts: (input) => need(catalog).listProducts(input),
@@ -154,7 +172,10 @@ export function createBackend(deps: HandlerDeps): Backend {
     listMovements: (input) => need(inventory).listMovements(input),
     recordOpeningStock: (input, ctx) => need(inventory).recordOpeningStock(act(ctx), input),
     postAdjustment: (input, ctx) => need(inventory).postAdjustment(act(ctx), input),
-    checkStockIntegrity: () => need(inventory).checkIntegrity(),
+    checkStockIntegrity: () => ({
+      ...need(inventory).checkIntegrity(),
+      returnsProblems: need(returns).reconcile(),
+    }),
 
     listAuditLog: (input) => need(inventory).listAuditLog(input),
   };

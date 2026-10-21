@@ -40,6 +40,7 @@ const kindLabel: Record<MovementRow['kind'], string> = {
   purchase: 'Purchase',
   adjustment: 'Adjustment',
   sale: 'Sale',
+  return_release: 'Return released',
 };
 
 export function InventoryPage() {

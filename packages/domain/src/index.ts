@@ -6,3 +6,4 @@ export * from './expiry';
 export * from './fefo';
 export * from './scan';
 export * from './receipt';
+export * from './returns';

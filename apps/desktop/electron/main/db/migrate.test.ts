@@ -87,3 +87,42 @@ describe('migrate', () => {
     expect(() => db.exec('INSERT INTO c VALUES (99)')).toThrow(/FOREIGN KEY/);
   });
 });
+
+describe('table rebuilds with foreign keys off (-- migrate:foreign-keys-off)', () => {
+  const parentChild = loadMigrations({
+    '/m/0001_base.sql': `CREATE TABLE parent (id INTEGER PRIMARY KEY, v TEXT) STRICT;
+      CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL REFERENCES parent (id)) STRICT;
+      INSERT INTO parent VALUES (1, 'a'), (2, 'b'); INSERT INTO child VALUES (10, 1), (11, 2);`,
+  });
+  const fkOn = (db: ReturnType<typeof openLocalDatabase>) =>
+    (db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number }).foreign_keys;
+
+  it('rebuilds a referenced table keeping ids, then re-enables foreign keys', () => {
+    const db = openLocalDatabase(':memory:');
+    const good = loadMigrations({
+      ...{ '/m/0001_base.sql': parentChild[0]!.sql },
+      '/m/0002_rebuild.sql': `-- migrate:foreign-keys-off
+        CREATE TABLE parent_new (id INTEGER PRIMARY KEY, v TEXT NOT NULL CHECK (v <> '')) STRICT;
+        INSERT INTO parent_new SELECT * FROM parent; DROP TABLE parent; ALTER TABLE parent_new RENAME TO parent;`,
+    });
+    migrate(db, good);
+    expect(fkOn(db)).toBe(1);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(() => db.exec('INSERT INTO child VALUES (12, 99)')).toThrow(/FOREIGN KEY/);
+  });
+
+  it('rolls back a rebuild that would orphan referencing rows, and re-enables foreign keys', () => {
+    const db = openLocalDatabase(':memory:');
+    migrate(db, parentChild);
+    const bad = loadMigrations({
+      '/m/0001_base.sql': parentChild[0]!.sql,
+      '/m/0002_lossy.sql': `-- migrate:foreign-keys-off
+        CREATE TABLE parent_new (id INTEGER PRIMARY KEY, v TEXT) STRICT;
+        INSERT INTO parent_new SELECT * FROM parent WHERE id = 1; DROP TABLE parent; ALTER TABLE parent_new RENAME TO parent;`,
+    });
+    expect(() => migrate(db, bad)).toThrow(/foreign key check failed/);
+    expect(fkOn(db)).toBe(1);
+    expect(db.prepare('SELECT count(*) AS n FROM parent').get()).toEqual({ n: 2 });
+    expect(listAppliedMigrations(db).map((m) => m.version)).toEqual([1]);
+  });
+});

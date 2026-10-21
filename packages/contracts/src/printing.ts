@@ -158,7 +158,9 @@ export const PrintJobView = z.object({
   id: Id,
   saleId: Id,
   receiptNo: z.string(),
-  kind: z.enum(['sale_receipt', 'sale_reprint']),
+  kind: z.enum(['sale_receipt', 'sale_reprint', 'return_receipt', 'return_reprint']),
+  /** Set for return receipts (receiptNo is then the return number). */
+  returnId: Id.nullable(),
   copyNumber: z.number().int(),
   status: PrintJobStatus,
   attempts: z.number().int(),
@@ -174,7 +176,9 @@ export const PrintJobView = z.object({
 export type PrintJobView = z.infer<typeof PrintJobView>;
 
 export const PrintJobListInput = z.object({
+  /** With a sale id only: that sale's own receipts (not its return receipts). */
   saleId: Id.nullable().default(null),
+  returnId: Id.nullable().default(null),
   /** 'attention' = pending, failed, uncertain or processing. */
   filter: z.enum(['attention', 'all']).default('attention'),
   limit: z.number().int().min(1).max(200).default(50),
@@ -193,6 +197,8 @@ export type PrintJobList = z.infer<typeof PrintJobList>;
 export const PrintJobInput = z.object({ jobId: Id });
 export const ReprintInput = z.object({
   saleId: Id,
+  /** Reprint this return's receipt instead of the sale receipt. */
+  returnId: Id.nullable().default(null),
   /** Generated once per click; repeating the request never creates a second copy. */
   requestId: Id,
 });

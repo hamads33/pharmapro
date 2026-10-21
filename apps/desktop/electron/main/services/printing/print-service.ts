@@ -8,8 +8,14 @@ import type {
   PrintOutcomeView,
   ReceiptPreview,
 } from '@pharmapro/contracts';
-import { receiptHtml, sampleReceiptData } from '@pharmapro/domain';
-import type { ReceiptData, ReceiptFormat, ReceiptItem, ReceiptPharmacy } from '@pharmapro/domain';
+import { receiptHtml, returnReceiptHtml, sampleReceiptData } from '@pharmapro/domain';
+import type {
+  ReceiptData,
+  ReceiptFormat,
+  ReceiptItem,
+  ReceiptPharmacy,
+  ReturnReceiptData,
+} from '@pharmapro/domain';
 import { all, one, run, transaction } from '../../db/query';
 import type { LocalDatabase } from '../../db/sqlite';
 import { AppError, notFound } from '../../errors';
@@ -38,8 +44,9 @@ interface StoredReceipt {
 
 interface JobRow {
   id: string;
-  kind: 'sale_receipt' | 'sale_reprint';
+  kind: PrintJobView['kind'];
   sale_id: string;
+  return_id: string | null;
   copy_number: number;
   status: PrintJobView['status'];
   attempts: number;
@@ -83,9 +90,14 @@ export interface PrintServiceOptions {
 
 type Outcome = 'completed' | 'failed' | 'uncertain';
 
-const JOB_SELECT = `SELECT j.*, s.receipt_no, u.display_name AS requested_by_name,
+/** receipt_no is the document's own number: the return number for return receipts. */
+const JOB_SELECT = `SELECT j.*, coalesce(r.return_no, s.receipt_no) AS receipt_no, u.display_name AS requested_by_name,
   (SELECT a.simulated FROM print_attempts a WHERE a.job_id = j.id ORDER BY a.attempt_no DESC LIMIT 1) AS simulated
-  FROM print_jobs j JOIN sales s ON s.id = j.sale_id LEFT JOIN users u ON u.id = j.requested_by`;
+  FROM print_jobs j JOIN sales s ON s.id = j.sale_id LEFT JOIN returns r ON r.id = j.return_id
+  LEFT JOIN users u ON u.id = j.requested_by`;
+
+const isReturnJob = (kind: PrintJobView['kind']): boolean =>
+  kind === 'return_receipt' || kind === 'return_reprint';
 
 const INTERRUPTED =
   'The app stopped while this receipt was being sent to the printer, so it may or may not have printed. Check the paper, then choose "It printed" or "It did not print".';
@@ -338,6 +350,26 @@ export class PrintService {
   // Receipt rendering
   // ---------------------------------------------------------------------------------------------
 
+  private copyOf(job: JobRow): ReceiptData['copy'] & ReturnReceiptData['copy'] {
+    return job.copy_number > 1
+      ? {
+          kind: 'reprint',
+          copyNumber: job.copy_number,
+          reprintedAtUtc: job.created_at,
+          reprintedBy: job.requested_by_name ?? 'unknown',
+        }
+      : { kind: 'original' };
+  }
+
+  /** The frozen document of any job (sale or return receipt) rendered for the paper. */
+  private documentHtml(job: JobRow, format: ReceiptFormat): string {
+    if (isReturnJob(job.kind)) {
+      const doc = JSON.parse(job.payload) as Omit<ReturnReceiptData, 'copy'>;
+      return returnReceiptHtml({ ...doc, copy: this.copyOf(job) }, format);
+    }
+    return receiptHtml(this.receiptData(job), format);
+  }
+
   private receiptData(job: JobRow): ReceiptData {
     const doc = JSON.parse(job.payload) as StoredReceipt;
     return {
@@ -353,15 +385,7 @@ export class PrintService {
       tenderedPaisa: doc.tenderedPaisa,
       changePaisa: doc.changePaisa,
       pharmacy: doc.pharmacy !== undefined ? doc.pharmacy : toReceiptPharmacy(readProfile(this.db)),
-      copy:
-        job.kind === 'sale_reprint'
-          ? {
-              kind: 'reprint',
-              copyNumber: job.copy_number,
-              reprintedAtUtc: job.created_at,
-              reprintedBy: job.requested_by_name ?? 'unknown',
-            }
-          : { kind: 'original' },
+      copy: this.copyOf(job),
     };
   }
 
@@ -376,7 +400,7 @@ export class PrintService {
     } else {
       const job = one<JobRow>(
         this.db,
-        `${JOB_SELECT} WHERE j.sale_id = ? AND j.copy_number = 1`,
+        `${JOB_SELECT} WHERE j.sale_id = ? AND j.return_id IS NULL AND j.copy_number = 1`,
         input.source.saleId,
       );
       if (!job) throw notFound('Sale');
@@ -443,6 +467,7 @@ export class PrintService {
     return {
       id: r.id,
       saleId: r.sale_id,
+      returnId: r.return_id,
       receiptNo: r.receipt_no,
       kind: r.kind,
       copyNumber: r.copy_number,
@@ -469,8 +494,11 @@ export class PrintService {
     this.recoverInterrupted();
     const where: string[] = [];
     const params: string[] = [];
-    if (input.saleId) {
-      where.push('j.sale_id = ?');
+    if (input.returnId) {
+      where.push('j.return_id = ?');
+      params.push(input.returnId);
+    } else if (input.saleId) {
+      where.push('j.sale_id = ? AND j.return_id IS NULL');
       params.push(input.saleId);
     }
     if (input.filter === 'attention')
@@ -547,10 +575,10 @@ export class PrintService {
         // 2. Hand the frozen receipt to the driver (outside any transaction).
         const job = this.jobRow(jobId)!;
         const result = await this.callDriver({
-          html: receiptHtml(this.receiptData(job), settings.format),
+          html: this.documentHtml(job, settings.format),
           printerName,
           format: settings.format,
-          documentName: `Receipt ${job.receipt_no}`,
+          documentName: `${isReturnJob(job.kind) ? 'Return' : 'Receipt'} ${job.receipt_no}`,
         });
         const { outcome, code, message } = PrintService.outcomeOf(result);
 
@@ -606,7 +634,7 @@ export class PrintService {
       case 'completed':
         throw new AppError(
           'CONFLICT',
-          job.kind === 'sale_receipt'
+          job.copy_number === 1
             ? 'This receipt was already sent to the printer. Use Reprint for another copy.'
             : 'This copy was already sent to the printer.',
         );
@@ -633,27 +661,38 @@ export class PrintService {
    * A new, visibly marked copy of the ORIGINAL receipt. Never creates or changes a sale.
    * Idempotent per requestId: repeating the request returns the same copy, never a second one.
    */
-  async reprint(ctx: ActionContext, saleId: string, requestId: string): Promise<PrintJobView> {
+  async reprint(
+    ctx: ActionContext,
+    saleId: string,
+    requestId: string,
+    returnId: string | null = null,
+  ): Promise<PrintJobView> {
+    const kind = returnId ? 'return_reprint' : 'sale_reprint';
     if (!this.settings().printerName)
       throw new AppError('UNAVAILABLE', DRIVER_MESSAGES.not_configured);
     this.recoverInterrupted();
     const created = transaction(this.db, () => {
-      const existing = one<{ sale_id: string; kind: string }>(
+      const existing = one<{ sale_id: string; return_id: string | null; kind: string }>(
         this.db,
-        'SELECT sale_id, kind FROM print_jobs WHERE id = ?',
+        'SELECT sale_id, return_id, kind FROM print_jobs WHERE id = ?',
         requestId,
       );
       if (existing) {
-        if (existing.sale_id !== saleId || existing.kind !== 'sale_reprint')
+        if (
+          existing.sale_id !== saleId ||
+          existing.return_id !== returnId ||
+          existing.kind !== kind
+        )
           throw new AppError('CONFLICT', 'This request was already used for another receipt.');
         return false;
       }
       const original = one<JobRow>(
         this.db,
-        `${JOB_SELECT} WHERE j.sale_id = ? AND j.copy_number = 1`,
+        `${JOB_SELECT} WHERE j.sale_id = ? AND j.return_id IS ? AND j.copy_number = 1`,
         saleId,
+        returnId,
       );
-      if (!original) throw notFound('Sale');
+      if (!original) throw notFound(returnId ? 'Return' : 'Sale');
       if (original.status === 'pending' || original.status === 'failed')
         throw new AppError(
           'CONFLICT',
@@ -665,16 +704,19 @@ export class PrintService {
       const copy =
         one<{ n: number }>(
           this.db,
-          'SELECT max(copy_number) AS n FROM print_jobs WHERE sale_id = ?',
+          'SELECT max(copy_number) AS n FROM print_jobs WHERE sale_id = ? AND return_id IS ?',
           saleId,
+          returnId,
         )!.n + 1;
       const at = ctx.now.toISOString();
       run(
         this.db,
-        `INSERT INTO print_jobs (id, kind, sale_id, copy_number, status, attempts, payload, requested_by, created_at, updated_at)
-         VALUES (?, 'sale_reprint', ?, ?, 'pending', 0, ?, ?, ?, ?)`,
+        `INSERT INTO print_jobs (id, kind, sale_id, return_id, copy_number, status, attempts, payload, requested_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?)`,
         requestId,
+        kind,
         saleId,
+        returnId,
         copy,
         original.payload,
         ctx.actor.id,
@@ -683,10 +725,10 @@ export class PrintService {
       );
       writeAudit(this.db, {
         userId: ctx.actor.id,
-        action: 'receipt.reprint',
-        entityType: 'sale',
-        entityId: saleId,
-        summary: `Reprint requested for receipt ${original.receipt_no} (copy ${copy})`,
+        action: returnId ? 'return_receipt.reprint' : 'receipt.reprint',
+        entityType: returnId ? 'return' : 'sale',
+        entityId: returnId ?? saleId,
+        summary: `Reprint requested for ${returnId ? 'return' : 'receipt'} ${original.receipt_no} (copy ${copy})`,
         details: { jobId: requestId, copyNumber: copy },
         at: ctx.now,
       });
@@ -732,8 +774,8 @@ export class PrintService {
       writeAudit(this.db, {
         userId: ctx.actor.id,
         action: resolution === 'printed' ? 'receipt.print_confirmed' : 'receipt.print_not_printed',
-        entityType: 'sale',
-        entityId: job.sale_id,
+        entityType: job.return_id ? 'return' : 'sale',
+        entityId: job.return_id ?? job.sale_id,
         summary: `Receipt ${job.receipt_no}${job.copy_number > 1 ? ` (copy ${job.copy_number})` : ''}: interrupted print checked — ${resolution === 'printed' ? 'it printed' : 'it did not print'}`,
         details: { jobId },
         at: ctx.now,

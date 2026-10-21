@@ -71,7 +71,11 @@ describe('purchase posting', () => {
     expect(
       t.db.prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'purchase.post'").get(),
     ).toEqual({ n: 1 });
-    expect(await t.ok('checkStockIntegrity')).toEqual({ checkedBatches: 2, mismatches: [] });
+    expect(await t.ok('checkStockIntegrity')).toEqual({
+      checkedBatches: 2,
+      mismatches: [],
+      returnsProblems: [],
+    });
   });
 
   it('is idempotent: re-posting the same request changes nothing', async () => {

@@ -4,6 +4,7 @@ import {
   formatReceiptDateTime,
   receiptContentWidthMm,
   receiptHtml,
+  returnReceiptHtml,
   sampleReceiptData,
   validateReceiptFormat,
 } from './receipt';
@@ -137,5 +138,66 @@ describe('80 mm receipt (PRT-02)', () => {
 
   it('formats dates in Pakistan time regardless of the PC locale', () => {
     expect(formatReceiptDateTime('2026-12-31T19:30:00Z')).toBe('01/01/2027 12:30 AM');
+  });
+});
+
+describe('return receipt (M2B-2)', () => {
+  const base = {
+    returnNumber: '7C54-R000004',
+    issuedAtUtc: '2026-10-22T09:00:00Z',
+    originalReceiptNumber: '7C54-000123',
+    originalIssuedAtUtc: '2026-10-21T05:05:00Z',
+    kind: 'refund' as const,
+    reason: 'Damaged or defective — box crushed',
+    recordedBy: 'Bilal <Cashier>',
+    authorizedBy: 'Ayesha Owner',
+    items: [
+      {
+        description: 'Paramol 500 mg Tablet',
+        unitLabel: 'Strip',
+        quantity: 2,
+        unitPricePaisa: 3_000,
+        refundPaisa: 6_000,
+      },
+    ],
+    refundPaisa: 6_000,
+    pharmacy,
+    copy: { kind: 'original' as const },
+  };
+  it('names both documents, the people, the reason and the refund; never looks like a sale', () => {
+    const t = text(returnReceiptHtml(base));
+    for (const s of [
+      'RETURN · CASH REFUND',
+      'Return 7C54-R000004',
+      'Original receipt 7C54-000123',
+      'Sold on 21/10/2026 10:05 AM',
+      'Recorded by Bilal &lt;Cashier&gt;',
+      'Authorised by Ayesha Owner',
+      'Reason: Damaged or defective — box crushed',
+      '2 × Strip @ 30.00 60.00',
+      'REFUND Rs 60.00',
+      'not resold automatically',
+    ])
+      expect(t).toContain(s);
+    expect(t).not.toMatch(/TOTAL|Cash received|Change/);
+  });
+  it('an inventory-only return shows no money; reprints are marked', () => {
+    const t = text(
+      returnReceiptHtml({
+        ...base,
+        kind: 'inventory_only',
+        refundPaisa: 0,
+        copy: {
+          kind: 'reprint',
+          copyNumber: 2,
+          reprintedAtUtc: '2026-10-23T09:00:00Z',
+          reprintedBy: 'X',
+        },
+      }),
+    );
+    expect(t).toContain('RETURN · NO REFUND');
+    expect(t).toContain('REFUND None');
+    expect(t).toContain('REPRINT · COPY 2');
+    expect(t).not.toContain('refunded in cash');
   });
 });

@@ -8,3 +8,4 @@ export * from './ipc';
 export * from './api';
 export * from './sales';
 export * from './printing';
+export * from './returns';
