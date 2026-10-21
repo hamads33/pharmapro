@@ -41,7 +41,7 @@ const DAY = 86_400_000;
 const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString('base64url')}`;
 
 /**
- * Proposed defaults, pending the owner's commercial decision (DECISIONS_PENDING Q-80…Q-83).
+ * Proposed defaults, pending the owner's commercial decision (DECISIONS_PENDING Q-73…Q-76).
  * Every licence stores its own terms, so changing these affects only new licences.
  */
 export const DEFAULT_TERMS: Record<LicenseType, { days: number | null; policy: GracePolicy }> = {

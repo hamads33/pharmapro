@@ -28,17 +28,26 @@ test('packaged build: installed-mode data location, development overrides ignore
       PHARMAPRO_INSECURE_SECRET_STORE: '1',
       PHARMAPRO_ALLOW_HTTP_SYNC: '1',
       PHARMAPRO_E2E_HOOKS: '1',
+      PHARMAPRO_LICENSE_ENFORCE: '1',
+      PHARMAPRO_LICENSE_DEV_KEYS: '{"evil":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}',
+      PHARMAPRO_LICENSE_SERVER_URL: 'http://127.0.0.1:1',
     },
   });
   try {
     const page = await app.firstWindow();
-    // M5: the licence activation screen comes first. This build does not enforce licensing,
-    // so it can be skipped (with an explanation); development overrides cannot change that.
-    await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
-    await expect(
-      page.getByText('Licensing is not enforced in this version of PharmaPro.'),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Continue without activating' }).click();
+    // M5: the licence activation screen comes first when the OS can protect the device key
+    // (Windows DPAPI). Either way this build does not enforce licensing: it can be skipped, and
+    // development overrides (PHARMAPRO_LICENSE_*) cannot change that.
+    const first = page.getByRole('heading', {
+      name: /Activate PharmaPro|Create the administrator account/,
+    });
+    await first.first().waitFor();
+    if (await page.getByRole('heading', { name: 'Activate PharmaPro' }).isVisible()) {
+      await expect(
+        page.getByText('Licensing is not enforced in this version of PharmaPro.'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Continue without activating' }).click();
+    }
     await expect(
       page.getByRole('heading', { name: 'Create the administrator account' }),
     ).toBeVisible();

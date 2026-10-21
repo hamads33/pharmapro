@@ -2,7 +2,7 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: M4B complete in code, M4C prepared (not deployed).** Offline cash sales with batches, expiry and FEFO (M1–M2A); printing to the confirmed **Xprinter XP-T80Q** through the Windows driver, never silently reprinting an uncertain receipt (M2B-1); returns with authorisation and quarantine (M2B-2); idempotent background sync to PostgreSQL with reconciliation (M3A); a read-only owner dashboard (M3B); local backups, staged restore, disaster recovery and owner two-step verification (M4A); encrypted portable backups, honest second-copy status, mandatory owner MFA in production, a supervised recovery report, a durable sync-history archive and a Windows installer (M4B); a PostgreSQL / nginx / backup / point-in-time-recovery deployment kit tested only locally (M4C). **Nothing has been verified on a real Windows PC, scanner, printer or server, and nothing is deployed.** **Cloud sync is not a backup.** Status: [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md); gate: [`docs/FINAL_RELEASE_GATE.md`](docs/FINAL_RELEASE_GATE.md); open owner decisions: [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md).
+> **Current state: M5 commercial licensing implemented (advisory in installed builds), on top of M4B/M4C.** Offline cash sales with batches, expiry and FEFO; printing to the **Xprinter XP-T80Q**; returns; idempotent sync to PostgreSQL; a read-only owner dashboard; backups, encrypted portable copies, disaster recovery, owner MFA; a Windows installer; a PostgreSQL deployment kit (M0–M4C). **M5** adds signed, device-bound licences (Ed25519) verified offline on the desktop, a separate vendor licensing server and database, and a vendor-only licensing portal. Installed builds do not enforce licences until the owner approves (Q-73…Q-75). **Nothing has been verified on a real Windows PC, scanner, printer or server, and nothing is deployed.** Status: [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md); gate: [`docs/FINAL_RELEASE_GATE.md`](docs/FINAL_RELEASE_GATE.md); licensing: [`docs/M5_LICENSING_ARCHITECTURE.md`](docs/M5_LICENSING_ARCHITECTURE.md).
 
 ## Repository layout
 
@@ -11,13 +11,17 @@ apps/
   desktop/      Electron + React app: checkout and sales, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
   api/          Fastify cloud API: /health, sync (/sync/v1), owner reports and sign-in (/owner/v1), operator CLI, PostgreSQL migrations
   admin-web/    React owner dashboard (read-only reports, owner sign-in)
+  license-server/ Vendor licensing server (M5): own PostgreSQL database, activation API, vendor-admin API, operator CLI
+  license-admin/  Vendor licensing portal (M5): for PharmaPro vendor staff only, never for pharmacies
 packages/
   contracts/    Shared zod schemas: desktop IPC (methods, access levels, inputs/outputs) + API health
+  licensing/    Signed licence format, Ed25519 verification, device identity, licence states (no private key)
   domain/       Pure utilities: integer-paisa money, unit conversion, barcodes + GS1 scan parsing, expiry dates, FEFO, PKT time
   ui/           Shared Tailwind v4 design tokens + bundled Inter font
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
+  license/               Licensing database migrations + least-privilege role (separate database)
 deploy/         Server kit (M4C, never run on a real server yet): capacity check, PostgreSQL setup, systemd, nginx, WAL/nightly backups, PITR drill, monitoring
 scripts/        Operator recovery tools (cloud restore test, compare a desktop backup with the cloud, drill ingest)
 docs/           ARCHITECTURE, DECISIONS_PENDING, release reviews M1–M4C, FINAL_RELEASE_GATE, DISASTER_RECOVERY, BACKUP_ENCRYPTION, HARDWARE_ACCEPTANCE,
@@ -39,11 +43,13 @@ pnpm downloads the Electron binary during install. This is the only dependency a
 
 ## Run the three applications (development)
 
-| App                 | Command            | URL / window                                   |
-| ------------------- | ------------------ | ---------------------------------------------- |
-| Desktop cashier app | `pnpm dev:desktop` | Electron window (renderer dev server on :5173) |
-| Cloud API           | `pnpm dev:api`     | http://127.0.0.1:4000/health                   |
-| Owner dashboard     | `pnpm dev:web`     | http://localhost:5174                          |
+| App                     | Command                                       | URL / window                                                |
+| ----------------------- | --------------------------------------------- | ----------------------------------------------------------- |
+| Desktop cashier app     | `pnpm dev:desktop`                            | Electron window (renderer dev server on :5173)              |
+| Cloud API               | `pnpm dev:api`                                | http://127.0.0.1:4000/health                                |
+| Owner dashboard         | `pnpm dev:web`                                | http://localhost:5174                                       |
+| Licensing server        | `pnpm --filter @pharmapro/license-server dev` | http://127.0.0.1:4100/health (needs `LICENSE_DATABASE_URL`) |
+| Vendor licensing portal | `pnpm --filter @pharmapro/license-admin dev`  | http://localhost:5175                                       |
 
 - **Desktop:** on first launch, create the administrator account; sign in on later launches. The SQLite database is created at `%APPDATA%\PharmaPro POS\data\pharmapro.sqlite` on Windows (`~/.config/PharmaPro POS/data/` on Linux). In development you can isolate it with `PHARMAPRO_USER_DATA_DIR=<dir>`. On Linux as root (containers), run `pnpm --filter @pharmapro/desktop exec electron-vite dev -- --no-sandbox`.
 - **API:** copy `apps/api/.env.example` to `apps/api/.env`. Without `DATABASE_URL` the API starts and `/health` honestly reports `database: not_configured` (HTTP 503, `status: degraded`).
@@ -90,6 +96,11 @@ DATABASE_URL=postgres://… pnpm exec tsx scripts/recovery/compare-backup.ts bac
 sudo -u postgres env PATH="$PATH" deploy/backup/pitr-drill.sh
 # M4B backup benchmark (opt-in, on the catalog-perf database):
 PERF=1 PERF_DB_DIR=/tmp/big PHARMAPRO_INSECURE_SECRET_STORE=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/backup-perf
+# M5 licensing: server tests (real PostgreSQL) and the vendor portal E2E:
+TEST_DATABASE_URL=postgres://… TEST_APP_ROLE_URL=postgres://role:pass@127.0.0.1:5432/ pnpm --filter @pharmapro/license-server test
+TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/license-admin test:e2e
+# Licensing operator CLI (keys, admins, retention): docs/M5_LICENSE_SECURITY.md, docs/LICENSE_ADMIN_GUIDE.md
+pnpm --filter @pharmapro/license-server license:admin <keygen|register-key|activate-key|retire-key|trusted-keys|migrate|create-admin|reset-password|reset-mfa|disable-admin|purge>
 # Least-privilege role test (create a LOGIN role first; see database/postgres/roles.sql):
 TEST_APP_ROLE_URL=postgres://role:pass@127.0.0.1:5432/ TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/api exec vitest run src/db/roles
 # M3B owner dashboard E2E against the real API and PostgreSQL (without TEST_DATABASE_URL only the offline/signed-out checks run; SCREENSHOTS=1 refreshes docs/screenshots/m3b-dashboard):

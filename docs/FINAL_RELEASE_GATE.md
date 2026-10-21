@@ -13,26 +13,30 @@ Last consistency pass: 2026-10-21, after the final engineering review (see "Chan
 - **Production:** the pharmacy's live use.
 - **—** means the column does not apply.
 
-| #   | Gate                                                        | Critical | Code | Automated tests             | Windows            | Scanner    | Printer    | Staging    | Server PITR | Production              |
-| --- | ----------------------------------------------------------- | -------- | ---- | --------------------------- | ------------------ | ---------- | ---------- | ---------- | ----------- | ----------------------- |
-| 1   | Offline sales, stock, FEFO, returns, ledgers                | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 2   | Barcode / GS1 scanning                                      | Yes      | PASS | PASS (simulated keystrokes) | NOT TESTED         | NOT TESTED | —          | —          | —           | BLOCKED                 |
-| 3   | Printing; an uncertain receipt is never silently reprinted  | Yes      | PASS | PASS (simulated driver)     | NOT TESTED         | —          | NOT TESTED | —          | —           | BLOCKED                 |
-| 4   | Installer: install, upgrade, uninstall keeps data           | Yes      | PASS | PASS (Linux packaged smoke) | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 5   | Local backup, restore test, staged and startup restore      | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                 |
-| 6   | Backup files private to the user; BitLocker                 | Yes      | PASS | PASS (POSIX 0700/0600)      | NOT TESTED (W-71)  | —          | —          | —          | —           | BLOCKED                 |
-| 7   | Q-68/Q-72 second copy: honest redundancy, never unencrypted | Yes      | PASS | PASS                        | NOT TESTED (USB)   | —          | —          | —          | —           | BLOCKED                 |
-| 8   | Q-69 encrypted portable backup and import                   | Yes      | PASS | PASS                        | NOT TESTED (DPAPI) | —          | —          | —          | —           | BLOCKED                 |
-| 9   | Q-70 mandatory owner MFA; no endless code guessing          | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 10  | Durable sign-in and pairing limits (survive restarts)       | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 11  | Q-66 supervised recovery (dry run, never auto-activates)    | Yes      | PASS | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 12  | Q-67 archive repair beyond 30 days; fails closed            | Yes      | PASS | PASS (75-day history)       | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 13  | Sync idempotency; a sale or return is never split           | Yes      | PASS | PASS                        | NOT TESTED         | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 14  | Cloud PITR and dump restore                                 | Yes      | PASS | PASS (scratch clusters)     | —                  | —          | —          | —          | NOT TESTED  | BLOCKED                 |
-| 15  | HTTPS, TLS and security headers                             | Yes      | PASS | PASS (headers)              | —                  | —          | —          | NOT TESTED | —           | BLOCKED                 |
-| 16  | Server capacity (Lightsail shared with websites + MariaDB)  | Yes      | —    | —                           | —                  | —          | —          | NOT TESTED | —           | BLOCKED (authorisation) |
-| 17  | Code signing                                                | No       | —    | —                           | BLOCKED (no cert)  | —          | —          | —          | —           | —                       |
-| 18  | Performance                                                 | No       | PASS | PASS (Linux measured)       | NOT TESTED         | —          | —          | —          | —           | —                       |
+| #   | Gate                                                        | Critical | Code            | Automated tests             | Windows            | Scanner    | Printer    | Staging    | Server PITR | Production                      |
+| --- | ----------------------------------------------------------- | -------- | --------------- | --------------------------- | ------------------ | ---------- | ---------- | ---------- | ----------- | ------------------------------- |
+| 1   | Offline sales, stock, FEFO, returns, ledgers                | Yes      | PASS            | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                         |
+| 2   | Barcode / GS1 scanning                                      | Yes      | PASS            | PASS (simulated keystrokes) | NOT TESTED         | NOT TESTED | —          | —          | —           | BLOCKED                         |
+| 3   | Printing; an uncertain receipt is never silently reprinted  | Yes      | PASS            | PASS (simulated driver)     | NOT TESTED         | —          | NOT TESTED | —          | —           | BLOCKED                         |
+| 4   | Installer: install, upgrade, uninstall keeps data           | Yes      | PASS            | PASS (Linux packaged smoke) | NOT TESTED         | —          | —          | —          | —           | BLOCKED                         |
+| 5   | Local backup, restore test, staged and startup restore      | Yes      | PASS            | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                         |
+| 6   | Backup files private to the user; BitLocker                 | Yes      | PASS            | PASS (POSIX 0700/0600)      | NOT TESTED (W-71)  | —          | —          | —          | —           | BLOCKED                         |
+| 7   | Q-68/Q-72 second copy: honest redundancy, never unencrypted | Yes      | PASS            | PASS                        | NOT TESTED (USB)   | —          | —          | —          | —           | BLOCKED                         |
+| 8   | Q-69 encrypted portable backup and import                   | Yes      | PASS            | PASS                        | NOT TESTED (DPAPI) | —          | —          | —          | —           | BLOCKED                         |
+| 9   | Q-70 mandatory owner MFA; no endless code guessing          | Yes      | PASS            | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 10  | Durable sign-in and pairing limits (survive restarts)       | Yes      | PASS            | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 11  | Q-66 supervised recovery (dry run, never auto-activates)    | Yes      | PASS            | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 12  | Q-67 archive repair beyond 30 days; fails closed            | Yes      | PASS            | PASS (75-day history)       | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 13  | Sync idempotency; a sale or return is never split           | Yes      | PASS            | PASS                        | NOT TESTED         | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 14  | Cloud PITR and dump restore                                 | Yes      | PASS            | PASS (scratch clusters)     | —                  | —          | —          | —          | NOT TESTED  | BLOCKED                         |
+| 15  | HTTPS, TLS and security headers                             | Yes      | PASS            | PASS (headers)              | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 16  | Server capacity (Lightsail shared with websites + MariaDB)  | Yes      | —               | —                           | —                  | —          | —          | NOT TESTED | —           | BLOCKED (authorisation)         |
+| 17  | Code signing                                                | No       | —               | —                           | BLOCKED (no cert)  | —          | —          | —          | —           | —                               |
+| 18  | Performance                                                 | No       | PASS            | PASS (Linux measured)       | NOT TESTED         | —          | —          | —          | —           | —                               |
+| 19  | M5 licence signing, verification, device binding            | Yes      | PASS            | PASS                        | NOT TESTED (DPAPI) | —          | —          | —          | —           | BLOCKED                         |
+| 20  | M5 activation online/offline, renewal, transfer, revocation | Yes      | PASS            | PASS (real PostgreSQL, E2E) | NOT TESTED         | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 21  | M5 vendor portal and server security (MFA, roles, audit)    | Yes      | PASS            | PASS                        | —                  | —          | —          | NOT TESTED | —           | BLOCKED                         |
+| 22  | M5 licence enforcement in installed builds                  | Yes      | PASS (advisory) | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED (Q-73…Q-75, Q-78, Q-79) |
 
 The automated PASS for row 14 comes from a drill on scratch clusters, which is why it is not shown under Server PITR.
 
@@ -71,11 +75,12 @@ These were found by this review and fixed. Each has a test.
 | Contracts                    | 11 passed                                                                                 |
 | Dashboard unit               | 3 passed                                                                                  |
 | API                          | 63 passed, 1 skipped (opt-in benchmark)                                                   |
-| Desktop                      | 229 passed, 3 skipped (opt-in benchmarks)                                                 |
+| Desktop                      | 241 passed, 3 skipped (opt-in benchmarks)                                                 |
 | Architecture rules           | 9 passed                                                                                  |
-| **Total**                    | **373 passed, 0 failed**                                                                  |
-| Desktop E2E (Electron, Xvfb) | 51 passed, 19 skipped (opt-in: screenshots, packaged smoke, one review capture), 0 failed |
+| **Total**                    | **418 passed, 0 failed** (incl. M5: licensing 14, licence server 15)                      |
+| Desktop E2E (Electron, Xvfb) | 54 passed, 19 skipped (opt-in: screenshots, packaged smoke, one review capture), 0 failed |
 | Dashboard E2E                | 12 passed                                                                                 |
+| Vendor licensing portal E2E  | 3 passed                                                                                  |
 
 Lint, typecheck, format and build: clean. All runs used real PostgreSQL 16 (`TEST_DATABASE_URL`, `TEST_APP_ROLE_URL`).
 

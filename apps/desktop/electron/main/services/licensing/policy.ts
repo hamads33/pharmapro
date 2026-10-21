@@ -20,7 +20,7 @@ export const PRODUCTION_TRUSTED_KEYS: Readonly<Record<string, string>> = {};
 /** The vendor's licensing server (HTTPS). Empty until it is deployed: offline activation only. */
 export const LICENSE_SERVER_URL = '';
 
-/** Shown on the activation screen; the owner supplies the real contact (DECISIONS Q-86). */
+/** Shown on the activation screen; the owner supplies the real contact (DECISIONS Q-79). */
 export const SUPPORT_CONTACT = {
   phone: 'Not configured yet',
   email: 'Not configured yet',

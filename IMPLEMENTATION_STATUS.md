@@ -1,6 +1,6 @@
 # Implementation status
 
-**Milestone: M4B complete in code and automated tests; M4C prepared (deployment kit and runbooks, tested only locally).** Built on M0–M4A. **Nothing has been run on a real Windows PC, the iTech IT-5 scanner, the XP-T80Q printer or a real server. Nothing is deployed. Production deployment is prohibited** ([`docs/FINAL_RELEASE_GATE.md`](docs/FINAL_RELEASE_GATE.md)).
+**Milestone: M5 commercial licensing implemented and tested** (signed device-bound licences, vendor licensing server and portal, desktop activation), on top of M4B (complete in code) and M4C (prepared). **Installed builds run licensing in advisory mode (nothing blocked) until the owner approves the commercial policy (Q-73…Q-75). Nothing has been run on a real Windows PC, scanner, printer or server; nothing is deployed. Production deployment is prohibited** ([`docs/FINAL_RELEASE_GATE.md`](docs/FINAL_RELEASE_GATE.md), [`docs/M5_RELEASE_REVIEW.md`](docs/M5_RELEASE_REVIEW.md)).
 
 Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows PC, XP-T80Q or scanner available**). Evidence: [`docs/M4B_WINDOWS_HARDWARE_REVIEW.md`](docs/M4B_WINDOWS_HARDWARE_REVIEW.md), [`docs/M4C_STAGING_RELEASE_REVIEW.md`](docs/M4C_STAGING_RELEASE_REVIEW.md), [`docs/M4A_RELEASE_REVIEW.md`](docs/M4A_RELEASE_REVIEW.md) (backup, recovery, MFA, hardening; risk matrix), [`docs/DISASTER_RECOVERY.md`](docs/DISASTER_RECOVERY.md), [`docs/M3B_RELEASE_REVIEW.md`](docs/M3B_RELEASE_REVIEW.md) (dashboard), [`docs/M3A_RELEASE_REVIEW.md`](docs/M3A_RELEASE_REVIEW.md) (sync), [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md), and the M2B-2 / M2B-1 / M2A reviews.
 
@@ -58,6 +58,18 @@ To try cloud sync locally: start PostgreSQL and the API (`pnpm db:pg:migrate`, `
 To try the owner dashboard locally: with PostgreSQL and data synced as above, run `pnpm --filter @pharmapro/api sync:admin owner-invite you@example.com "Your name"`, start the API with `OWNER_COOKIE_SECURE=0` (plain http, development only), open the printed link with `http://localhost:5174` as the dashboard address, choose a password, and sign in.
 
 All commands (checks, PostgreSQL, E2E, screenshots, benchmark) are in [`README.md`](README.md).
+
+## Implemented in M5 (commercial licensing)
+
+| Area              | What actually works                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Licence format    | Versioned Ed25519-signed entitlements (`packages/licensing`), verified before parsing; trusted-key map for rotation; strictly increasing sequence                                                                                           |
+| Device binding    | Per-installation Ed25519 key, private key DPAPI-protected in `%APPDATA%\PharmaPro POS\license`, never in the pharmacy database or backups; copies elsewhere get a new identity                                                              |
+| Activation        | Online (licence key) and offline (request text → signed `.pplic`); idempotent; concurrent activations never exceed the device limit; one trial per device                                                                                   |
+| Lifecycle         | Renewal, trial→paid conversion, suspension, reinstatement, irreversible revocation, device-limit changes, transfer requests with vendor approval and identity check, supervised release; all reach the PC through signed refreshes or files |
+| Offline operation | States activated / renewal due / grace / emergency continuity / expired / suspended / revoked / activation required; clock high-water guard; a newer signed licence corrects a future-dated clock                                           |
+| Gate              | Enforce mode only: first-time setup, new sales, new purchases (retries and open shifts allowed); records, returns, reports, backups, restore, exports and sync never blocked. Installed builds: **advisory**                                |
+| Vendor side       | `apps/license-server` (separate PostgreSQL database and role, durable rate limits, append-only audit, CLI for keys/admins/retention); `apps/license-admin` portal with mandatory TOTP and roles                                             |
 
 ## Implemented in M4C (preparation only; nothing deployed)
 
@@ -172,6 +184,7 @@ Unchanged and still working from M0/M1:
 
 ## Not built (by instruction) or still stubbed
 
+- **Licensing go-live:** enforcement in installed builds, production signing key, licensing server deployment, TPM-backed keys (Q-73…Q-82).
 - **Production deployment, the pilot itself, code signing, mobile apps, SaaS, multi-branch, remote inventory editing:** not done. Cloud sync is **not a backup**.
 - **By design:** merging a restored desktop with a newer cloud (Q-66); rebuilding a cloud when the local archive is also missing (Q-67 fails closed); encrypting the main backups on the PC (Windows account + BitLocker instead).
 - **Q-72 (approved, built):** a copy leaving the PC is never unencrypted. Without a readable recovery key the second copy is refused (main backups and sales continue); old plaintext copies on the drive are reported, never silently deleted.
@@ -197,7 +210,7 @@ Final run on this branch after the M4B/M4C consistency pass (PostgreSQL 16 via `
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`                  | Pass, Pass (0 problems), Pass                                                                                                                                                                                                                                                            |
 | `pnpm test` (with `TEST_DATABASE_URL`, `TEST_APP_ROLE_URL`)         | **373 passed**, 4 skipped (opt-in benchmarks): domain 58, contracts 11, desktop 229, API 63, dashboard 3, architecture 9                                                                                                                                                                 |
 | `pnpm build`                                                        | Pass                                                                                                                                                                                                                                                                                     |
-| Desktop E2E (`xvfb-run -a pnpm test:e2e`, with `TEST_DATABASE_URL`) | **51 passed** (incl. M4B portable backup and scanner keystrokes), 19 opt-in skipped                                                                                                                                                                                                      |
+| Desktop E2E (`xvfb-run -a pnpm test:e2e`, with `TEST_DATABASE_URL`) | **54 passed** (incl. 3 M5 licensing against a real licensing server), 19 opt-in skipped                                                                                                                                                                                                  |
 | Dashboard E2E (real API + PostgreSQL)                               | **12 passed** (incl. the Q-70 enrolment gate)                                                                                                                                                                                                                                            |
 | Owner-report benchmark (`PERF=1`, 54,094 sales)                     | every report p95 ≤ 214 ms (overview 12 months 163 ms, top medicines 214 ms)                                                                                                                                                                                                              |
 | Sync benchmark (`PERF=1`, 6,000 products, 139,746 events)           | snapshot of 123,766 existing rows in 1,023 ms; upload 67 s (2,081 events/s, 281 batches); checkout during upload p50 3.9 / p95 11.5 / max 70 ms (2,282 sales); reconciliation 182 ms, matched; peak RSS 336 MB for the test process (desktop engine + cloud API + test harness together) |

@@ -1,4 +1,4 @@
-# Architecture (M0 – M4B, with the M4C deployment kit)
+# Architecture (M0 – M5, with the M4C deployment kit)
 
 This document records the consequential technical choices made in M0 (scaffold), M1 (local catalog, inventory and purchasing) M2A (offline checkout and sales engine), M2B-1 (Windows thermal receipt printing), M2B-2 (returns and refunds) and M3A (offline-first cloud database sync), and why. Product scope lives in `PRD.md`. Open product decisions are in `DECISIONS_PENDING.md`.
 
@@ -309,6 +309,15 @@ Retry and failure handling: lost response → resend → duplicates recognised �
 - **Security headers** on every response (nosniff, frame-deny, no-referrer, CSP `default-src 'none'` for API responses); HSTS only when `OWNER_COOKIE_SECURE` is on.
 - **Deployment kit (`deploy/`, M4C).** Not run on a real server: see `docs/runbooks/POSTGRES_DEPLOYMENT.md`.
 - Build: esbuild bundles to `dist/`. Runtime dependencies stay in `node_modules`.
+
+## Commercial licensing (M5)
+
+Full description: [M5_LICENSING_ARCHITECTURE.md](M5_LICENSING_ARCHITECTURE.md); security: [M5_LICENSE_SECURITY.md](M5_LICENSE_SECURITY.md).
+
+- `packages/licensing`: signed entitlement format v1 (Ed25519 over exact payload bytes), device identity, licence keys, offline requests, licence states, clock guard. No private key; architecture tests forbid signing code in the desktop.
+- `apps/license-server` + `database/license`: a separate Fastify app and PostgreSQL database (vendor admins with mandatory TOTP, customers, licences, installations, activation requests, transfers, append-only audit). The pharmacy cloud API cannot reach it and vice versa.
+- `apps/license-admin`: vendor-only portal.
+- Desktop: `services/licensing` (device key via the same SecretStore as sync, files under `<userData>/license`, gate in `handlers.ts` for setup / new sales / new purchases only), IPC `getLicenseStatus`, `activateLicenseOnline`, `createActivationRequest`, `importLicense`, `requestLicenseTransfer`, `refreshLicense`; error code `LICENSE_REQUIRED`. Build-time policy in `services/licensing/policy.ts` (installed builds: advisory).
 
 ## Owner dashboard (apps/admin-web)
 
