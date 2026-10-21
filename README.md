@@ -2,23 +2,23 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M1 (local catalog, inventory and purchasing).** Products, suppliers, purchases, opening stock, batches and audited adjustments are saved in the local SQLite database behind offline administrator sign-in. Checkout searches the real catalog but **cannot complete sales yet** (M2). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: Milestone M2A (offline checkout and sales engine).** On top of M1's catalog, inventory and purchasing, cashiers complete real **cash sales** offline: one SQLite transaction per sale with FEFO batch deduction, receipt numbers, sales history, unfinished bills kept across lock/restart, 2D GS1 pack scanning and a clock-rollback guard. **Receipts are not printed yet** (M2B) and **cloud sync is not active** (M3). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Repository layout
 
 ```text
 apps/
-  desktop/      Electron + React app: checkout, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
+  desktop/      Electron + React app: checkout and sales, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
   api/          Fastify cloud API (config validation, /health, PostgreSQL migrations)
   admin-web/    React owner dashboard (read-only shell)
 packages/
   contracts/    Shared zod schemas: desktop IPC (methods, access levels, inputs/outputs) + API health
-  domain/       Pure utilities: integer-paisa money, unit conversion, barcodes, expiry dates, FEFO, PKT time
+  domain/       Pure utilities: integer-paisa money, unit conversion, barcodes + GS1 scan parsing, expiry dates, FEFO, PKT time
   ui/           Shared Tailwind v4 design tokens + bundled Inter font
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
-docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, screenshots/
+docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A release reviews, WINDOWS_VERIFICATION, screenshots/
 tests/          Repository-wide architecture tests
 ```
 
@@ -65,11 +65,11 @@ pnpm test             # vitest: domain, contracts, desktop main/preload/cart, AP
 pnpm test:pg          # API tests including real-PostgreSQL migration + health tests
 pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
-pnpm screenshots      # regenerate docs/screenshots (desktop at 5 sizes, dashboard at 4)
+pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A set at 4, dashboard at 4)
 pnpm check            # format + lint + typecheck + test + build
 
-# M1 release-review extras (see docs/M1_RELEASE_REVIEW.md)
-PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf   # 6,000-product benchmark
+# Release-review extras (see docs/M1_RELEASE_REVIEW.md and docs/M2A_RELEASE_REVIEW.md)
+PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf   # 6,000 products + 1,000 sales
 PERF=1 PERF_DB_DIR=/tmp/big pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf
 REVIEW_LARGE_DB=/tmp/big xvfb-run -a pnpm --filter @pharmapro/desktop exec playwright test review-ui   # in-app latency
 ```

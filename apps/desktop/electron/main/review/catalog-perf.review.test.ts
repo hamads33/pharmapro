@@ -358,6 +358,37 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
       );
     }
 
+    // ---- Sales (M2A): 1,000 cash sales of 5 lines through the real completeSale path
+    const saleIds: string[] = [];
+    for (let n = 0; n < 1_000; n += 1) {
+      const lines = Array.from({ length: 5 }, (_, k) => {
+        const p = products[(n * 5 + k * 13 + 1) % products.length]!;
+        return { productId: p.id, unitId: p.units[0]!.id, quantity: 1, unitPricePaisa: 150 };
+      });
+      const saleId = randomUUID();
+      saleIds.push(saleId);
+      await time('write: completeSale (5 lines)', () =>
+        call('completeSale', {
+          saleId,
+          lines,
+          payment: { method: 'cash', tenderedPaisa: 1_000 },
+          expectedTotalPaisa: 750,
+        }),
+      );
+    }
+    for (let n = 0; n < 50; n += 1)
+      await time('write: completeSale replay (idempotent)', () =>
+        call('completeSale', {
+          saleId: saleIds[n]!,
+          lines: Array.from({ length: 5 }, (_, k) => {
+            const p = products[(n * 5 + k * 13 + 1) % products.length]!;
+            return { productId: p.id, unitId: p.units[0]!.id, quantity: 1, unitPricePaisa: 150 };
+          }),
+          payment: { method: 'cash', tenderedPaisa: 1_000 },
+          expectedTotalPaisa: 750,
+        }),
+      );
+
     // ---- Read workload
     const sizes = Object.fromEntries(
       [
@@ -368,6 +399,8 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
         'stock_movements',
         'purchase_items',
         'audit_log',
+        'sales',
+        'outbox_events',
       ].map((t) => [t, (db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n]),
     );
     const prefixes = [
@@ -409,6 +442,8 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
       );
       await time('inventory: history (300)', () => call('listMovements', { limit: 300 }));
       await time('purchases: list', () => call('listPurchases', { limit: 200 }));
+      await time('sales: history (200)', () => call('listSales', { limit: 200 }));
+      await time('sales: open detail', () => call('getSale', { id: saleIds[saleIds.length - 1]! }));
       await time('audit: list (300)', () => call('listAuditLog', { limit: 300 }));
     }
     const integrity = (await time('diagnostics: ledger reconciliation', () =>
@@ -445,6 +480,8 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
     // Budgets: scanning must feel instant; management screens must stay responsive.
     expect(p95('checkout: barcode scan')).toBeLessThan(25);
     expect(p95('checkout: name search')).toBeLessThan(100);
+    // A cash sale must complete well within a cashier's patience (one transaction, fsync'd).
+    expect(p95('write: completeSale (5 lines)')).toBeLessThan(150);
     for (const s of summary.filter(
       (x) =>
         !x.operation.startsWith('write') &&

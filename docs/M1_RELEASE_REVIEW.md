@@ -8,6 +8,8 @@ Date: 2026-10-20 · Scope: M1 (local catalog, inventory, purchasing, offline aut
 - **M1 go-live on the pharmacy PC: BLOCKED** until the Windows checks in [`WINDOWS_VERIFICATION.md`](WINDOWS_VERIFICATION.md) §A–C pass.
 - **Real billing and receipt printing: BLOCKED.** M2 has not started, and production blockers P-01…P-08 below are open.
 
+> **Update (M2A, 2026-10-21):** the production blockers in §4 are re-assessed in [`M2A_RELEASE_REVIEW.md`](M2A_RELEASE_REVIEW.md) §5. P-01 is resolved for cash sales, P-03 is resolved in software (hardware still unverified), P-05 is mitigated, and R-04 (bill lost on lock) is fixed. The rest of this document is the M1 record and is unchanged.
+
 The review added independent tests rather than re-reading the M1 suite. All new tests live in `apps/desktop/electron/main/review/` and `apps/desktop/tests/e2e/review-ui.spec.ts`.
 
 ## 1. Database invariants

@@ -1,19 +1,19 @@
 # Implementation status
 
-**Milestone: M1 — local product catalog, pharmacy inventory and purchasing.** Built on the M0 scaffold without redesigning it. **Work stops here; M2 (sales, payment, receipts) has not been started.**
+**Milestone: M2A — the real offline checkout and sales engine.** Built on M0/M1 without redesigning them. **Work stops here: M2B (receipt printing, reprint, returns) and M3 (cloud sync) have not been started.**
 
-Last updated: 2026-10-20, after the **M1 release-readiness review** (Linux container; no Windows hardware available).
+Last updated: 2026-10-21 (Linux container; no Windows PC, scanner or printer available). Full evidence: [`docs/M2A_RELEASE_REVIEW.md`](docs/M2A_RELEASE_REVIEW.md).
 
-## Release-readiness assessment (M1 review)
+## Release-readiness assessment
 
-| Question                                                                                     | Result      | Evidence                                                                                                                                              |
-| -------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1 database invariants (pack conversion, ledger, idempotency, authorization, crash recovery) | **PASS**    | [`docs/M1_RELEASE_REVIEW.md`](docs/M1_RELEASE_REVIEW.md) §1; `apps/desktop/electron/main/review/*.review.test.ts`, `db/schema.test.ts`, `ipc.test.ts` |
-| Realistic catalog performance and reconciliation (6,000 products, 15,000 batches)            | **PASS**    | §2: scan p95 0.7 ms (service) / 22 ms (in app), name search p95 9.2 ms, all management screens < 500 ms, 0 ledger mismatches                          |
-| Approved cashier-first UI preserved                                                          | **PASS**    | §3; `apps/desktop/tests/e2e/review-ui.spec.ts` (4 sizes)                                                                                              |
-| M1 functionality overall (this environment)                                                  | **PASS**    | All gates below green; 3 minor defects fixed during the review (R-01…R-03)                                                                            |
-| M1 go-live on the pharmacy PC                                                                | **BLOCKED** | Windows checks W-01…W-20 in [`docs/WINDOWS_VERIFICATION.md`](docs/WINDOWS_VERIFICATION.md) not run                                                    |
-| Real billing / receipt printing                                                              | **BLOCKED** | M2 not built; production blockers P-01…P-08 (below)                                                                                                   |
+| Question                                                                                         | Result      | Evidence                                                                                                         |
+| ------------------------------------------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| M2A sales engine (atomicity, FEFO, idempotency, crash recovery, drafts, clock guard, GS1, roles) | **PASS**    | M2A review §1–2; `services/sales.test.ts`, `drafts.test.ts`, `review/sale-crash.review.test.ts`, E2E `m2a-sales` |
+| Performance with a realistic catalog (6,000 products, 1,000 sales)                               | **PASS**    | Sale p95 9.5 ms; scan p95 0.7 ms (M2A review §3)                                                                 |
+| Approved cashier-first UI preserved (1024/1366/1600/1920)                                        | **PASS**    | `review-ui.spec.ts`; `docs/screenshots/m2a-desktop/`                                                             |
+| M0/M1 regression                                                                                 | **PASS**    | All suites below green                                                                                           |
+| Real billing on the pharmacy PC                                                                  | **BLOCKED** | Windows/hardware checks (W-01…W-20, W-32…W-38) and owner decisions Q-19…Q-26                                     |
+| Receipt printing                                                                                 | **BLOCKED** | Not built (M2B, D-05)                                                                                            |
 
 ## How to run
 
@@ -24,97 +24,119 @@ pnpm dev:api            # http://127.0.0.1:4000/health
 pnpm dev:web            # http://localhost:5174
 ```
 
-On first launch the desktop asks you to create the administrator account. All commands (checks, PostgreSQL, E2E, screenshots) are in [`README.md`](README.md).
+On first launch the desktop asks you to create the administrator account. To try a sale:
 
-## Implemented in M1
+1. Add a product with a price, and record opening stock (or a purchase).
+2. At Checkout scan or search the product, press **F4**, type the cash received and press **Enter**.
 
-| Area                           | What actually works                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Offline sign-in and roles      | First-run administrator setup; sign-in/lock; scrypt-hashed passwords; 5-failure 60 s lockout; admin and cashier roles; admins add users, deactivate/activate (never the last admin or themselves), reset passwords; everyone can change their own password. The session exists only in the main process                                                                                                                                                                                                                                                                                                                                           |
-| Authorized IPC                 | 30 contract methods with zod input **and** output validation in main, access levels `public` / `signed_in` / `admin`, plain-language error envelopes with field errors. **Every catalog, stock, purchase and user write is admin-only**, enforced in main regardless of the UI                                                                                                                                                                                                                                                                                                                                                                    |
-| SQLite schema (migration 0002) | Users, append-only audit log, products, units, barcodes, price history, suppliers, purchases + items, opening stock entries, adjustments, batches, append-only stock movements and a trigger-maintained balance projection. Database-level enforcement of integer money/quantities, one base unit, barcode → unit of the same product, one expiry per batch number, non-negative stock, correct running balances and immutability (see ARCHITECTURE.md)                                                                                                                                                                                           |
-| Products                       | Searchable compact list (name, generic, SKU or barcode) with Active / No barcode / Disabled filters. Side-sheet editor: brand, strength, dosage form, generic, manufacturer, SKU; base unit + pack sizes with integer "contains" and **independent prices** (proportional price offered as a clickable suggestion only, Q-03); default selling unit; scan-to-add barcodes per pack size with live duplicate check and GTIN check-digit warning; low-stock threshold in any unit; active flag. Pack sizes lock once stock exists in them; base unit cannot be replaced. Ctrl+S, "Save & add another" (keeps the unit layout), discard confirmation |
-| Suppliers                      | List, search, add/edit, active flag, purchase count and last invoice date                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Purchases                      | Posted list and detail sheet. Entry form: supplier (with inline "New supplier"), invoice no./date, notes; **scan or type to add a line** (barcode selects the pack unit); qty, batch, expiry as MM/YYYY with live feedback, unit cost; live base-unit and line totals; confirmation summary; transactional, idempotent posting; duplicate invoice per supplier refused; expired batches refused; batch/expiry conflicts refused. Unposted draft kept in memory while switching screens                                                                                                                                                            |
-| Inventory                      | By product (sellable vs expired, batches, next expiry, low-stock status), by batch (In stock / Expiring ≤ 90 d / Expired / All, status chips), stock history (immutable movements with user, reason, unit and base quantities, running balance). Opening stock entry (expired stock only with acknowledgement). Audited adjustments with reason codes tied to direction, mandatory note, before→after preview, never below zero. Stock ledger reconciliation check in Settings › Diagnostics                                                                                                                                                      |
-| Checkout (still read-only)     | M0 fictional catalog **removed**. Search and scan query the real SQLite catalog over IPC: exact barcode → product **and** unit (Q-02); name/generic search uses the default unit; unknown barcodes never guess; disabled products/unsold pack barcodes explained; eligible stock excludes expired batches. The bill is in memory only, stock is untouched, **Complete sale stays disabled**                                                                                                                                                                                                                                                       |
-| Activity log                   | Settings › Activity log (admin): sign-ins/failures/lockouts, users, products and prices, suppliers, purchases, opening stock, adjustments                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Domain additions               | Expiry parsing (MM/YYYY → month end), Pakistan "today", FEFO allocation, stock description in pack terms, proportional price suggestion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+All commands (checks, PostgreSQL, E2E, screenshots, benchmark) are in [`README.md`](README.md).
 
-Unchanged from M0 and still working: app shell, status bar, honest device/sync states, shortcuts, scanner input test, API `/health` and PostgreSQL migrations, owner dashboard shell.
+## Implemented in M2A
 
-## Stubbed or intentionally not built (M1 scope)
+| Area                     | What actually works                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cash sale                | **F4** opens payment with the cash field focused. Quick amounts, live change / short-by. **Enter** completes the sale. One SQLite transaction writes everything: header, immutable line snapshots, FEFO or pinned batch allocations, negative stock movements (balances via trigger), cash payment, a `pending` receipt print job, a `sale.completed` outbox event, draft removal and an audit entry |
+| Receipt number           | `XXXX-000001` style (installation prefix + gapless counter, assigned inside the transaction). Shown in large type with the change to give. Provisional format (Q-19)                                                                                                                                                                                                                                 |
+| Safety                   | Prices re-checked against the catalog (a changed price is refused with both prices and an _Update prices_ action; never re-priced silently). Expected total must match. Insufficient or expired stock refused per line with the reason. Nothing is written by any refusal                                                                                                                            |
+| Idempotency              | The bill's `saleId` exists from its first item; double clicks, retries, lost answers and crash-then-retry return the original sale (`alreadyCompleted`) and never deduct stock twice                                                                                                                                                                                                                 |
+| Unfinished bills         | Saved per user as you scan; **Lock** saves first (and refuses to lock if it cannot). The bill is restored at sign-in, after a crash and after a restart, with prices refreshed. Another user sees only "X has an unfinished bill" and can neither open, change, clear nor complete it. **Clear bill** asks for confirmation and is audited                                                           |
+| 2D GS1 DataMatrix        | Pure adapter for 1D codes and GS1 element strings (`]d2`/`]C1`/`]Q3`/`]e0`, FNC1 as ASCII 29, bracketed form). **Ctrl+]** in the scan box inserts the separator. The GTIN must match the catalog, the batch must have been received with the same expiry, the pack must not be expired, and a serial is sold once. A pack line is pinned to its batch and its quantity follows the scans             |
+| Clock guard              | If the PC clock is > 10 min behind the latest recorded activity, sales pause with a red strip; an administrator confirms the clock with a note (audited). Limits are documented in ARCHITECTURE.md                                                                                                                                                                                                   |
+| Sales history            | Real list (today / all, receipt search, count and cash total), detail sheet: lines, batches and expiry, serials, payment, print status. Reprint is disabled until M2B                                                                                                                                                                                                                                |
+| Print and sync contracts | `print_jobs` table, `ReceiptPrinter` / `PrintQueue` interfaces; the UI states "Receipt not printed — no printer set up". `outbox_events` captured durably; Sync Center shows the real number of queued sales; sync stays "Not set up"                                                                                                                                                                |
+| Roles                    | Cashiers and admins complete sales. There is no price-override or discount path for anyone. Stock adjustments and catalog writes remain admin-only                                                                                                                                                                                                                                                   |
+| Schema                   | Migration `0003_sales.sql`: stock ledger rebuilt to accept `sale` movements (negative only). New tables: sales, lines, allocations, pack codes, payments, print jobs, outbox, sequences, drafts. Immutability triggers on all of them. Pre-upgrade snapshot taken automatically                                                                                                                      |
 
-- **Sales:** no sale finalization, payment collection, receipt numbering, receipt printing, returns or sales history (M2). The checkout bill is not saved and does not change stock.
-- **FEFO at sale time:** the allocation function exists and is tested against real batches. It is not applied to anything yet because no sales exist.
-- **Cloud sync:** no outbox and no sync (M3). Dashboard still shows "never synced".
-- **Hardware:** scanner and printer remain interfaces / "not verified" / "not set up".
-- **Not in M1:** cost valuation/margins, purchase returns, catalog import, auto-lock, pharmacy profile and receipt settings (see DECISIONS_PENDING Q-13 … Q-18).
+Unchanged and still working from M0/M1:
+
+- offline sign-in and roles;
+- products, suppliers, purchases, opening stock, adjustments;
+- inventory views and the activity log;
+- diagnostics, the API `/health` endpoint, and the dashboard shell.
+
+## Not built (by instruction) or still stubbed
+
+- **Physical receipt printing, reprint, cash drawer:** M2B. Each sale stores a pending print job.
+- **Refunds / returns:** M2B. The Returns page is still a placeholder.
+- **Cloud sync:** M3. Events are queued locally and never sent.
+- **Not built at all:**
+  - discounts, tax, card/wallet/credit payments (D-02, D-08, D-10);
+  - cash rounding (Q-20);
+  - idle auto-lock (Q-13; now safe to add, since locking keeps the bill);
+  - reports;
+  - SaaS / multi-branch.
 
 ## Tested
 
 Final run on this branch:
 
-| Command                                                               | Result                                                                                                                                                                       |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                                   | Pass                                                                                                                                                                         |
-| `pnpm lint`                                                           | Pass (0 problems)                                                                                                                                                            |
-| `pnpm typecheck`                                                      | Pass (all packages + root)                                                                                                                                                   |
-| `pnpm test` with `TEST_DATABASE_URL`                                  | **150 passed**, 1 skipped (opt-in benchmark): domain 33, contracts 11, desktop 83 (incl. 8 review tests), API 13 (3 against real PostgreSQL 16), dashboard 3, architecture 7 |
-| `pnpm build`                                                          | Pass                                                                                                                                                                         |
-| Desktop E2E (`xvfb-run -a pnpm --filter @pharmapro/desktop test:e2e`) | **14 passed** (10 M1 workflow + 4 UI-preservation review); 6 opt-in tests skipped (5 screenshots, 1 large-catalog latency, which passed separately)                          |
-| Dashboard E2E                                                         | **2 passed**                                                                                                                                                                 |
-| Screenshots                                                           | Desktop at 1024×640, 1366×768, 1366×705, 1600×900, 1920×1080 (16 screens each at the four required sizes)                                                                    |
-| Dev mode                                                              | `electron-vite dev`: setup, sign-in and Products page loaded with HMR and no console/CSP errors                                                                              |
+| Command                                            | Result                                                                                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`, `pnpm lint`, `pnpm typecheck` | Pass, Pass (0 problems), Pass                                                                                                                      |
+| `pnpm test` with `TEST_DATABASE_URL`               | **201 passed**, 1 skipped (opt-in benchmark): domain 47, contracts 11, desktop 120, API 13 (incl. real PostgreSQL 16), dashboard 3, architecture 7 |
+| `pnpm build`                                       | Pass                                                                                                                                               |
+| Desktop E2E (`xvfb-run -a pnpm test:e2e`)          | **22 passed**: 10 M1 workflow, 4 UI preservation at 4 sizes, 8 M2A sales. 10 opt-in skipped (screenshots, large-catalog latency)                   |
+| Dashboard E2E                                      | **2 passed**                                                                                                                                       |
+| Benchmark (`PERF=1`)                               | Pass: completeSale p95 9.5 ms, scan p95 0.7 ms, all screens < 500 ms                                                                               |
+| Screenshots                                        | `docs/screenshots/m2a-desktop/`: 10 M2A states × 4 sizes. `docs/screenshots/desktop/`: M1 set refreshed                                            |
 
-What the desktop tests cover, specifically:
+M2A test coverage requested by the owner:
 
-- **Migrations:** fresh, repeat, rollback, newer-DB refusal, checksum, pre-upgrade snapshot to v2.
-- **Real catalog search:** ranking, generic name, LIKE wildcard escaping.
-- **Barcode-unit lookup:** barcode → product + unit; unknown; disabled product; unsold unit.
-- **Stock conversions:** box/strip/tablet → base units in purchases, adjustments and display.
-- **Batch selection:** FEFO over real batches, skipping expired and empty ones.
-- **Purchase posting:** atomic purchase + batches + movements + audit; idempotent replay; conflicting replay; duplicate invoice; expiry conflict; expired batch.
-- **Adjustment auditing:** reason/note required, before→after in the audit log, negative stock refused with nothing written.
-- **Failure rollback:** an invalid line, and a forced mid-transaction database failure, both leave every table empty.
-- **Authorization:** full method × role matrix; deactivated user; hand-crafted IPC from a cashier session in the real app.
+| Requested                  | Where                                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| FEFO, cross-batch          | `sales.test.ts` (earliest first; 3-batch split; two lines of one product); ledger fuzz with sales                                  |
+| Insufficient stock         | `sales.test.ts` (message, zero writes, counter unchanged); E2E/UI line errors                                                      |
+| Expired batches            | `sales.test.ts` (expired never sold; expiring today sellable; message counts expired stock); 2D expired pack refused               |
+| Pack conversions           | `sales.test.ts` (box + strip + tablet in one bill, base quantities and independent prices); DB `CHECK`s                            |
+| Repeated submission        | replay returns original; tampered replay CONFLICT; E2E double click                                                                |
+| Concurrency                | 8 simultaneous identical calls; two bills racing for the last stock; **two OS processes** (same id; competing for stock)           |
+| Power/process interruption | SIGKILL between movements, before COMMIT, after COMMIT; draft saved then killed. Power loss itself: **not verifiable here** (W-32) |
+| Payment accuracy           | exact paisa totals and change, exact cash, short cash, total mismatch                                                              |
+| Audit attribution          | cashier id on sale, movements, payment and audit; clock confirmation and bill clearing audited                                     |
+| Rollback                   | every refusal leaves all 9 sale tables, movements, audit and the receipt counter unchanged                                         |
+| Unfinished-cart recovery   | drafts per user, refresh on restore, dropped lines reported, other user blocked; E2E lock/other cashier/restore and app restart    |
 
 ## Unverified
 
-- **Windows** (app data path, `node:sqlite` in Windows Electron, native title bar, DPI scaling, single-instance): **NOT VERIFIED**.
-- **Barcode scanner:** scans were simulated as typed text + Enter. 2D/GS1 DataMatrix input (which contains group separators) is not parsed. **NOT VERIFIED.**
-- **Performance** with a realistic catalog (thousands of products) on the target PC: not measured (D-07).
+- **Windows:**
+  - runtime, `node:sqlite` on Windows, durability including power loss;
+  - DPI scaling;
+  - the M1 → M2A upgrade with real data.
+
+  **NOT VERIFIED** (W-01…W-09, W-32…W-38).
+
+- **Scanner:**
+  - all scans were simulated as typed text;
+  - real 2D scanner output and its group-separator setting: **NOT VERIFIED** (W-19, W-35).
+- **Printer:** none; nothing claims printing works.
 - **Usability with pharmacy staff:** not tested.
-- **Password-hash cost on the target PC** (116 ms measured on this container): not measured.
-
-## Review tests (added by the M1 release review)
-
-| Test                                                                        | Command                                                                                             | Result                              |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Randomized ledger reconciliation, 3 seeds × 600 ops                         | part of `pnpm test`                                                                                 | PASS, 0 discrepancies               |
-| Crash recovery with SIGKILLed child process (mid-transaction, after commit) | part of `pnpm test`                                                                                 | PASS                                |
-| Hostile search input, write attribution, overflow handling                  | part of `pnpm test`                                                                                 | PASS (overflow was a defect, fixed) |
-| Catalog benchmark, 6,000 products                                           | `PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf`         | PASS (numbers in the review)        |
-| Real-app latency on that catalog                                            | `REVIEW_LARGE_DB=<dir> xvfb-run -a pnpm --filter @pharmapro/desktop exec playwright test review-ui` | PASS: scan → line p95 22 ms         |
-| UI preservation at 1024/1366/1600/1920                                      | part of desktop E2E                                                                                 | PASS                                |
 
 ## Blocked
 
-- **Nothing blocks M1 functionality in this environment.**
-- **M1 go-live is blocked on Windows verification** (W-01…W-20: runtime, `node:sqlite` on Windows, durability including power loss, scaling, scanner).
-- **Production blockers before real billing and receipt printing** (details in `docs/M1_RELEASE_REVIEW.md` §4):
-  - **P-01:** M2 not built.
-  - **P-02:** Windows verification.
-  - **P-03:** 2D GS1 DataMatrix scans cannot be matched (D-04, R-07).
-  - **P-04:** printer decision and tests (D-05).
-  - **P-05:** expiry trusts the PC clock (R-08).
-  - **P-06:** auth decisions Q-09/Q-11/Q-13.
-  - **P-07:** workstation security and backup (Q-12, OPS-01/02).
-  - **P-08:** payment/tax/discount/return policies (D-02/D-08/D-10).
-- Recommended resolutions for Q-06 and Q-09…Q-13 are in `docs/DECISIONS_PENDING.md`. **None was applied**; all are designed to be non-breaking.
+- **Nothing blocks M2A functionality in this environment.**
+- **Real billing on the pharmacy PC** is blocked by two things:
+  - **Windows verification:** W-01…W-20 and W-32…W-38 (`docs/WINDOWS_VERIFICATION.md`).
+  - **Owner approval** of the M2A policies in `docs/DECISIONS_PENDING.md`:
+    - Q-19 receipt number format (with FBR D-02);
+    - Q-20 cash rounding;
+    - Q-21 clock-guard tolerance and who confirms;
+    - Q-24 price-change handling;
+    - Q-26 scanner GS1 setup.
+
+  Older items Q-09/Q-11/Q-13 remain open.
+
+- **Receipt printing** is blocked on the printer decision (D-05) and M2B.
+- Production blockers from the M1 review are re-assessed in `docs/M2A_RELEASE_REVIEW.md` §5:
+  - P-01 resolved for cash sales;
+  - P-03 resolved in software;
+  - P-05 mitigated;
+  - P-02, P-04, P-07 and P-08 remain open.
 
 ## Next milestone
 
-**M2 — offline sales and hardware** (not started): sale finalization in one SQLite transaction (sale + lines + payment + FEFO batch movements + receipt print job), cash payment and change, receipt numbering, thermal printing after commit, reprint, sales history and returns, verified on Windows with real scanner/printer.
+**M2B — receipts and returns** (not started): printer adapter, print queue and reprint, cash drawer, refunds against the original sale.
 
-**Exact next step:** (1) run `docs/WINDOWS_VERIFICATION.md` §A–C on the actual checkout PC, entering a few real products and a real supplier invoice; (2) the owner approves or amends the recommendations for Q-06 and Q-09…Q-13 and decides D-04 (2D barcodes) and D-05 (printer). M2 starts only after that.
+**Exact next step:**
+
+1. Run `docs/WINDOWS_VERIFICATION.md` §A–C and §F on the checkout PC, with the purchased scanner and real serialized packs.
+2. The owner decides Q-19…Q-26 and D-05.
