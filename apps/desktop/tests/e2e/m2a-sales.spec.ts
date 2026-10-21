@@ -250,8 +250,10 @@ test('the unfinished bill survives closing and restarting the app', async () => 
   await expect(completed()).toContainText(/-000006/);
   const draft = await ipc<{ draft: unknown }>('getCheckoutDraft');
   expect(draft.data.draft).toBeNull();
-  const sync = await ipc<{ pendingEvents: number }>('getSyncStatus');
-  expect(sync.data.pendingEvents).toBe(6);
+  // Not paired with the cloud: all six sales (and every other change) wait in the sync journal.
+  const sync = await ipc<{ pendingEvents: number; latestSeq: number }>('getSyncStatus');
+  expect(sync.data.pendingEvents).toBe(sync.data.latestSeq);
+  expect((await ipc<{ total: number }>('listSales', {})).data.total).toBe(6);
 });
 
 test('a clock that went back pauses sales until an administrator confirms the time', async () => {

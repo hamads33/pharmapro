@@ -648,6 +648,7 @@ export class SyncEngine {
   private acknowledge(through: number) {
     const at = this.now().toISOString();
     transaction(this.db, () => {
+      const previous = this.state().acked_seq;
       run(
         this.db,
         `UPDATE sync_state SET acked_seq = max(acked_seq, ?), last_success_at = ?, last_attempt_at = ?, last_error = NULL,
@@ -662,8 +663,10 @@ export class SyncEngine {
         this.db,
         `UPDATE outbox_events SET status = 'sent', sent_at = ?
           WHERE status = 'pending'
-            AND seq IN (SELECT CAST(row_key AS INTEGER) FROM sync_journal WHERE table_name = 'outbox_events' AND seq <= ?)`,
+            AND seq IN (SELECT CAST(row_key AS INTEGER) FROM sync_journal
+                         WHERE seq > ? AND seq <= ? AND table_name = 'outbox_events')`,
         at,
+        previous,
         through,
       );
     });

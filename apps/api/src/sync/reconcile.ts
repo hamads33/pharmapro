@@ -69,14 +69,16 @@ export async function cloudProblems(
   };
   await list(
     `SELECT s.receipt_no FROM store_sales s
-      WHERE s.total_paisa <> coalesce((SELECT sum(p.amount_paisa) FROM store_payments p WHERE p.sale_id = s.id), 0)
+       LEFT JOIN (SELECT sale_id, sum(amount_paisa) AS paid FROM store_payments GROUP BY sale_id) p ON p.sale_id = s.id
+      WHERE s.total_paisa <> coalesce(p.paid, 0)
       LIMIT 20`,
     (r) => `Sale ${String(r['receipt_no'])}: payments do not equal the total`,
   );
   await list(
     `SELECT s.receipt_no FROM store_sales s
-      WHERE s.subtotal_paisa <> coalesce((SELECT sum(i.line_total_paisa) FROM store_sale_items i WHERE i.sale_id = s.id), 0)
-         OR s.line_count <> (SELECT count(*) FROM store_sale_items i WHERE i.sale_id = s.id)
+       LEFT JOIN (SELECT sale_id, sum(line_total_paisa) AS total, count(*) AS n FROM store_sale_items GROUP BY sale_id) i
+         ON i.sale_id = s.id
+      WHERE s.subtotal_paisa <> coalesce(i.total, 0) OR s.line_count <> coalesce(i.n, 0)
       LIMIT 20`,
     (r) => `Sale ${String(r['receipt_no'])}: lines do not add up to the sale`,
   );
@@ -89,18 +91,20 @@ export async function cloudProblems(
     (r) => `Return ${String(r['return_no'])}: refund does not match its lines or payment record`,
   );
   await list(
-    `SELECT b.batch_id, b.quantity_base,
-            (SELECT coalesce(sum(m.quantity_base), 0) FROM store_stock_movements m WHERE m.batch_id = b.batch_id) AS ledger
+    `SELECT b.batch_id, b.quantity_base, coalesce(m.total, 0) AS ledger
        FROM store_batch_balances b
-      WHERE b.quantity_base <> (SELECT coalesce(sum(m.quantity_base), 0) FROM store_stock_movements m WHERE m.batch_id = b.batch_id)
-         OR b.quantity_base < 0
+       LEFT JOIN (SELECT batch_id, sum(quantity_base) AS total FROM store_stock_movements GROUP BY batch_id) m
+         ON m.batch_id = b.batch_id
+      WHERE b.quantity_base <> coalesce(m.total, 0) OR b.quantity_base < 0
       LIMIT 20`,
     (r) =>
       `Batch ${String(r['batch_id'])}: balance ${String(r['quantity_base'])} vs movements ${String(r['ledger'])}`,
   );
   await list(
     `SELECT l.id FROM store_quarantine_lots l
-      WHERE (SELECT coalesce(sum(d.quantity_base), 0) FROM store_quarantine_dispositions d WHERE d.lot_id = l.id) > l.quantity_base
+       JOIN (SELECT lot_id, sum(quantity_base) AS decided FROM store_quarantine_dispositions GROUP BY lot_id) d
+         ON d.lot_id = l.id
+      WHERE d.decided > l.quantity_base
       LIMIT 20`,
     (r) => `Returned-stock lot ${String(r['id'])}: more decided than held`,
   );

@@ -137,7 +137,10 @@ ${cols.join(',\n')},
   _seq       bigint NOT NULL,
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (${t.key === 'key' ? '"key"' : t.key})
-);`;
+);${Object.keys(t.columns)
+    .filter((c) => c.endsWith('_id') && c !== t.key)
+    .map((c) => `\nCREATE INDEX store_${t.name}_${c} ON store_${t.name} (${c});`)
+    .join('')}`;
 }
 
 export function postgresSyncMigration(): string {

@@ -135,6 +135,7 @@ CREATE TABLE store_products (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_products_default_unit_id ON store_products (default_unit_id);
 
 CREATE TABLE store_product_units (
   id text NOT NULL,
@@ -149,6 +150,7 @@ CREATE TABLE store_product_units (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_product_units_product_id ON store_product_units (product_id);
 
 CREATE TABLE store_product_barcodes (
   code text NOT NULL,
@@ -160,6 +162,8 @@ CREATE TABLE store_product_barcodes (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (code)
 );
+CREATE INDEX store_product_barcodes_product_id ON store_product_barcodes (product_id);
+CREATE INDEX store_product_barcodes_unit_id ON store_product_barcodes (unit_id);
 
 CREATE TABLE store_product_price_history (
   id bigint NOT NULL,
@@ -173,6 +177,8 @@ CREATE TABLE store_product_price_history (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_product_price_history_product_id ON store_product_price_history (product_id);
+CREATE INDEX store_product_price_history_unit_id ON store_product_price_history (unit_id);
 
 CREATE TABLE store_suppliers (
   id text NOT NULL,
@@ -201,6 +207,7 @@ CREATE TABLE store_stock_batches (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_stock_batches_product_id ON store_stock_batches (product_id);
 
 CREATE TABLE store_purchases (
   id text NOT NULL,
@@ -215,6 +222,7 @@ CREATE TABLE store_purchases (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_purchases_supplier_id ON store_purchases (supplier_id);
 
 CREATE TABLE store_purchase_items (
   id text NOT NULL,
@@ -231,6 +239,10 @@ CREATE TABLE store_purchase_items (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_purchase_items_purchase_id ON store_purchase_items (purchase_id);
+CREATE INDEX store_purchase_items_product_id ON store_purchase_items (product_id);
+CREATE INDEX store_purchase_items_unit_id ON store_purchase_items (unit_id);
+CREATE INDEX store_purchase_items_batch_id ON store_purchase_items (batch_id);
 
 CREATE TABLE store_opening_stock_entries (
   id text NOT NULL,
@@ -247,6 +259,9 @@ CREATE TABLE store_opening_stock_entries (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_opening_stock_entries_product_id ON store_opening_stock_entries (product_id);
+CREATE INDEX store_opening_stock_entries_unit_id ON store_opening_stock_entries (unit_id);
+CREATE INDEX store_opening_stock_entries_batch_id ON store_opening_stock_entries (batch_id);
 
 CREATE TABLE store_stock_adjustments (
   id text NOT NULL,
@@ -263,6 +278,9 @@ CREATE TABLE store_stock_adjustments (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_stock_adjustments_product_id ON store_stock_adjustments (product_id);
+CREATE INDEX store_stock_adjustments_batch_id ON store_stock_adjustments (batch_id);
+CREATE INDEX store_stock_adjustments_unit_id ON store_stock_adjustments (unit_id);
 
 CREATE TABLE store_stock_movements (
   id bigint NOT NULL,
@@ -281,6 +299,11 @@ CREATE TABLE store_stock_movements (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_stock_movements_product_id ON store_stock_movements (product_id);
+CREATE INDEX store_stock_movements_batch_id ON store_stock_movements (batch_id);
+CREATE INDEX store_stock_movements_source_id ON store_stock_movements (source_id);
+CREATE INDEX store_stock_movements_unit_id ON store_stock_movements (unit_id);
+CREATE INDEX store_stock_movements_user_id ON store_stock_movements (user_id);
 
 CREATE TABLE store_sales (
   id text NOT NULL,
@@ -301,6 +324,7 @@ CREATE TABLE store_sales (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_sales_cashier_id ON store_sales (cashier_id);
 
 CREATE TABLE store_sale_items (
   id text NOT NULL,
@@ -324,6 +348,10 @@ CREATE TABLE store_sale_items (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_sale_items_sale_id ON store_sale_items (sale_id);
+CREATE INDEX store_sale_items_product_id ON store_sale_items (product_id);
+CREATE INDEX store_sale_items_unit_id ON store_sale_items (unit_id);
+CREATE INDEX store_sale_items_pinned_batch_id ON store_sale_items (pinned_batch_id);
 
 CREATE TABLE store_sale_allocations (
   id text NOT NULL,
@@ -339,6 +367,11 @@ CREATE TABLE store_sale_allocations (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_sale_allocations_sale_id ON store_sale_allocations (sale_id);
+CREATE INDEX store_sale_allocations_sale_item_id ON store_sale_allocations (sale_item_id);
+CREATE INDEX store_sale_allocations_product_id ON store_sale_allocations (product_id);
+CREATE INDEX store_sale_allocations_batch_id ON store_sale_allocations (batch_id);
+CREATE INDEX store_sale_allocations_movement_id ON store_sale_allocations (movement_id);
 
 CREATE TABLE store_sale_item_codes (
   id text NOT NULL,
@@ -352,6 +385,8 @@ CREATE TABLE store_sale_item_codes (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_sale_item_codes_sale_id ON store_sale_item_codes (sale_id);
+CREATE INDEX store_sale_item_codes_sale_item_id ON store_sale_item_codes (sale_item_id);
 
 CREATE TABLE store_payments (
   id text NOT NULL,
@@ -366,6 +401,7 @@ CREATE TABLE store_payments (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_payments_sale_id ON store_payments (sale_id);
 
 CREATE TABLE store_returns (
   id text NOT NULL,
@@ -385,6 +421,7 @@ CREATE TABLE store_returns (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_returns_sale_id ON store_returns (sale_id);
 
 CREATE TABLE store_return_items (
   id text NOT NULL,
@@ -409,6 +446,10 @@ CREATE TABLE store_return_items (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_return_items_return_id ON store_return_items (return_id);
+CREATE INDEX store_return_items_sale_item_id ON store_return_items (sale_item_id);
+CREATE INDEX store_return_items_product_id ON store_return_items (product_id);
+CREATE INDEX store_return_items_unit_id ON store_return_items (unit_id);
 
 CREATE TABLE store_return_allocations (
   id text NOT NULL,
@@ -424,6 +465,11 @@ CREATE TABLE store_return_allocations (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_return_allocations_return_id ON store_return_allocations (return_id);
+CREATE INDEX store_return_allocations_return_item_id ON store_return_allocations (return_item_id);
+CREATE INDEX store_return_allocations_sale_allocation_id ON store_return_allocations (sale_allocation_id);
+CREATE INDEX store_return_allocations_product_id ON store_return_allocations (product_id);
+CREATE INDEX store_return_allocations_batch_id ON store_return_allocations (batch_id);
 
 CREATE TABLE store_return_item_codes (
   id text NOT NULL,
@@ -436,6 +482,9 @@ CREATE TABLE store_return_item_codes (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_return_item_codes_return_id ON store_return_item_codes (return_id);
+CREATE INDEX store_return_item_codes_return_item_id ON store_return_item_codes (return_item_id);
+CREATE INDEX store_return_item_codes_sale_item_code_id ON store_return_item_codes (sale_item_code_id);
 
 CREATE TABLE store_refunds (
   id text NOT NULL,
@@ -449,6 +498,7 @@ CREATE TABLE store_refunds (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_refunds_return_id ON store_refunds (return_id);
 
 CREATE TABLE store_quarantine_lots (
   id text NOT NULL,
@@ -464,6 +514,10 @@ CREATE TABLE store_quarantine_lots (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_quarantine_lots_return_id ON store_quarantine_lots (return_id);
+CREATE INDEX store_quarantine_lots_return_allocation_id ON store_quarantine_lots (return_allocation_id);
+CREATE INDEX store_quarantine_lots_product_id ON store_quarantine_lots (product_id);
+CREATE INDEX store_quarantine_lots_batch_id ON store_quarantine_lots (batch_id);
 
 CREATE TABLE store_quarantine_dispositions (
   id text NOT NULL,
@@ -479,6 +533,8 @@ CREATE TABLE store_quarantine_dispositions (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_quarantine_dispositions_lot_id ON store_quarantine_dispositions (lot_id);
+CREATE INDEX store_quarantine_dispositions_movement_id ON store_quarantine_dispositions (movement_id);
 
 CREATE TABLE store_audit_log (
   id bigint NOT NULL,
@@ -493,6 +549,8 @@ CREATE TABLE store_audit_log (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id)
 );
+CREATE INDEX store_audit_log_user_id ON store_audit_log (user_id);
+CREATE INDEX store_audit_log_entity_id ON store_audit_log (entity_id);
 
 CREATE TABLE store_outbox_events (
   seq bigint NOT NULL,
@@ -506,6 +564,8 @@ CREATE TABLE store_outbox_events (
   _synced_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (seq)
 );
+CREATE INDEX store_outbox_events_event_id ON store_outbox_events (event_id);
+CREATE INDEX store_outbox_events_aggregate_id ON store_outbox_events (aggregate_id);
 
 CREATE TABLE store_pharmacy_profile (
   id bigint NOT NULL,
