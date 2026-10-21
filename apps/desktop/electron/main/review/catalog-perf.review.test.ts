@@ -197,7 +197,7 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
         electronVersion: '0',
         platform: 'test',
         isPackaged: false,
-        milestone: 'M3A',
+        milestone: 'M4A',
       }),
       databaseStatus: () => handle.status(),
       deviceStatus: getDeviceStatus,

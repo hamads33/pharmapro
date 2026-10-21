@@ -407,6 +407,71 @@ export class SyncEngine {
     return this.status();
   }
 
+  /**
+   * Recovery after the cloud database was restored to an earlier point ("cloud behind"): sends
+   * again, unchanged, the events the cloud lost. Only possible while this computer still holds
+   * every one of them (acknowledged events are kept 30 days); the database itself refuses a rewind
+   * over a gap. Administrator-only, re-authenticated by the caller, audited.
+   */
+  async resendLost(ctx: ActionContext): Promise<SyncStatus> {
+    const s = this.state();
+    if (!s.credential) throw new AppError('BLOCKED', 'Pair this computer with the cloud first.');
+    let cloudHas: number;
+    try {
+      cloudHas = (
+        await this.request('GET', '/sync/v1/device', null, this.token(), DeviceStateResponse)
+      ).acceptedThroughSeq;
+    } catch (error) {
+      if (error instanceof RemoteError)
+        throw new AppError(
+          error.status === 0 ? 'UNAVAILABLE' : 'BLOCKED',
+          error.status === 401
+            ? 'The cloud did not accept this computer’s credential. Pair it again first (Sync Center), then retry.'
+            : error.message,
+        );
+      throw error;
+    }
+    if (cloudHas >= s.acked_seq)
+      throw new AppError(
+        'CONFLICT',
+        `The cloud has every change this computer sent (up to ${s.acked_seq}). Nothing needs to be sent again.`,
+      );
+    const kept =
+      one<{ n: number }>(
+        this.db,
+        'SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?',
+        cloudHas,
+        s.acked_seq,
+      )?.n ?? 0;
+    const lost = s.acked_seq - cloudHas;
+    if (kept !== lost)
+      throw new AppError(
+        'BLOCKED',
+        `The cloud is missing changes ${cloudHas + 1}–${s.acked_seq}, but ${lost - kept} of them were already removed from this computer (kept ${SYNC_LIMITS.localRetentionDays} days after the cloud confirmed them). They cannot be sent again safely. Nothing was changed; contact support (Disaster recovery › cloud history missing events).`,
+      );
+    transaction(this.db, () => {
+      run(this.db, 'UPDATE sync_state SET rewind_to = ? WHERE id = 1', cloudHas);
+      run(
+        this.db,
+        `UPDATE sync_state SET acked_seq = ?, rewind_to = NULL, last_error = NULL, last_error_code = NULL,
+           consecutive_failures = 0, updated_at = ? WHERE id = 1`,
+        cloudHas,
+        this.now().toISOString(),
+      );
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: 'sync.resend_authorised',
+        entityType: 'sync',
+        entityId: s.device_id ?? undefined,
+        summary: `Authorised sending changes ${cloudHas + 1}–${s.acked_seq} to the cloud again (the cloud lost them)`,
+        details: { cloudHas, previousAcked: s.acked_seq },
+        at: ctx.now,
+      });
+    });
+    this.schedule(0);
+    return this.status();
+  }
+
   /** After a crash during rotation: use the pending credential once, then keep it. */
   private async promotePending(): Promise<void> {
     const s = this.state();
@@ -612,7 +677,7 @@ export class SyncEngine {
             }
             this.recordFailure(
               'cloud_behind',
-              `The cloud expects change ${error.body.expectedSeq}, but this computer already sent up to ${s.acked_seq}. Sync stopped; contact support.`,
+              `The cloud expects change ${error.body.expectedSeq}, but this computer already sent up to ${s.acked_seq}: the cloud database was probably restored to an earlier point. Sync stopped. An administrator can use Sync Center › Send lost changes again.`,
             );
             nextDelay = null;
             return;

@@ -16,7 +16,12 @@ import { seedCatalog, setupAdmin, signIn } from './seed';
 test.describe.configure({ mode: 'serial' });
 
 const SIM = 'PharmaPro Simulated Receipt Printer';
-const OUT = resolve(import.meta.dirname, '../../../../docs/screenshots/m2b1-receipts');
+// Rendered receipts update the committed review baselines only when asked (SCREENSHOTS=1);
+// ordinary test runs write them under test-results/ so the working tree stays clean.
+const OUT =
+  process.env['SCREENSHOTS'] === '1'
+    ? resolve(import.meta.dirname, '../../../../docs/screenshots/m2b1-receipts')
+    : resolve(import.meta.dirname, '../../test-results/m2b1-receipts');
 let app: ElectronApplication;
 let page: Page;
 

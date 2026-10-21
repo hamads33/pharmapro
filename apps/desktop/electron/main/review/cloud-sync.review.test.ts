@@ -21,6 +21,7 @@ import { OwnerReports } from '../../../../api/src/owner/reports';
 import { SyncService } from '../../../../api/src/sync/service';
 import type { IngestHook } from '../../../../api/src/sync/service';
 import { freshDatabase } from '../../../../api/src/sync/test-db';
+import { createPool } from '../../../../api/src/db/pool';
 import { openLocalDatabase } from '../db/sqlite';
 import type { Fetch } from '../services/cloud/engine';
 import { createSupplier, makeBackend, productInput, signInAdmin } from '../test/fixtures';
@@ -514,7 +515,7 @@ describe.skipIf(!testDb)(
         lastErrorCode: 'cloud_behind',
         nextAttemptAt: null,
       });
-      expect(s.lastError).toMatch(/contact support/);
+      expect(s.lastError).toMatch(/Send lost changes again/);
       // Nothing on this computer was changed or lost.
       expect(s.ackedSeq).toBe(synced.ackedSeq);
       expect(s.pendingEvents).toBeGreaterThan(0);
@@ -670,6 +671,137 @@ describe.skipIf(!testDb)(
     });
   },
 );
+
+describe.skipIf(!testDb)(
+  'M4A cloud database restored to an earlier point (real PostgreSQL)',
+  () => {
+    /** A cloud API on a given database URL (own pool), listening on a fresh port. */
+    async function apiOn(url: string) {
+      const pool = createPool(url);
+      const app = await buildApp({ config: loadConfig({ NODE_ENV: 'test' }), pool });
+      await app.listen({ host: '127.0.0.1', port: 0 });
+      const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+      return {
+        base,
+        close: async () => {
+          await app.close();
+          await pool.end();
+        },
+      };
+    }
+    async function admin(sql: string) {
+      const c = createPool(testDb!);
+      try {
+        await c.query(sql);
+      } finally {
+        await c.end();
+      }
+    }
+
+    async function scenario() {
+      const db = await freshDatabase();
+      const name = new URL(db.url).pathname.slice(1);
+      await db.pool.end();
+      const snap = `${name}_pitr`;
+      const snapUrl = Object.assign(new URL(db.url), { pathname: `/${snap}` }).toString();
+      cleanup.push(async () => {
+        await admin(`DROP DATABASE IF EXISTS ${snap} WITH (FORCE)`);
+        await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      });
+      const { t } = desktop();
+      const { other } = await history(t, 3);
+      // 1. Paired and synced; the cloud provider takes its backup here.
+      let api = await apiOn(db.url);
+      const pairingPool = createPool(db.url);
+      const { code } = await new SyncService(pairingPool).createPairingCode();
+      await pairingPool.end();
+      await t.ok('enrollSyncDevice', {
+        apiUrl: api.base,
+        pairingCode: code,
+        deviceName: 'Checkout PC',
+      });
+      await drain(t);
+      await api.close();
+      await admin(`CREATE DATABASE ${snap} TEMPLATE ${name}`);
+      // 2. More sales reach the cloud after its backup.
+      api = await apiOn(db.url);
+      t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
+      for (let i = 0; i < 4; i++) await sell(t, other.id, other.unitIds.tab);
+      const before = await drain(t);
+      await api.close();
+      // 3. The provider restores the backup (point in time before step 2).
+      api = await apiOn(snapUrl);
+      cleanup.push(() => api.close());
+      t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
+      await sell(t, other.id, other.unitIds.tab);
+      return { t, snapUrl, before };
+    }
+
+    it(
+      'detects the rollback, then an administrator resends the lost changes unchanged and the cloud matches again',
+      { timeout: 60_000 },
+      async () => {
+        const { t, snapUrl, before } = await scenario();
+        const stopped = await t.ok('syncNow');
+        expect(stopped).toMatchObject({ phase: 'error', lastErrorCode: 'cloud_behind' });
+        expect(stopped.detail).toMatch(/Send lost changes again/);
+        // Wrong password: refused, nothing changes.
+        const wrong = await t.call('resendToCloud', { password: 'nope', confirm: true });
+        expect(wrong.ok).toBe(false);
+        expect((await t.ok('getSyncStatus')).ackedSeq).toBe(before.ackedSeq);
+        const resent = await t.ok('resendToCloud', { password: 'correct horse', confirm: true });
+        expect(resent.ackedSeq).toBeLessThan(before.ackedSeq);
+        const done = await drain(t);
+        expect(done).toMatchObject({ pendingEvents: 0, lastError: null });
+        expect((await t.ok('reconcileSync')).lastReconciliation).toMatchObject({
+          matched: true,
+          differences: [],
+        });
+        const pool = createPoolOnce(snapUrl, cleanup);
+        const remote = (
+          await pool.query('SELECT id FROM store_sales ORDER BY receipt_seq')
+        ).rows.map((r) => (r as { id: string }).id);
+        const local = (
+          t.db.prepare('SELECT id FROM sales ORDER BY receipt_seq').all() as Array<{ id: string }>
+        ).map((r) => r.id);
+        expect(remote).toEqual(local); // no duplicates, nothing missing
+        const audit = t.db
+          .prepare("SELECT summary FROM audit_log WHERE action = 'sync.resend_authorised'")
+          .all();
+        expect(audit).toHaveLength(1);
+      },
+    );
+
+    it(
+      'refuses to resend when this computer already removed some of the lost changes (beyond 30 days)',
+      { timeout: 60_000 },
+      async () => {
+        const { t, before } = await scenario();
+        await t.ok('syncNow');
+        // What 30-day pruning would have removed: the oldest acknowledged events.
+        t.db.prepare('DELETE FROM sync_journal WHERE seq <= ?').run(before.ackedSeq - 1);
+        const r = await t.call('resendToCloud', { password: 'correct horse', confirm: true });
+        expect(r.ok === false && r.error.code).toBe('BLOCKED');
+        expect(r.ok === false && r.error.message).toMatch(/already removed from this computer/);
+        expect((await t.ok('getSyncStatus')).ackedSeq).toBe(before.ackedSeq);
+        // The database itself refuses a rewind over the gap, even if armed.
+        expect(() =>
+          t.db.exec(
+            'BEGIN; UPDATE sync_state SET rewind_to = 0; UPDATE sync_state SET acked_seq = 0; COMMIT;',
+          ),
+        ).toThrow(/only move forward/);
+        t.db.exec('ROLLBACK');
+      },
+    );
+  },
+);
+
+/** A pool closed by the test cleanup. */
+function createPoolOnce(url: string, list: Array<() => Promise<void> | void>) {
+  const pool = createPool(url);
+  list.push(() => pool.end());
+  return pool;
+}
 
 function run(t: TestBackend, sql: string) {
   t.db.exec(sql);

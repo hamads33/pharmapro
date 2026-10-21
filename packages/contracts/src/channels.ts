@@ -87,6 +87,18 @@ export const IPC_METHODS = {
   checkStockIntegrity: { channel: 'stock:check-integrity', access: 'admin' },
 
   listAuditLog: { channel: 'audit:list', access: 'admin' },
+
+  // Backup and recovery (M4A). Status is public so a damaged database can still be restored;
+  // replacing the database is authorised with an administrator account from the backup itself.
+  getBackupStatus: { channel: 'backup:get-status', access: 'public' },
+  runBackupNow: { channel: 'backup:run', access: 'admin' },
+  saveBackupSettings: { channel: 'backup:save-settings', access: 'admin' },
+  testRestoreBackup: { channel: 'backup:test-restore', access: 'admin' },
+  stageRestore: { channel: 'backup:stage-restore', access: 'public' },
+  cancelStagedRestore: { channel: 'backup:cancel-restore', access: 'public' },
+  restartToApplyRestore: { channel: 'backup:restart', access: 'public' },
+  resendToCloud: { channel: 'sync:resend', access: 'admin' },
+  getReadiness: { channel: 'readiness:get', access: 'admin' },
 } as const satisfies Record<string, { channel: string; access: IpcAccess }>;
 
 export type IpcMethod = keyof typeof IPC_METHODS;

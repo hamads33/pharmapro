@@ -1,0 +1,242 @@
+import type {
+  AppInfo,
+  BackupStatus,
+  DeviceStatus,
+  LocalDatabaseStatus,
+  Readiness,
+  ReadinessItem,
+  SyncStatus,
+} from '@pharmapro/contracts';
+
+/**
+ * Pre-release checklist for an administrator (Settings › Diagnostics). Only what this computer can
+ * check right now is ever "passed". Windows, hardware, HTTPS staging and cloud backups stay
+ * pending until a person verifies them on the real equipment (docs/WINDOWS_VERIFICATION.md), and
+ * production deployment is always reported as prohibited in this build.
+ */
+export function readiness(input: {
+  appInfo: AppInfo;
+  database: LocalDatabaseStatus;
+  devices: DeviceStatus;
+  sync: SyncStatus;
+  backup: BackupStatus | null;
+  integrity: { stock: number; returns: number } | null;
+  now: Date;
+}): Readiness {
+  const items: ReadinessItem[] = [];
+  const add = (i: ReadinessItem) => items.push(i);
+  const day = 86_400_000;
+
+  // --- Automated checks (this computer, now) ---
+  add(
+    input.database.state === 'ready'
+      ? {
+          id: 'database',
+          group: 'automated',
+          label: 'Local database',
+          state: 'passed',
+          detail: `Opens, passes SQLite's quick check, schema version ${input.database.schemaVersion}.`,
+        }
+      : {
+          id: 'database',
+          group: 'automated',
+          label: 'Local database',
+          state: 'attention',
+          detail: input.database.message,
+        },
+  );
+  add(
+    !input.integrity
+      ? {
+          id: 'ledger',
+          group: 'automated',
+          label: 'Stock and refund ledger',
+          state: 'attention',
+          detail: 'Could not be checked: the database is not available.',
+        }
+      : input.integrity.stock + input.integrity.returns === 0
+        ? {
+            id: 'ledger',
+            group: 'automated',
+            label: 'Stock and refund ledger',
+            state: 'passed',
+            detail: 'Every batch matches its movements; every return matches its refund.',
+          }
+        : {
+            id: 'ledger',
+            group: 'automated',
+            label: 'Stock and refund ledger',
+            state: 'attention',
+            detail: `${input.integrity.stock} batch and ${input.integrity.returns} return problems. Settings › Diagnostics › Check stock ledger.`,
+          },
+  );
+
+  const b = input.backup;
+  const latest = b?.backups.find(
+    (x) => x.intact && x.check.ok && (x.kind === 'scheduled' || x.kind === 'manual'),
+  );
+  if (!b || !latest)
+    add({
+      id: 'backup',
+      group: 'automated',
+      label: 'Recent local backup',
+      state: 'incomplete',
+      detail: 'No checked backup yet. Settings › Backup › Back up now.',
+    });
+  else {
+    const age = input.now.getTime() - Date.parse(latest.createdAt);
+    add({
+      id: 'backup',
+      group: 'automated',
+      label: 'Recent local backup',
+      state:
+        age <= Math.max(2 * b.settings.intervalHours * 3_600_000, day) ? 'passed' : 'attention',
+      detail: `Latest checked backup ${latest.createdAt} (${b.backups.length} kept in ${b.directory}).${b.lastError ? ` Last problem: ${b.lastError}` : ''}`,
+    });
+  }
+  const tested = b?.backups.find((x) => x.intact && x.restoreTest);
+  add(
+    tested?.restoreTest?.ok && input.now.getTime() - Date.parse(tested.restoreTest.at) <= 30 * day
+      ? {
+          id: 'restore',
+          group: 'automated',
+          label: 'Backup restoration',
+          state: 'passed',
+          detail: `Verified ${tested.restoreTest.at}: ${tested.file} restored in a separate folder, upgraded to schema ${tested.restoreTest.schemaVersionAfter} and reconciled.`,
+        }
+      : {
+          id: 'restore',
+          group: 'automated',
+          label: 'Backup restoration',
+          state: tested?.restoreTest && !tested.restoreTest.ok ? 'attention' : 'unverified',
+          detail:
+            tested?.restoreTest && !tested.restoreTest.ok
+              ? `The last restore test failed: ${tested.restoreTest.problems.slice(0, 2).join('; ')}`
+              : 'Not verified in the last 30 days. Settings › Backup › Test restore on the newest backup.',
+        },
+  );
+
+  // --- Configuration ---
+  add(
+    b?.settings.extraDirectory
+      ? {
+          id: 'backup_copy',
+          group: 'configuration',
+          label: 'Second backup copy',
+          state: 'passed',
+          detail: `Also copied to ${b.settings.extraDirectory}.`,
+        }
+      : {
+          id: 'backup_copy',
+          group: 'configuration',
+          label: 'Second backup copy',
+          state: 'incomplete',
+          detail:
+            'Backups exist only on this PC: a disk failure or theft loses them too. Set an extra folder (USB drive) in Settings › Backup.',
+        },
+  );
+  add(
+    b?.settings.enabled === false
+      ? {
+          id: 'backup_schedule',
+          group: 'configuration',
+          label: 'Automatic backups',
+          state: 'attention',
+          detail: 'Switched off in Settings › Backup.',
+        }
+      : {
+          id: 'backup_schedule',
+          group: 'configuration',
+          label: 'Automatic backups',
+          state: b ? 'passed' : 'incomplete',
+          detail: b
+            ? `Every ${b.settings.intervalHours} hours while PharmaPro is open; keeps ${b.settings.keepCount}.`
+            : 'Backup service not running.',
+        },
+  );
+  add(
+    input.sync.phase === 'not_configured'
+      ? {
+          id: 'sync',
+          group: 'configuration',
+          label: 'Cloud sync',
+          state: 'incomplete',
+          detail: 'Not paired with the cloud (needs hosting, decision Q-49).',
+        }
+      : input.sync.credentialProtection !== 'os'
+        ? {
+            id: 'sync',
+            group: 'configuration',
+            label: 'Cloud sync',
+            state: 'attention',
+            detail: 'Paired with a development credential store, not Windows protection.',
+          }
+        : input.sync.state === 'ready'
+          ? {
+              id: 'sync',
+              group: 'configuration',
+              label: 'Cloud sync',
+              state: 'passed',
+              detail: input.sync.detail,
+            }
+          : {
+              id: 'sync',
+              group: 'configuration',
+              label: 'Cloud sync',
+              state: 'attention',
+              detail: input.sync.detail,
+            },
+  );
+
+  // --- Windows, hardware, cloud, release: never green from here ---
+  add({
+    id: 'windows',
+    group: 'windows',
+    label: 'Windows installation',
+    state: 'windows_pending',
+    detail:
+      input.appInfo.isPackaged && input.appInfo.platform === 'win32'
+        ? 'Installed build on Windows: complete docs/WINDOWS_VERIFICATION.md (runtime, DPAPI, backup restore W-57…W-63).'
+        : `This is a ${input.appInfo.isPackaged ? 'packaged' : 'development'} build on ${input.appInfo.platform}. Windows verification has not been done (docs/WINDOWS_VERIFICATION.md).`,
+  });
+  add({
+    id: 'scanner',
+    group: 'hardware',
+    label: 'Barcode scanner (iTech IT-5)',
+    state: 'hardware_unverified',
+    detail: 'Physical scanner not verified with this app (W-15…W-20).',
+  });
+  add({
+    id: 'printer',
+    group: 'hardware',
+    label: 'Receipt printer (XP-T80Q)',
+    state: 'hardware_unverified',
+    detail: `Physical printing not verified (W-21…W-24, W-39…W-47). Current status: ${input.devices.printer.label}.`,
+  });
+  add({
+    id: 'https',
+    group: 'cloud',
+    label: 'HTTPS staging',
+    state: 'unverified',
+    detail: input.sync.connection?.apiUrl.startsWith('https://')
+      ? `Paired over HTTPS (${new URL(input.sync.connection.apiUrl).host}); staging not signed off (W-52).`
+      : 'No HTTPS staging cloud has been verified (W-52, Q-49).',
+  });
+  add({
+    id: 'cloud_backup',
+    group: 'cloud',
+    label: 'Cloud database backups',
+    state: 'unverified',
+    detail:
+      'Managed PostgreSQL backups / point-in-time recovery and a test restore are operator tasks (Q-57, docs/DISASTER_RECOVERY.md).',
+  });
+  add({
+    id: 'production',
+    group: 'release',
+    label: 'Production deployment',
+    state: 'prohibited',
+    detail:
+      'Prohibited in this build: needs the items above, owner sign-off and the installer milestone.',
+  });
+  return { checkedAt: input.now.toISOString(), readyForProduction: false, items };
+}

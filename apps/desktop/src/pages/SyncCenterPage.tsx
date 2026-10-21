@@ -15,6 +15,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import type { ChipTone } from '../components/Chip';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FormField } from '../components/FormField';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import { TextField, useFieldErrors } from '../components/form';
@@ -49,7 +50,7 @@ const HINTS: Record<string, string> = {
     'The cloud already holds a different version of a change. It is kept on this computer. Contact support.',
   event_too_large: 'A change is too large to send. It is kept on this computer. Contact support.',
   cloud_behind:
-    'The cloud is missing changes it had already confirmed (for example, it was restored from an older backup). Sync is stopped to protect history. Contact support; do not disconnect.',
+    'The cloud is missing changes it had already confirmed (for example, it was restored from an older backup). Sync is stopped to protect history. An administrator can send the lost changes again below while this computer still holds them (30 days); otherwise contact support. Do not disconnect.',
   installation_mismatch:
     'The cloud belongs to a different checkout installation. Contact support before pairing.',
   invalid_request:
@@ -275,6 +276,16 @@ export function SyncCenterPage({
               {s.lastError !== 'The cloud cannot be reached.' && <p>{s.lastError}</p>}
               <p>{HINTS[s.lastErrorCode] ?? 'Sync will retry. Contact support if this stays.'}</p>
               <p className="mt-1 text-xs">Last attempt {fmt(s.lastAttemptAt)}.</p>
+              {s.lastErrorCode === 'cloud_behind' && (
+                <AdminOnly>
+                  <ResendLost
+                    onDone={(st) => {
+                      setLive(st);
+                      onRefresh();
+                    }}
+                  />
+                </AdminOnly>
+              )}
             </Notice>
           )}
 
@@ -369,6 +380,45 @@ export function SyncCenterPage({
         <p>Ask the cloud operator to revoke the old device too.</p>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** Cloud restored to an earlier point: resend (unchanged) what it lost. Re-authenticated. */
+function ResendLost({ onDone }: { onDone: (s: SyncStatus) => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setWorking(true);
+        const r = await call('resendToCloud', { password, confirm: true });
+        setWorking(false);
+        setPassword('');
+        if (r.ok) {
+          setError(null);
+          onDone(r.data);
+        } else setError(r.error.message);
+      }}
+    >
+      <FormField
+        label="Your password, to send lost changes again"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <Button type="submit" size="sm" variant="primary" disabled={working || !password}>
+        {working ? 'Checking…' : 'Send lost changes again'}
+      </Button>
+      {error && (
+        <p role="alert" className="w-full text-[13px] font-medium text-danger-700">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

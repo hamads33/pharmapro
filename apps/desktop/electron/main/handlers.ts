@@ -18,6 +18,8 @@ import type { ScryptParams } from './services/password';
 import { PurchasingService } from './services/purchasing';
 import { ReturnsService } from './services/returns';
 import { SyncEngine } from './services/cloud/engine';
+import type { BackupService } from './services/backup/backup-service';
+import { readiness } from './services/readiness';
 import type { Fetch } from './services/cloud/engine';
 import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
@@ -35,6 +37,8 @@ export interface HandlerDeps {
   printerDriver?: PrinterDriver;
   /** Driver answer timeout before a print is recorded as uncertain. */
   printTimeoutMs?: number;
+  /** Local backups and restore (M4A); built by the caller because it needs the file locations. */
+  backup?: BackupService;
   /** Cloud sync (M3A). Omitted: sync stays "not running". */
   sync?: {
     secrets: SecretStore;
@@ -52,6 +56,7 @@ export interface Backend {
   sessions: { current(): ReturnType<AuthService['current']> };
   print: PrintService | null;
   cloud: SyncEngine | null;
+  backup: BackupService | null;
 }
 
 const unavailable = (): never => {
@@ -87,6 +92,7 @@ export function createBackend(deps: HandlerDeps): Backend {
       : null;
   // Startup recovery: a receipt that was mid-print when the app stopped becomes "uncertain".
   print?.recoverInterrupted();
+  const backup = deps.backup ?? null;
   const need = <T>(service: T | null): T => service ?? unavailable();
   const act = (ctx: HandlerContext): ActionContext => ({ actor: actorOf(ctx), now: ctx.now });
 
@@ -199,7 +205,52 @@ export function createBackend(deps: HandlerDeps): Backend {
     }),
 
     listAuditLog: (input) => need(inventory).listAuditLog(input),
+
+    getBackupStatus: () => need(backup).status(),
+    runBackupNow: async (_input, ctx) => {
+      await need(backup).backupNow('manual', actorOf(ctx));
+      return need(backup).status();
+    },
+    saveBackupSettings: (input, ctx) => need(backup).saveSettings(actorOf(ctx), input),
+    testRestoreBackup: async (input) => {
+      await need(backup).testRestore(input.file);
+      return need(backup).status();
+    },
+    stageRestore: (input) => need(backup).stageRestore(input),
+    cancelStagedRestore: () => need(backup).cancelStagedRestore(),
+    restartToApplyRestore: () => {
+      need(backup).restartToApply();
+      return { ok: true as const };
+    },
+    resendToCloud: async (input, ctx) => {
+      // Re-authentication: the signed-in administrator types their password again.
+      await need(auth).verifyAdministrator(actorOf(ctx).username, input.password);
+      return need(cloud).resendLost(act(ctx));
+    },
+    getReadiness: async () =>
+      readiness({
+        appInfo: deps.appInfo(),
+        database: deps.databaseStatus(),
+        devices: print ? getDeviceStatus(await print.health()) : deps.deviceStatus(),
+        sync: cloud ? cloud.status() : deps.syncStatus(),
+        backup: backup?.status() ?? null,
+        integrity:
+          inventory && returns
+            ? {
+                stock: inventory.checkIntegrity().mismatches.length,
+                returns: returns.reconcile().length,
+              }
+            : null,
+        now: now(),
+      }),
   };
 
-  return { handlers, auth, sessions: { current: () => auth?.current() ?? null }, print, cloud };
+  return {
+    handlers,
+    auth,
+    sessions: { current: () => auth?.current() ?? null },
+    print,
+    cloud,
+    backup,
+  };
 }

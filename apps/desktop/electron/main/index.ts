@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, ipcMain, safeStorage, session, shell } from 'electron';
 import type { AppInfo } from '@pharmapro/contracts';
-import { initLocalDatabase } from './db/local-database';
+import { DATABASE_FILE_NAME, defaultBackupDir, initLocalDatabase } from './db/local-database';
 import type { LocalDatabaseHandle } from './db/local-database';
 import { SQLITE_MIGRATIONS } from './db/migrations';
 import { createBackend } from './handlers';
@@ -10,6 +10,9 @@ import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck, secureWebPreferences } from './security';
 import { getDeviceStatus } from './services/devices';
 import { getSyncStatus } from './services/sync';
+import { BackupService } from './services/backup/backup-service';
+import { applyPendingRestore } from './services/backup/restore-apply';
+import { writeAudit } from './services/audit';
 import type { SyncEngine } from './services/cloud/engine';
 import {
   InsecureDevSecretStore,
@@ -23,6 +26,7 @@ import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 
 const APP_NAME = 'PharmaPro POS';
 let syncEngine: SyncEngine | null = null;
+let backupService: BackupService | null = null;
 
 /**
  * The cloud credential is encrypted by Windows (DPAPI via safeStorage). Linux "basic_text" storage
@@ -111,7 +115,58 @@ void app.whenReady().then(() => {
   );
   session.defaultSession.setPermissionCheckHandler(() => false);
 
-  database = initLocalDatabase(join(app.getPath('userData'), 'data'), SQLITE_MIGRATIONS);
+  const userData = app.getPath('userData');
+  const dataDir = join(userData, 'data');
+  const backupDir = defaultBackupDir(dataDir);
+  // A restore staged by an administrator is applied now, before anything opens the database.
+  const restore = applyPendingRestore({
+    stateDir: userData,
+    dataDir,
+    dbFileName: DATABASE_FILE_NAME,
+  });
+  if (restore.state === 'blocked') {
+    console.error('[backup] restore blocked:', restore.message);
+    const path = join(dataDir, DATABASE_FILE_NAME);
+    database = {
+      db: null,
+      status: () => ({ state: 'error', path, message: restore.message }),
+      close: () => {},
+    };
+  } else {
+    database = initLocalDatabase(dataDir, SQLITE_MIGRATIONS, {
+      backupDir,
+      appVersion: app.getVersion(),
+    });
+    if (restore.state === 'applied' && database.db) {
+      try {
+        const known = database.db
+          .prepare('SELECT id FROM users WHERE id = ?')
+          .get(restore.record.stagedById);
+        writeAudit(database.db, {
+          userId: known ? restore.record.stagedById : null,
+          action: 'backup.restored',
+          entityType: 'backup',
+          entityId: restore.record.file,
+          summary: `Database restored from backup ${restore.record.file}; the previous database was kept in ${restore.record.previousDatabaseKeptAt}`,
+          at: new Date(),
+        });
+      } catch (e) {
+        console.error('[backup] could not audit the restore:', e);
+      }
+    }
+  }
+  backupService = new BackupService({
+    db: database.db,
+    dbPath: join(dataDir, DATABASE_FILE_NAME),
+    stateDir: userData,
+    backupDir,
+    migrations: SQLITE_MIGRATIONS,
+    appVersion: app.getVersion(),
+    relaunch: () => {
+      app.relaunch();
+      app.exit(0);
+    },
+  });
 
   // Receipt printing goes through the installed Windows driver. The simulated printer exists only
   // for development and automated tests, and can never be enabled in an installed (packaged) app.
@@ -135,13 +190,14 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M3A',
+      milestone: 'M4A',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(database?.db),
     printerDriver,
+    backup: backupService,
     sync: {
       secrets: secretStore(),
       appVersion: app.getVersion(),
@@ -156,6 +212,8 @@ void app.whenReady().then(() => {
   syncEngine = backend.cloud;
   // Background upload; never blocks checkout. Starts only if this computer is paired.
   syncEngine?.start();
+  // Scheduled local backups (first check two minutes after start, then every five minutes).
+  backupService.start();
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,
     now: () => new Date(),
@@ -173,6 +231,7 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   syncEngine?.stop();
+  backupService?.stop();
   database?.close();
   database = null;
 });

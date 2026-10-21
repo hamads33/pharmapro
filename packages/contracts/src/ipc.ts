@@ -88,6 +88,14 @@ import {
   SaveReturnsPolicyInput,
 } from './returns';
 import { IntegrationState } from './status';
+import {
+  BackupFileInput,
+  BackupStatus,
+  Readiness,
+  ResendToCloudInput,
+  SaveBackupSettingsInput,
+  StageRestoreInput,
+} from './backup';
 
 /**
  * Desktop IPC contract. The renderer can call ONLY these methods (PRD §8 process isolation).
@@ -99,7 +107,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M3A'),
+  milestone: z.literal('M4A'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -263,6 +271,16 @@ export const IPC_SCHEMAS = {
   checkStockIntegrity: { input: NoInput, output: StockIntegrity },
 
   listAuditLog: { input: AuditListInput, output: AuditList },
+
+  getBackupStatus: { input: NoInput, output: BackupStatus },
+  runBackupNow: { input: NoInput, output: BackupStatus },
+  saveBackupSettings: { input: SaveBackupSettingsInput, output: BackupStatus },
+  testRestoreBackup: { input: BackupFileInput, output: BackupStatus },
+  stageRestore: { input: StageRestoreInput, output: BackupStatus },
+  cancelStagedRestore: { input: NoInput, output: BackupStatus },
+  restartToApplyRestore: { input: NoInput, output: Ok },
+  resendToCloud: { input: ResendToCloudInput, output: SyncStatus },
+  getReadiness: { input: NoInput, output: Readiness },
 } as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;
 
 export type IpcInput<M extends IpcMethod> = z.input<(typeof IPC_SCHEMAS)[M]['input']>;

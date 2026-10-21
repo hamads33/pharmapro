@@ -17,18 +17,38 @@ import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
 import { dispatch } from '../ipc';
 import { InsecureDevSecretStore } from '../services/cloud/secret-store';
 import type { Fetch } from '../services/cloud/engine';
+import { BackupService, runSnapshotInline } from '../services/backup/backup-service';
+import type { BackupServiceOptions } from '../services/backup/backup-service';
 
 /** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
 export function makeBackend(
   start = '2026-10-21T05:00:00Z',
   migrations = SQLITE_MIGRATIONS,
-  options: { db?: LocalDatabase; printTimeoutMs?: number; fetch?: Fetch } = {},
+  options: {
+    db?: LocalDatabase;
+    printTimeoutMs?: number;
+    fetch?: Fetch;
+    /** File-backed databases only: locations for a real BackupService. */
+    backup?: Pick<BackupServiceOptions, 'dbPath' | 'stateDir' | 'backupDir'> &
+      Partial<Pick<BackupServiceOptions, 'runSnapshot'>>;
+  } = {},
 ) {
   const db: LocalDatabase = options.db ?? openLocalDatabase(':memory:');
   migrate(db, migrations);
   const printer = new SimulatedPrinterDriver();
   let clock = new Date(start);
+  const backup = options.backup
+    ? new BackupService({
+        db,
+        migrations,
+        appVersion: '0.1.0-test',
+        now: () => clock,
+        runSnapshot: runSnapshotInline,
+        ...options.backup,
+      })
+    : undefined;
   const backend = createBackend({
+    ...(backup ? { backup } : {}),
     db,
     appInfo: () => ({
       appName: 'T',
@@ -36,7 +56,7 @@ export function makeBackend(
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M3A',
+      milestone: 'M4A',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,

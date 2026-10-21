@@ -10,4 +10,5 @@ export * from './sales';
 export * from './printing';
 export * from './returns';
 export * from './sync';
+export * from './backup';
 export * as owner from './owner';

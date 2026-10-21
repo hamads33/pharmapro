@@ -46,7 +46,10 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
       expectedTotalPaisa: 6_400,
     });
 
-    expect(migrate(t.db, SQLITE_MIGRATIONS)).toMatchObject({ fromVersion: 5, toVersion: 6 });
+    expect(migrate(t.db, SQLITE_MIGRATIONS)).toMatchObject({
+      fromVersion: 5,
+      toVersion: SQLITE_MIGRATIONS.length,
+    });
 
     const state = t.db.prepare('SELECT * FROM sync_state').get() as {
       installation_id: string;

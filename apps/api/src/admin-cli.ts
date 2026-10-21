@@ -5,6 +5,7 @@
  *   pnpm --filter @pharmapro/api sync:admin revoke <id|active>
  *   pnpm --filter @pharmapro/api sync:admin status          freshness + latest reconciliation
  *   pnpm --filter @pharmapro/api sync:admin rejected        events refused by the cloud
+ *   pnpm --filter @pharmapro/api sync:admin verify          check a cloud database (live or test restore)
  *   … owner-invite <email> <name> | owner-reset <email> | owner-disable <email>   owner web accounts
  */
 import { loadConfig } from './config';
@@ -12,6 +13,7 @@ import { createPool } from './db/pool';
 import { freshness } from './sync/reconcile';
 import { OwnerAuth } from './owner/auth';
 import { SyncService } from './sync/service';
+import { verifyCloud } from './sync/verify';
 
 const config = loadConfig();
 if (!config.DATABASE_URL) {
@@ -47,6 +49,18 @@ try {
     case 'status':
       console.info(JSON.stringify(await freshness(pool), null, 2));
       break;
+    case 'verify': {
+      // Read-only. Exit code 1 when the event log or the accounting identities are broken.
+      const v = await verifyCloud(pool);
+      console.info(JSON.stringify(v, null, 2));
+      console.info(
+        v.ok
+          ? 'VERIFIED: event log complete and accounts reconcile.'
+          : 'PROBLEMS FOUND (see "problems").',
+      );
+      if (!v.ok) process.exitCode = 1;
+      break;
+    }
     case 'rejected':
       // eslint-disable-next-line no-console -- operator CLI output
       console.table(
@@ -83,7 +97,7 @@ try {
     }
     default:
       console.error(
-        'Commands: pair | devices | revoke <id|active> | status | rejected | owner-invite <email> <name> | owner-reset <email> | owner-disable <email>',
+        'Commands: pair | devices | revoke <id|active> | status | verify | rejected | owner-invite <email> <name> | owner-reset <email> | owner-disable <email>',
       );
       process.exitCode = 1;
   }

@@ -207,6 +207,26 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
     note: 'broken',
   },
   listAuditLog: {},
+  getBackupStatus: undefined,
+  runBackupNow: undefined,
+  saveBackupSettings: {
+    enabled: true,
+    intervalHours: 24,
+    keepCount: 14,
+    maxTotalMb: 5120,
+    extraDirectory: '',
+  },
+  testRestoreBackup: { file: 'pharmapro-backup-20261021-050000-manual.sqlite' },
+  stageRestore: {
+    file: 'pharmapro-backup-20261021-050000-manual.sqlite',
+    username: 'owner',
+    password: 'x',
+    confirm: 'RESTORE',
+  },
+  cancelStagedRestore: undefined,
+  restartToApplyRestore: undefined,
+  resendToCloud: { password: 'x', confirm: true },
+  getReadiness: undefined,
 };
 
 describe('authorization matrix (every method)', () => {

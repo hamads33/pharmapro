@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DATABASE_FILE_NAME, initLocalDatabase } from './local-database';
+import { DATABASE_FILE_NAME, defaultBackupDir, initLocalDatabase } from './local-database';
 import { loadMigrations } from './migrate';
 import { SQLITE_MIGRATIONS } from './migrations';
 
@@ -43,7 +43,7 @@ describe('initLocalDatabase', () => {
   });
 
   it('snapshots the database before upgrading an existing schema', () => {
-    const dir = tempDir();
+    const dir = join(tempDir(), 'data');
     initLocalDatabase(dir, SQLITE_MIGRATIONS).close();
     const next = loadMigrations({
       ...Object.fromEntries(
@@ -57,11 +57,14 @@ describe('initLocalDatabase', () => {
     });
     const handle = initLocalDatabase(dir, next);
     handle.close();
-    expect(
-      readdirSync(dir).some((f) =>
-        f.startsWith(`pharmapro.pre-upgrade-v${SQLITE_MIGRATIONS.length}-`),
-      ),
-    ).toBe(true);
+    // Written to the backup folder beside (not inside) the live database folder, with a manifest.
+    const backups = readdirSync(defaultBackupDir(dir));
+    const copy = backups.find((f) =>
+      f.endsWith(`-pre-upgrade-v${SQLITE_MIGRATIONS.length}.sqlite`),
+    );
+    expect(copy).toBeDefined();
+    expect(backups).toContain(`${copy}.json`);
+    expect(readdirSync(dir).some((f) => f.includes('pre-upgrade'))).toBe(false);
   });
 
   it('returns a plain-language error instead of throwing when the file is not a database', () => {

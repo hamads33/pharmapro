@@ -25,6 +25,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SyncCenterPage } from './pages/SyncCenterPage';
+import { StartupRestore } from './features/settings/BackupSections';
 
 type AuthView =
   | { state: 'loading' }
@@ -39,7 +40,14 @@ export function App() {
 
   useEffect(() => {
     void call('getAuthState').then((r) => {
-      if (!r.ok) setAuth({ state: 'error', message: r.error.message });
+      if (!r.ok)
+        // Show the database's own diagnosis (e.g. damaged file, blocked restore) when there is one.
+        void call('getDatabaseStatus').then((d) =>
+          setAuth({
+            state: 'error',
+            message: d.ok && d.data.state === 'error' ? d.data.message : r.error.message,
+          }),
+        );
       else if (r.data.session) setAuth({ state: 'ready', user: r.data.session });
       else setAuth(r.data.needsSetup ? { state: 'setup' } : { state: 'signin', locked: false });
     });
@@ -52,13 +60,17 @@ export function App() {
   if (auth.state === 'loading') return <div className="h-full bg-canvas" aria-busy="true" />;
   if (auth.state === 'error') {
     return (
-      <main className="flex h-full items-center justify-center bg-canvas p-6">
+      <main className="flex h-full flex-col items-center justify-center gap-4 overflow-y-auto bg-canvas p-6">
         <div
           role="alert"
-          className="max-w-md rounded-xl border border-danger-200 bg-surface p-6 text-sm"
+          className="w-full max-w-2xl rounded-xl border border-danger-200 bg-surface p-6 text-sm"
         >
           <p className="font-semibold text-danger-700">PharmaPro cannot start</p>
           <p className="mt-1 text-ink-muted">{auth.message}</p>
+        </div>
+        {/* Restoring needs no sign-in here: an administrator from the backup authorises it. */}
+        <div className="w-full max-w-2xl">
+          <StartupRestore />
         </div>
       </main>
     );

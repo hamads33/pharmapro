@@ -40,7 +40,7 @@ function backendFor(db: LocalDatabase) {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M3A',
+      milestone: 'M4A',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,

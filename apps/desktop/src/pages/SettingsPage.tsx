@@ -30,6 +30,7 @@ import {
   PrinterSection,
   ReceiptLayoutSection,
 } from '../features/settings/PrintingSections';
+import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
 import type { Loadable } from '../lib/useSystemStatus';
 
 export type SettingsSection =
@@ -76,7 +77,7 @@ export function SettingsPage({
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Settings"
-        description="Your account, staff, activity log, pharmacy profile, receipt printer and diagnostics."
+        description="Your account, staff, activity log, pharmacy profile, receipt printer, backup and diagnostics."
       />
       <div className="flex min-h-0 flex-1">
         <nav
@@ -113,13 +114,13 @@ export function SettingsPage({
             {section === 'activity' && <ActivityLogSection />}
             {section === 'scanner' && <ScannerSection devices={devices} />}
             {section === 'printer' && <PrinterSection onChanged={onDevicesChanged} />}
-            {section === 'backup' && (
-              <Placeholder title="Backup" milestone="M4">
-                Consistent snapshots of the local database to a chosen location, with a tested
-                restore procedure. Cloud sync is not a backup.
-              </Placeholder>
+            {section === 'backup' && <BackupSection />}
+            {section === 'about' && (
+              <>
+                <DiagnosticsSection app={app} database={database} />
+                <ReadinessChecklist />
+              </>
             )}
-            {section === 'about' && <DiagnosticsSection app={app} database={database} />}
           </div>
         </div>
       </div>
@@ -144,27 +145,6 @@ function SectionCard({
       </div>
       <div className="space-y-4 px-5 py-4">{children}</div>
     </section>
-  );
-}
-
-function Placeholder({
-  title,
-  milestone,
-  children,
-}: {
-  title: string;
-  milestone: string;
-  children: ReactNode;
-}) {
-  return (
-    <SectionCard
-      title={title}
-      status={
-        <span className="text-xs font-medium text-warn-700">Not yet implemented · {milestone}</span>
-      }
-    >
-      <p className="text-sm text-ink-subtle">{children}</p>
-    </SectionCard>
   );
 }
 
