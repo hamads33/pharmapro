@@ -5,10 +5,12 @@
  *   pnpm --filter @pharmapro/api sync:admin revoke <id|active>
  *   pnpm --filter @pharmapro/api sync:admin status          freshness + latest reconciliation
  *   pnpm --filter @pharmapro/api sync:admin rejected        events refused by the cloud
+ *   … owner-invite <email> <name> | owner-reset <email> | owner-disable <email>   owner web accounts
  */
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { freshness } from './sync/reconcile';
+import { OwnerAuth } from './owner/auth';
 import { SyncService } from './sync/service';
 
 const config = loadConfig();
@@ -55,8 +57,34 @@ try {
         ).rows,
       );
       break;
+    case 'owner-invite': {
+      const [email, ...name] = process.argv.slice(3);
+      if (!email || name.length === 0)
+        throw new Error('Usage: owner-invite <email> <display name>');
+      const { token } = await new OwnerAuth(pool).invite(email, name.join(' '));
+      console.info(
+        `One-time link (30 minutes): <dashboard address>/#/set-password?token=${token}\nSend it to the owner over a trusted channel.`,
+      );
+      break;
+    }
+    case 'owner-reset': {
+      if (!arg) throw new Error('Usage: owner-reset <email>');
+      const token = await new OwnerAuth(pool).issueReset(arg);
+      console.info(
+        `One-time reset link (30 minutes): <dashboard address>/#/set-password?token=${token}`,
+      );
+      break;
+    }
+    case 'owner-disable': {
+      if (!arg) throw new Error('Usage: owner-disable <email>');
+      await new OwnerAuth(pool).disable(arg);
+      console.info('Account disabled and its sessions revoked.');
+      break;
+    }
     default:
-      console.error('Commands: pair | devices | revoke <id|active> | status | rejected');
+      console.error(
+        'Commands: pair | devices | revoke <id|active> | status | rejected | owner-invite <email> <name> | owner-reset <email> | owner-disable <email>',
+      );
       process.exitCode = 1;
   }
 } catch (error) {
