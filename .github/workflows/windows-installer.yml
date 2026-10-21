@@ -1,0 +1,61 @@
+# Builds the Windows installer natively on a GitHub-hosted Windows runner and publishes it as a
+# downloadable workflow artifact (Actions tab › this run › Artifacts). Nothing is deployed.
+# The installer is unsigned (no certificate is configured); see docs/M4B_WINDOWS_HARDWARE_REVIEW.md.
+name: Windows installer
+
+on:
+  push:
+    branches: [claude/pensive-maxwell-kq62v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Desktop unit tests on real Windows (no PostgreSQL here, so the cloud tests skip). A separate
+  # job: its result is reported on its own and does not hide or block the installer artifact.
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared packages
+        run: pnpm --filter "./packages/**" --if-present run build
+      - run: pnpm --filter @pharmapro/domain --filter @pharmapro/contracts --filter @pharmapro/desktop test
+
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared packages
+        run: pnpm --filter "./packages/**" --if-present run build
+      - name: Build installer
+        run: pnpm --filter @pharmapro/desktop dist:win
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $f = Get-Item apps/desktop/dist-installer/PharmaPro-POS-Setup-*-x64.exe
+          $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          "$h  $($f.Name)" | Out-File -Encoding ascii "$($f.FullName).sha256"
+          "Installer: $($f.Name), $($f.Length) bytes, SHA-256 $h (commit $env:GITHUB_SHA)" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PharmaPro-POS-Setup-x64-${{ github.sha }}
+          path: |
+            apps/desktop/dist-installer/PharmaPro-POS-Setup-*-x64.exe
+            apps/desktop/dist-installer/PharmaPro-POS-Setup-*-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 90
