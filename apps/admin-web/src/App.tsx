@@ -1,314 +1,352 @@
 import {
-  CalendarClock,
-  ChartColumn,
-  Clock,
-  Cloud,
   Boxes,
+  ChartColumn,
+  CloudCog,
   LayoutDashboard,
-  MonitorSmartphone,
+  LogOut,
+  Menu,
+  PackageOpen,
   ReceiptText,
+  Truck,
+  Undo2,
+  UserRound,
+  WifiOff,
+  X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { ConnectionStatus, describeConnection } from './components/ConnectionStatus';
-import { Callout, cx, Dot, Empty, KpiShell, Panel } from './components/ui';
-import { useApiHealth } from './lib/useApiHealth';
-import type { ApiConnection } from './lib/useApiHealth';
+import { useCallback, useEffect, useState } from 'react';
+import type { owner } from '@pharmapro/contracts';
+import { Button, Card, DataHealth, PageHeader } from './components/kit';
+import { cx } from './components/ui';
+import { ApiError, apiGet, apiPost, setCsrfToken, setUnauthenticatedHandler } from './lib/api';
+import { href, navigate, useRoute } from './lib/router';
+import { LoginPage, SetPasswordPage } from './pages/Auth';
+import { InventoryPage } from './pages/Inventory';
+import { PurchasesPage, ReturnsPage, SyncPage } from './pages/More';
+import { OverviewPage } from './pages/Overview';
+import { ReportsPage, SalesPage } from './pages/Sales';
 
-type PageId = 'overview' | 'sales' | 'stock' | 'alerts' | 'sync';
-
-const NAV: Array<{ id: PageId; label: string; icon: LucideIcon }> = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'sales', label: 'Sales', icon: ReceiptText },
-  { id: 'stock', label: 'Stock', icon: Boxes },
-  { id: 'alerts', label: 'Low stock & expiry', icon: CalendarClock },
-  { id: 'sync', label: 'Sync & device', icon: MonitorSmartphone },
+const NAV: Array<{ path: string; label: string; icon: LucideIcon }> = [
+  { path: '/', label: 'Overview', icon: LayoutDashboard },
+  { path: '/sales', label: 'Sales', icon: ReceiptText },
+  { path: '/reports', label: 'Reports', icon: ChartColumn },
+  { path: '/inventory', label: 'Inventory', icon: Boxes },
+  { path: '/purchases', label: 'Purchases', icon: Truck },
+  { path: '/returns', label: 'Returns', icon: Undo2 },
+  { path: '/sync', label: 'Sync & data health', icon: CloudCog },
 ];
 
-/** Owner dashboard (read-only). In M0 there is no synced data, so every view says so. */
+type Auth =
+  | { state: 'checking' }
+  | { state: 'signed_out' }
+  | { state: 'offline' }
+  | { state: 'signed_in'; me: owner.OwnerMe };
+
+/** Owner dashboard (read-only). Every figure comes from records synchronized by the pharmacy computer. */
 export function App() {
-  const [page, setPage] = useState<PageId>('overview');
-  const { connection, refresh } = useApiHealth();
+  const route = useRoute();
+  const [auth, setAuth] = useState<Auth>({ state: 'checking' });
+
+  const check = useCallback(() => {
+    apiGet<owner.OwnerMe>('/owner/v1/auth/me').then(
+      (me) => {
+        setCsrfToken(me.csrfToken);
+        setAuth({ state: 'signed_in', me });
+      },
+      (e: unknown) =>
+        setAuth(
+          e instanceof ApiError && e.status === 0 ? { state: 'offline' } : { state: 'signed_out' },
+        ),
+    );
+  }, []);
+  useEffect(() => {
+    setUnauthenticatedHandler(() => setAuth({ state: 'signed_out' }));
+    check();
+  }, [check]);
+
+  if (route.path === '/set-password')
+    return <SetPasswordPage token={route.params.get('token') ?? ''} />;
+  if (auth.state === 'checking')
+    return (
+      <div
+        className="flex min-h-dvh items-center justify-center text-sm text-ink-subtle"
+        role="status"
+      >
+        Loading…
+      </div>
+    );
+  if (auth.state === 'offline')
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-4">
+        <Card className="max-w-sm" padded>
+          <div className="flex flex-col items-center text-center">
+            <WifiOff aria-hidden className="mb-2 size-6 text-danger-700" />
+            <h1 className="font-semibold text-ink">Cannot reach the PharmaPro cloud</h1>
+            <p className="mt-1 text-sm text-ink-subtle">
+              Check your internet connection. Billing at the pharmacy is not affected.
+            </p>
+            <Button className="mt-3" onClick={check}>
+              Try again
+            </Button>
+          </div>
+        </Card>
+      </main>
+    );
+  if (auth.state === 'signed_out')
+    return (
+      <LoginPage
+        onSignedIn={(me) => {
+          setCsrfToken(me.csrfToken);
+          setAuth({ state: 'signed_in', me });
+        }}
+      />
+    );
+  return (
+    <Shell me={auth.me} path={route.path} onSignedOut={() => setAuth({ state: 'signed_out' })} />
+  );
+}
+
+function Shell({
+  me,
+  path,
+  onSignedOut,
+}: {
+  me: owner.OwnerMe;
+  path: string;
+  onSignedOut: () => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  const [status, setStatus] = useState<owner.SyncOverview | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      apiGet<owner.SyncOverview>('/owner/v1/sync').then(
+        (s) => alive && setStatus(s),
+        () => undefined,
+      );
+    void load();
+    const t = window.setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, []);
+  const signOut = async () => {
+    await apiPost('/owner/v1/auth/logout', {}).catch(() => undefined);
+    setCsrfToken('');
+    onSignedOut();
+    navigate('/');
+  };
+  const nav = (
+    <ul className="space-y-0.5">
+      {NAV.map((n) => {
+        const active = n.path === path || (n.path === '/' && path === '');
+        return (
+          <li key={n.path}>
+            <a
+              href={href(n.path)}
+              onClick={() => setMenu(false)}
+              aria-current={active ? 'page' : undefined}
+              className={cx(
+                'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none',
+                active
+                  ? 'bg-accent-50 text-accent-700'
+                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
+              )}
+            >
+              <n.icon aria-hidden className="size-4" />
+              {n.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const page =
+    path === '/sales' ? (
+      <SalesPage />
+    ) : path === '/reports' ? (
+      <ReportsPage cashierReports={me.features.cashierReports} />
+    ) : path === '/inventory' ? (
+      <InventoryPage />
+    ) : path === '/purchases' ? (
+      <PurchasesPage />
+    ) : path === '/returns' ? (
+      <ReturnsPage />
+    ) : path === '/sync' ? (
+      <SyncPage />
+    ) : path === '/account' ? (
+      <AccountPage me={me} />
+    ) : (
+      <OverviewPage />
+    );
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div
-              aria-hidden
-              className="flex size-8 items-center justify-center rounded-lg bg-accent-600 text-white"
-            >
-              <svg
-                viewBox="0 0 20 20"
-                className="size-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              >
-                <path d="M10 4v12M4 10h12" />
-              </svg>
-            </div>
-            <div className="leading-tight">
-              <p className="text-[15px] font-semibold text-ink">PharmaPro</p>
-              <p className="text-xs text-ink-subtle">Owner dashboard · read-only</p>
-            </div>
-          </div>
-          <div className="ml-auto flex items-center gap-3">
-            <ConnectionStatus connection={connection} onRefresh={refresh} />
-            <span
-              className="hidden rounded-lg border border-dashed border-line-strong px-2.5 py-1.5 text-xs text-ink-subtle md:inline"
-              title="Owner sign-in (DASH-01) is built in M3"
-            >
-              Sign-in not yet available
-            </span>
-          </div>
-        </div>
-        <nav
-          aria-label="Dashboard sections"
-          className="mx-auto max-w-7xl overflow-x-auto px-2 sm:px-4"
-        >
-          <ul className="flex gap-1">
-            {NAV.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-current={page === item.id ? 'page' : undefined}
-                  onClick={() => setPage(item.id)}
-                  className={cx(
-                    'relative flex h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap',
-                    page === item.id ? 'text-accent-700' : 'text-ink-muted hover:text-ink',
-                  )}
-                >
-                  <item.icon aria-hidden className="size-4" />
-                  {item.label}
-                  {page === item.id && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-accent-600"
-                    />
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <aside className="hidden border-r border-line bg-surface lg:flex lg:h-dvh lg:flex-col lg:sticky lg:top-0">
+        <Brand />
+        <nav aria-label="Dashboard sections" className="flex-1 overflow-y-auto px-3 py-2">
+          {nav}
         </nav>
+        <Account me={me} onSignOut={signOut} />
+      </aside>
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden">
+        <Brand compact />
+        <Button
+          variant="ghost"
+          className="size-10 px-0"
+          aria-label={menu ? 'Close menu' : 'Open menu'}
+          aria-expanded={menu}
+          onClick={() => setMenu((m) => !m)}
+        >
+          {menu ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
+        </Button>
       </header>
-
-      <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
-        <Freshness connection={connection} />
-        {page === 'overview' && <Overview connection={connection} />}
-        {page === 'sales' && (
-          <PageShell
-            title="Sales"
-            description="Synced bills and daily totals from the pharmacy desktop."
-          >
-            <Panel title="Synced sales">
-              <Empty icon={<ReceiptText aria-hidden />} title="No sales have been synced">
-                The checkout desktop has not sent any sales. Bills appear here after cloud sync is
-                built (M3) and the desktop has connected.
-              </Empty>
-            </Panel>
-          </PageShell>
-        )}
-        {page === 'stock' && (
-          <PageShell
-            title="Stock"
-            description="Snapshot of stock on hand as last reported by the desktop. The dashboard never changes stock."
-          >
-            <Panel title="Stock snapshot">
-              <Empty icon={<Boxes aria-hidden />} title="No stock snapshot yet">
-                Stock is recorded on the desktop (M1) and reported here once sync exists (M3).
-              </Empty>
-            </Panel>
-          </PageShell>
-        )}
-        {page === 'alerts' && (
-          <PageShell
-            title="Low stock & expiry"
-            description="Medicines to reorder and batches close to expiry, from the last synced snapshot."
-          >
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="Low stock">
-                <Empty icon={<Boxes aria-hidden />} title="No data">
-                  Nothing has been synced yet.
-                </Empty>
-              </Panel>
-              <Panel title="Expiring soon">
-                <Empty icon={<CalendarClock aria-hidden />} title="No data">
-                  Nothing has been synced yet.
-                </Empty>
-              </Panel>
-            </div>
-          </PageShell>
-        )}
-        {page === 'sync' && <SyncPage connection={connection} />}
+      {menu && (
+        <div className="fixed inset-x-0 top-14 z-20 border-b border-line bg-surface px-3 pb-3 shadow-md lg:hidden">
+          <nav aria-label="Dashboard sections">{nav}</nav>
+          <Account me={me} onSignOut={signOut} />
+        </div>
+      )}
+      <main id="main" className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+        <DataHealth status={status} />
+        {page}
       </main>
     </div>
   );
 }
 
-function PageShell({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <section className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
-        <p className="mt-0.5 text-sm text-ink-subtle">{description}</p>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** Sync freshness as reported by the API (M3A); null when the API cannot say. */
-function syncOf(connection: ApiConnection) {
-  if (connection.state !== 'reachable') return null;
-  const s = connection.health.checks.sync;
-  return s.status === 'not_configured' ? null : s;
-}
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'never');
-
-function Freshness({ connection }: { connection: ApiConnection }) {
-  if (connection.state === 'unreachable' || connection.state === 'invalid') {
-    return (
-      <Callout tone="warning" title="Cannot reach the PharmaPro cloud API">
-        Figures cannot be loaded. This does not affect billing at the pharmacy, which works offline.
-        Check the API address or try again later.
-      </Callout>
-    );
-  }
-  const sync = syncOf(connection);
-  if (sync && sync.status !== 'not_enrolled')
-    return (
-      <Callout
-        tone={sync.status === 'receiving' ? 'info' : 'warning'}
-        title={
-          sync.status === 'receiving'
-            ? 'Receiving data from the checkout desktop'
-            : sync.status === 'inconsistent'
-              ? 'Cloud data failed a consistency check: do not rely on it'
-              : 'Cloud data may be out of date'
-        }
+    <a href={href('/')} className={cx('flex items-center gap-2.5', !compact && 'px-5 py-4')}>
+      <span
+        aria-hidden
+        className="flex size-8 items-center justify-center rounded-lg bg-accent-600 text-white"
       >
-        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock aria-hidden className="size-3.5" /> Last data from checkout desktop:{' '}
-            <strong className="font-semibold text-ink">{when(sync.lastBatchAt)}</strong>
-          </span>
-          <span>{sync.detail} Business pages arrive in M3B.</span>
-        </span>
-      </Callout>
-    );
-  return (
-    <Callout tone="info" title="No data has been synced from the pharmacy yet">
-      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="inline-flex items-center gap-1.5">
-          <Clock aria-hidden className="size-3.5" /> Last sync from checkout desktop:{' '}
-          <strong className="font-semibold text-ink">never</strong>
-        </span>
-        <span>
-          Everything here will show the time it was last synced, and stale data will be flagged.
-        </span>
+        <svg
+          viewBox="0 0 20 20"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <path d="M10 4v12M4 10h12" />
+        </svg>
       </span>
-    </Callout>
+      <span className="leading-tight">
+        <span className="block text-[15px] font-semibold text-ink">PharmaPro</span>
+        <span className="block text-xs text-ink-subtle">Owner dashboard · read-only</span>
+      </span>
+    </a>
   );
 }
 
-function Overview({ connection }: { connection: ApiConnection }) {
-  const sync = syncOf(connection);
+function Account({ me, onSignOut }: { me: owner.OwnerMe; onSignOut: () => void }) {
   return (
-    <PageShell
-      title="Overview"
-      description="Business summary from the last synced data. Read-only: sales and stock are recorded only at the pharmacy."
-    >
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <KpiShell label="Sales today" note="No synced sales" />
-        <KpiShell label="Bills today" note="No synced sales" />
-        <KpiShell label="Low-stock items" note="No stock snapshot" />
-        <KpiShell label="Batches expiring in 90 days" note="No stock snapshot" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel title="Sales trend">
-          <Empty icon={<ChartColumn aria-hidden />} title="No sales to chart">
-            A daily sales chart appears once synced sales exist. Dashes above mean “no data”, not
-            zero.
-          </Empty>
-        </Panel>
-        <Panel title="Checkout desktop">
-          <dl className="divide-y divide-line text-sm">
-            {[
-              ['Sync', sync ? sync.status.replace('_', ' ') : 'Not paired'],
-              ['Last data received', sync ? when(sync.lastBatchAt) : 'Never'],
-              ['Queued at desktop', 'Shown in the desktop Sync Center'],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3 px-4 py-2.5">
-                <dt className="text-ink-subtle">{k}</dt>
-                <dd className="text-right font-medium text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-      </div>
-    </PageShell>
+    <div className="mt-2 flex items-center gap-2 border-t border-line px-3 pt-3 lg:px-4 lg:py-3">
+      <a
+        href={href('/account')}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 hover:bg-surface-sunken"
+      >
+        <UserRound aria-hidden className="size-4 shrink-0 text-ink-subtle" />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[13px] font-medium text-ink">
+            {me.account.displayName}
+          </span>
+          <span className="block truncate text-xs text-ink-subtle">{me.account.email}</span>
+        </span>
+      </a>
+      <Button
+        variant="ghost"
+        className="size-9 px-0"
+        aria-label="Sign out"
+        title="Sign out"
+        onClick={onSignOut}
+      >
+        <LogOut aria-hidden className="size-4" />
+      </Button>
+    </div>
   );
 }
 
-function SyncPage({ connection }: { connection: ApiConnection }) {
-  const d = describeConnection(connection);
-  const health = connection.state === 'reachable' ? connection.health : null;
-  const sync = syncOf(connection);
-  const rows: Array<[string, ReactNode]> = [
-    [
-      'Cloud API',
-      <span key="api" className="inline-flex items-center gap-2">
-        <Dot tone={d.tone} /> {d.label}
-      </span>,
-    ],
-    ['Detail', d.detail],
-    ['API version', health?.version ?? '—'],
-    ['Database', health ? health.checks.database.status.replace('_', ' ') : '—'],
-    ['Desktop sync', sync ? sync.status.replace('_', ' ') : health ? 'Not available' : '—'],
-    ['Detail (sync)', sync?.detail ?? '—'],
-    ['Last data received', sync ? when(sync.lastBatchAt) : '—'],
-    [
-      'Initial upload',
-      sync ? (sync.initialSyncComplete ? 'Complete' : 'In progress or not started') : '—',
-    ],
-    [
-      'Last comparison with desktop',
-      sync?.lastReconciliation
-        ? `${sync.lastReconciliation.matched ? 'Matched' : 'DID NOT MATCH'} · ${when(sync.lastReconciliation.checkedAt)}`
-        : 'Never',
-    ],
-  ];
+function AccountPage({ me }: { me: owner.OwnerMe }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
-    <PageShell
-      title="Sync & device"
-      description="Connection between the pharmacy desktop and the cloud. Status is read live from the API."
-    >
-      <Panel title="Status" action={<Cloud aria-hidden className="size-4 text-ink-subtle" />}>
-        <dl className="divide-y divide-line text-sm">
-          {rows.map(([k, v]) => (
-            <div
-              key={k}
-              className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5 sm:grid-cols-[12rem_1fr]"
+    <div className="space-y-4">
+      <PageHeader title="Account" description={`${me.account.displayName} · ${me.account.email}`} />
+      <Card
+        title="Change password"
+        subtitle="Signs out every other browser where you are signed in"
+        padded
+        className="max-w-lg"
+      >
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await apiPost('/owner/v1/auth/change-password', {
+                currentPassword: current,
+                newPassword: next,
+              });
+              setMsg({ ok: true, text: 'Password changed.' });
+              setCurrent('');
+              setNext('');
+            } catch (err) {
+              setMsg({
+                ok: false,
+                text: err instanceof ApiError ? err.message : 'Could not change the password.',
+              });
+            }
+          }}
+        >
+          <label className="block text-[13px] font-medium text-ink-muted">
+            Current password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-sm focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+            />
+          </label>
+          <label className="block text-[13px] font-medium text-ink-muted">
+            New password (at least 12 characters)
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              className="mt-1 h-10 w-full rounded-lg border border-line-strong px-3 text-sm focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+            />
+          </label>
+          {msg && (
+            <p
+              role={msg.ok ? 'status' : 'alert'}
+              className={cx('text-[13px] font-medium', msg.ok ? 'text-ok-700' : 'text-danger-700')}
             >
-              <dt className="text-ink-subtle">{k}</dt>
-              <dd className="font-medium break-words text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
-    </PageShell>
+              {msg.text}
+            </p>
+          )}
+          <Button type="submit" variant="primary" disabled={!current || next.length < 12}>
+            Change password
+          </Button>
+        </form>
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-subtle">
+          <PackageOpen aria-hidden className="size-3.5" />
+          Two-step verification is not available yet. Lost access? Ask your PharmaPro administrator
+          for a one-time reset link.
+        </p>
+      </Card>
+    </div>
   );
 }

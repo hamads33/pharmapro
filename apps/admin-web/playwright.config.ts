@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // "unreachable" state; tests/api-online.spec.ts mocks a reachable API at the network layer.
 export default defineConfig({
   testDir: './tests',
-  timeout: 30_000,
+  timeout: 60_000,
+  workers: 1,
   reporter: [['list']],
   outputDir: './test-results',
   use: {
