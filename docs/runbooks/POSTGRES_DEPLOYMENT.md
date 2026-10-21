@@ -38,14 +38,20 @@ sudo -u postgres deploy/postgres/setup.sh --authorized             # roles + DB 
 ## 2. API
 
 1. Build with `pnpm install --frozen-lockfile && pnpm --filter @pharmapro/api build`, then copy it to `/opt/pharmapro/<release>` with `/opt/pharmapro/current` symlinked to it (run as the `pharmapro` system user).
-2. Add these to `/etc/pharmapro/api.env`:
+2. Create `/etc/pharmapro/api.env` (mode 600, owner root; systemd reads it before starting the service as `pharmapro`) with the `DATABASE_URL` line from `/etc/pharmapro/app-db.env` (the **app** role, never the migrator) and:
    - `NODE_ENV=production`;
    - `OWNER_SESSION_SECRET` and `OWNER_MFA_KEY`: two different values, each from `openssl rand -base64 48`;
    - `OWNER_COOKIE_SECURE=1`;
    - `TRUST_PROXY=1`;
    - `CORS_ORIGINS=https://owner.<domain>`.
 3. Two-step verification is mandatory in production (`OWNER_MFA_REQUIRED` cannot be 0).
-4. Migrate as the migrator: `DATABASE_URL=$(migrator url) pnpm db:pg:migrate`.
+4. Migrate as the migrator, then (**after every migration**) grant the runtime role its row privileges. Without the second command the API, which connects as `pharmapro_app`, cannot use new tables:
+
+   ```bash
+   sudo bash -c 'set -a; . /etc/pharmapro/migrator.env; cd /opt/pharmapro/current &&
+     pnpm db:pg:migrate && psql "$DATABASE_URL" -v app_role=pharmapro_app -f database/postgres/roles.sql'
+   ```
+
 5. Install the service: `sudo cp deploy/systemd/pharmapro-api.service /etc/systemd/system/ && sudo systemctl enable --now pharmapro-api`. It listens on 127.0.0.1:4000 and runs hardened.
 
 ## 3. HTTPS (nginx)

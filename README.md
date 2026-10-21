@@ -2,14 +2,14 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M3A (offline-first cloud sync).** Cashiers complete real offline **cash sales** (M2A); receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (M2B-1); returns are recorded against the original receipt with administrator authorisation and quarantined stock (M2B-2); and every business record is uploaded in the background to the owner's PostgreSQL cloud through an authenticated, idempotent sync protocol, with reconciliation between the PC and the cloud (M3A). Checkout never waits for the cloud. **Cloud sync is not a backup.** Windows hardware, DPAPI credential storage and production hosting are **not verified** yet. Open owner decisions: [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md). Deployment: [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: M4B complete in code, M4C prepared (not deployed).** Offline cash sales with batches, expiry and FEFO (M1–M2A); printing to the confirmed **Xprinter XP-T80Q** through the Windows driver, never silently reprinting an uncertain receipt (M2B-1); returns with authorisation and quarantine (M2B-2); idempotent background sync to PostgreSQL with reconciliation (M3A); a read-only owner dashboard (M3B); local backups, staged restore, disaster recovery and owner two-step verification (M4A); encrypted portable backups, honest second-copy status, mandatory owner MFA in production, a supervised recovery report, a durable sync-history archive and a Windows installer (M4B); a PostgreSQL / nginx / backup / point-in-time-recovery deployment kit tested only locally (M4C). **Nothing has been verified on a real Windows PC, scanner, printer or server, and nothing is deployed.** **Cloud sync is not a backup.** Status: [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md); gate: [`docs/FINAL_RELEASE_GATE.md`](docs/FINAL_RELEASE_GATE.md); open owner decisions: [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md).
 
 ## Repository layout
 
 ```text
 apps/
   desktop/      Electron + React app: checkout and sales, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
-  api/          Fastify cloud API (config validation, /health, PostgreSQL migrations)
+  api/          Fastify cloud API: /health, sync (/sync/v1), owner reports and sign-in (/owner/v1), operator CLI, PostgreSQL migrations
   admin-web/    React owner dashboard (read-only reports, owner sign-in)
 packages/
   contracts/    Shared zod schemas: desktop IPC (methods, access levels, inputs/outputs) + API health
@@ -18,7 +18,10 @@ packages/
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
-docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1/M2B-2/M3A release reviews, SYNC_DEPLOYMENT, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
+deploy/         Server kit (M4C, never run on a real server yet): capacity check, PostgreSQL setup, systemd, nginx, WAL/nightly backups, PITR drill, monitoring
+scripts/        Operator recovery tools (cloud restore test, compare a desktop backup with the cloud, drill ingest)
+docs/           ARCHITECTURE, DECISIONS_PENDING, release reviews M1–M4C, FINAL_RELEASE_GATE, DISASTER_RECOVERY, BACKUP_ENCRYPTION, HARDWARE_ACCEPTANCE,
+                WINDOWS_VERIFICATION, PILOT_CHECKLIST, SYNC_DEPLOYMENT, runbooks/ (POSTGRES_DEPLOYMENT, ROLLBACK), PRINTER_SETUP, UX_REVIEW, screenshots/
 tests/          Repository-wide architecture tests
 ```
 
@@ -47,7 +50,7 @@ pnpm downloads the Electron binary during install. This is the only dependency a
 - **Receipt printer:** Settings › Receipt printer lists the printers installed in Windows; see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md) for the XP-T80Q driver. Without a printer, start the desktop with `PHARMAPRO_SIMULATED_PRINTER=1` for a clearly labelled simulated printer (development builds only; ignored when packaged).
 - **Dashboard:** reads `VITE_API_BASE_URL` (default `http://localhost:4000`). With the API stopped it shows "Cloud API unreachable".
 
-### PostgreSQL (optional in M0)
+### PostgreSQL (local development and tests)
 
 ```bash
 createuser -P pharmapro          # password: pharmapro (local dev only)
@@ -83,6 +86,10 @@ pnpm --filter @pharmapro/api sync:admin verify            # read-only check of a
 # M4A recovery tooling (docs/DISASTER_RECOVERY.md):
 ADMIN_URL=postgres://…/postgres scripts/recovery/cloud-restore-test.sh dump.pgc [desktop-backup.sqlite]
 DATABASE_URL=postgres://… pnpm exec tsx scripts/recovery/compare-backup.ts backup.sqlite
+# M4C point-in-time recovery drill on scratch clusters it creates (never a live server):
+sudo -u postgres env PATH="$PATH" deploy/backup/pitr-drill.sh
+# M4B backup benchmark (opt-in, on the catalog-perf database):
+PERF=1 PERF_DB_DIR=/tmp/big PHARMAPRO_INSECURE_SECRET_STORE=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/backup-perf
 # Least-privilege role test (create a LOGIN role first; see database/postgres/roles.sql):
 TEST_APP_ROLE_URL=postgres://role:pass@127.0.0.1:5432/ TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/api exec vitest run src/db/roles
 # M3B owner dashboard E2E against the real API and PostgreSQL (without TEST_DATABASE_URL only the offline/signed-out checks run; SCREENSHOTS=1 refreshes docs/screenshots/m3b-dashboard):
@@ -95,6 +102,7 @@ On a headless Linux machine, prefix the E2E commands with `xvfb-run -a`.
 
 ## Production builds
 
-- `pnpm --filter @pharmapro/desktop build` produces `apps/desktop/out/` and runs with `electron apps/desktop`. A **Windows installer is not set up yet** (M4, decision D-14).
-- `pnpm --filter @pharmapro/api build` produces `apps/api/dist/`. Run it with `pnpm --filter @pharmapro/api start`.
+- `pnpm --filter @pharmapro/desktop build` produces `apps/desktop/out/` and runs with `electron apps/desktop`.
+- **Windows installer (M4B):** `pnpm --filter @pharmapro/desktop dist:win` → `apps/desktop/dist-installer/PharmaPro-POS-Setup-<version>-x64.exe` (NSIS, per-user, keeps data on uninstall). On Linux it needs Wine (64 + 32-bit) and `xvfb-run -a`. It is **unsigned** and has **not been run on Windows**; verify with [`docs/WINDOWS_VERIFICATION.md`](docs/WINDOWS_VERIFICATION.md) §J.
+- `pnpm --filter @pharmapro/api build` produces `apps/api/dist/`. Run it with `pnpm --filter @pharmapro/api start`. Server deployment: [`docs/runbooks/POSTGRES_DEPLOYMENT.md`](docs/runbooks/POSTGRES_DEPLOYMENT.md) (requires written authorisation for the target server).
 - `pnpm --filter @pharmapro/admin-web build` produces static files in `apps/admin-web/dist/`.

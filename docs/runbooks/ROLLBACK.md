@@ -17,7 +17,7 @@
 2. Restore one of these into a **new** database name, never over the existing one:
    - the pre-deploy dump: `pg_restore -d pharmapro_restored …`;
    - a PITR target.
-3. Run `sync:admin verify` against it.
+3. Re-apply `database/postgres/roles.sql` to it as the migrator (grants are not always carried by a restore), then run `sync:admin verify` against it.
 4. Switch `DATABASE_URL`, then start the API.
 5. The desktop reports `cloud_behind`. Follow [DISASTER_RECOVERY.md](../DISASTER_RECOVERY.md) §7: "Send lost changes again". The §8 archive covers events older than 30 days.
 6. Keep the old database read-only until Compare with cloud says "matches".

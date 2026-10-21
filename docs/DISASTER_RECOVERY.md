@@ -40,8 +40,8 @@
 
 ### 2. Windows computer replacement
 
-1. On the new PC, install PharmaPro. Do not set it up.
-2. Copy the latest backup and its `.json` manifest (from the extra copy or the USB drive) into `%APPDATA%\PharmaPro POS\backups`. Restore it as in scenario 1.
+1. On the new PC, install PharmaPro. Do not create an administrator.
+2. If the second copy is encrypted (`.ppbak`, the normal case once a passphrase is set): choose **Restore a backup instead** on the first screen instead (scenario 8a). Otherwise copy the latest plain backup and its `.json` manifest into `%APPDATA%\PharmaPro POS\backups` and restore it as in scenario 1.
 3. Operator: `sync:admin revoke active` for the old PC. Then pair the new PC with a new code.
 4. **The old PC must not be used for sales again.** Uninstall PharmaPro there or rename its `data` folder. Two PCs selling at once would create two histories; the cloud accepts only one active device.
 

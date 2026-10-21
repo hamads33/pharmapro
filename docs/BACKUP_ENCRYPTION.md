@@ -2,10 +2,10 @@
 
 ## What is encrypted
 
-| Copy                   | Where                                          | Encrypted?                                                                                 |
-| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Main backups           | `%APPDATA%\PharmaPro POS\backups` on the PC    | No. Plain SQLite, protected by the Windows user profile, the same as the live database     |
-| Second copy (`.ppbak`) | The folder chosen in Settings › Backup (a USB) | **Yes**, once a recovery passphrase is set. Without a passphrase no second copy is written |
+| Copy         | Where                                          | Encrypted?                                                                                                                                                                                                                 |
+| ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main backups | `%APPDATA%\PharmaPro POS\backups` on the PC    | No. Plain SQLite. Folder and files are private to the Windows user (POSIX 0700/0600; on Windows the %APPDATA% ACL). Use BitLocker against disk theft                                                                       |
+| Second copy  | The folder chosen in Settings › Backup (a USB) | **Yes (`.ppbak`)** once a recovery passphrase is set. **Without a passphrase the copy is a plain `.sqlite` readable by anyone holding the drive**; readiness shows "Encrypted portable copies: incomplete" until it is set |
 
 **File format (`.ppbak`, format 1):**
 
@@ -13,6 +13,16 @@
 - **Data:** AES-256-GCM in 1 MiB chunks. Every chunk is bound to the file header, its position and a "last chunk" flag, so chunks cannot be reordered, dropped or cut off without detection.
 - **Wrong passphrase or damage:** a key check tells "wrong passphrase" apart from "damaged file".
 - **Where the key lives:** the passphrase is never stored. The derived key is kept on the PC, protected by Windows (DPAPI), so scheduled copies run unattended. It is removed from every backup, so the backup alone never contains it.
+
+## Protecting the PC itself (unencrypted main backups)
+
+The live database and the main backups on the PC are not encrypted by PharmaPro. Their protection is:
+
+1. **Windows account.** The counter uses a standard Windows user with a password. The backups live in that user's `%APPDATA%`, whose permissions allow only that user, SYSTEM and Administrators. PharmaPro never widens them; on Linux/macOS it forces folder 0700 and files 0600 (tested).
+2. **BitLocker** (Windows 10/11 Pro; "Device encryption" on Home) against a stolen PC or disk. Check with `manage-bde -status C:` → "Protection On". Store the BitLocker recovery key away from the PC.
+3. Do not copy plain `.sqlite` backups anywhere else; use the encrypted second copy.
+
+The checks are WINDOWS_VERIFICATION W-57 and W-71.
 
 ## Setting it up (administrator)
 

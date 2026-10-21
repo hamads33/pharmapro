@@ -1,4 +1,4 @@
-# Architecture (M0 + M1 + M2A + M2B-1 + M2B-2 + M3A + M3B + M4A)
+# Architecture (M0 – M4B, with the M4C deployment kit)
 
 This document records the consequential technical choices made in M0 (scaffold), M1 (local catalog, inventory and purchasing) M2A (offline checkout and sales engine), M2B-1 (Windows thermal receipt printing), M2B-2 (returns and refunds) and M3A (offline-first cloud database sync), and why. Product scope lives in `PRD.md`. Open product decisions are in `DECISIONS_PENDING.md`.
 
@@ -27,13 +27,13 @@ Main process
 
 - **Tooling:** `electron-vite` builds main (ESM), preload (**CommonJS**, required for sandboxed preloads) and renderer (Vite + React + Tailwind v4).
 - **Window security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `webviewTag: false`. New windows are denied. Navigation away from the app origin is blocked, and every permission request is denied. The renderer has a CSP: production allows only bundled code and assets, with `connect-src 'none'`. A single-instance lock keeps a second app copy from opening the same database (C-02).
-- **IPC surface:** 51 methods declared once in `packages/contracts` (`IPC_METHODS` = channel + access level, `IPC_SCHEMAS` = zod input/output). Every call returns an envelope `{ ok: true, data } | { ok: false, error: { code, message, fieldErrors? } }`.
+- **IPC surface:** 76 methods declared once in `packages/contracts` (`IPC_METHODS` = channel + access level, `IPC_SCHEMAS` = zod input/output). Every call returns an envelope `{ ok: true, data } | { ok: false, error: { code, message, fieldErrors? } }`.
   - `public`: app/db/device/sync status, `getAuthState`, `setupFirstAdmin` (works only while no user exists), `signIn`.
   - `signed_in`: catalog/stock/purchase/sales reads, checkout lookup, **completing a cash sale**, the user's own bill draft, clock status, receipt printing (print, retry, reprint, resolve an uncertain print, list jobs), the pharmacy profile (read), own password, sign-out. There is no price-override or discount method at all (D-10).
   - `admin`: every catalog/stock/purchase write (`saveProduct`, `saveSupplier`, `postPurchase`, `recordOpeningStock`, `postAdjustment`), user management, audit log, stock integrity check, `confirmClock`, printer setup/settings/preview/test print/confirmation and the pharmacy profile (write).
   - Inputs are validated in the main process even though the renderer validates too. Unexpected errors are logged in main and reported as a generic `INTERNAL` message (no stack traces, UX-11).
   - Tests cover the full matrix: signed-out callers reach only public methods; a cashier is `FORBIDDEN` on every admin method and nothing is written; a deactivated user loses access on the next call.
-- **Electron fuses / code signing / auto-update** are not configured. They belong with installer packaging (M4, D-14).
+- **Packaging (M4B):** electron-builder NSIS x64 installer (`electron-builder.yml`): per-user, no elevation, `deleteAppDataOnUninstall: false`, everything bundled by electron-vite (no runtime `node_modules`). Development switches (`PHARMAPRO_USER_DATA_DIR`, simulated printer, insecure secret store, http sync, E2E hooks) are ignored when `app.isPackaged` (packaged smoke test). **Not configured:** code signing (no certificate), Electron fuses, auto-update.
 
 ### Local database
 
@@ -57,7 +57,7 @@ Main process
 - **Session:** held only in the main process (one session; one counter, C-02). The renderer never sends a user id or role. Each IPC call re-reads the user row, so deactivation takes effect immediately. _Lock_ signs out and shows the sign-in screen; a new sign-in remounts the workspace, so the next person does not inherit the previous bill.
 - **Lockout:** 5 consecutive failures lock the account for 60 s (persisted, audited). One generic message for bad username or password.
 - **Roles:** `admin` (all writes, users, activity log) and `cashier` (sign in, checkout lookup, read catalog/stock/purchases). The last active admin cannot be deactivated; nobody can deactivate themselves. Admins can reset staff passwords (audited).
-- **Known limit:** the SQLite file itself is not encrypted. Someone with Windows-account or disk access could edit it outside the app; triggers and the audit log protect against application bugs, not a hostile local administrator. Windows account security / disk encryption are deployment concerns (see DECISIONS_PENDING Q-12).
+- **Known limit:** the SQLite file itself is not encrypted. Someone with Windows-account or disk access could edit it outside the app; triggers and the audit log protect against application bugs, not a hostile local administrator. Windows account security and BitLocker are the protection (WINDOWS_VERIFICATION W-71; BACKUP_ENCRYPTION.md); the same holds for the main backups.
 
 ### Catalog and stock model (migration 0002)
 
@@ -257,6 +257,10 @@ Retry and failure handling: lost response → resend → duplicates recognised �
   - `acked_seq` may move back only through an armed `rewind_to` in the same transaction, and only if every event in the range is still in the journal (trigger).
   - `resendToCloud` (admin + password) asks the cloud for its `acceptedThroughSeq` and rewinds; the same events are sent again.
   - Re-pairing already refuses a cloud that is ahead of the desktop.
+- **Backup privacy (M4B).** The backup folder is created/tightened to 0700 and every backup and manifest is 0600 on POSIX; on Windows the per-user `%APPDATA%` ACL applies (Node cannot set ACLs).
+- **Encrypted second copy (M4B, migration 0008, Q-68/Q-69).** `portable-crypto.ts` runs in a worker: scrypt (N=2^17, r=8, p=1) → master key; HKDF-SHA256 per file; AES-256-GCM in 1 MiB chunks with the header hash, chunk index and last-chunk flag as AAD; a key-check HMAC separates a wrong passphrase from damage; KDF parameters are bounded on decrypt. The master key is stored DPAPI-protected in `backup_settings.encryption_key` and removed from every backup. Without a passphrase the second copy is a plain SQLite copy (readiness warns). The copy fails closed when the key is unreadable or the USB folder's parent is missing, and is never called redundancy when on the same device (`stat.dev`). `importEncrypted` (public IPC, first-run screen) decrypts to `.partial`, inspects it and only then adds it as an `imported` backup; restoring still needs the backup's administrator.
+- **Sync history archive (M4B, migration 0009, Q-67).** Pruning moves acknowledged events older than 30 days into `sync_journal_archive` (gzip JSON + SHA-256, append-only by trigger) in the same transaction. `resendToCloud` restores missing events from it inside one transaction after checking the checksum, that the archive holds exactly `from_seq..to_seq` once each with distinct event ids, and that any event still in the journal has the same id; otherwise it refuses and changes nothing.
+- **Sync batching (M4B).** A full upload batch is trimmed to end before the last `sales`/`returns` header, so a sale or return and its lines always travel in one batch.
 - **Readiness** (`services/readiness.ts`, Settings › Diagnostics). Only checks made on this computer can pass. Windows, hardware, HTTPS staging and cloud backups stay pending, and production is always "prohibited".
 
 ### Renderer
@@ -290,16 +294,20 @@ Retry and failure handling: lost response → resend → duplicates recognised �
 - **Owner routes** (`src/routes/owner.ts`, M3B), all `Cache-Control: no-store`:
   - Session: `POST /owner/v1/auth/login | logout | password-token | change-password`, `GET /owner/v1/auth/me`. These are the only owner writes; an architecture test fails if another appears.
   - Reports (GET only, each in one `READ ONLY REPEATABLE READ` transaction, so every figure on a page comes from one snapshot): `overview`, `sales[/:id]`, `reports/series`, `reports/top-medicines`, `reports/cashiers` (403 unless `OWNER_CASHIER_REPORTS=1`), `inventory/products[/:id]`, `inventory/batches`, `inventory/movements`, `purchases[/:id]`, `suppliers`, `returns[/:id]`, `quarantine`, `sync`. Ranges are validated (dates, from ≤ to, ≤ 1,100 days, daily series ≤ 400 days), pages are bounded (≤ 100 rows), and all sums are computed in PostgreSQL in integer paisa.
-- **Owner auth** (`src/owner/auth.ts`, migration `0003_owner_dashboard.sql`): separate `owner_accounts` (never the desktop users or their hashes); scrypt passwords of ≥ 12 characters; a 256-bit session value in an `HttpOnly; SameSite=Strict; Secure` cookie, only its SHA-256 stored; 8 h idle / 7 d absolute expiry; CSRF token = HMAC(`OWNER_SESSION_SECRET`, session) in `x-csrf-token`, plus a required `x-requested-with` header and Origin check on every POST; lock after 5 failures for 15 minutes and 10 sign-in attempts per address per 15 minutes; generic error for unknown accounts; one-time setup/reset tokens (hash stored, 30 minutes) issued by the operator CLI; `owner_audit` records sign-ins, failures, lockouts, password changes. MFA columns exist; an account with MFA enabled is refused until TOTP is built (no bypass).
+- **Owner auth** (`src/owner/auth.ts`, migration `0003_owner_dashboard.sql`): separate `owner_accounts` (never the desktop users or their hashes); scrypt passwords of ≥ 12 characters; a 256-bit session value in an `HttpOnly; SameSite=Strict; Secure` cookie, only its SHA-256 stored; 8 h idle / 7 d absolute expiry; CSRF token = HMAC(`OWNER_SESSION_SECRET`, session) in `x-csrf-token`, plus a required `x-requested-with` header and Origin check on every POST; lock after 5 failures for 15 minutes and 10 sign-in attempts per address per 15 minutes (per-address limits are kept in PostgreSQL, `0005_rate_limits.sql`, so restarts do not reset them; addresses are stored hashed); generic error for unknown accounts; one-time setup/reset tokens (hash stored, 30 minutes) issued by the operator CLI; `owner_audit` records sign-ins, failures, lockouts, password changes.
 - **Reporting rules** (`src/owner/reports.ts`): days are the desktop's Karachi `business_date`; refunds count on the return's business date; net = gross − cash refunds; inventory-only returns are counted but move no money. Sellable = batch not expired on Karachi today and product active; returned stock is held in quarantine lots and is never on hand or sellable. Valuation = weighted-average receipt cost per batch × on hand, rounded per batch; batches with a cost-less receipt are reported as unvalued. Every response carries data status: freshness from M3A, overridden to "inconsistent" when the live accounting checks (cached 60 s) fail.
 - **Owner two-step verification (M4A, `0004_owner_mfa.sql`, `owner/totp.ts`).**
   - RFC 6238 TOTP (SHA-1, 30 s, 6 digits, ±1 step); the last used step is stored, so a code works once.
   - Secrets are AES-256-GCM encrypted with `OWNER_MFA_KEY`. Ten recovery codes are stored as HMAC hashes.
-  - Sign-in with MFA on: the password yields a 5-minute, 5-attempt challenge (`/auth/mfa/verify`). Wrong codes count toward the account lockout.
+  - Sign-in with MFA on: the password yields a 5-minute, 5-attempt challenge (`/auth/mfa/verify`). Wrong codes count toward the account lockout, and a correct password alone does not reset that count (M4B).
+  - Mandatory in production (Q-70, `OWNER_MFA_REQUIRED`): until the owner enrols, report routes answer 403 `mfa_enrollment_required` and the dashboard shows the enrolment gate; disabling MFA is refused.
   - Enable needs the password plus a working code. Disable, new recovery codes and password change need the password AND a code.
   - Enabling or disabling revokes other sessions. Operator reset is CLI-only and audited.
 - **Least privilege (`database/postgres/roles.sql`).** The API runs as a role with row privileges only (no DDL, cannot disable triggers, cannot change `schema_migrations`); migrations run as the owner.
-- **Cloud verification (`sync/verify.ts`).** `sync:admin verify` and `scripts/recovery/` (pg_dump test restore into a scratch DB, desktop-backup comparison).
+- **Cloud verification (`sync/verify.ts`).** `sync:admin verify` and `scripts/recovery/` (pg_dump test restore into a scratch DB, desktop-backup comparison). `recoveryReport` (Q-66) compares a desktop backup's journal with the cloud's event log and returns `same_history | cloud_has_newer_records | cloud_missing_records | histories_diverged | different_installation`, always with `activationAllowed: false`.
+- **Durable attempt limits (`routes/attempt-limiter.ts`, M4B).** One atomic upsert per failure into `api_attempt_limits(bucket, sha256(key), hits, until)`; used for owner sign-in, two-step codes, password tokens and device pairing. In-memory fallback only without a database.
+- **Security headers** on every response (nosniff, frame-deny, no-referrer, CSP `default-src 'none'` for API responses); HSTS only when `OWNER_COOKIE_SECURE` is on.
+- **Deployment kit (`deploy/`, M4C).** Not run on a real server: see `docs/runbooks/POSTGRES_DEPLOYMENT.md`.
 - Build: esbuild bundles to `dist/`. Runtime dependencies stay in `node_modules`.
 
 ## Owner dashboard (apps/admin-web)
