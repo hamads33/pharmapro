@@ -489,9 +489,11 @@ export function StockIntegrityCheck() {
           setResult(
             !r.ok
               ? r.error.message
-              : r.data.mismatches.length === 0
-                ? `Stock ledger reconciles: ${r.data.checkedBatches} batches checked, no differences.`
-                : `${r.data.mismatches.length} batch(es) do not match the ledger. Contact support before continuing.`,
+              : r.data.mismatches.length > 0
+                ? `${r.data.mismatches.length} batch(es) do not match the ledger. Contact support before continuing.`
+                : r.data.returnsProblems.length > 0
+                  ? `Returns do not reconcile: ${r.data.returnsProblems.join('; ')}. Contact support before continuing.`
+                  : `Stock ledger reconciles: ${r.data.checkedBatches} batches checked, returns and refunds match, no differences.`,
           );
         }}
       >

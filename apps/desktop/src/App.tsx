@@ -20,7 +20,7 @@ import { call } from './lib/bridge';
 import { isEditableTarget } from './lib/keyboard';
 import { useIpcQuery } from './lib/useIpcQuery';
 import { useSystemStatus } from './lib/useSystemStatus';
-import { ReturnsPage } from './pages/OperationsPages';
+import { ReturnsPage } from './features/returns/ReturnsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';

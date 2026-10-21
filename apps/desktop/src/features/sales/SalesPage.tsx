@@ -48,7 +48,7 @@ export function SalesPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Sales history"
-        description="Every completed bill saved on this computer. A sale cannot be edited; reprints are marked copies. Refunds arrive later (M2B-2)."
+        description="Every completed bill saved on this computer. A sale cannot be edited; reprints are marked copies and refunds are separate returns (see Returns)."
       />
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -206,6 +206,21 @@ function SaleDetailSheet({
             </h3>
             <PrintStatusPanel key={sale.id} saleId={sale.id} onChanged={onPrintChanged} />
           </section>
+          {sale.returns.length > 0 && (
+            <Notice tone="info" title="Returns against this sale">
+              <ul>
+                {sale.returns.map((r) => (
+                  <li key={r.id} className="tabular">
+                    {r.returnNo} · {formatDateTime(r.createdAt)} ·{' '}
+                    {r.kind === 'refund'
+                      ? `${formatPaisa(paisa(r.refundPaisa))} refunded in cash`
+                      : 'no refund'}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1">The sale below is unchanged; totals are as originally sold.</p>
+            </Notice>
+          )}
           <table className="w-full table-fixed text-sm">
             <caption className="sr-only">Sale lines</caption>
             <thead className="border-b border-line text-xs font-semibold text-ink-subtle uppercase">
@@ -254,6 +269,11 @@ function SaleDetailSheet({
                       <span className="block text-xs text-ink-subtle">
                         {l.baseQuantity.toLocaleString('en-US')} {l.baseUnitPlural}
                       </span>
+                    )}
+                    {l.returnedQuantity > 0 && (
+                      <Chip tone="warn" className="mt-0.5">
+                        {l.returnedQuantity} returned
+                      </Chip>
                     )}
                   </td>
                   <td className="py-2 text-right font-semibold tabular">

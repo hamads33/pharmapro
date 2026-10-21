@@ -22,19 +22,25 @@ const STATUS: Record<PrintJobView['status'], { tone: ChipTone; label: string }> 
 };
 
 const copyName = (j: PrintJobView) =>
-  j.copyNumber === 1 ? 'Receipt' : `Reprint · copy ${j.copyNumber}`;
+  j.copyNumber === 1
+    ? j.returnId
+      ? 'Return receipt'
+      : 'Receipt'
+    : `Reprint · copy ${j.copyNumber}`;
 
 /**
- * Receipt print status and actions for one sale. Used on the "Sale saved" panel (compact) and in
+ * Receipt print status and actions for one sale (or, with `returnId`, one return receipt). Used on the "Sale saved" panel (compact) and in
  * the Sales history detail. Nothing here can create or change a sale: it only asks the main
  * process to print, retry, reprint (a marked copy) or record what a person saw on the printer.
  */
 export function PrintStatusPanel({
   saleId,
+  returnId = null,
   compact = false,
   onChanged,
 }: {
   saleId: string;
+  returnId?: string | null;
   compact?: boolean;
   onChanged?: () => void;
 }) {
@@ -46,22 +52,22 @@ export function PrintStatusPanel({
   const reprintId = useRef(newId());
 
   const load = useCallback(async () => {
-    const r = await call('listPrintJobs', { saleId, filter: 'all', limit: 50 });
+    const r = await call('listPrintJobs', { saleId, returnId, filter: 'all', limit: 50 });
     if (r.ok) setJobs([...r.data.items].sort((a, b) => a.copyNumber - b.copyNumber));
     else setMessage(r.error.message);
     return r.ok ? r.data.items : [];
-  }, [saleId]);
+  }, [saleId, returnId]);
 
   useEffect(() => {
     let cancelled = false;
-    void call('listPrintJobs', { saleId, filter: 'all', limit: 50 }).then((r) => {
+    void call('listPrintJobs', { saleId, returnId, filter: 'all', limit: 50 }).then((r) => {
       if (!cancelled && r.ok)
         setJobs([...r.data.items].sort((a, b) => a.copyNumber - b.copyNumber));
     });
     return () => {
       cancelled = true;
     };
-  }, [saleId]);
+  }, [saleId, returnId]);
 
   // While something is printing (e.g. the automatic print after a sale), refresh until it settles.
   const active = jobs?.some((j) => j.status === 'pending' || j.status === 'processing') ?? false;
@@ -112,14 +118,14 @@ export function PrintStatusPanel({
           disabled={busy || printing}
           icon={<RotateCcw aria-hidden className="size-4" />}
           onClick={() =>
-            void run(() => call('reprintSale', { saleId, requestId: reprintId.current })).then(
-              (ok) => {
-                if (ok) reprintId.current = newId();
-              },
-            )
+            void run(() =>
+              call('reprintSale', { saleId, returnId, requestId: reprintId.current }),
+            ).then((ok) => {
+              if (ok) reprintId.current = newId();
+            })
           }
         >
-          Reprint receipt
+          {returnId ? 'Reprint return receipt' : 'Reprint receipt'}
         </Button>
       )}
       {message && (
@@ -161,7 +167,9 @@ function JobRow({
       <div className="flex flex-wrap items-center gap-2">
         {!compact && <span className="text-[13px] font-semibold text-ink">{copyName(job)}</span>}
         <Chip tone={s.tone} icon={icon}>
-          {compact ? `Receipt: ${s.label.toLowerCase()}` : s.label}
+          {compact
+            ? `${job.returnId ? 'Return receipt' : 'Receipt'}: ${s.label.toLowerCase()}`
+            : s.label}
         </Chip>
         {job.simulated && <Chip tone="neutral">Simulated printer — no paper</Chip>}
         {!compact && job.status === 'completed' && job.completedAt && (
@@ -180,7 +188,8 @@ function JobRow({
       )}
       {job.status === 'pending' && !compact && (
         <p className="mt-1 text-xs text-ink-subtle">
-          The sale is saved. Print the receipt when the printer is ready.
+          The {job.returnId ? 'return' : 'sale'} is saved. Print the receipt when the printer is
+          ready.
         </p>
       )}
       <div className="mt-1.5 flex flex-wrap gap-2">
