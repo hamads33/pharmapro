@@ -79,6 +79,13 @@ export function snapshotJob(req: Req, input: SnapshotInput): SnapshotResult {
         credentialRemoved = true;
       }
       if (names.includes('rewind_to')) copy.exec('UPDATE sync_state SET rewind_to = NULL');
+      // The stored backup-encryption key (DPAPI-protected) never travels in a copy either.
+      const bcols = copy
+        .prepare("SELECT name FROM pragma_table_info('backup_settings')")
+        .all()
+        .map((c: { name: string }) => c.name);
+      if (bcols.includes('encryption_key'))
+        copy.exec('UPDATE backup_settings SET encryption_key = NULL');
       // A standalone file: no -wal/-shm companions to lose when it is copied around.
       copy.exec('PRAGMA journal_mode = DELETE');
       copy.exec('VACUUM');

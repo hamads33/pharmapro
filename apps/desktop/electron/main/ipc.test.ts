@@ -225,6 +225,13 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   },
   cancelStagedRestore: undefined,
   restartToApplyRestore: undefined,
+  setBackupPassphrase: {
+    currentPassword: 'x',
+    passphrase: 'a long passphrase',
+    confirm: 'a long passphrase',
+  },
+  chooseBackupFile: undefined,
+  importEncryptedBackup: { path: '/nowhere/backup.ppbak', passphrase: 'x' },
   resendToCloud: { password: 'x', confirm: true },
   getReadiness: undefined,
 };

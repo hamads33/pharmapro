@@ -222,6 +222,13 @@ export function createBackend(deps: HandlerDeps): Backend {
       need(backup).restartToApply();
       return { ok: true as const };
     },
+    setBackupPassphrase: async (input, ctx) => {
+      // Re-authentication: the administrator types their own password again.
+      await need(auth).verifyAdministrator(actorOf(ctx).username, input.currentPassword);
+      return need(backup).setPassphrase(actorOf(ctx), input.passphrase);
+    },
+    chooseBackupFile: async () => ({ path: await need(backup).chooseFile() }),
+    importEncryptedBackup: (input) => need(backup).importEncrypted(input.path, input.passphrase),
     resendToCloud: async (input, ctx) => {
       // Re-authentication: the signed-in administrator types their password again.
       await need(auth).verifyAdministrator(actorOf(ctx).username, input.password);

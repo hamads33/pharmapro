@@ -6,6 +6,7 @@ import { call } from '../lib/bridge';
 import { Button } from './Button';
 import { TextField, useFieldErrors } from './form';
 import { Notice } from './Notice';
+import { StartupRestore } from '../features/settings/BackupSections';
 
 function AuthFrame({
   icon,
@@ -136,6 +137,15 @@ export function FirstRunSetup({ onDone }: { onDone: (user: SessionUser) => void 
           {busy ? 'Creating…' : 'Create administrator and sign in'}
         </Button>
       </form>
+      {/* A replacement PC restores the old one's backup instead of starting empty. */}
+      <details className="mt-4 text-sm" data-testid="first-run-restore">
+        <summary className="cursor-pointer font-medium text-accent-700">
+          Moving from another computer? Restore a backup instead
+        </summary>
+        <div className="mt-3">
+          <StartupRestore />
+        </div>
+      </details>
       <Notice className="mt-4">
         Keep this password safe. Administrators can reset staff passwords, but if the only
         administrator forgets theirs it cannot be recovered in the app. Add a second administrator

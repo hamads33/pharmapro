@@ -14,7 +14,7 @@ export const BackupFileName = z
   .string()
   .regex(BACKUP_FILE_PATTERN, 'Choose a backup from the list');
 
-export const BackupKind = z.enum(['scheduled', 'manual', 'pre-upgrade', 'pre-restore']);
+export const BackupKind = z.enum(['scheduled', 'manual', 'pre-upgrade', 'pre-restore', 'imported']);
 export type BackupKind = z.infer<typeof BackupKind>;
 
 export const BackupSummary = z.object({
@@ -114,6 +114,14 @@ export const BackupStatus = z.object({
       previousDatabaseKeptAt: z.string(),
     })
     .nullable(),
+  /** Portable encryption (Q-69): copies to the extra folder are encrypted with the passphrase. */
+  encryption: z.object({ enabled: z.boolean(), setAt: z.string().nullable() }),
+  /** Second copy (Q-68). sameDevice: the extra folder is on the same disk (no real redundancy). */
+  extra: z.object({
+    lastSuccessAt: z.string().nullable(),
+    lastError: z.string().nullable(),
+    sameDevice: z.boolean().nullable(),
+  }),
   /** Plain-language explanation when backups cannot run (e.g. the database did not open). */
   note: z.string().nullable(),
 });
@@ -131,6 +139,29 @@ export const StageRestoreInput = z.object({
   username: z.string().trim().min(1, 'Enter an administrator user name'),
   password: z.string().min(1, 'Enter the password'),
   confirm: z.literal('RESTORE', { error: 'Type RESTORE to confirm' }),
+});
+
+/** Recovery passphrase for encrypted copies: re-authenticated, never stored or logged. */
+export const SetBackupPassphraseInput = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your password'),
+    passphrase: z.string().min(12, 'Use at least 12 characters').max(256),
+    confirm: z.string(),
+  })
+  .refine((v) => v.passphrase === v.confirm, {
+    message: 'The passphrases do not match',
+    path: ['confirm'],
+  });
+
+/** Imports an encrypted (.ppbak) backup from a USB drive or another PC into the backup folder. */
+export const ImportBackupInput = z.object({
+  path: z
+    .string()
+    .trim()
+    .min(3)
+    .max(1000)
+    .regex(/\.ppbak$/i, 'Choose an encrypted PharmaPro backup (.ppbak)'),
+  passphrase: z.string().min(1, 'Enter the recovery passphrase').max(256),
 });
 
 /** Sync recovery after the cloud database was restored to an earlier point (admin + password). */

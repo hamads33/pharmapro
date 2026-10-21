@@ -118,21 +118,63 @@ export function readiness(input: {
 
   // --- Configuration ---
   add(
-    b?.settings.extraDirectory
+    !b?.settings.extraDirectory
       ? {
-          id: 'backup_copy',
-          group: 'configuration',
-          label: 'Second backup copy',
-          state: 'passed',
-          detail: `Also copied to ${b.settings.extraDirectory}.`,
-        }
-      : {
           id: 'backup_copy',
           group: 'configuration',
           label: 'Second backup copy',
           state: 'incomplete',
           detail:
-            'Backups exist only on this PC: a disk failure or theft loses them too. Set an extra folder (USB drive) in Settings › Backup.',
+            'Backups exist only on this PC: a disk failure or theft loses them too. Set an extra folder on a USB drive in Settings › Backup.',
+        }
+      : b.extra.sameDevice
+        ? {
+            id: 'backup_copy',
+            group: 'configuration',
+            label: 'Second backup copy',
+            state: 'attention',
+            detail: `${b.settings.extraDirectory} is on the same disk as the main backups: it is not a second copy. Use a USB drive or another disk.`,
+          }
+        : b.extra.lastError
+          ? {
+              id: 'backup_copy',
+              group: 'configuration',
+              label: 'Second backup copy',
+              state: 'attention',
+              detail: b.extra.lastError,
+            }
+          : !b.extra.lastSuccessAt
+            ? {
+                id: 'backup_copy',
+                group: 'configuration',
+                label: 'Second backup copy',
+                state: 'incomplete',
+                detail: `Set to ${b.settings.extraDirectory}; no copy written yet.`,
+              }
+            : {
+                id: 'backup_copy',
+                group: 'configuration',
+                label: 'Second backup copy',
+                state: 'passed',
+                detail: `Verified copy on another disk ${b.extra.lastSuccessAt} (${b.settings.extraDirectory})${b.encryption.enabled ? ', encrypted' : ', NOT encrypted (set a recovery passphrase)'}.`,
+              },
+  );
+  add(
+    b?.encryption.enabled
+      ? {
+          id: 'backup_encryption',
+          group: 'configuration',
+          label: 'Encrypted portable copies',
+          state: 'passed',
+          detail: `Recovery passphrase set ${b.encryption.setAt}. Keep it written down away from the PC.`,
+        }
+      : {
+          id: 'backup_encryption',
+          group: 'configuration',
+          label: 'Encrypted portable copies',
+          state: 'incomplete',
+          detail:
+            'No recovery passphrase: copies on the USB drive are readable by anyone who has the drive. Settings › Backup › Recovery passphrase.',
         },
   );
   add(

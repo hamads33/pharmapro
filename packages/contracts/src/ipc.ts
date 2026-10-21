@@ -91,7 +91,9 @@ import { IntegrationState } from './status';
 import {
   BackupFileInput,
   BackupStatus,
+  ImportBackupInput,
   Readiness,
+  SetBackupPassphraseInput,
   ResendToCloudInput,
   SaveBackupSettingsInput,
   StageRestoreInput,
@@ -279,6 +281,9 @@ export const IPC_SCHEMAS = {
   stageRestore: { input: StageRestoreInput, output: BackupStatus },
   cancelStagedRestore: { input: NoInput, output: BackupStatus },
   restartToApplyRestore: { input: NoInput, output: Ok },
+  setBackupPassphrase: { input: SetBackupPassphraseInput, output: BackupStatus },
+  chooseBackupFile: { input: NoInput, output: z.object({ path: z.string().nullable() }) },
+  importEncryptedBackup: { input: ImportBackupInput, output: BackupStatus },
   resendToCloud: { input: ResendToCloudInput, output: SyncStatus },
   getReadiness: { input: NoInput, output: Readiness },
 } as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;

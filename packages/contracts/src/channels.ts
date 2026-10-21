@@ -97,6 +97,11 @@ export const IPC_METHODS = {
   stageRestore: { channel: 'backup:stage-restore', access: 'public' },
   cancelStagedRestore: { channel: 'backup:cancel-restore', access: 'public' },
   restartToApplyRestore: { channel: 'backup:restart', access: 'public' },
+  setBackupPassphrase: { channel: 'backup:set-passphrase', access: 'admin' },
+  // Public so a NEW or damaged installation can import a portable backup; the passphrase
+  // decrypts it, and restoring it still needs an administrator account from that backup.
+  chooseBackupFile: { channel: 'backup:choose-file', access: 'public' },
+  importEncryptedBackup: { channel: 'backup:import', access: 'public' },
   resendToCloud: { channel: 'sync:resend', access: 'admin' },
   getReadiness: { channel: 'readiness:get', access: 'admin' },
 } as const satisfies Record<string, { channel: string; access: IpcAccess }>;

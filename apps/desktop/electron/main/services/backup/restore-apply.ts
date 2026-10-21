@@ -86,6 +86,8 @@ export function applyPendingRestore(o: ApplyRestoreOptions): ApplyRestoreResult 
     }
     if (p.phase === 'copying') {
       if (!existsSync(live)) {
+        // A brand-new computer has no data folder yet.
+        mkdirSync(o.dataDir, { recursive: true });
         rmSync(restoring, { force: true });
         copyFileSync(p.backupPath, restoring);
         fail('copy');

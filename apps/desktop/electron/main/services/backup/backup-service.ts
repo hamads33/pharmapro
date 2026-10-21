@@ -7,8 +7,10 @@ import {
   renameSync,
   rmSync,
   statSync,
+  statfsSync,
   unlinkSync,
 } from 'node:fs';
+import { randomBytes, scrypt as scryptCb } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +37,9 @@ import { InventoryService } from '../inventory';
 import { verifyPassword } from '../password';
 import { explainFsError, readJson, sha256File, writeJsonAtomic } from './files';
 import { snapshotJob } from './snapshot-job';
+import { KDF_DEFAULT, portableJob } from './portable-crypto';
+import type { DecryptInput, EncryptInput, PortableHeader, PortableResult } from './portable-crypto';
+import type { SecretStore } from '../cloud/secret-store';
 import type { SnapshotInput, SnapshotResult } from './snapshot-job';
 
 export type Manifest = Omit<BackupEntry, 'intact'> & { format: 1 };
@@ -80,6 +85,30 @@ catch (e) { parentPort.postMessage({ ok: false, message: String((e && e.message)
     );
     worker.once('error', reject);
   });
+
+export type PortableRunner = (input: EncryptInput | DecryptInput) => Promise<PortableResult>;
+
+/** Encryption/decryption in a worker thread (scrypt and AES never block checkout). */
+export const runPortableInWorker: PortableRunner = (input) =>
+  new Promise((resolve, reject) => {
+    const code = `const { parentPort, workerData } = require('node:worker_threads');
+const job = (${portableJob.toString()});
+try { parentPort.postMessage({ ok: true, result: job(require, workerData) }); }
+catch (e) { parentPort.postMessage({ ok: false, message: String((e && e.message) || e), code: e && e.code }); }`;
+    const worker = new Worker(code, { eval: true, workerData: input });
+    worker.once(
+      'message',
+      (m: { ok: boolean; result?: PortableResult; message?: string; code?: string }) => {
+        if (m.ok) resolve(m.result!);
+        else reject(Object.assign(new Error(m.message), { code: m.code }));
+        void worker.terminate();
+      },
+    );
+    worker.once('error', reject);
+  });
+
+export const runPortableInline: PortableRunner = (input) =>
+  Promise.resolve(portableJob(createRequire(import.meta.url), input));
 
 /** Same job on the calling thread (startup, tests). */
 export const runSnapshotInline: SnapshotRunner = (input) =>
@@ -147,6 +176,13 @@ export interface BackupServiceOptions {
   appVersion: string;
   now?: () => Date;
   runSnapshot?: SnapshotRunner;
+  runPortable?: PortableRunner;
+  /** Protects the backup-encryption key on this PC (Windows DPAPI in the app). */
+  secrets?: SecretStore;
+  /** Free bytes in a folder (tests inject a full disk); default: the operating system. */
+  freeBytes?: (dir: string) => number | null;
+  /** Opens a file chooser (Electron dialog in the app). */
+  chooseFile?: () => Promise<string | null>;
   /** Called after a restore was staged and the person asks to restart. */
   relaunch?: () => void;
   log?: (message: string, error?: unknown) => void;
@@ -172,6 +208,12 @@ interface SettingsRow {
   last_attempt_at: string | null;
   last_success_at: string | null;
   last_error: string | null;
+  encryption_kdf: string | null;
+  encryption_key: string | null;
+  encryption_set_at: string | null;
+  extra_last_success_at: string | null;
+  extra_last_error: string | null;
+  extra_same_device: number | null;
 }
 
 const safeRm = (path: string) => {
@@ -194,6 +236,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace('T', '-'
 export class BackupService {
   private readonly now: () => Date;
   private readonly runSnapshot: SnapshotRunner;
+  private readonly runPortable: PortableRunner;
   private readonly log: (message: string, error?: unknown) => void;
   private busy: Promise<unknown> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -203,6 +246,7 @@ export class BackupService {
   constructor(private readonly o: BackupServiceOptions) {
     this.now = o.now ?? (() => new Date());
     this.runSnapshot = o.runSnapshot ?? runSnapshotInWorker;
+    this.runPortable = o.runPortable ?? runPortableInWorker;
     this.log = o.log ?? ((m, e) => console.warn(`[backup] ${m}`, e ?? ''));
   }
 
@@ -325,6 +369,15 @@ export class BackupService {
             previousDatabaseKeptAt: last.previousDatabaseKeptAt,
           }
         : null,
+      encryption: { enabled: !!r?.encryption_key, setAt: r?.encryption_set_at ?? null },
+      extra: {
+        lastSuccessAt: r?.extra_last_success_at ?? null,
+        lastError: r?.extra_last_error ?? null,
+        sameDevice:
+          r?.extra_same_device === null || r?.extra_same_device === undefined
+            ? null
+            : r.extra_same_device === 1,
+      },
       note: this.o.db
         ? null
         : 'The database on this computer could not be opened, so no new backup can be taken. You can restore one of the backups below.',
@@ -380,6 +433,14 @@ export class BackupService {
       } catch (e) {
         throw new AppError('BLOCKED', explainFsError(e, 'the backup folder').message);
       }
+      const dbBytes = [this.o.dbPath, `${this.o.dbPath}-wal`].reduce((t, f) => {
+        try {
+          return t + statSync(f).size;
+        } catch {
+          return t;
+        }
+      }, 0);
+      this.checkSpace(this.o.backupDir, dbBytes, 'the backup folder');
       let result: SnapshotResult;
       try {
         result = await this.runSnapshot({ mode: 'create', source: this.o.dbPath, target: partial });
@@ -420,24 +481,7 @@ export class BackupService {
         extraCopy: null,
       };
       writeJsonAtomic(`${target}.json`, manifest);
-      let extraWarning: string | null = null;
-      const extra = this.settings().extraDirectory;
-      if (extra) {
-        try {
-          mkdirSync(extra, { recursive: true });
-          const copy = join(extra, file);
-          copyFileSync(target, `${copy}.partial`);
-          if (sha256File(`${copy}.partial`) !== result.sha256)
-            throw Object.assign(new Error('copy differs'), { code: 'EIO' });
-          renameSync(`${copy}.partial`, copy);
-          manifest.extraCopy = copy;
-          writeJsonAtomic(`${copy}.json`, manifest);
-          writeJsonAtomic(`${target}.json`, manifest);
-        } catch (e) {
-          extraWarning = `Backup saved, but the extra copy failed: ${explainFsError(e, extra).message}`;
-          this.log('extra copy failed', e);
-        }
-      }
+      const extraWarning = await this.writeExtraCopy(db, target, file, manifest);
       run(
         db,
         `UPDATE backup_settings SET last_success_at = ?, last_success_file = ?, last_error = ?,
@@ -478,6 +522,245 @@ export class BackupService {
       }
       throw error instanceof AppError ? error : new AppError('BLOCKED', message);
     }
+  }
+
+  /** Refuses to start a copy that cannot fit (with a margin) — a clear message instead of a half file. */
+  private checkSpace(dir: string, bytes: number, where: string): void {
+    let free: number | null = null;
+    try {
+      if (this.o.freeBytes) free = this.o.freeBytes(dir);
+      else {
+        const st = statfsSync(dir);
+        free = Number(st.bavail) * Number(st.bsize);
+      }
+    } catch {
+      free = null;
+    }
+    // Cannot measure (e.g. some network shares): the write itself reports problems.
+    if (free === null) return;
+    const needed = Math.ceil(bytes * 1.1) + 16 * 1_048_576;
+    if (free < needed)
+      throw new AppError(
+        'BLOCKED',
+        `Not enough free space in ${where}: ${(free / 1_048_576).toFixed(0)} MB free, about ${(needed / 1_048_576).toFixed(0)} MB needed. Free some space or lower "Keep" in Settings › Backup.`,
+      );
+  }
+
+  private encryptionKey(): { masterKey: string; kdf: PortableHeader['kdf'] } | null {
+    const r = this.row();
+    if (!r?.encryption_key || !r.encryption_kdf) return null;
+    if (!this.o.secrets) throw new Error('no secret store');
+    return {
+      masterKey: this.o.secrets.reveal(r.encryption_key),
+      kdf: JSON.parse(r.encryption_kdf) as PortableHeader['kdf'],
+    };
+  }
+
+  /**
+   * Second copy (Q-68): to the extra folder, encrypted when a recovery passphrase is set (Q-69),
+   * then verified by reading it back. A failure never affects the main backup or sales; it is
+   * recorded and shown. A folder on the same disk is copied but reported as NOT redundant.
+   */
+  private async writeExtraCopy(
+    db: LocalDatabase,
+    source: string,
+    file: string,
+    manifest: Manifest,
+  ): Promise<string | null> {
+    const extra = this.settings().extraDirectory;
+    if (!extra) return null;
+    let partial: string | null = null;
+    try {
+      let key: ReturnType<BackupService['encryptionKey']>;
+      try {
+        key = this.encryptionKey();
+      } catch {
+        throw Object.assign(
+          new Error(
+            'This computer cannot read the backup encryption key. Set the recovery passphrase again (Settings › Backup); no unencrypted copy was written.',
+          ),
+          { code: 'EKEY' },
+        );
+      }
+      if (!existsSync(extra)) {
+        // A USB drive that is not plugged in: do not create the folder on the PC's own disk.
+        const parent = join(extra, '..');
+        if (!existsSync(parent)) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+        mkdirSync(extra, { recursive: true });
+      }
+      const sameDevice = statSync(extra).dev === statSync(this.o.backupDir).dev;
+      this.checkSpace(extra, manifest.sizeBytes, extra);
+      let copy: string;
+      if (key) {
+        copy = join(extra, file.replace(/\.sqlite$/, '.ppbak'));
+        partial = `${copy}.partial`;
+        const enc = await this.runPortable({
+          mode: 'encrypt',
+          input: source,
+          output: partial,
+          manifest: { ...manifest, extraCopy: null },
+          masterKey: key.masterKey,
+          kdf: key.kdf,
+          createdAt: manifest.createdAt,
+          appVersion: this.o.appVersion,
+        });
+        if (!enc.ok) throw Object.assign(new Error(enc.message), { code: 'EIO' });
+        // Read it back with the key (nothing written) and compare with the original copy.
+        const check = await this.runPortable({
+          mode: 'decrypt',
+          input: partial,
+          output: '',
+          masterKey: key.masterKey,
+        });
+        if (!check.ok || check.sha256 !== manifest.sha256)
+          throw Object.assign(new Error('the encrypted copy did not read back correctly'), {
+            code: 'EIO',
+          });
+      } else {
+        copy = join(extra, file);
+        partial = `${copy}.partial`;
+        copyFileSync(source, partial);
+        if (sha256File(partial) !== manifest.sha256)
+          throw Object.assign(new Error('copy differs'), { code: 'EIO' });
+      }
+      renameSync(partial, copy);
+      partial = null;
+      manifest.extraCopy = copy;
+      if (!key) writeJsonAtomic(`${copy}.json`, manifest);
+      writeJsonAtomic(join(this.o.backupDir, `${file}.json`), manifest);
+      run(
+        db,
+        'UPDATE backup_settings SET extra_last_success_at = ?, extra_last_error = NULL, extra_same_device = ? WHERE id = 1',
+        this.now().toISOString(),
+        sameDevice ? 1 : 0,
+      );
+      return sameDevice
+        ? `Backup saved and copied, but ${extra} is on the same disk as the main backups, so it does not protect against a disk failure or a stolen PC. Use a USB drive or another disk.`
+        : null;
+    } catch (e) {
+      if (partial) safeRm(partial);
+      const code = (e as { code?: string }).code;
+      const reason =
+        code === 'EKEY' || e instanceof AppError
+          ? (e as Error).message
+          : code === 'EIO'
+            ? `the copy did not verify (${(e as Error).message}); it was removed`
+            : explainFsError(e, extra).message;
+      const message = `Backup saved on this PC, but the extra copy failed: ${reason}`;
+      this.log('extra copy failed', e);
+      run(db, 'UPDATE backup_settings SET extra_last_error = ? WHERE id = 1', message);
+      return message;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Recovery passphrase and portable (encrypted) backups — Q-69
+  // ---------------------------------------------------------------------------------------------
+
+  async setPassphrase(actor: SessionUser, passphrase: string): Promise<BackupStatus> {
+    const db = this.needDb();
+    if (!this.o.secrets || this.o.secrets.kind === 'unavailable')
+      throw new AppError(
+        'BLOCKED',
+        'Windows cannot protect the backup key on this computer, so encryption cannot be switched on.',
+      );
+    const salt = randomBytes(16);
+    const master: Buffer = await new Promise((resolve, reject) =>
+      scryptCb(
+        passphrase.normalize('NFKC'),
+        salt,
+        32,
+        { ...KDF_DEFAULT, maxmem: 256 * KDF_DEFAULT.N * KDF_DEFAULT.r + (1 << 20) },
+        (err, key) => (err ? reject(err) : resolve(key)),
+      ),
+    );
+    const kdf = { alg: 'scrypt' as const, ...KDF_DEFAULT, salt: salt.toString('base64') };
+    const at = this.now();
+    run(
+      db,
+      'UPDATE backup_settings SET encryption_kdf = ?, encryption_key = ?, encryption_set_at = ?, updated_at = ?, updated_by = ? WHERE id = 1',
+      JSON.stringify(kdf),
+      this.o.secrets.protect(master.toString('base64')),
+      at.toISOString(),
+      at.toISOString(),
+      actor.id,
+    );
+    master.fill(0);
+    writeAudit(db, {
+      userId: actor.id,
+      action: 'backup.passphrase_set',
+      entityType: 'backup',
+      summary: 'Set the recovery passphrase for encrypted backup copies',
+      at,
+    });
+    return this.status();
+  }
+
+  async chooseFile(): Promise<string | null> {
+    if (!this.o.chooseFile) throw new AppError('UNAVAILABLE', 'Type the path of the backup file.');
+    return this.o.chooseFile();
+  }
+
+  /**
+   * Brings an encrypted backup (USB drive, another PC) into this PC's backup folder, so it can be
+   * restore-tested and restored like any other. Works on a brand-new installation.
+   */
+  async importEncrypted(path: string, passphrase: string): Promise<BackupStatus> {
+    return this.exclusive(async () => {
+      if (!existsSync(path))
+        throw new AppError('NOT_FOUND', 'That file was not found (is the USB drive connected?).');
+      mkdirSync(this.o.backupDir, { recursive: true, mode: 0o700 });
+      this.checkSpace(this.o.backupDir, statSync(path).size, 'the backup folder');
+      const partial = join(this.o.backupDir, `import-${randomBytes(6).toString('hex')}.partial`);
+      try {
+        const r = await this.runPortable({
+          mode: 'decrypt',
+          input: path,
+          output: partial,
+          passphrase,
+        });
+        if (!r.ok)
+          throw r.code === 'wrong_passphrase'
+            ? new AppError('VALIDATION', r.message, { passphrase: r.message })
+            : new AppError('BLOCKED', r.message);
+        const original = r.manifest as Manifest;
+        if (r.sha256 !== original.sha256)
+          throw new AppError(
+            'BLOCKED',
+            'The decrypted backup does not match its record. It was not imported.',
+          );
+        const inspect = await this.runSnapshot({ mode: 'inspect', target: partial });
+        if (!inspect.ok)
+          throw new AppError(
+            'BLOCKED',
+            `The backup inside the file is damaged: ${[...inspect.integrity, ...inspect.problems].slice(0, 2).join('; ')}`,
+          );
+        const already = this.list().find((b) => b.sha256 === original.sha256 && b.intact);
+        if (already) {
+          safeRm(partial);
+          return this.status();
+        }
+        const at = this.now();
+        let file = `pharmapro-backup-${stamp(at)}-imported.sqlite`;
+        for (let n = 2; existsSync(join(this.o.backupDir, file)); n++)
+          file = `pharmapro-backup-${stamp(at)}-imported-${n}.sqlite`;
+        renameSync(partial, join(this.o.backupDir, file));
+        const manifest: Manifest = {
+          ...original,
+          format: 1,
+          file,
+          kind: 'imported',
+          check: { at: at.toISOString(), ok: true, integrity: inspect.integrity, problems: [] },
+          restoreTest: null,
+          extraCopy: null,
+        };
+        writeJsonAtomic(join(this.o.backupDir, `${file}.json`), manifest);
+        return this.status();
+      } catch (e) {
+        safeRm(partial);
+        throw e;
+      }
+    });
   }
 
   /** Keeps the configured number and size; never deletes the newest checked or restore-tested copy. */

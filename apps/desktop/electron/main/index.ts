@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, safeStorage, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
 import type { AppInfo } from '@pharmapro/contracts';
 import { DATABASE_FILE_NAME, defaultBackupDir, initLocalDatabase } from './db/local-database';
 import type { LocalDatabaseHandle } from './db/local-database';
@@ -155,7 +155,17 @@ void app.whenReady().then(() => {
       }
     }
   }
+  const secrets = secretStore();
   backupService = new BackupService({
+    secrets,
+    chooseFile: async () => {
+      const r = await dialog.showOpenDialog({
+        title: 'Choose an encrypted PharmaPro backup',
+        filters: [{ name: 'PharmaPro encrypted backup', extensions: ['ppbak'] }],
+        properties: ['openFile'],
+      });
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    },
     db: database.db,
     dbPath: join(dataDir, DATABASE_FILE_NAME),
     stateDir: userData,
@@ -199,7 +209,7 @@ void app.whenReady().then(() => {
     printerDriver,
     backup: backupService,
     sync: {
-      secrets: secretStore(),
+      secrets,
       appVersion: app.getVersion(),
       // http:// to localhost only in development/tests; installed builds require https://.
       allowInsecureHttp: !app.isPackaged && process.env['PHARMAPRO_ALLOW_HTTP_SYNC'] === '1',

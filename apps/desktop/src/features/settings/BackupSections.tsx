@@ -85,6 +85,16 @@ export function BackupSection() {
                     : `FAILED ${formatDateTime(t.restoreTest.at)}: ${t.restoreTest.problems[0] ?? ''}`;
               })()}
             </dd>
+            <dt className="text-ink-subtle">Second copy</dt>
+            <dd>
+              {!status.settings.extraDirectory
+                ? 'Not set — backups exist only on this PC'
+                : status.extra.sameDevice
+                  ? 'On the same disk as the main backups — NOT a second copy'
+                  : status.extra.lastSuccessAt
+                    ? `Verified ${formatDateTime(status.extra.lastSuccessAt)}${status.encryption.enabled ? ', encrypted' : ', not encrypted'}`
+                    : 'No copy written yet'}
+            </dd>
             <dt className="text-ink-subtle">Folder</dt>
             <dd className="font-mono text-[13px] break-all" data-selectable>
               {status.directory}
@@ -142,6 +152,7 @@ export function BackupSection() {
         </div>
       </section>
       {isAdmin && <BackupSettingsForm status={status} onSaved={q.reload} />}
+      {isAdmin && <PassphraseForm status={status} onSaved={q.reload} />}
       <RestorePanel status={status} onChanged={q.reload} />
     </div>
   );
@@ -349,6 +360,9 @@ export function RestorePanel({
           </ul>
         )}
       </div>
+      <div className="px-5 pb-4 text-sm">
+        <ImportEncrypted onImported={onChanged} />
+      </div>
       <Dialog
         open={!!choice}
         onClose={() => setChoice(null)}
@@ -414,6 +428,158 @@ export function RestorePanel({
           )}
         </div>
       </Dialog>
+    </section>
+  );
+}
+
+/** Brings an encrypted (.ppbak) backup from a USB drive or another PC into the backup list. */
+function ImportEncrypted({ onImported }: { onImported: () => void }) {
+  const [path, setPath] = useState('');
+  const [passphrase, setPassphrase] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [working, setWorking] = useState(false);
+  return (
+    <details className="rounded-lg border border-line px-3 py-2" data-testid="import-encrypted">
+      <summary className="cursor-pointer font-medium">
+        Import an encrypted backup (USB drive or another computer)
+      </summary>
+      <form
+        className="mt-3 space-y-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setWorking(true);
+          setMsg(null);
+          const r = await call('importEncryptedBackup', { path, passphrase });
+          setWorking(false);
+          setPassphrase('');
+          if (r.ok) {
+            setMsg({
+              ok: true,
+              text: 'Imported. It is now in the list above: choose Restore… to use it.',
+            });
+            onImported();
+          } else setMsg({ ok: false, text: r.error.message });
+        }}
+      >
+        <div className="flex items-end gap-2">
+          <FormField
+            className="flex-1"
+            label="Backup file (.ppbak)"
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            placeholder="E:\PharmaPro backups\pharmapro-backup-….ppbak"
+          />
+          <Button
+            type="button"
+            onClick={async () => {
+              const r = await call('chooseBackupFile');
+              if (r.ok && r.data.path) setPath(r.data.path);
+            }}
+          >
+            Browse…
+          </Button>
+        </div>
+        <FormField
+          label="Recovery passphrase"
+          type="password"
+          autoComplete="off"
+          value={passphrase}
+          onChange={(e) => setPassphrase(e.target.value)}
+        />
+        <Button type="submit" variant="primary" disabled={working || !path || !passphrase}>
+          {working ? 'Decrypting and checking…' : 'Import backup'}
+        </Button>
+        {msg && (
+          <p
+            role={msg.ok ? 'status' : 'alert'}
+            className={cx('text-[13px] font-medium', msg.ok ? 'text-ok-700' : 'text-danger-700')}
+          >
+            {msg.text}
+          </p>
+        )}
+      </form>
+    </details>
+  );
+}
+
+/** Settings › Backup › Recovery passphrase (Q-69). */
+function PassphraseForm({ status, onSaved }: { status: BackupStatus; onSaved: () => void }) {
+  const [form, setForm] = useState({ currentPassword: '', passphrase: '', confirm: '' });
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [working, setWorking] = useState(false);
+  return (
+    <section className="rounded-xl border border-line bg-surface">
+      <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <h2 className="text-[15px] font-semibold">Recovery passphrase (encrypted copies)</h2>
+        <span
+          className={cx(
+            'text-xs font-medium',
+            status.encryption.enabled ? 'text-ok-700' : 'text-warn-700',
+          )}
+        >
+          {status.encryption.enabled
+            ? `Set ${formatDateTime(status.encryption.setAt!)}`
+            : 'Not set'}
+        </span>
+      </div>
+      <form
+        className="space-y-3 px-5 py-4 text-sm"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setWorking(true);
+          const r = await call('setBackupPassphrase', form);
+          setWorking(false);
+          setForm({ currentPassword: '', passphrase: '', confirm: '' });
+          setMsg(
+            r.ok
+              ? { ok: true, text: 'Saved. Copies to the extra folder are now encrypted.' }
+              : { ok: false, text: r.error.message },
+          );
+          if (r.ok) onSaved();
+        }}
+      >
+        <Notice tone="warning">
+          With a passphrase, copies to the extra folder are encrypted and can be restored on any
+          computer with the passphrase. Write it down and keep it away from the PC: without it an
+          encrypted copy can NOT be recovered by anyone, including PharmaPro support.
+        </Notice>
+        <FormField
+          label="Your password"
+          type="password"
+          autoComplete="current-password"
+          value={form.currentPassword}
+          onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+        />
+        <FormField
+          label="New recovery passphrase (at least 12 characters)"
+          type="password"
+          autoComplete="new-password"
+          value={form.passphrase}
+          onChange={(e) => setForm({ ...form, passphrase: e.target.value })}
+        />
+        <FormField
+          label="Repeat the passphrase"
+          type="password"
+          autoComplete="new-password"
+          value={form.confirm}
+          onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={working || !form.currentPassword || form.passphrase.length < 12}
+        >
+          {working ? 'Saving…' : status.encryption.enabled ? 'Change passphrase' : 'Set passphrase'}
+        </Button>
+        {msg && (
+          <p
+            role={msg.ok ? 'status' : 'alert'}
+            className={cx('text-[13px] font-medium', msg.ok ? 'text-ok-700' : 'text-danger-700')}
+          >
+            {msg.text}
+          </p>
+        )}
+      </form>
     </section>
   );
 }

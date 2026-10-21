@@ -17,7 +17,11 @@ import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
 import { dispatch } from '../ipc';
 import { InsecureDevSecretStore } from '../services/cloud/secret-store';
 import type { Fetch } from '../services/cloud/engine';
-import { BackupService, runSnapshotInline } from '../services/backup/backup-service';
+import {
+  BackupService,
+  runPortableInline,
+  runSnapshotInline,
+} from '../services/backup/backup-service';
 import type { BackupServiceOptions } from '../services/backup/backup-service';
 
 /**
@@ -43,7 +47,7 @@ export function makeBackend(
     fetch?: Fetch;
     /** File-backed databases only: locations for a real BackupService. */
     backup?: Pick<BackupServiceOptions, 'dbPath' | 'stateDir' | 'backupDir'> &
-      Partial<Pick<BackupServiceOptions, 'runSnapshot'>>;
+      Partial<Pick<BackupServiceOptions, 'runSnapshot' | 'runPortable' | 'secrets' | 'freeBytes'>>;
   } = {},
 ) {
   const db: LocalDatabase = options.db ?? openLocalDatabase(':memory:');
@@ -58,6 +62,8 @@ export function makeBackend(
         appVersion: '0.1.0-test',
         now: () => clock,
         runSnapshot: runSnapshotInline,
+        runPortable: runPortableInline,
+        secrets: new InsecureDevSecretStore(),
         ...options.backup,
       })
     : undefined;
