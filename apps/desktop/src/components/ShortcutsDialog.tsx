@@ -8,9 +8,14 @@ const SHORTCUTS: Array<{ keys: string[]; action: string; note?: string }> = [
   { keys: ['↑', '↓'], action: 'Move through search results' },
   { keys: ['←', '→'], action: 'Change selling unit (box / strip / tablet)' },
   { keys: ['Enter'], action: 'Add highlighted item, or the scanned barcode' },
-  { keys: ['F4'], action: 'Review payment', note: 'Completing a sale is not built yet' },
+  { keys: ['F4'], action: 'Payment: type cash received, then Enter completes the sale' },
+  {
+    keys: ['Ctrl', ']'],
+    action: 'GS1 group separator in the scan box',
+    note: 'Sent by 2D scanners in keyboard mode; you never need to type it',
+  },
   { keys: ['F6'], action: 'Sales history' },
-  { keys: ['Esc'], action: 'Close dialog, leave payment, or clear search' },
+  { keys: ['Esc'], action: 'Close dialog, leave payment, dismiss the receipt, or clear search' },
 ];
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -22,8 +27,8 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       description="Function keys work anywhere except while a dialog is open."
     >
       <Notice tone="preview" className="mb-3">
-        Proposed key map — not yet approved by the pharmacy. Typing letters while nothing is focused
-        on Checkout goes to the search box, so scanner input is not lost.
+        Key map approved provisionally (Q-01). Typing letters while nothing is focused on Checkout
+        goes to the search box, so scanner input is not lost.
       </Notice>
       <table className="w-full text-sm">
         <caption className="sr-only">Keyboard shortcuts</caption>

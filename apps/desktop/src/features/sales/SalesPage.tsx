@@ -1,0 +1,273 @@
+import { Printer, QrCode, ReceiptText } from 'lucide-react';
+import { useState } from 'react';
+import type { PrintJobStatus, SaleDetail, SaleListItem } from '@pharmapro/contracts';
+import { formatExpiry, formatPaisa, karachiToday, paisa } from '@pharmapro/domain';
+import { Button } from '../../components/Button';
+import { Chip } from '../../components/Chip';
+import type { ChipTone } from '../../components/Chip';
+import { Dialog } from '../../components/Dialog';
+import { EmptyState } from '../../components/EmptyState';
+import { ListTable, SearchBox, Segmented } from '../../components/ListTable';
+import { PageHeader } from '../../components/PageHeader';
+import { useToast } from '../../components/Toast';
+import { call } from '../../lib/bridge';
+import { formatDate, formatDateTime } from '../../lib/format';
+import { useIpcQuery } from '../../lib/useIpcQuery';
+
+type Range = 'today' | 'all';
+
+const printLabel: Record<PrintJobStatus, { tone: ChipTone; label: string }> = {
+  pending: { tone: 'warn', label: 'Not printed' },
+  printing: { tone: 'accent', label: 'Printing' },
+  printed: { tone: 'ok', label: 'Printed' },
+  failed: { tone: 'danger', label: 'Print failed' },
+  cancelled: { tone: 'neutral', label: 'Cancelled' },
+};
+
+/** Completed sales saved on this computer (SAL-06). Sales are read-only records. */
+export function SalesPage() {
+  const toast = useToast();
+  const [range, setRange] = useState<Range>('today');
+  const [query, setQuery] = useState('');
+  const today = karachiToday(new Date());
+  const list = useIpcQuery(
+    'listSales',
+    { query, businessDate: range === 'today' ? today : null, limit: 200 },
+    { debounceMs: query ? 150 : 0 },
+  );
+  const [detail, setDetail] = useState<SaleDetail | null>(null);
+  const data = list.data;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <PageHeader
+        title="Sales history"
+        description="Every completed bill saved on this computer. A sale cannot be edited; refunds arrive with returns (M2B)."
+      />
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Period"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: 'today', label: `Today · ${formatDate(today)}` },
+              { value: 'all', label: 'All sales' },
+            ]}
+          />
+          <SearchBox
+            label="Search sales"
+            value={query}
+            onChange={setQuery}
+            placeholder="Receipt number"
+          />
+          {data && (
+            <p className="ml-auto text-[13px] text-ink-muted tabular" aria-live="polite">
+              <span className="font-semibold text-ink">{data.total.toLocaleString('en-US')}</span>{' '}
+              {data.total === 1 ? 'sale' : 'sales'} ·{' '}
+              <span className="font-semibold text-ink">{formatPaisa(paisa(data.totalPaisa))}</span>{' '}
+              cash
+            </p>
+          )}
+        </div>
+        <ListTable<SaleListItem>
+          caption="Completed sales"
+          total={data?.total}
+          rows={data?.items ?? []}
+          rowKey={(s) => s.id}
+          rowLabel={(s) => `Receipt ${s.receiptNo}`}
+          loading={list.status === 'loading' && !data}
+          onOpen={async (s) => {
+            const r = await call('getSale', { id: s.id });
+            if (r.ok) setDetail(r.data);
+            else toast('warn', r.error.message);
+          }}
+          columns={[
+            {
+              key: 'receipt',
+              header: 'Receipt',
+              width: '9.5rem',
+              render: (s) => <span className="font-semibold text-ink tabular">{s.receiptNo}</span>,
+            },
+            {
+              key: 'time',
+              header: 'Date & time',
+              width: '12rem',
+              render: (s) => <span className="tabular">{formatDateTime(s.completedAt)}</span>,
+            },
+            {
+              key: 'lines',
+              header: 'Lines',
+              width: '5rem',
+              align: 'right',
+              render: (s) => s.lineCount,
+            },
+            {
+              key: 'cashier',
+              header: 'Cashier',
+              render: (s) => s.cashierName,
+            },
+            {
+              key: 'print',
+              header: 'Receipt print',
+              width: '9rem',
+              hideBelow: 'lg',
+              render: (s) => (
+                <Chip tone={printLabel[s.printStatus].tone}>{printLabel[s.printStatus].label}</Chip>
+              ),
+            },
+            {
+              key: 'total',
+              header: 'Total',
+              width: '8.5rem',
+              align: 'right',
+              render: (s) => (
+                <span className="font-semibold tabular">{formatPaisa(paisa(s.totalPaisa))}</span>
+              ),
+            },
+          ]}
+          empty={
+            <EmptyState
+              icon={<ReceiptText aria-hidden />}
+              title={
+                query
+                  ? 'No sale matches that receipt number'
+                  : range === 'today'
+                    ? 'No sales today yet'
+                    : 'No sales recorded'
+              }
+            >
+              {query
+                ? 'Check the number on the receipt, or switch to All sales.'
+                : 'Completed bills from Checkout appear here as soon as they are saved.'}
+            </EmptyState>
+          }
+        />
+      </div>
+      <SaleDetailSheet sale={detail} onClose={() => setDetail(null)} />
+    </div>
+  );
+}
+
+function SaleDetailSheet({ sale, onClose }: { sale: SaleDetail | null; onClose: () => void }) {
+  return (
+    <Dialog
+      open={sale !== null}
+      onClose={onClose}
+      variant="sheet"
+      width="max-w-[46rem]"
+      title={sale ? `Receipt ${sale.receiptNo}` : 'Sale'}
+      description={
+        sale
+          ? `${formatDateTime(sale.completedAt)} · cashier ${sale.cashierName} · business date ${formatDate(sale.businessDate)}`
+          : undefined
+      }
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            disabled
+            icon={<Printer aria-hidden className="size-4" />}
+            title="Receipt printing arrives with M2B once a printer is chosen (D-05)"
+          >
+            Reprint receipt
+          </Button>
+          <Button onClick={onClose}>Close</Button>
+        </>
+      }
+    >
+      {sale && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <Chip tone={printLabel[sale.printJob.status].tone}>
+              Receipt: {printLabel[sale.printJob.status].label.toLowerCase()}
+              {sale.printJob.status === 'pending' && ' (no printer set up)'}
+            </Chip>
+            <Chip tone="neutral">Paid in cash</Chip>
+          </div>
+          <table className="w-full table-fixed text-sm">
+            <caption className="sr-only">Sale lines</caption>
+            <thead className="border-b border-line text-xs font-semibold text-ink-subtle uppercase">
+              <tr>
+                <th className="w-8 py-1.5 text-left">#</th>
+                <th className="py-1.5 text-left">Medicine</th>
+                <th className="w-40 py-1.5 text-left">Batch · expiry</th>
+                <th className="w-28 py-1.5 text-right">Quantity</th>
+                <th className="w-28 py-1.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sale.lines.map((l) => (
+                <tr key={l.lineNo} className="border-b border-line align-top">
+                  <td className="py-2 text-ink-subtle tabular">{l.lineNo}</td>
+                  <td className="py-2">
+                    <p className="font-semibold">{l.productName}</p>
+                    <p className="text-xs text-ink-subtle tabular">
+                      {formatPaisa(paisa(l.unitPricePaisa))} per {l.unitLabel.toLowerCase()}
+                      {l.genericName && ` · ${l.genericName}`}
+                    </p>
+                    {l.serials.length > 0 && (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-subtle">
+                        <QrCode aria-hidden className="size-3.5" />
+                        Serials {l.serials.join(', ')}
+                      </p>
+                    )}
+                  </td>
+                  <td className="py-2 text-[13px] tabular">
+                    {l.allocations.map((a) => (
+                      <span key={a.batchNo} className="block">
+                        {a.batchNo} · {formatExpiry(a.expiryDate)}
+                        {l.allocations.length > 1 && (
+                          <span className="text-ink-subtle">
+                            {' '}
+                            ({a.quantityBase} {l.baseUnitPlural})
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                    {l.pinned && <span className="text-xs text-ink-subtle">from 2D scan</span>}
+                  </td>
+                  <td className="py-2 text-right tabular">
+                    {l.quantity} {l.unitLabel}
+                    {l.baseQuantity !== l.quantity && (
+                      <span className="block text-xs text-ink-subtle">
+                        {l.baseQuantity.toLocaleString('en-US')} {l.baseUnitPlural}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 text-right font-semibold tabular">
+                    {formatPaisa(paisa(l.lineTotalPaisa))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <dl className="ml-auto w-full max-w-xs space-y-1 text-sm tabular">
+            {[
+              ['Subtotal', sale.subtotalPaisa],
+              ['Discount', sale.discountPaisa],
+              ['Tax', sale.taxPaisa],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between text-ink-muted">
+                <dt>{label}</dt>
+                <dd>{formatPaisa(paisa(value as number))}</dd>
+              </div>
+            ))}
+            <div className="flex justify-between border-t border-line pt-1 text-base font-semibold">
+              <dt>Total</dt>
+              <dd>{formatPaisa(paisa(sale.totalPaisa))}</dd>
+            </div>
+            <div className="flex justify-between text-ink-muted">
+              <dt>Cash received</dt>
+              <dd>{formatPaisa(paisa(sale.tenderedPaisa))}</dd>
+            </div>
+            <div className="flex justify-between text-ink-muted">
+              <dt>Change given</dt>
+              <dd>{formatPaisa(paisa(sale.changePaisa))}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </Dialog>
+  );
+}

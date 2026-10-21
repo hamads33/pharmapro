@@ -5,12 +5,12 @@ import { NavigationRail } from './components/NavigationRail';
 import type { PageId } from './components/NavigationRail';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { StatusFooter } from './components/StatusFooter';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider, useToast } from './components/Toast';
 import { TopStatusBar } from './components/TopStatusBar';
-import { applyCartAction, EMPTY_CART } from './features/checkout/cart';
-import type { CartAction, CartState } from './features/checkout/cart';
 import { CheckoutPage } from './features/checkout/CheckoutPage';
 import type { CheckoutHandle } from './features/checkout/CheckoutPage';
+import { useCheckoutSession } from './features/checkout/useCheckoutSession';
+import { SalesPage } from './features/sales/SalesPage';
 import { InventoryPage } from './features/inventory/InventoryPage';
 import { ProductsPage } from './features/products/ProductsPage';
 import { PurchasesPage } from './features/purchases/PurchasesPage';
@@ -19,7 +19,7 @@ import { AuthContext } from './lib/auth';
 import { call } from './lib/bridge';
 import { isEditableTarget } from './lib/keyboard';
 import { useSystemStatus } from './lib/useSystemStatus';
-import { ReturnsPage, SalesPage } from './pages/OperationsPages';
+import { ReturnsPage } from './pages/OperationsPages';
 import { ReportsPage } from './pages/ReportsPage';
 import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -86,17 +86,20 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const checkout = useRef<CheckoutHandle>(null);
+  const toast = useToast();
 
-  // The checkout bill lives here so it survives navigating away and back. Memory only.
-  const [cart, setCart] = useState<CartState>(EMPTY_CART);
-  // Source of truth for dispatch; every cart change goes through dispatch, which keeps it current.
-  const cartRef = useRef(cart);
-  const dispatch = useCallback((action: CartAction) => {
-    const result = applyCartAction(cartRef.current, action);
-    cartRef.current = result.state;
-    setCart(result.state);
-    return result;
-  }, []);
+  // The checkout bill lives here so it survives navigating away and back, and is saved as this
+  // user's draft so locking the screen or a restart never loses it.
+  const session = useCheckoutSession(status.refresh);
+
+  const lock = useCallback(async () => {
+    if (await session.flush()) onLock();
+    else
+      toast(
+        'warn',
+        'The unfinished bill could not be saved, so the screen was not locked. Try again, or finish or clear the bill first.',
+      );
+  }, [session, onLock, toast]);
 
   const goToCheckout = useCallback(() => {
     setPage('checkout');
@@ -158,15 +161,14 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         }}
         onOpenSync={() => setPage('sync')}
         onShowShortcuts={() => setShortcutsOpen(true)}
-        onLock={onLock}
+        onLock={() => void lock()}
       />
       <div className="flex min-h-0 flex-1">
         <NavigationRail current={page} onNavigate={navigate} />
         <main className="min-w-0 flex-1" aria-label={page}>
           {page === 'checkout' && (
             <CheckoutPage
-              cart={cart}
-              dispatch={dispatch}
+              session={session}
               handleRef={checkout}
               onManageProducts={() => setPage('products')}
             />

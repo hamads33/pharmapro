@@ -3,6 +3,7 @@ import {
   CircleCheck,
   PackageSearch,
   Pill,
+  QrCode,
   ScanBarcode,
   Search,
   TriangleAlert,
@@ -10,19 +11,22 @@ import {
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import type { CheckoutLookupResult, CheckoutProduct } from '@pharmapro/contracts';
+import { formatExpiry, GS } from '@pharmapro/domain';
+import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { Kbd } from '../../components/Kbd';
-import { PreviewBadge } from '../../components/PreviewBadge';
 import { useAuth } from '../../lib/auth';
 import { call } from '../../lib/bridge';
 import { cx } from '../../lib/cx';
 import { productTitle } from './cart';
-import type { CartAction, CartResult, CartState } from './cart';
-import type { PanelMode } from './CartPanel';
+import type { CompletionProblem, PanelMode } from './CartPanel';
 import { CartPanel } from './CartPanel';
+import { CheckoutNoticeStrip } from './CheckoutNotices';
 import { MedicineSearch } from './MedicineSearch';
 import { SearchResultRow } from './SearchResultRow';
+import type { CheckoutSession } from './useCheckoutSession';
 
 export interface CheckoutHandle {
   focusSearch: () => void;
@@ -44,17 +48,16 @@ function unavailableMessage(
 }
 
 export function CheckoutPage({
-  cart,
-  dispatch,
+  session,
   handleRef,
   onManageProducts,
 }: {
-  cart: CartState;
-  dispatch: (action: CartAction) => CartResult;
+  session: CheckoutSession;
   handleRef: Ref<CheckoutHandle>;
   onManageProducts: () => void;
 }) {
   const { isAdmin } = useAuth();
+  const { cart, dispatch, lastSale, dismissLastSale, completing } = session;
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [lookup, setLookup] = useState<Lookup>(null);
@@ -63,9 +66,18 @@ export function CheckoutPage({
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [requestedMode, setMode] = useState<PanelMode>('bill');
   const [flashLineId, setFlashLineId] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  // A refused completion, valid only for the bill exactly as it was (touchSeq) when refused.
+  const [problem, setProblem] = useState<{ seq: number; value: CompletionProblem } | null>(null);
   const seq = useRef(0);
-  // Payment needs something to pay for; an empty bill always shows the bill view.
-  const mode: PanelMode = cart.lines.length === 0 ? 'bill' : requestedMode;
+  const empty = cart.lines.length === 0;
+  // Payment needs something to pay for; an empty bill shows the last receipt or the bill view.
+  const mode: PanelMode = empty ? (lastSale ? 'done' : 'bill') : requestedMode;
+  const salesBlocked =
+    session.clock?.state === 'rolled_back'
+      ? 'Sales are paused: the computer clock went back. An administrator must check the date and time.'
+      : null;
+  const currentProblem = problem && problem.seq === cart.touchSeq ? problem.value : null;
 
   /** Real catalog lookup in the main process. Stale responses are ignored. */
   const runLookup = useCallback(async (q: string): Promise<CheckoutLookupResult | null> => {
@@ -100,9 +112,33 @@ export function CheckoutPage({
       searchRef.current?.focus();
     },
     openPayment: () => {
-      if (cart.lines.length > 0) setMode('payment');
+      if (session.currentCart().lines.length > 0) setMode('payment');
     },
   }));
+
+  const focusSearch = () => searchRef.current?.focus();
+
+  const completeSale = async (tenderedPaisa: Paisa) => {
+    const lines = cart.lines;
+    const r = await session.complete(tenderedPaisa);
+    if (r.ok) {
+      setProblem(null);
+      setMode('bill');
+      setFeedback({ tone: 'ok', message: `Sale ${r.sale.receiptNo} saved` });
+      focusSearch();
+      return r;
+    }
+    const byLine: Record<string, string> = {};
+    let tendered: string | null = null;
+    for (const [key, message] of Object.entries(r.error.fieldErrors ?? {})) {
+      const m = /^lines\.(\d+)\./.exec(key);
+      const line = m ? lines[Number(m[1])] : undefined;
+      if (line) byLine[line.id] = byLine[line.id] ? `${byLine[line.id]}; ${message}` : message;
+      else if (key.startsWith('payment')) tendered = message;
+    }
+    setProblem({ seq: cart.touchSeq, value: { error: r.error, lines: byLine, tendered } });
+    return r;
+  };
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -114,24 +150,40 @@ export function CheckoutPage({
   }, [mode]);
 
   useEffect(() => {
-    if (mode !== 'payment') return;
+    if (mode === 'bill') return;
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]'))
-        setMode('bill');
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]'))
+        return;
+      if (mode === 'done') {
+        dismissLastSale();
+        searchRef.current?.focus();
+      } else if (!completing) setMode('bill');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode]);
+  }, [mode, completing, dismissLastSale]);
 
   const unitFor = (p: CheckoutProduct) => unitChoice[p.id] ?? p.defaultUnitId;
 
-  const add = (product: CheckoutProduct, unitId: string, via: 'scan' | 'search') => {
-    const result = dispatch({ type: 'add', product, unitId });
+  const add = (
+    product: CheckoutProduct,
+    unitId: string,
+    via: 'scan' | 'search',
+    scan?: Extract<CheckoutLookupResult, { kind: 'gs1_match' }>,
+  ) => {
+    const result = dispatch({
+      type: 'add',
+      product,
+      unitId,
+      pinnedBatch: scan?.batch ?? null,
+      pack: scan?.pack ?? null,
+    });
     setFeedback({
       tone: result.ok ? 'ok' : 'warn',
       message: via === 'scan' && result.ok ? `Scanned · ${result.message}` : result.message,
     });
     if (result.ok) {
+      session.dismissLastSale();
       setFlashLineId(result.state.lastTouchedId);
       setQuery('');
       setHighlight(0);
@@ -162,6 +214,13 @@ export function CheckoutPage({
       case 'barcode_unavailable':
         setFeedback({ tone: 'warn', message: unavailableMessage(current) });
         break;
+      case 'gs1_match':
+        add(current.product, current.unitId, 'scan', current);
+        break;
+      case 'scan_problem':
+        setFeedback({ tone: 'warn', message: current.message });
+        setQuery('');
+        break;
       case 'results': {
         const pick = lookup?.query === q ? (active ?? current.items[0]) : current.items[0];
         if (pick) add(pick, unitFor(pick), 'search');
@@ -173,6 +232,15 @@ export function CheckoutPage({
   };
 
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // Keyboard-wedge scanners send the GS1 group separator (FNC1) as Ctrl+] (W-19, W-20).
+    if (e.ctrlKey && (e.key === ']' || e.code === 'BracketRight')) {
+      e.preventDefault();
+      const input = e.currentTarget;
+      const start = input.selectionStart ?? query.length;
+      const end = input.selectionEnd ?? query.length;
+      setQuery(query.slice(0, start) + GS + query.slice(end));
+      return;
+    }
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
@@ -208,17 +276,7 @@ export function CheckoutPage({
   return (
     <div className="flex h-full min-h-0">
       <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2.5 border-b border-preview-200 bg-preview-50 px-5 py-1.5 text-[13px] text-preview-700">
-          <PreviewBadge label="Sales not enabled" />
-          <p
-            className="min-w-0 truncate"
-            title="Products, prices and stock are real. Completing sales, payment and receipts are built in milestone M2."
-          >
-            Catalog and stock are live.{' '}
-            <strong className="font-semibold">The bill is not saved</strong> — completing sales
-            arrives in M2.
-          </p>
-        </div>
+        <CheckoutNoticeStrip session={session} isAdmin={isAdmin} />
 
         <div className="shrink-0 px-5 pt-4 pb-3">
           <MedicineSearch
@@ -330,6 +388,40 @@ export function CheckoutPage({
             </EmptyState>
           )}
 
+          {outcome?.kind === 'gs1_match' && (
+            <EmptyState
+              icon={<QrCode aria-hidden />}
+              title={productTitle(outcome.product)}
+              className="flex-1"
+              action={
+                <span className="inline-flex items-center gap-1.5 text-xs text-ink-subtle">
+                  <Kbd>Enter</Kbd> adds this pack — scanners send Enter automatically
+                </span>
+              }
+            >
+              2D code read: product {outcome.code}
+              {outcome.batch
+                ? `, batch ${outcome.batch.batchNo}, expiry ${formatExpiry(outcome.batch.expiryDate)}`
+                : ', no batch on the code (earliest-expiry stock is used)'}
+              {outcome.pack && `, serial ${outcome.pack.serial}`}.
+            </EmptyState>
+          )}
+
+          {outcome?.kind === 'scan_problem' && (
+            <EmptyState
+              tone="warning"
+              icon={<CircleAlert aria-hidden />}
+              title={
+                outcome.productName
+                  ? `Cannot sell this pack of ${outcome.productName}`
+                  : 'Code could not be used'
+              }
+              className="flex-1"
+            >
+              {outcome.message} Nothing was added.
+            </EmptyState>
+          )}
+
           {outcome?.kind === 'barcode_unavailable' && (
             <EmptyState
               tone="warning"
@@ -392,6 +484,11 @@ export function CheckoutPage({
         cart={cart}
         mode={mode}
         flashLineId={flashLineId}
+        saveState={session.saveState}
+        completing={session.completing}
+        salesBlocked={salesBlocked}
+        problem={currentProblem}
+        lastSale={lastSale}
         onModeChange={setMode}
         onSetQuantity={(lineId, quantity) => {
           const r = dispatch({ type: 'setQuantity', lineId, quantity });
@@ -400,15 +497,45 @@ export function CheckoutPage({
         onRemove={(lineId) => {
           const r = dispatch({ type: 'remove', lineId });
           setFeedback({ tone: 'ok', message: r.message });
-          searchRef.current?.focus();
+          focusSearch();
         }}
-        onClear={() => {
-          dispatch({ type: 'clear' });
-          setFeedback({ tone: 'ok', message: 'Bill cleared' });
-          searchRef.current?.focus();
+        onClear={() => setConfirmClear(true)}
+        onReturnFocus={focusSearch}
+        onComplete={completeSale}
+        onRefreshPrices={() => {
+          void session.refreshPrices().then((message) => {
+            setFeedback({ tone: 'warn', message });
+            setMode('bill');
+          });
         }}
-        onReturnFocus={() => searchRef.current?.focus()}
+        onNewSale={() => {
+          session.dismissLastSale();
+          focusSearch();
+        }}
       />
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear this bill?"
+        confirmLabel="Clear bill"
+        tone="danger"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          setConfirmClear(false);
+          void session.clearBill().then((ok) => {
+            setFeedback(
+              ok
+                ? { tone: 'ok', message: 'Bill cleared' }
+                : { tone: 'warn', message: 'The bill could not be cleared. Try again.' },
+            );
+            focusSearch();
+          });
+        }}
+      >
+        <p>
+          All {cart.lines.length} {cart.lines.length === 1 ? 'line' : 'lines'} will be removed and
+          nothing is sold. Clearing a bill is recorded in the activity log.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

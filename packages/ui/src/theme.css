@@ -32,6 +32,7 @@
 
   /* Semantic status colours. Always paired with text/icon, never colour alone. */
   --color-ok-50: #effaf3;
+  --color-ok-200: #b5e3c6;
   --color-ok-600: #15803d;
   --color-ok-700: #126b34;
   --color-warn-50: #fff8eb;

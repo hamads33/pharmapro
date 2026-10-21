@@ -8,7 +8,7 @@ export function ReportsPage() {
   return (
     <ModulePage
       title="Reports"
-      milestone="M2"
+      milestone="M2B"
       description="Daily totals and stock summaries, calculated from this workstation's saved records."
     >
       <FilterTabs tabs={['Today', 'This week', 'This month']} />
@@ -22,7 +22,7 @@ export function ReportsPage() {
             >
               —
             </p>
-            <p className="text-xs text-ink-subtle">No recorded sales</p>
+            <p className="text-xs text-ink-subtle">Report not built yet</p>
           </div>
         ))}
       </div>

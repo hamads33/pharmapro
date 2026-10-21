@@ -23,8 +23,8 @@ export function SyncCenterPage({
     [
       'Waiting to send',
       value?.pendingEvents === null || !value
-        ? 'No outbox yet (built in M3)'
-        : String(value.pendingEvents),
+        ? 'Outbox unavailable'
+        : `${value.pendingEvents.toLocaleString('en-US')} completed ${value.pendingEvents === 1 ? 'sale' : 'sales'} (kept safely on this computer)`,
     ],
     ['Last successful sync', value?.lastSuccessAt ?? 'Never'],
     ['Last error', value?.lastError ?? 'None recorded'],

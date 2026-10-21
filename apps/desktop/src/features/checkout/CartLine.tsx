@@ -1,6 +1,6 @@
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { CircleAlert, Minus, Plus, QrCode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { formatPaisa, paisa } from '@pharmapro/domain';
+import { formatExpiry, formatPaisa, paisa } from '@pharmapro/domain';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { lineTotal, MAX_LINE_QUANTITY, productTitle } from './cart';
 import type { CartLine as CartLineModel } from './cart';
@@ -8,6 +8,7 @@ import type { CartLine as CartLineModel } from './cart';
 export function CartLine({
   line,
   index,
+  error,
   flashKey,
   onSetQuantity,
   onRemove,
@@ -15,6 +16,8 @@ export function CartLine({
 }: {
   line: CartLineModel;
   index: number;
+  /** Why the main process refused this line on the last completion attempt. */
+  error: string | null;
   /** Changes whenever this line was just added/scanned; replays the highlight. */
   flashKey: number | null;
   onSetQuantity: (quantity: number) => void;
@@ -25,6 +28,7 @@ export function CartLine({
   const [draft, setDraft] = useState(String(line.quantity));
   const [editing, setEditing] = useState(false);
   const name = productTitle(line.product);
+  const serialized = line.packs.length > 0;
 
   useEffect(() => {
     if (flashKey !== null) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -84,7 +88,7 @@ export function CartLine({
             <button
               type="button"
               aria-label={`Decrease quantity of ${name}`}
-              disabled={line.quantity <= 1}
+              disabled={line.quantity <= 1 || serialized}
               onClick={() => onSetQuantity(line.quantity - 1)}
               className="flex size-8 items-center justify-center rounded-l-md text-ink-muted hover:bg-surface-sunken disabled:text-ink-disabled disabled:hover:bg-transparent"
             >
@@ -93,6 +97,8 @@ export function CartLine({
             <input
               aria-label={`Quantity of ${name}`}
               inputMode="numeric"
+              readOnly={serialized}
+              title={serialized ? 'Quantity follows the scanned packs' : undefined}
               value={editing ? draft : String(line.quantity)}
               onFocus={(e) => {
                 setEditing(true);
@@ -117,7 +123,7 @@ export function CartLine({
             <button
               type="button"
               aria-label={`Increase quantity of ${name}`}
-              disabled={line.quantity >= MAX_LINE_QUANTITY}
+              disabled={line.quantity >= MAX_LINE_QUANTITY || serialized}
               onClick={() => onSetQuantity(line.quantity + 1)}
               className="flex size-8 items-center justify-center rounded-r-md text-ink-muted hover:bg-surface-sunken disabled:text-ink-disabled"
             >
@@ -136,6 +142,26 @@ export function CartLine({
           </button>
         </div>
       </div>
+      {line.pinnedBatch && (
+        <span
+          className="relative mt-1.5 inline-flex h-6 max-w-full items-center gap-1 truncate rounded bg-accent-50 px-1.5 text-xs font-medium text-accent-700 tabular"
+          title={
+            serialized
+              ? `Scanned packs: ${line.packs.map((p) => p.serial).join(', ')}`
+              : 'Batch read from the 2D code; sold from this batch only'
+          }
+        >
+          <QrCode aria-hidden className="size-3.5 shrink-0" />
+          {line.pinnedBatch.batchNo} · exp {formatExpiry(line.pinnedBatch.expiryDate)}
+          {serialized && ` · ${line.packs.length} scanned`}
+        </span>
+      )}
+      {error && (
+        <p className="relative mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger-700">
+          <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
     </li>
   );
 }

@@ -195,7 +195,7 @@ function ReceiptSection() {
   return (
     <SectionCard
       title="Receipt layout"
-      status={<span className="text-xs font-medium text-warn-700">Not yet implemented · M2</span>}
+      status={<span className="text-xs font-medium text-warn-700">Not yet implemented · M2B</span>}
     >
       <p className="text-sm text-ink-subtle">
         80 mm paper is recommended but not confirmed (D-05). Urdu/bilingual receipts are pending
@@ -312,7 +312,8 @@ function PrinterSection({ devices }: { devices: Loadable<DeviceStatus> }) {
           Print test receipt
         </Button>
         <span className="text-xs text-ink-subtle">
-          Available once printing is built (M2) and a printer is chosen.
+          Available once printing is built (M2B) and a printer is chosen. Sales already save their
+          receipts as pending print jobs.
         </span>
       </div>
     </SectionCard>
