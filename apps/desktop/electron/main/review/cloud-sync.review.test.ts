@@ -542,6 +542,18 @@ describe.skipIf(!testDb)(
       ).toEqual({ r: true });
     });
 
+    it('a credential that cannot be decrypted (database copied to another user/PC) stops sync with a clear message', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      await history(t, 1);
+      await pair(t, c);
+      t.db.exec("UPDATE sync_state SET credential = 'os:AAAA'");
+      const s = await t.ok('syncNow');
+      expect(s).toMatchObject({ phase: 'error', lastErrorCode: 'unauthorized', ackedSeq: 0 });
+      expect(s.lastError).toMatch(/cannot read the stored sync credential/);
+      expect(await c.count('sync_events')).toBe(0);
+    });
+
     it('refuses plain http to a remote host and pairing codes it cannot verify', async () => {
       const c = await cloud();
       const { t } = desktop();

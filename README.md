@@ -2,7 +2,7 @@
 
 Offline-first point of sale for **one pharmacy with one Windows checkout computer**, with a cloud API and a read-only owner dashboard. The product scope is defined in [`PRD.md`](PRD.md).
 
-> **Current state: Milestone M2B-2 (returns and refunds).** Cashiers complete real offline **cash sales** (M2A); receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (M2B-1); and returns are recorded against the original receipt with administrator authorisation, cash refunds at the original prices, and returned medicine held out of sellable stock until an administrator decides (M2B-2). **Physical printing is not yet verified on Windows** (see [`docs/PRINTER_SETUP.md`](docs/PRINTER_SETUP.md)). Return policies awaiting the owner are listed in [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md) (Q-36…Q-48). Cloud sync (M3) is not built. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+> **Current state: Milestone M3A (offline-first cloud sync).** Cashiers complete real offline **cash sales** (M2A); receipts print through the installed Windows driver for the confirmed **Xprinter XP-T80Q** (M2B-1); returns are recorded against the original receipt with administrator authorisation and quarantined stock (M2B-2); and every business record is uploaded in the background to the owner's PostgreSQL cloud through an authenticated, idempotent sync protocol, with reconciliation between the PC and the cloud (M3A). Checkout never waits for the cloud. **Cloud sync is not a backup.** Windows hardware, DPAPI credential storage and production hosting are **not verified** yet. Open owner decisions: [`docs/DECISIONS_PENDING.md`](docs/DECISIONS_PENDING.md). Deployment: [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md). See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Repository layout
 
@@ -18,7 +18,7 @@ packages/
 database/
   sqlite/migrations/     Desktop schema migrations (bundled into the app)
   postgres/migrations/   Cloud schema migrations
-docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1/M2B-2 release reviews, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
+docs/           ARCHITECTURE, DECISIONS_PENDING, UX_REVIEW, M1/M2A/M2B-1/M2B-2/M3A release reviews, SYNC_DEPLOYMENT, WINDOWS_VERIFICATION, PRINTER_SETUP, screenshots/
 tests/          Repository-wide architecture tests
 ```
 
@@ -64,6 +64,7 @@ pnpm lint             # ESLint (typescript-eslint, react-hooks, renderer import 
 pnpm typecheck        # tsc for every package + root tests
 pnpm test             # vitest: domain, contracts, desktop main/preload/cart, API, dashboard, architecture
 pnpm test:pg          # API tests including real-PostgreSQL migration + health tests
+TEST_DATABASE_URL=postgres://pharmapro:pharmapro@127.0.0.1:5432/pharmapro_test pnpm test   # also runs the M3A sync tests (real PostgreSQL; the role needs CREATEDB)
 pnpm build            # all apps
 pnpm test:e2e         # Playwright: Electron walkthrough + dashboard (needs a display; use xvfb-run on Linux)
 pnpm screenshots      # regenerate docs/screenshots (desktop M1 set at 5 sizes, M2A, M2B-1 and M2B-2 sets at 4, receipt PDFs, dashboard at 4)
@@ -73,6 +74,10 @@ pnpm check            # format + lint + typecheck + test + build
 PERF=1 pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf   # 6,000 products + 1,000 sales
 PERF=1 PERF_DB_DIR=/tmp/big pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/catalog-perf
 REVIEW_LARGE_DB=/tmp/big xvfb-run -a pnpm --filter @pharmapro/desktop exec playwright test review-ui   # in-app latency
+# M3A sync benchmark (needs the PERF_DB_DIR database above and PostgreSQL):
+PERF=1 PERF_DB_DIR=/tmp/big TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/sync-perf
+# Cloud operator commands (server side):
+pnpm --filter @pharmapro/api sync:admin pair | devices | revoke <id|active> | status | rejected
 ```
 
 On a headless Linux machine, prefix the E2E commands with `xvfb-run -a`.

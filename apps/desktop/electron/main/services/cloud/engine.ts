@@ -531,6 +531,16 @@ export class SyncEngine {
   private async run(): Promise<void> {
     const initial = this.state();
     if (!initial.credential || !initial.api_url) return;
+    try {
+      this.token();
+    } catch {
+      // E.g. the database was copied to another Windows user or PC: DPAPI cannot decrypt it.
+      this.recordFailure(
+        'unauthorized',
+        'This computer cannot read the stored sync credential (it was protected for another Windows user or PC).',
+      );
+      return;
+    }
     this.phase = 'syncing';
     let nextDelay: number | null = this.options.idleIntervalMs ?? 15_000;
     try {
