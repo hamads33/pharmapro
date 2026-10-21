@@ -82,6 +82,8 @@ export async function buildApp({
     secureCookie: config.OWNER_COOKIE_SECURE,
     allowedOrigins: config.CORS_ORIGINS,
     cashierReports: config.OWNER_CASHIER_REPORTS,
+    mfaRequired:
+      (config.OWNER_MFA_REQUIRED ?? (config.NODE_ENV === 'production' ? '1' : '0')) === '1',
     ...(ownerScrypt ? { scrypt: ownerScrypt } : {}),
     ...(now ? { now } : {}),
   });

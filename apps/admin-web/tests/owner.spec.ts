@@ -303,3 +303,41 @@ test('signing out ends the session', async ({ page }) => {
   if (process.env['SCREENSHOTS'] === '1')
     await page.screenshot({ path: `${SHOTS}/1366x768-desktop-sign-in.png` });
 });
+
+test('Q-70: when two-step verification is required, a new owner can only enrol, then continue', async ({
+  page,
+}) => {
+  await api.close();
+  api = await buildApp({
+    config: loadConfig({
+      NODE_ENV: 'test',
+      CORS_ORIGINS: 'http://localhost:5174',
+      OWNER_COOKIE_SECURE: '0',
+      OWNER_MFA_REQUIRED: '1',
+    }),
+    pool: db.pool,
+    ownerScrypt: { N: 1024, r: 8, p: 1 },
+  });
+  await api.listen({ host: '127.0.0.1', port: 4000 });
+  const email = 'required.owner@pharmacy.example';
+  const auth = new OwnerAuth(db.pool, { N: 1024, r: 8, p: 1 });
+  const { token } = await auth.invite(email, 'Sana Owner');
+  await auth.usePasswordToken(token, PASSWORD, null);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Dashboard sections' })).toHaveCount(0);
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Set up two-step verification' }).click();
+  const secret = (await page.getByTestId('mfa-secret').textContent())!.trim();
+  await page.getByLabel('6-digit code').fill(totpAt(base32Decode(secret), stepOf(new Date())));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByTestId('recovery-codes')).toBeVisible();
+  if (process.env['SCREENSHOTS'] === '1')
+    await page.screenshot({ path: `${SHOTS}/1366x768-desktop-mfa-required.png` });
+  await page.getByRole('button', { name: /I have saved my recovery codes/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+});

@@ -592,7 +592,14 @@ export class OwnerAuth {
     password: string,
     code: string,
     ip: string | null,
+    required = false,
   ): Promise<void> {
+    if (required)
+      throw new OwnerAuthError(
+        403,
+        'mfa_state',
+        'Two-step verification is required on this server and cannot be switched off.',
+      );
     await this.tx(async (client) => {
       const a = await this.account(account.id, client);
       if (!a.mfa_enabled)
@@ -650,7 +657,9 @@ export class OwnerAuth {
   }
 
   /** Resolves a cookie value to an account; enforces idle and absolute expiry. */
-  async session(sessionValue: string): Promise<{ account: OwnerAccount; idHash: Buffer } | null> {
+  async session(
+    sessionValue: string,
+  ): Promise<{ account: OwnerAccount; idHash: Buffer; mfaEnabled: boolean } | null> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(sessionValue)) return null;
     const idHash = sha256(sessionValue);
     const r = await this.pool.query<{
@@ -661,8 +670,9 @@ export class OwnerAuth {
       email: string;
       display_name: string;
       status: string;
+      mfa_enabled: boolean;
     }>(
-      `SELECT s.expires_at, s.last_seen_at, s.revoked_at, a.id, a.email, a.display_name, a.status
+      `SELECT s.expires_at, s.last_seen_at, s.revoked_at, a.id, a.email, a.display_name, a.status, a.mfa_enabled
          FROM owner_sessions s JOIN owner_accounts a ON a.id = s.account_id WHERE s.id_hash = $1`,
       [idHash],
     );
@@ -680,7 +690,11 @@ export class OwnerAuth {
       await this.pool.query('UPDATE owner_sessions SET last_seen_at = now() WHERE id_hash = $1', [
         idHash,
       ]);
-    return { account: { id: s.id, email: s.email, displayName: s.display_name }, idHash };
+    return {
+      account: { id: s.id, email: s.email, displayName: s.display_name },
+      idHash,
+      mfaEnabled: s.mfa_enabled,
+    };
   }
 
   async logout(idHash: Buffer, accountId: string, ip: string | null): Promise<void> {

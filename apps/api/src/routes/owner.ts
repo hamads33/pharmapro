@@ -76,6 +76,8 @@ export interface OwnerRouteDeps {
   secureCookie: boolean;
   allowedOrigins: string[];
   cashierReports: boolean;
+  /** Q-70: every owner must have two-step verification before seeing any report. */
+  mfaRequired?: boolean;
   scrypt?: ScryptParams;
   now?: () => Date;
 }
@@ -108,7 +110,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
   const me = async (account: OwnerAccount, sessionValue: string): Promise<O.OwnerMe> => ({
     account,
     csrfToken: csrfFor(sessionValue, deps.secret),
-    features: { cashierReports: deps.cashierReports },
+    features: { cashierReports: deps.cashierReports, mfaRequired: !!deps.mfaRequired },
     mfa: await auth!.mfaStatus(account.id),
   });
 
@@ -164,7 +166,13 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
     app.get(
       path,
       handle(async (request) => {
-        await session(request);
+        const s = await session(request);
+        if (deps.mfaRequired && !s.mfaEnabled)
+          throw new HttpError(
+            403,
+            'mfa_enrollment_required',
+            'Set up two-step verification (Account) before viewing reports.',
+          );
         const out = await fn(request);
         if (out === null) throw new HttpError(404, 'not_found', 'Not found.');
         return out;
@@ -311,7 +319,14 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
   });
   sessionPost('/owner/v1/auth/mfa/disable', async (request, s) => {
     const input = parse(O.MfaReauthInput, request.body);
-    await auth!.mfaDisable(s.account, s.idHash, input.password, input.code, request.ip);
+    await auth!.mfaDisable(
+      s.account,
+      s.idHash,
+      input.password,
+      input.code,
+      request.ip,
+      !!deps.mfaRequired,
+    );
     return { ok: true };
   });
   sessionPost('/owner/v1/auth/mfa/recovery-codes', async (request, s): Promise<O.RecoveryCodes> => {

@@ -30,7 +30,7 @@ const cookieOf = (h: string | string[] | undefined) => String(h).split(';')[0]!;
 const code = (secret: string, offset = 0) => totpAt(base32Decode(secret), stepOf(clock) + offset);
 
 let n = 0;
-async function owner() {
+async function newOwner() {
   const email = `owner${++n}@example.com`;
   const auth = new OwnerAuth(db.pool, FAST);
   const { token } = await auth.invite(email, 'Owner');
@@ -43,7 +43,7 @@ const as = (o: { cookie: string; csrf: string }) => ({ cookie: o.cookie, 'x-csrf
 
 /** Owner with two-step verification switched on. */
 async function enrolled() {
-  const o = await owner();
+  const o = await newOwner();
   const setup = await post('/owner/v1/auth/mfa/setup', { password: PASSWORD }, as(o));
   expect(setup.statusCode, setup.body).toBe(200);
   const { secret, otpauthUri } = setup.json() as owner.MfaSetup;
@@ -93,7 +93,7 @@ describe('TOTP (RFC 6238)', () => {
 
 describe.skipIf(!testDb)('owner two-step verification (real PostgreSQL)', () => {
   it('enrols only after a correct password and a working code; stores nothing readable', async () => {
-    const o = await owner();
+    const o = await newOwner();
     expect(o.me.mfa).toEqual({ enabled: false, recoveryCodesLeft: 0 });
     expect(
       (await post('/owner/v1/auth/mfa/setup', { password: 'wrong password!!' }, as(o))).statusCode,
@@ -335,5 +335,93 @@ describe.skipIf(!testDb)('owner two-step verification (real PostgreSQL)', () => 
       "SELECT table_name FROM information_schema.columns WHERE column_name LIKE 'mfa%' OR table_name LIKE 'owner_recovery%'",
     );
     expect(tables.rows.every((r) => r.table_name.startsWith('owner_'))).toBe(true);
+  });
+});
+
+describe.skipIf(!testDb)('Q-70 mandatory two-step verification (real PostgreSQL)', () => {
+  let strict: Awaited<ReturnType<typeof buildApp>>;
+  beforeAll(async () => {
+    strict = await buildApp({
+      config: loadConfig({
+        NODE_ENV: 'test',
+        CORS_ORIGINS: ORIGIN,
+        OWNER_COOKIE_SECURE: '0',
+        OWNER_MFA_REQUIRED: '1',
+      }),
+      pool: db.pool,
+      ownerScrypt: FAST,
+      now: () => clock,
+    });
+  });
+  afterAll(async () => {
+    await strict?.close();
+  });
+  const sp = (url: string, body: unknown, headers: Record<string, string> = {}) =>
+    strict.inject({
+      method: 'POST',
+      url,
+      payload: body as object,
+      headers: { origin: ORIGIN, 'x-requested-with': 'pharmapro-dashboard', ...headers },
+    });
+  const sget = (url: string, cookie: string) =>
+    strict.inject({ method: 'GET', url, headers: { cookie } });
+
+  it('an owner without MFA can sign in but only enrol; reports open after enrolment; MFA cannot be switched off', async () => {
+    const email = `strict${++n}@example.com`;
+    const auth = new OwnerAuth(db.pool, FAST);
+    const { token } = await auth.invite(email, 'Owner');
+    await auth.usePasswordToken(token, PASSWORD, null);
+    const login = await sp('/owner/v1/auth/login', { email, password: PASSWORD });
+    const me = login.json() as owner.OwnerMe;
+    expect(me.features.mfaRequired).toBe(true);
+    expect(me.mfa.enabled).toBe(false);
+    const cookie = cookieOf(login.headers['set-cookie']);
+    const h = { cookie, 'x-csrf-token': me.csrfToken };
+    for (const url of [
+      '/owner/v1/overview?from=2026-10-01&to=2026-10-21',
+      '/owner/v1/sales?from=2026-10-01&to=2026-10-21',
+      '/owner/v1/sync',
+    ])
+      expect((await sget(url, cookie)).json()).toMatchObject({ error: 'mfa_enrollment_required' });
+    expect((await sget('/owner/v1/auth/me', cookie)).statusCode).toBe(200);
+    const setup = (
+      await sp('/owner/v1/auth/mfa/setup', { password: PASSWORD }, h)
+    ).json() as owner.MfaSetup;
+    const enabled = await sp('/owner/v1/auth/mfa/enable', { code: code(setup.secret) }, h);
+    const { recoveryCodes } = enabled.json() as owner.RecoveryCodes;
+    tick();
+    expect((await sget('/owner/v1/sync', cookie)).statusCode).toBe(200);
+    const off = await sp(
+      '/owner/v1/auth/mfa/disable',
+      { password: PASSWORD, code: recoveryCodes[0]! },
+      h,
+    );
+    expect(off.statusCode).toBe(403);
+    expect(off.json()).toMatchObject({ error: 'mfa_state' });
+    // Operator reset (phone + codes lost): the owner is not locked out, but must enrol again.
+    await auth.operatorResetMfa(email, 'phone lost; identity checked');
+    const again = await sp('/owner/v1/auth/login', { email, password: PASSWORD });
+    expect(again.json()).toMatchObject({
+      mfa: { enabled: false },
+      features: { mfaRequired: true },
+    });
+    expect(
+      (await sget('/owner/v1/sync', cookieOf(again.headers['set-cookie']))).json(),
+    ).toMatchObject({
+      error: 'mfa_enrollment_required',
+    });
+  });
+
+  it('production refuses to start with two-step verification switched off', () => {
+    const prod = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://u:p@h/db',
+      OWNER_SESSION_SECRET: 'x'.repeat(40),
+      OWNER_MFA_KEY: 'y'.repeat(40),
+    };
+    expect(() => loadConfig({ ...prod, OWNER_MFA_REQUIRED: '0' })).toThrow(
+      /cannot be switched off/,
+    );
+    expect(() => loadConfig(prod)).not.toThrow();
   });
 });

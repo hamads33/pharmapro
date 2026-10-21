@@ -70,7 +70,7 @@ const errorText = (e: unknown) =>
   e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
 
 /** Account › Two-step verification (TOTP). Every change needs the password again. */
-export function TwoStepSection() {
+export function TwoStepSection({ onChanged }: { onChanged?: () => void } = {}) {
   const [status, setStatus] = useState<owner.OwnerMe['mfa'] | null>(null);
   const [setup, setSetup] = useState<(owner.MfaSetup & { qr: string }) | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -83,6 +83,10 @@ export function TwoStepSection() {
       (m) => setStatus(m.mfa),
       () => undefined,
     );
+  const changed = () => {
+    refresh();
+    onChanged?.();
+  };
   useEffect(refresh, []);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -154,7 +158,7 @@ export function TwoStepSection() {
                   ok: true,
                   text: 'Two-step verification is on. Other browsers were signed out.',
                 });
-                refresh();
+                changed();
               });
             }}
           >

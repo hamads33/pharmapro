@@ -32,6 +32,11 @@ const ConfigSchema = z.object({
    * makes every enrolled authenticator unusable (operator then resets two-step verification).
    */
   OWNER_MFA_KEY: z.string().min(32).optional(),
+  /**
+   * Two-step verification required for every owner account (Q-70). Always on in production
+   * (setting 0 there is refused); off by default in development and tests.
+   */
+  OWNER_MFA_REQUIRED: z.enum(['0', '1']).optional(),
   /** Owner cookies are Secure (HTTPS only) unless explicitly disabled outside production. */
   OWNER_COOKIE_SECURE: z
     .enum(['0', '1'])
@@ -78,6 +83,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   ) {
     throw new ConfigError(
       'Invalid API configuration:\n  - OWNER_SESSION_SECRET (32+ characters) and OWNER_COOKIE_SECURE=1 are required when NODE_ENV=production',
+    );
+  }
+  if (result.data.NODE_ENV === 'production' && result.data.OWNER_MFA_REQUIRED === '0') {
+    throw new ConfigError(
+      'Invalid API configuration:\n  - OWNER_MFA_REQUIRED: two-step verification cannot be switched off when NODE_ENV=production',
     );
   }
   if (

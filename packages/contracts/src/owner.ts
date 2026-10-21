@@ -131,7 +131,7 @@ export interface RecoveryCodes {
 export interface OwnerMe {
   account: { id: string; email: string; displayName: string };
   csrfToken: string;
-  features: { cashierReports: boolean };
+  features: { cashierReports: boolean; mfaRequired: boolean };
   mfa: { enabled: boolean; recoveryCodesLeft: number };
 }
 

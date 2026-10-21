@@ -102,8 +102,54 @@ export function App() {
         }}
       />
     );
+  if (auth.me.features.mfaRequired && !auth.me.mfa.enabled)
+    return (
+      <EnrollmentGate
+        me={auth.me}
+        onDone={check}
+        onSignedOut={() => setAuth({ state: 'signed_out' })}
+      />
+    );
   return (
     <Shell me={auth.me} path={route.path} onSignedOut={() => setAuth({ state: 'signed_out' })} />
+  );
+}
+
+/** Q-70: on a server that requires it, an owner without two-step verification can only set it up. */
+function EnrollmentGate({
+  me,
+  onDone,
+  onSignedOut,
+}: {
+  me: owner.OwnerMe;
+  onDone: () => void;
+  onSignedOut: () => void;
+}) {
+  const [enabled, setEnabled] = useState(false);
+  return (
+    <main className="mx-auto w-full max-w-lg space-y-4 px-4 py-8">
+      <PageHeader
+        title="Set up two-step verification"
+        description={`${me.account.displayName}, this dashboard requires a code from an authenticator app at every sign-in. Set it up once to continue.`}
+      />
+      <TwoStepSection onChanged={() => setEnabled(true)} />
+      <div className="flex gap-2">
+        {enabled && (
+          <Button variant="primary" onClick={onDone}>
+            I have saved my recovery codes — continue
+          </Button>
+        )}
+        <Button
+          onClick={async () => {
+            await apiPost('/owner/v1/auth/logout', {}).catch(() => undefined);
+            setCsrfToken('');
+            onSignedOut();
+          }}
+        >
+          Sign out
+        </Button>
+      </div>
+    </main>
   );
 }
 
