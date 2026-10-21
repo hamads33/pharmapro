@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_RECEIPT_FORMAT,
+  formatReceiptDateTime,
+  receiptContentWidthMm,
+  receiptHtml,
+  sampleReceiptData,
+  validateReceiptFormat,
+} from './receipt';
+import type { ReceiptData } from './receipt';
+
+const pharmacy = {
+  name: 'Shifa Pharmacy & <Clinic>',
+  addressLines: ['12 Main Boulevard', 'Lahore'],
+  phone: '0300-1234567',
+  licenceNo: 'DSL-123',
+  footer: 'Thank you.\nPlease check your medicines before leaving.',
+};
+const sale = (overrides: Partial<ReceiptData> = {}): ReceiptData => ({
+  ...sampleReceiptData(pharmacy, '2026-10-21T05:05:00Z', 'Ayesha'),
+  receiptNumber: '7C54-000123',
+  copy: { kind: 'original' },
+  ...overrides,
+});
+const text = (html: string) =>
+  html
+    .replace(/<style>[\s\S]*<\/style>/, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+
+describe('80 mm receipt (PRT-02)', () => {
+  it('contains identity, receipt number, Pakistan date/time, cashier, lines, totals, cash and change', () => {
+    const t = text(receiptHtml(sale()));
+    for (const s of [
+      'Shifa Pharmacy &amp; &lt;Clinic&gt;',
+      '12 Main Boulevard',
+      'Ph: 0300-1234567 · Licence: DSL-123',
+      'Receipt 7C54-000123',
+      'Date 21/10/2026 10:05 AM',
+      'Cashier Ayesha',
+      '1. Calcivit-D Forte Effervescent Chewable 600 mg + 400 IU Effervescent tablet',
+      '1 × Tube @ 685.00 685.00',
+      '2 × Strip @ 30.00 60.00',
+      'TOTAL Rs 15,245.00',
+      'Cash received 16,000.00',
+      'Change 755.00',
+      '3 items · 4 units · paid in cash',
+      'Please check your medicines before leaving.',
+    ])
+      expect(t).toContain(s);
+    expect(t).not.toContain('REPRINT');
+    expect(t).not.toContain('Subtotal'); // shown only when a discount or tax exists
+  });
+
+  it('escapes every user-entered string (no markup injection into the print document)', () => {
+    const html = receiptHtml(
+      sale({
+        cashierName: '<img src=x onerror=alert(1)>',
+        items: [
+          {
+            description: '<script>x</script>',
+            unitLabel: 'Box"',
+            quantity: 1,
+            unitPricePaisa: 1,
+            lineTotalPaisa: 1,
+          },
+        ],
+      }),
+    );
+    expect(html).not.toMatch(/<script>|<img/);
+    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
+  });
+
+  it('marks reprints and test receipts visibly, without changing amounts', () => {
+    const original = text(receiptHtml(sale()));
+    const reprint = text(
+      receiptHtml(
+        sale({
+          copy: {
+            kind: 'reprint',
+            copyNumber: 2,
+            reprintedAtUtc: '2026-10-22T09:00:00Z',
+            reprintedBy: 'Bilal',
+          },
+        }),
+      ),
+    );
+    expect(reprint).toContain('REPRINT · COPY 2');
+    expect(reprint).toContain('Reprinted 22/10/2026 2:00 PM by Bilal. Original sale unchanged.');
+    const amounts = (s: string) => s.match(/\d{1,3}(,\d{3})*\.\d{2}/g);
+    expect(amounts(reprint)).toEqual(amounts(original));
+    expect(text(receiptHtml(sampleReceiptData(null, '2026-10-21T05:05:00Z', 'X')))).toContain(
+      'TEST RECEIPT · NOT A SALE',
+    );
+  });
+
+  it('wraps long names and keeps money in a non-wrapping right-aligned column', () => {
+    const html = receiptHtml(sale());
+    expect(html).toContain('overflow-wrap: anywhere');
+    expect(html).toMatch(/\.num \{[^}]*white-space: nowrap[^}]*text-align: right/);
+    expect(html).toMatch(/\.item-row \{[^}]*grid-template-columns: 1fr auto/);
+    expect(html).not.toMatch(/text-overflow|ellipsis|overflow: hidden/);
+    expect(html).not.toMatch(/#[0-9a-f]{3,6}(?<!#000)(?<!#fff);/i); // black on white only
+  });
+
+  it('sizes content to the printable width and validates configuration', () => {
+    expect(receiptContentWidthMm(DEFAULT_RECEIPT_FORMAT)).toBe(72);
+    const html = receiptHtml(sale(), {
+      ...DEFAULT_RECEIPT_FORMAT,
+      marginLeftMm: 2,
+      marginRightMm: 3,
+    });
+    expect(html).toContain('width: 80mm');
+    expect(html).toContain('.receipt { width: 67mm; }');
+    expect(html).toContain('padding: 2mm 7mm 4mm 6mm');
+    expect(() =>
+      validateReceiptFormat({ ...DEFAULT_RECEIPT_FORMAT, printableWidthMm: 81 }),
+    ).toThrow(/wider/);
+    expect(() =>
+      validateReceiptFormat({ ...DEFAULT_RECEIPT_FORMAT, marginLeftMm: 15, marginRightMm: 15 }),
+    ).toThrow(/44 mm/);
+    expect(() => validateReceiptFormat({ ...DEFAULT_RECEIPT_FORMAT, marginTopMm: 1.5 })).toThrow(
+      /whole/,
+    );
+    expect(() =>
+      validateReceiptFormat({ ...DEFAULT_RECEIPT_FORMAT, paperWidthMm: 58, printableWidthMm: 48 }),
+    ).not.toThrow();
+  });
+
+  it('prints without a header when no pharmacy profile is set, and shows discount/tax only if present', () => {
+    const t = text(
+      receiptHtml(sale({ pharmacy: null, discountPaisa: 500, taxPaisa: 0, totalPaisa: 1_524_000 })),
+    );
+    expect(t.trim().startsWith('Receipt')).toBe(true);
+    expect(t).toContain('Subtotal 15,245.00 Discount -5.00 TOTAL Rs 15,240.00');
+  });
+
+  it('formats dates in Pakistan time regardless of the PC locale', () => {
+    expect(formatReceiptDateTime('2026-12-31T19:30:00Z')).toBe('01/01/2027 12:30 AM');
+  });
+});

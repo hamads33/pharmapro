@@ -13,12 +13,18 @@ import type { LocalDatabase } from '../db/sqlite';
 import { createBackend } from '../handlers';
 import { getDeviceStatus } from '../services/devices';
 import { getSyncStatus } from '../services/sync';
+import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
 import { dispatch } from '../ipc';
 
 /** A real migrated in-memory database + the real IPC dispatcher, with a controllable clock. */
-export function makeBackend(start = '2026-10-21T05:00:00Z', migrations = SQLITE_MIGRATIONS) {
-  const db: LocalDatabase = openLocalDatabase(':memory:');
+export function makeBackend(
+  start = '2026-10-21T05:00:00Z',
+  migrations = SQLITE_MIGRATIONS,
+  options: { db?: LocalDatabase; printTimeoutMs?: number } = {},
+) {
+  const db: LocalDatabase = options.db ?? openLocalDatabase(':memory:');
   migrate(db, migrations);
+  const printer = new SimulatedPrinterDriver();
   let clock = new Date(start);
   const backend = createBackend({
     db,
@@ -28,13 +34,16 @@ export function makeBackend(start = '2026-10-21T05:00:00Z', migrations = SQLITE_
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2A',
+      milestone: 'M2B-1',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(db),
     now: () => clock,
     scrypt: { N: 1024, r: 8, p: 1 }, // fast for tests; production uses N=32768
+    // The print service needs schema v4; old-schema upgrade tests run without it.
+    ...(migrations === SQLITE_MIGRATIONS ? { printerDriver: printer } : {}),
+    printTimeoutMs: options.printTimeoutMs ?? 200,
   });
   const call = <M extends IpcMethod>(
     method: M,
@@ -58,6 +67,7 @@ export function makeBackend(start = '2026-10-21T05:00:00Z', migrations = SQLITE_
   };
   return {
     db,
+    printer,
     backend,
     call,
     ok,

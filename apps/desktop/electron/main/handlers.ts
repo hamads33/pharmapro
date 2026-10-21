@@ -9,6 +9,10 @@ import { CatalogService } from './services/catalog';
 import { ClockGuard } from './services/clock';
 import type { ActionContext } from './services/context';
 import { DraftService } from './services/drafts';
+import { getDeviceStatus } from './services/devices';
+import type { PrinterDriver } from './services/printing/driver';
+import { PrintService } from './services/printing/print-service';
+import { readProfile, saveProfile } from './services/profile';
 import { InventoryService } from './services/inventory';
 import type { ScryptParams } from './services/password';
 import { PurchasingService } from './services/purchasing';
@@ -23,6 +27,10 @@ export interface HandlerDeps {
   syncStatus: () => SyncStatus;
   now?: () => Date;
   scrypt?: ScryptParams;
+  /** Receipt printer driver (Windows driver in the app; simulated in tests). */
+  printerDriver?: PrinterDriver;
+  /** Driver answer timeout before a print is recorded as uncertain. */
+  printTimeoutMs?: number;
 }
 
 export interface Backend {
@@ -30,6 +38,7 @@ export interface Backend {
   /** Null when the database failed to open: every business method then reports UNAVAILABLE. */
   auth: AuthService | null;
   sessions: { current(): ReturnType<AuthService['current']> };
+  print: PrintService | null;
 }
 
 const unavailable = (): never => {
@@ -54,13 +63,23 @@ export function createBackend(deps: HandlerDeps): Backend {
   const clock = db ? new ClockGuard(db) : null;
   const sales = db && clock ? new SalesService(db, clock) : null;
   const drafts = db && catalog ? new DraftService(db, catalog) : null;
+  const print =
+    db && deps.printerDriver
+      ? new PrintService(db, deps.printerDriver, {
+          now,
+          ...(deps.printTimeoutMs ? { timeoutMs: deps.printTimeoutMs } : {}),
+        })
+      : null;
+  // Startup recovery: a receipt that was mid-print when the app stopped becomes "uncertain".
+  print?.recoverInterrupted();
   const need = <T>(service: T | null): T => service ?? unavailable();
   const act = (ctx: HandlerContext): ActionContext => ({ actor: actorOf(ctx), now: ctx.now });
 
   const handlers: IpcHandlers = {
     getAppInfo: () => deps.appInfo(),
     getDatabaseStatus: () => deps.databaseStatus(),
-    getDeviceStatus: () => deps.deviceStatus(),
+    getDeviceStatus: async () =>
+      print ? getDeviceStatus(await print.health()) : deps.deviceStatus(),
     getSyncStatus: () => deps.syncStatus(),
 
     getAuthState: () => need(auth).state(),
@@ -88,12 +107,36 @@ export function createBackend(deps: HandlerDeps): Backend {
       return { ok: true as const };
     },
 
-    completeSale: (input, ctx) => need(sales).complete(act(ctx), input),
+    completeSale: (input, ctx) => {
+      const sale = need(sales).complete(act(ctx), input);
+      // Print only after the sale is committed (PRT-03); a print problem never affects the sale.
+      if (!sale.alreadyCompleted) print?.autoPrint(actorOf(ctx).id, sale.printJob.id);
+      return sale;
+    },
     listSales: (input) => need(sales).list(input),
     getSale: (input) => need(sales).get(input.id),
 
     getClockStatus: (_input, ctx) => need(clock).status(ctx.now),
     confirmClock: (input, ctx) => need(clock).confirm(act(ctx), input.note),
+
+    getPharmacyProfile: () => readProfile(db ?? unavailable()),
+    savePharmacyProfile: (input, ctx) => saveProfile(db ?? unavailable(), act(ctx), input),
+    getPrinterSetup: () => need(print).setup(),
+    savePrinterSettings: (input, ctx) => {
+      need(print).saveSettings(act(ctx), input);
+      return need(print).setup();
+    },
+    previewReceipt: (input, ctx) => need(print).preview(input, actorOf(ctx).displayName),
+    printTestReceipt: (_input, ctx) => need(print).testPrint(act(ctx)),
+    confirmTestPrint: (input, ctx) => {
+      need(print).confirmTest(act(ctx), input.printedCorrectly, input.note);
+      return need(print).setup();
+    },
+    listPrintJobs: (input) => need(print).listJobs(input),
+    printJob: (input, ctx) => need(print).printJob(actorOf(ctx).id, input.jobId),
+    reprintSale: (input, ctx) => need(print).reprint(act(ctx), input.saleId, input.requestId),
+    resolveUncertainPrint: (input, ctx) =>
+      need(print).resolveUncertain(act(ctx), input.jobId, input.resolution),
     listProducts: (input) => need(catalog).listProducts(input),
     getProduct: (input) => need(catalog).getProduct(input.id),
     checkBarcode: (input) => need(catalog).checkBarcode(input.code, input.productId),
@@ -116,5 +159,5 @@ export function createBackend(deps: HandlerDeps): Backend {
     listAuditLog: (input) => need(inventory).listAuditLog(input),
   };
 
-  return { handlers, auth, sessions: { current: () => auth?.current() ?? null } };
+  return { handlers, auth, sessions: { current: () => auth?.current() ?? null }, print };
 }

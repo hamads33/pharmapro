@@ -18,6 +18,10 @@ import { createBackend } from '../handlers';
 import { dispatch } from '../ipc';
 import { getDeviceStatus } from '../services/devices';
 import { getSyncStatus } from '../services/sync';
+import {
+  SIMULATED_PRINTER_NAME,
+  SimulatedPrinterDriver,
+} from '../services/printing/simulated-driver';
 
 const tsxLoader = createRequire(import.meta.url).resolve('tsx/esm');
 const child = resolve(import.meta.dirname, 'sale-child.ts');
@@ -36,11 +40,12 @@ function backendFor(db: LocalDatabase) {
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M2A',
+      milestone: 'M2B-1',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(db),
+    printerDriver: new SimulatedPrinterDriver(),
     now: () => NOW,
     scrypt: { N: 1024, r: 8, p: 1 },
   });
@@ -272,6 +277,61 @@ describe('M2A — two processes completing sales at the same moment', () => {
     const handle = reopen(dir);
     expect(onHand(handle.db!)).toBe(30);
     expect(count(handle.db!, 'sales')).toBe(1);
+    handle.close();
+  });
+});
+
+describe('M2B-1 — app killed while a receipt is printing', () => {
+  it('the receipt becomes "uncertain" after restart, the sale is intact and nothing reprints by itself', async () => {
+    const { dir, admin, saleInput } = await prepare();
+    const input = saleInput(10);
+    expect(JSON.parse(runChild(dir, 'sale', input, admin, 'none').stdout)).toMatchObject({
+      ok: true,
+    });
+    let handle = reopen(dir);
+    let call = backendFor(handle.db!);
+    await call('signIn', { username: 'owner', password: 'password-1' });
+    await call('savePrinterSettings', {
+      printerName: SIMULATED_PRINTER_NAME,
+      format: {
+        paperWidthMm: 80,
+        printableWidthMm: 72,
+        marginTopMm: 2,
+        marginRightMm: 0,
+        marginBottomMm: 4,
+        marginLeftMm: 0,
+        fontSize: 'normal',
+      },
+      autoPrint: false,
+    });
+    const sale = await call('getSale', { id: input.saleId });
+    const jobId = (sale['printJob'] as { id: string }).id;
+    handle.close();
+
+    const r = runChild(dir, 'print', { jobId }, admin, 'kill-in-driver');
+    expect(r.signal).toBe('SIGKILL');
+
+    handle = reopen(dir);
+    const db = handle.db!;
+    // The claim was durable; the outcome was never written.
+    expect(db.prepare('SELECT status, attempts FROM print_jobs WHERE id = ?').get(jobId)).toEqual({
+      status: 'processing',
+      attempts: 1,
+    });
+    call = backendFor(db); // app start → recovery
+    await call('signIn', { username: 'owner', password: 'password-1' });
+    expect(
+      db.prepare('SELECT status, last_error_code FROM print_jobs WHERE id = ?').get(jobId),
+    ).toEqual({
+      status: 'uncertain',
+      last_error_code: 'interrupted',
+    });
+    expect(db.prepare('SELECT outcome FROM print_attempts').all()).toEqual([
+      { outcome: 'uncertain' },
+    ]);
+    expect(count(db, 'sales')).toBe(1);
+    expect(onHand(db)).toBe(70);
+    await expect(call('printJob', { jobId })).rejects.toThrow(/CONFLICT/);
     handle.close();
   });
 });

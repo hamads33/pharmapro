@@ -10,6 +10,9 @@ import { registerIpcHandlers } from './ipc';
 import { createTrustedUrlCheck, secureWebPreferences } from './security';
 import { getDeviceStatus } from './services/devices';
 import { getSyncStatus } from './services/sync';
+import type { PrinterDriver } from './services/printing/driver';
+import { ElectronPrinterDriver } from './services/printing/electron-driver';
+import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 
 const APP_NAME = 'PharmaPro POS';
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +89,20 @@ void app.whenReady().then(() => {
 
   database = initLocalDatabase(join(app.getPath('userData'), 'data'), SQLITE_MIGRATIONS);
 
+  // Receipt printing goes through the installed Windows driver. The simulated printer exists only
+  // for development and automated tests, and can never be enabled in an installed (packaged) app.
+  const windowsDriver = new ElectronPrinterDriver(() => mainWindow?.webContents ?? null);
+  const simulated = !app.isPackaged && process.env['PHARMAPRO_SIMULATED_PRINTER'] === '1';
+  const printerDriver: PrinterDriver = simulated ? new SimulatedPrinterDriver() : windowsDriver;
+  if (!app.isPackaged && process.env['PHARMAPRO_E2E_HOOKS'] === '1') {
+    // Test-only handles for Playwright (`app.evaluate`); absent in packaged builds.
+    Object.assign(globalThis, {
+      __pharmaproPrinter: printerDriver,
+      __pharmaproRenderPdf: (html: string, widthMm: number) =>
+        windowsDriver.renderPdf(html, widthMm),
+    });
+  }
+
   const backend = createBackend({
     db: database.db,
     appInfo: (): AppInfo => ({
@@ -94,12 +111,13 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M2A',
+      milestone: 'M2B-1',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
     deviceStatus: getDeviceStatus,
     syncStatus: () => getSyncStatus(database?.db),
+    printerDriver,
   });
   registerIpcHandlers(ipcMain, backend.handlers, isTrustedUrl, {
     sessions: backend.sessions,

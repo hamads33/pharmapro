@@ -580,7 +580,7 @@ describe('immutability of sales records (database level)', () => {
     // Delivery fields may change (print queue, sync in later milestones).
     t.db.exec("UPDATE print_jobs SET status = 'failed', attempts = 1, last_error = 'offline'");
     t.db.exec('UPDATE outbox_events SET attempts = 1');
-    expect((await t.ok('getSale', { id: r.id })).printJob).toEqual({
+    expect((await t.ok('getSale', { id: r.id })).printJob).toMatchObject({
       status: 'failed',
       attempts: 1,
       lastError: 'offline',

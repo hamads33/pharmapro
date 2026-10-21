@@ -15,6 +15,7 @@ import { all, likeTerm, one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 import { AppError, notFound, validationError } from '../errors';
 import { writeAudit } from './audit';
+import { receiptPharmacySnapshot } from './profile';
 import type { ProductRow, UnitRow } from './catalog';
 import { asSellingUnit, productName } from './catalog';
 import type { ClockGuard } from './clock';
@@ -253,15 +254,19 @@ export class SalesService {
           lineTotalPaisa: l.lineTotalPaisa,
         })),
         subtotalPaisa: subtotal,
+        discountPaisa: 0,
+        taxPaisa: 0,
         totalPaisa: total,
         paymentMethod: 'cash',
         tenderedPaisa: tendered,
         changePaisa: change,
+        // Identity as it was at the moment of sale: reprints never change it.
+        pharmacy: receiptPharmacySnapshot(this.db),
       };
       run(
         this.db,
-        `INSERT INTO print_jobs (id, kind, sale_id, status, attempts, payload, created_at, updated_at)
-         VALUES (?, 'sale_receipt', ?, 'pending', 0, ?, ?, ?)`,
+        `INSERT INTO print_jobs (id, kind, sale_id, copy_number, status, attempts, payload, created_at, updated_at)
+         VALUES (?, 'sale_receipt', ?, 1, 'pending', 0, ?, ?, ?)`,
         randomUUID(),
         input.saleId,
         JSON.stringify(receipt),
@@ -588,14 +593,18 @@ export class SalesService {
       id,
     );
     const job = one<{
+      id: string;
       status: SaleDetail['printJob']['status'];
       attempts: number;
       last_error: string | null;
+      reprints: number;
     }>(
       this.db,
-      'SELECT status, attempts, last_error FROM print_jobs WHERE sale_id = ? ORDER BY created_at DESC LIMIT 1',
+      `SELECT id, status, attempts, last_error,
+              (SELECT count(*) FROM print_jobs r WHERE r.sale_id = j.sale_id AND r.copy_number > 1) AS reprints
+         FROM print_jobs j WHERE sale_id = ? AND copy_number = 1`,
       id,
-    );
+    )!;
     return {
       id: s.id,
       receiptNo: s.receipt_no,
@@ -630,9 +639,13 @@ export class SalesService {
       paymentMethod: 'cash',
       tenderedPaisa: s.tendered_paisa,
       changePaisa: s.change_paisa,
-      printJob: job
-        ? { status: job.status, attempts: job.attempts, lastError: job.last_error }
-        : { status: 'pending', attempts: 0, lastError: null },
+      printJob: {
+        id: job.id,
+        status: job.status,
+        attempts: job.attempts,
+        lastError: job.last_error,
+      },
+      reprintCount: job.reprints,
       alreadyCompleted,
     };
   }
@@ -666,7 +679,7 @@ export class SalesService {
     }>(
       this.db,
       `SELECT s.id, s.receipt_no, s.completed_at, s.business_date, u.display_name AS cashier_name, s.line_count, s.total_paisa,
-              (SELECT j.status FROM print_jobs j WHERE j.sale_id = s.id ORDER BY j.created_at DESC LIMIT 1) AS print_status
+              (SELECT j.status FROM print_jobs j WHERE j.sale_id = s.id AND j.copy_number = 1) AS print_status
          FROM sales s JOIN users u ON u.id = s.cashier_id
          ${clause}
         ORDER BY s.receipt_seq DESC LIMIT ? OFFSET ?`,

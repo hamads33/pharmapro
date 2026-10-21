@@ -47,7 +47,7 @@ describe('upgrade from schema v2 (M1) to v3 (M2A)', () => {
     ).m;
 
     const result = migrate(t.db, SQLITE_MIGRATIONS);
-    expect(result).toMatchObject({ fromVersion: 2, toVersion: 3 });
+    expect(result).toMatchObject({ fromVersion: 2, toVersion: SQLITE_MIGRATIONS.length });
 
     expect(t.db.prepare('SELECT * FROM stock_movements ORDER BY id').all()).toEqual(
       movementsBefore,

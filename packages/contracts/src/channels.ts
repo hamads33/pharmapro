@@ -36,6 +36,19 @@ export const IPC_METHODS = {
   getSale: { channel: 'sales:get', access: 'signed_in' },
 
   getClockStatus: { channel: 'clock:get-status', access: 'signed_in' },
+
+  // Receipt printing (M2B-1). OS printing stays in the main process; the renderer only asks.
+  getPharmacyProfile: { channel: 'profile:get', access: 'signed_in' },
+  savePharmacyProfile: { channel: 'profile:save', access: 'admin' },
+  getPrinterSetup: { channel: 'printer:get-setup', access: 'admin' },
+  savePrinterSettings: { channel: 'printer:save-settings', access: 'admin' },
+  previewReceipt: { channel: 'printer:preview', access: 'admin' },
+  printTestReceipt: { channel: 'printer:test-print', access: 'admin' },
+  confirmTestPrint: { channel: 'printer:confirm-test', access: 'admin' },
+  listPrintJobs: { channel: 'print-jobs:list', access: 'signed_in' },
+  printJob: { channel: 'print-jobs:print', access: 'signed_in' },
+  reprintSale: { channel: 'print-jobs:reprint', access: 'signed_in' },
+  resolveUncertainPrint: { channel: 'print-jobs:resolve-uncertain', access: 'signed_in' },
   confirmClock: { channel: 'clock:confirm', access: 'admin' },
 
   listProducts: { channel: 'products:list', access: 'signed_in' },

@@ -5,12 +5,16 @@
  *   before-commit  killed while writing the outbox event (the last row before COMMIT)
  *   after-commit   killed immediately after the transaction committed
  *   none           runs normally and prints the outcome as JSON (used for two-process races)
+ * op "print": prints a receipt job; mode "kill-in-driver" is SIGKILLed while the (simulated)
+ * driver has the job, i.e. after the claim was committed and before the result is recorded.
  */
 import { openLocalDatabase } from '../db/sqlite';
 import { AppError } from '../errors';
 import { CatalogService } from '../services/catalog';
 import { ClockGuard } from '../services/clock';
 import { DraftService } from '../services/drafts';
+import { PrintService } from '../services/printing/print-service';
+import { SimulatedPrinterDriver } from '../services/printing/simulated-driver';
 import { SalesService } from '../services/sales';
 
 const [dbPath, op, inputJson, actorJson, mode] = process.argv.slice(2);
@@ -33,6 +37,16 @@ try {
     process.stdout.write(
       JSON.stringify({ ok: true, receiptNo: sale.receiptNo, already: sale.alreadyCompleted }),
     );
+  } else if (op === 'print') {
+    const driver = new SimulatedPrinterDriver();
+    driver.print = () => {
+      if (mode === 'kill-in-driver') process.kill(process.pid, 'SIGKILL');
+      return Promise.resolve({ ok: true });
+    };
+    const service = new PrintService(db, driver);
+    void service.printJob(ctx.actor.id, JSON.parse(inputJson!).jobId).then((job) => {
+      process.stdout.write(JSON.stringify({ ok: true, status: job.status }));
+    });
   } else {
     const drafts = new DraftService(db, new CatalogService(db, () => '2026-10-21'));
     drafts.save(ctx, JSON.parse(inputJson!));

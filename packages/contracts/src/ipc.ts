@@ -58,6 +58,22 @@ import {
   SaleListInput,
   SaveDraftInput,
 } from './sales';
+import {
+  ConfirmTestPrintInput,
+  PharmacyProfile,
+  PharmacyProfileInput,
+  PreviewReceiptInput,
+  PrinterSettingsInput,
+  PrinterSetup,
+  PrintJobInput,
+  PrintJobList,
+  PrintJobListInput,
+  PrintJobView,
+  PrintOutcomeView,
+  ReceiptPreview,
+  ReprintInput,
+  ResolveUncertainInput,
+} from './printing';
 import { IntegrationState } from './status';
 
 /**
@@ -70,7 +86,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M2A'),
+  milestone: z.literal('M2B-1'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -144,6 +160,18 @@ export const IPC_SCHEMAS = {
 
   getClockStatus: { input: NoInput, output: ClockStatus },
   confirmClock: { input: ConfirmClockInput, output: ClockStatus },
+
+  getPharmacyProfile: { input: NoInput, output: PharmacyProfile },
+  savePharmacyProfile: { input: PharmacyProfileInput, output: PharmacyProfile },
+  getPrinterSetup: { input: NoInput, output: PrinterSetup },
+  savePrinterSettings: { input: PrinterSettingsInput, output: PrinterSetup },
+  previewReceipt: { input: PreviewReceiptInput, output: ReceiptPreview },
+  printTestReceipt: { input: NoInput, output: PrintOutcomeView },
+  confirmTestPrint: { input: ConfirmTestPrintInput, output: PrinterSetup },
+  listPrintJobs: { input: PrintJobListInput, output: PrintJobList },
+  printJob: { input: PrintJobInput, output: PrintJobView },
+  reprintSale: { input: ReprintInput, output: PrintJobView },
+  resolveUncertainPrint: { input: ResolveUncertainInput, output: PrintJobView },
 
   listProducts: { input: ProductListInput, output: ProductList },
   getProduct: { input: GetByIdInput, output: ProductDetail },

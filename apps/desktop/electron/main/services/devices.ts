@@ -1,9 +1,11 @@
 import type { DeviceStatus } from '@pharmapro/contracts';
+import type { ReceiptPharmacy } from '@pharmapro/domain';
 
 /**
- * Hardware boundaries (PRD §3.5, §3.6). Interfaces only (M0–M2A): no adapter is implemented, so
- * no status here may claim a device is working. Real adapters arrive in M2B and must be proven
- * with the purchased scanner/printer before any state becomes `ready`.
+ * Hardware boundaries (PRD §3.5, §3.6).
+ *  - Printer (M2B-1): driver abstraction and queue in `services/printing/`. Its health is computed
+ *    by `PrintService.health()` and never claims a device is connected just because it is saved.
+ *  - Scanner: keyboard-wedge input (iTech IT-5 VF-USB identified; not yet verified with this app).
  */
 
 export interface ReceiptLine {
@@ -14,7 +16,10 @@ export interface ReceiptLine {
   lineTotalPaisa: number;
 }
 
-/** Frozen into print_jobs.payload when the sale commits; a printer adapter renders it later. */
+/**
+ * Frozen into print_jobs.payload when the sale commits. The print queue
+ * (`services/printing/print-service.ts`) renders it with `receiptHtml()`; reprints reuse it as is.
+ */
 export interface ReceiptDocument {
   receiptNumber: string;
   issuedAtUtc: string;
@@ -22,38 +27,14 @@ export interface ReceiptDocument {
   cashierName: string;
   lines: ReceiptLine[];
   subtotalPaisa: number;
+  discountPaisa: number;
+  taxPaisa: number;
   totalPaisa: number;
   paymentMethod: 'cash';
   tenderedPaisa: number;
   changePaisa: number;
-}
-
-export type PrintOutcome =
-  | { status: 'printed' }
-  | {
-      status: 'failed';
-      reason: 'not_configured' | 'offline' | 'out_of_paper' | 'driver_error';
-      message: string;
-    };
-
-/** Printing happens only AFTER a sale is committed; failure never invalidates a sale (PRT-03/04). */
-export interface ReceiptPrinter {
-  print(receipt: ReceiptDocument): Promise<PrintOutcome>;
-}
-
-/**
- * Print queue over the print_jobs table (M2B). Contract only — no implementation exists, so every
- * job stays `pending` and the UI says the receipt was not printed:
- *  - claim the oldest `pending`/`failed` job (status → printing, attempts + 1) in a transaction;
- *  - call ReceiptPrinter.print OUTSIDE any transaction;
- *  - record `printed` (printed_at) or `failed` (last_error); the sale itself is never touched;
- *  - on startup, a job left in `printing` is moved back to `failed` ("unknown — check the paper")
- *    so a crash mid-print can never print twice without a cashier choosing to reprint.
- */
-export interface PrintQueue {
-  pendingCount(): number;
-  runOnce(printer: ReceiptPrinter): Promise<{ jobId: string; outcome: PrintOutcome } | null>;
-  recoverInterrupted(): number;
+  /** Pharmacy identity at the moment of sale (null when no profile was set up). */
+  pharmacy: ReceiptPharmacy | null;
 }
 
 /**
@@ -64,19 +45,20 @@ export interface BarcodeScanSource {
   onScan(listener: (raw: string) => void): () => void;
 }
 
-export function getDeviceStatus(): DeviceStatus {
+const NO_PRINT_SERVICE: DeviceStatus['printer'] = {
+  state: 'not_configured',
+  label: 'Printer not set up',
+  detail: 'The local database is not available, so printer settings cannot be read.',
+};
+
+export function getDeviceStatus(printer: DeviceStatus['printer'] = NO_PRINT_SERVICE): DeviceStatus {
   return {
-    printer: {
-      state: 'not_configured',
-      label: 'Printer not configured',
-      detail:
-        'No printer is set up. Each sale saves a receipt print job as pending; physical printing arrives with M2B once the printer model, paper width (80 mm recommended) and driver mode are decided (D-05).',
-    },
+    printer,
     scanner: {
       state: 'unverified',
       label: 'Scanner not verified',
       detail:
-        'USB keyboard-mode scanners type into the search field. No scanner has been tested with this app yet (decision D-04).',
+        'iTech IT-5 VF-USB (keyboard mode) types into the search field. Not yet verified with this app on the checkout PC (W-15…W-20, W-35).',
     },
   };
 }

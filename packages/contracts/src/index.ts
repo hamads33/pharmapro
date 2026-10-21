@@ -7,3 +7,4 @@ export * from './inventory';
 export * from './ipc';
 export * from './api';
 export * from './sales';
+export * from './printing';

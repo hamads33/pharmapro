@@ -31,7 +31,18 @@ export const CompleteSaleInput = z.object({
 });
 export type CompleteSaleInput = z.infer<typeof CompleteSaleInput>;
 
-export const PrintJobStatus = z.enum(['pending', 'printing', 'printed', 'failed', 'cancelled']);
+/**
+ * Receipt print lifecycle (M2B-1). `completed` = the Windows driver accepted the job, not proof of
+ * paper; `uncertain` = the app stopped mid-print, so paper may or may not have come out.
+ */
+export const PrintJobStatus = z.enum([
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+  'uncertain',
+  'cancelled',
+]);
 export type PrintJobStatus = z.infer<typeof PrintJobStatus>;
 
 export const SaleLine = z.object({
@@ -67,11 +78,15 @@ export const SaleDetail = z.object({
   paymentMethod: z.literal('cash'),
   tenderedPaisa: z.number().int(),
   changePaisa: z.number().int(),
+  /** The original receipt's print job. */
   printJob: z.object({
+    id: Id,
     status: PrintJobStatus,
     attempts: z.number().int(),
     lastError: z.string().nullable(),
   }),
+  /** Reprint jobs requested for this sale (each is a separate, visibly marked copy). */
+  reprintCount: z.number().int(),
   /** True when this request repeated an already completed sale (nothing new was written). */
   alreadyCompleted: z.boolean(),
 });

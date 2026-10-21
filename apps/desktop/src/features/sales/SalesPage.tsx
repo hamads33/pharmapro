@@ -18,9 +18,10 @@ type Range = 'today' | 'all';
 
 const printLabel: Record<PrintJobStatus, { tone: ChipTone; label: string }> = {
   pending: { tone: 'warn', label: 'Not printed' },
-  printing: { tone: 'accent', label: 'Printing' },
-  printed: { tone: 'ok', label: 'Printed' },
+  processing: { tone: 'accent', label: 'Printing' },
+  completed: { tone: 'ok', label: 'Sent to printer' },
   failed: { tone: 'danger', label: 'Print failed' },
+  uncertain: { tone: 'danger', label: 'Check paper' },
   cancelled: { tone: 'neutral', label: 'Cancelled' },
 };
 
