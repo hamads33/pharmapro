@@ -859,7 +859,7 @@ describe.skipIf(!testDb)(
         expect(wrong.ok).toBe(false);
         expect((await t.ok('getSyncStatus')).ackedSeq).toBe(before.ackedSeq);
         const resent = await t.ok('resendToCloud', { password: 'correct horse', confirm: true });
-        expect(resent.ackedSeq).toBeLessThan(before.ackedSeq);
+        expect(resent.ackedSeq).toBeLessThan(before.ackedSeq!);
         const done = await drain(t);
         expect(done).toMatchObject({ pendingEvents: 0, lastError: null });
         expect((await t.ok('reconcileSync')).lastReconciliation).toMatchObject({
@@ -903,7 +903,7 @@ describe.skipIf(!testDb)(
         const inJournal = t.db
           .prepare('SELECT count(*) AS n FROM sync_journal WHERE seq > ? AND seq <= ?')
           .get(cloudHas, before.ackedSeq) as { n: number };
-        expect(inJournal.n).toBeLessThan(before.ackedSeq - cloudHas);
+        expect(inJournal.n).toBeLessThan(before.ackedSeq! - cloudHas);
         expect((await t.ok('syncNow')).lastErrorCode).toBe('cloud_behind');
         await t.ok('resendToCloud', { password: 'correct horse', confirm: true });
         expect(await drain(t)).toMatchObject({ pendingEvents: 0, lastError: null });
@@ -933,7 +933,7 @@ describe.skipIf(!testDb)(
         const { t, before } = await scenario();
         await t.ok('syncNow');
         // What 30-day pruning would have removed: the oldest acknowledged events.
-        t.db.prepare('DELETE FROM sync_journal WHERE seq <= ?').run(before.ackedSeq - 1);
+        t.db.prepare('DELETE FROM sync_journal WHERE seq <= ?').run(before.ackedSeq! - 1);
         const r = await t.call('resendToCloud', { password: 'correct horse', confirm: true });
         expect(r.ok === false && r.error.code).toBe('BLOCKED');
         expect(r.ok === false && r.error.message).toMatch(/already removed from this computer/);

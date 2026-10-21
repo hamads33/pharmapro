@@ -29,6 +29,7 @@ const KIND: Record<BackupEntry['kind'], string> = {
   scheduled: 'Automatic',
   manual: 'Manual',
   'pre-upgrade': 'Before upgrade',
+  imported: 'Imported (encrypted copy)',
   'pre-restore': 'Before restore',
 };
 

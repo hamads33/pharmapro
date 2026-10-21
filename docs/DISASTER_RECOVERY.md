@@ -69,6 +69,13 @@ When the restored desktop is paired again, the cloud tells it where its history 
   - Support decides between two options. They can recover the newer sales from paper records and re-enter them as new sales on the desktop. Or they can start a new cloud database for this installation, keeping the old one for reference.
   - The software does not merge the two histories (Q-66).
   - Use `scripts/recovery/compare-backup.ts` to see exactly how far apart they are.
+- **Supervised dry-run report (Q-66, M4B).** Before any decision, the operator runs
+  `DATABASE_URL=… tsx scripts/recovery/compare-backup.ts <backup.sqlite>` against a _copy_ of the backup. It changes nothing and prints a `recovery` verdict from the event journals:
+  - `same_history`: the cloud and the backup agree; re-pairing is safe.
+  - `cloud_has_newer_records` (exit code 2): sales after the backup exist only in the cloud. Do not activate; follow the two options above.
+  - `cloud_missing_records`: the cloud is behind; pairing then "Send lost changes again" repairs it.
+  - `histories_diverged` / `different_installation`: stop; support decides. Nothing is merged.
+  - The report always says `activationAllowed: false`: activation is a human decision, recorded by support, never automatic.
 
 ### 6. Missing or stale cloud records
 
@@ -94,15 +101,21 @@ The cloud was restored to a point more than 30 days of confirmed history ago, so
 
 **Symptom.** "Send lost changes again" refuses: "… were already removed from this computer … cannot be sent again safely". Nothing is changed.
 
-**Today (not automated, Q-67).**
+**Since M4B (Q-67).** Confirmed events older than 30 days are no longer deleted from the PC: pruning moves them into an append-only archive inside the PC database (`sync_journal_archive`, gzip + SHA-256), in the same transaction. "Send lost changes again" takes missing events from the archive, checks each chunk's checksum and that the event ids are exactly the expected ones, and re-sends the original events unchanged. The 30-day live retention is unchanged.
 
-1. Do not disconnect or re-pair the desktop. It keeps selling and keeps its full history in its own database and backups.
-2. The cloud stays behind, and the dashboard shows stale data with the reason.
-3. The operator keeps the restored cloud database read-only for reference.
+**If the archive is also missing or damaged** (e.g. a desktop restored from a backup made before M4B):
 
-**Rebuilding the cloud needs a development change:** a full re-snapshot of the desktop database into a new cloud installation. This is not built; it must not be improvised by editing sequences by hand.
+1. The repair refuses and changes nothing. It never invents or reconstructs events.
+2. Do not disconnect or re-pair the desktop; it keeps selling and keeps its full history.
+3. The operator keeps the restored cloud read-only for reference; rebuilding into a new cloud installation is a development task, not an improvisation.
 
 **Prevention.** Detect cloud restores quickly. The operator checks `sync:admin verify` after any provider restore, and the dashboard turns stale within 30 minutes. Keep the PITR window shorter than 30 days of history, or raise the retention after analysis (Q-51).
+
+### 8a. New PC from an encrypted portable backup (Q-69)
+
+1. Install PharmaPro on the new PC. On the first screen choose **Restore a backup instead**.
+2. Choose the `.ppbak` file from the USB drive and type the recovery passphrase. A wrong passphrase is reported as such; a damaged file is reported as damaged. Nothing is imported until the whole file decrypts and its database check passes.
+3. Restore it with the **backup's** administrator account, restart, then pair again (scenario 5).
 
 ### 9. Interrupted restore or application upgrade
 
