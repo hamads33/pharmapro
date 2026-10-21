@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "PharmaPro owner dashboard (read-only). M0: shell with honest unconnected/empty states.",
+  "description": "PharmaPro owner dashboard: owner sign-in and read-only reports over synchronized records.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",

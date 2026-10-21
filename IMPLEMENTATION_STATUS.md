@@ -1,8 +1,8 @@
 # Implementation status
 
-**Milestone: M3A — secure offline-first cloud database sync** (one pharmacy, one Windows checkout installation). Built on M0–M2B-2 without changing their records or screens. **Work stops here: M3B (dashboard business pages) and M4 have not been started.**
+**Milestone: M3B — secure read-only owner web dashboard** over the records synchronized in M3A (one pharmacy, one checkout installation). Built on M0–M3A without changing their sales, stock, returns or sync logic. **Work stops here: M4 (backups, installer, deployment) has not been started.**
 
-Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows PC, XP-T80Q or scanner available**). Evidence: [`docs/M3A_RELEASE_REVIEW.md`](docs/M3A_RELEASE_REVIEW.md) (sync), [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md), and the M2B-2 / M2B-1 / M2A reviews.
+Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows PC, XP-T80Q or scanner available**). Evidence: [`docs/M3B_RELEASE_REVIEW.md`](docs/M3B_RELEASE_REVIEW.md) (dashboard), [`docs/M3A_RELEASE_REVIEW.md`](docs/M3A_RELEASE_REVIEW.md) (sync), [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md), and the M2B-2 / M2B-1 / M2A reviews.
 
 ## Release-readiness assessment
 
@@ -15,6 +15,9 @@ Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows 
 | Sync Center at 1024×640…1920×1080                                                                                                                                                                        | **PASS**                                                | E2E `m3a-sync` (5); `docs/screenshots/m3a-desktop/`                                                                                                                                    |
 | M0–M2B-2 regression                                                                                                                                                                                      | **PASS**                                                | All suites below                                                                                                                                                                       |
 | Sync at go-live                                                                                                                                                                                          | **BLOCKED**                                             | Cloud hosting and backups (Q-49, Q-57), data approval (Q-50), Windows checks W-51…W-56                                                                                                 |
+| Owner dashboard: separate secure sign-in, read-only reports, figures equal to the synced records, honest stale/inconsistent states                                                                       | **PASS** in software                                    | M3B review; `owner/owner.test.ts` (16, real PostgreSQL), desktop → cloud → reports test, dashboard E2E (10) at 4 sizes                                                                 |
+| Owner reports on a large history (54k sales)                                                                                                                                                             | **PASS**                                                | every report p95 ≤ 214 ms (M3B review §5)                                                                                                                                              |
+| Dashboard at go-live                                                                                                                                                                                     | **BLOCKED**                                             | Hosting/domain/TLS (Q-49, Q-59), data approval (Q-50), backups (Q-57); MFA recommended (Q-61)                                                                                          |
 | Printing, returns, real billing at go-live                                                                                                                                                               | **BLOCKED**                                             | As before (M2A, M2B-1, M2B-2 reviews)                                                                                                                                                  |
 
 ## How to run
@@ -42,9 +45,20 @@ To record a return: **Returns › New return**, pick the receipt, enter the quan
 
 To try cloud sync locally: start PostgreSQL and the API (`pnpm db:pg:migrate`, `pnpm dev:api`), create a pairing code with `pnpm --filter @pharmapro/api sync:admin pair`, start the desktop with `PHARMAPRO_ALLOW_HTTP_SYNC=1 PHARMAPRO_INSECURE_SECRET_STORE=1` (development only; ignored by installed builds), then **Sync Center** › pair with `http://127.0.0.1:4000` and the code.
 
+To try the owner dashboard locally: with PostgreSQL and data synced as above, run `pnpm --filter @pharmapro/api sync:admin owner-invite you@example.com "Your name"`, start the API with `OWNER_COOKIE_SECURE=0` (plain http, development only), open the printed link with `http://localhost:5174` as the dashboard address, choose a password, and sign in.
+
 All commands (checks, PostgreSQL, E2E, screenshots, benchmark) are in [`README.md`](README.md).
 
-## Implemented in M3A
+## Implemented in M3B
+
+| Area         | What actually works                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner auth   | Separate owner accounts (desktop users and hashes are never involved), scrypt, HttpOnly/SameSite=Strict/Secure session cookie stored only as a hash, idle and absolute expiry, CSRF token + header + Origin checks, lockout and rate limit, operator one-time links for setup and reset, change password, MFA-ready schema (no bypass)                   |
+| Reports      | Overview, sales history and receipt detail, day/week/month totals, top medicines (revenue, base-unit quantity), inventory (on hand / sellable / not sellable / returned held, batches, expiry, movements, valuation), purchases and suppliers, returns and returned stock, sync and data health; all GET, read-only snapshot transactions, integer paisa |
+| Data honesty | Data status on every response; red banner when live accounting checks fail, amber when stale or revoked; "last contact" never shown as online; no figures while loading, offline or signed out                                                                                                                                                           |
+| Not built    | Cashier reports (off until Q-50/Q-62), TOTP, e-mail recovery, exports, profit reports, remote edits (by design)                                                                                                                                                                                                                                          |
+
+## Implemented in M3A (unchanged)
 
 | Area           | What actually works                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,7 +129,8 @@ Unchanged and still working from M0/M1:
 
 ## Not built (by instruction) or still stubbed
 
-- **M3B dashboard business pages, M4 backups, mobile apps, SaaS, multi-branch, remote inventory editing:** not started (by instruction). Cloud sync is **not a backup**.
+- **M4 backups/installer/deployment, mobile apps, SaaS, multi-branch, remote inventory editing:** not started (by instruction). Cloud sync is **not a backup**.
+- **Not built in M3B (need owner decisions):** dashboard hosting (Q-59), e-mail recovery (Q-60), two-step verification (Q-61), cashier reports (Q-62), other valuation methods (Q-63).
 - **Not built in M3A (need owner/operator decisions):** hosting (Q-49), cloud backups (Q-57), moving to a new PC (Q-55), recovery after a cloud restore (Q-56), scheduled credential rotation (Q-54), more than one device (Q-58).
 - **Returns not built (need owner policy):** return deadlines (Q-37), cashier-only refunds or limits (Q-36, Q-44), refunds of discounted/taxed sales (Q-38, blocked), restocking fees (Q-45, none), exchanges, partial-pack returns (Q-43), cancelling a return (Q-48), supplier credit for "return to supplier" (Q-46), non-cash refunds.
 - **Cash drawer kick:** Q-31.
@@ -125,7 +140,7 @@ Unchanged and still working from M0/M1:
   - discounts, tax, card/wallet/credit payments (D-02, D-08, D-10);
   - cash rounding (Q-20);
   - idle auto-lock (Q-13);
-  - reports;
+  - report exports and profit/margin reports;
   - SaaS / multi-branch / loyalty.
 
 ## Tested
@@ -135,13 +150,14 @@ Final run on this branch (PostgreSQL 16 via `TEST_DATABASE_URL`):
 | Command                                                             | Result                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`                  | Pass, Pass (0 problems), Pass                                                                                                                                                                                                                                                            |
-| `pnpm test`                                                         | **293 passed**, 2 skipped (opt-in benchmarks): domain 58, contracts 11, desktop 187, API 25, dashboard 3, architecture 9                                                                                                                                                                 |
+| `pnpm test`                                                         | **310 passed**, 3 skipped (opt-in benchmarks): domain 58, contracts 11, desktop 188, API 41, dashboard 3, architecture 9                                                                                                                                                                 |
 | `pnpm build`                                                        | Pass                                                                                                                                                                                                                                                                                     |
 | Desktop E2E (`xvfb-run -a pnpm test:e2e`, with `TEST_DATABASE_URL`) | **43 passed** (incl. 5 M3A Sync Center), 18 opt-in skipped (screenshots, large-catalog latency)                                                                                                                                                                                          |
-| Dashboard E2E                                                       | **2 passed**                                                                                                                                                                                                                                                                             |
+| Dashboard E2E (real API + PostgreSQL)                               | **10 passed** (sign-in, sales, reports, inventory, purchases/returns, keyboard, 4 sizes, stale/inconsistent, sign-out, offline, signed out)                                                                                                                                              |
+| Owner-report benchmark (`PERF=1`, 54,094 sales)                     | every report p95 ≤ 214 ms (overview 12 months 163 ms, top medicines 214 ms)                                                                                                                                                                                                              |
 | Sync benchmark (`PERF=1`, 6,000 products, 139,746 events)           | snapshot of 123,766 existing rows in 1,023 ms; upload 67 s (2,081 events/s, 281 batches); checkout during upload p50 3.9 / p95 11.5 / max 70 ms (2,282 sales); reconciliation 182 ms, matched; peak RSS 336 MB for the test process (desktop engine + cloud API + test harness together) |
 | Catalog benchmark (`PERF=1`)                                        | completeSale p95 11.7 ms (unchanged)                                                                                                                                                                                                                                                     |
-| Screenshots                                                         | `docs/screenshots/m3a-desktop/` (5 states × 4 sizes)                                                                                                                                                                                                                                     |
+| Screenshots                                                         | `docs/screenshots/m3a-desktop/` (5 states × 4 sizes) ; `docs/screenshots/m3b-dashboard/` (39)                                                                                                                                                                                            |
 
 Sync tests requested for M3A:
 
@@ -189,9 +205,9 @@ Sync tests requested for M3A:
 
 ## Next milestone
 
-**M3B: dashboard business pages** (not started, by instruction).
+**M4** (not started, by instruction).
 
 **Exact next step:**
 
-1. The owner/operator decides Q-49…Q-58 and provisions the cloud (`docs/SYNC_DEPLOYMENT.md`).
+1. The owner/operator decides Q-49…Q-65 and provisions the cloud and dashboard (`docs/SYNC_DEPLOYMENT.md`).
 2. Run `WINDOWS_VERIFICATION.md` §H on a test PC against a test cloud database.

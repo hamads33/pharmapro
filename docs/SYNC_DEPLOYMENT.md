@@ -16,12 +16,20 @@
 1. **PostgreSQL 16**, a database and a role that owns it. Enable encrypted connections to the database if it is not on the same host.
 2. **API environment** (`apps/api/.env`, see `.env.example`):
    - `NODE_ENV=production`, `DATABASE_URL=postgres://…` (required in production), `HOST`, `PORT`;
-   - `CORS_ORIGINS=https://dashboard.example.com` (dashboard origins; GET only);
+   - `CORS_ORIGINS=https://dashboard.example.com` (dashboard origins; GET, plus POST for owner sign-in only);
+   - `OWNER_SESSION_SECRET` (32+ random characters) and `OWNER_COOKIE_SECURE=1` (both required in production);
    - `TRUST_PROXY=1` **only** when your own reverse proxy terminates TLS in front of the API.
-3. **Migrate:** `pnpm db:pg:migrate` (advisory-locked, checksummed; adds `0002_sync`).
+3. **Migrate:** `pnpm db:pg:migrate` (advisory-locked, checksummed; adds `0002_sync` and `0003_owner_dashboard`).
 4. **TLS:** put the API behind HTTPS with a certificate the Windows PC trusts (e.g. a reverse proxy with a public CA certificate). The desktop refuses `http://` in installed builds and refuses redirects.
 5. **Build & start:** `pnpm --filter @pharmapro/api build` then `node dist/server.js` (or `pnpm --filter @pharmapro/api start`) under a process supervisor.
 6. **Back up the PostgreSQL database** with your provider's tooling. If it is ever restored to an older point, the desktop detects that the cloud lost acknowledged changes and **stops** ("cloud behind"); contact support — do not delete or re-pair (Q-56).
+
+## Owner dashboard (M3B)
+
+1. Serve `apps/admin-web/dist/` over HTTPS on the **same registrable domain** as the API (e.g. `dashboard.example.com` and `api.example.com`). The sign-in cookie is `SameSite=Strict`, so a dashboard on another domain cannot sign in. Build it with `VITE_API_BASE_URL=https://api.example.com`.
+2. Create the owner account on the server: `pnpm --filter @pharmapro/api sync:admin owner-invite owner@example.com "Owner name"`. It prints a one-time link (30 minutes); replace `<dashboard address>` and give it to the owner over a trusted channel. The owner chooses a password of at least 12 characters.
+3. Forgotten password: `sync:admin owner-reset <email>` (new one-time link; using it ends every existing session). Lost or leaving: `sync:admin owner-disable <email>` (sessions end at once).
+4. There is no e-mail delivery and no two-step verification yet (Q-60, Q-61); recovery always goes through the operator.
 
 ## Pairing the checkout PC (once)
 
@@ -36,7 +44,7 @@ Only one checkout installation per cloud database is accepted; pairing a differe
 
 | Task                                                  | Command / place                                                                                                                                                    |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Freshness, last reconciliation                        | `sync:admin status`, `GET /sync/v1/status`, `/health` `checks.sync`, dashboard › Sync & device                                                                     |
+| Freshness, last reconciliation                        | `sync:admin status`, `GET /sync/v1/status`, `/health` `checks.sync`, dashboard › Sync & data health                                                                |
 | List devices                                          | `sync:admin devices`                                                                                                                                               |
 | Revoke the device (lost/stolen PC, leaked credential) | `sync:admin revoke active` (immediate). Then, on the PC: Sync Center › Disconnect, and pair again with a new code: history continues from where the cloud stopped. |
 | Rotate the credential                                 | Desktop: Sync Center › Replace credential (administrator).                                                                                                         |

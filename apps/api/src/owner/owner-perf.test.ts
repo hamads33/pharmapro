@@ -107,8 +107,10 @@ describe.skipIf(!RUN)('M3B owner reports on a large history', () => {
         }
         results.push({ report: name, p50: pct(xs, 50), p95: pct(xs, 95) });
       }
-      console.log(JSON.stringify({ products, days, salesPerDay, ingestS, counts }, null, 1));
-      console.table(results);
+      console.info(JSON.stringify({ products, days, salesPerDay, ingestS, counts }, null, 1));
+      console.info(
+        results.map((x) => `${x.report.padEnd(30)} p50 ${x.p50} ms  p95 ${x.p95} ms`).join('\n'),
+      );
       // Budget for an owner screen on a modest cloud server: every report under 1.5 s at p95.
       for (const x of results) expect(x.p95, x.report).toBeLessThan(1500);
     } finally {

@@ -10,7 +10,7 @@ Offline-first point of sale for **one pharmacy with one Windows checkout compute
 apps/
   desktop/      Electron + React app: checkout and sales, catalog, inventory, purchasing (main process owns SQLite, auth and authorization)
   api/          Fastify cloud API (config validation, /health, PostgreSQL migrations)
-  admin-web/    React owner dashboard (read-only shell)
+  admin-web/    React owner dashboard (read-only reports, owner sign-in)
 packages/
   contracts/    Shared zod schemas: desktop IPC (methods, access levels, inputs/outputs) + API health
   domain/       Pure utilities: integer-paisa money, unit conversion, barcodes + GS1 scan parsing, expiry dates, FEFO, PKT time
@@ -78,6 +78,11 @@ REVIEW_LARGE_DB=/tmp/big xvfb-run -a pnpm --filter @pharmapro/desktop exec playw
 PERF=1 PERF_DB_DIR=/tmp/big TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/sync-perf
 # Cloud operator commands (server side):
 pnpm --filter @pharmapro/api sync:admin pair | devices | revoke <id|active> | status | rejected
+pnpm --filter @pharmapro/api sync:admin owner-invite <email> "<name>" | owner-reset <email> | owner-disable <email>
+# M3B owner dashboard E2E against the real API and PostgreSQL (without TEST_DATABASE_URL only the offline/signed-out checks run; SCREENSHOTS=1 refreshes docs/screenshots/m3b-dashboard):
+TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/admin-web test:e2e
+# M3B owner-report benchmark (PERF_PRODUCTS / PERF_DAYS / PERF_SALES_PER_DAY to resize):
+PERF=1 TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/api exec vitest run src/owner/owner-perf
 ```
 
 On a headless Linux machine, prefix the E2E commands with `xvfb-run -a`.

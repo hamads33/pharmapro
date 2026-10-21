@@ -53,7 +53,7 @@ test.beforeAll(async () => {
     pool: db.pool,
     ownerScrypt: { N: 1024, r: 8, p: 1 },
   });
-  await api.listen({ host: 'localhost', port: 4000 });
+  await api.listen({ host: '127.0.0.1', port: 4000 }); // one address: 'localhost' adds an IPv6 secondary server that can race a restart
 });
 test.afterAll(async () => {
   await api?.close();
@@ -236,7 +236,7 @@ test('stale and inconsistent cloud data are flagged on every page', async ({ pag
     pool: db.pool,
     ownerScrypt: { N: 1024, r: 8, p: 1 },
   });
-  await api.listen({ host: 'localhost', port: 4000 });
+  await api.listen({ host: '127.0.0.1', port: 4000 }); // one address: 'localhost' adds an IPv6 secondary server that can race a restart
   await page.reload();
   const banner = page.getByTestId('data-health');
   await expect(banner).toContainText('may be unreliable');

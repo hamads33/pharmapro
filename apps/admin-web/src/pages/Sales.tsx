@@ -396,7 +396,7 @@ export function ReportsPage({ cashierReports }: { cashierReports: boolean }) {
           subtitle={
             cashierReports
               ? 'Sales recorded per cashier'
-              : 'Switched off until the owner approves sending staff names to the cloud (decision Q-50).'
+              : 'Switched off until the owner approves cashier reports and staff names in the cloud (decisions Q-50, Q-62).'
           }
         >
           {!cashierReports ? (
