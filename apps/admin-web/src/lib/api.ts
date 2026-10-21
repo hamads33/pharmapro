@@ -1,4 +1,5 @@
-import { API_BASE_URL } from './useApiHealth';
+export const API_BASE_URL =
+  (import.meta.env['VITE_API_BASE_URL'] as string | undefined) ?? 'http://localhost:4000';
 
 /** Error from the owner API (plain-language message from the server). */
 export class ApiError extends Error {

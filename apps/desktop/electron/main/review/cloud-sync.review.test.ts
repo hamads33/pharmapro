@@ -17,6 +17,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../api/src/app';
 import { loadConfig } from '../../../../api/src/config';
+import { OwnerReports } from '../../../../api/src/owner/reports';
 import { SyncService } from '../../../../api/src/sync/service';
 import type { IngestHook } from '../../../../api/src/sync/service';
 import { freshDatabase } from '../../../../api/src/sync/test-db';
@@ -274,6 +275,54 @@ describe.skipIf(!testDb)(
         initialSyncComplete: true,
         lastReconciliation: { matched: true },
       });
+    });
+
+    it('M3B: owner dashboard figures from the synced history equal the desktop records', async () => {
+      const c = await cloud();
+      const { t } = desktop();
+      await history(t, 7);
+      await pair(t, c);
+      await drain(t);
+      const one = <T>(sql: string) => t.db.prepare(sql).get() as T;
+      const local = {
+        sales: one<{ n: number; g: number }>(
+          'SELECT count(*) AS n, coalesce(sum(total_paisa), 0) AS g FROM sales',
+        ),
+        paid: one<{ p: number }>('SELECT coalesce(sum(amount_paisa), 0) AS p FROM payments').p,
+        refunded: one<{ r: number }>('SELECT coalesce(sum(amount_paisa), 0) AS r FROM refunds').r,
+        kinds: one<{ refund: number; inv: number }>(
+          "SELECT sum(kind = 'refund') AS refund, sum(kind = 'inventory_only') AS inv FROM returns",
+        ),
+        stock: t.db
+          .prepare(
+            'SELECT product_id AS id, sum(quantity_base) AS q FROM stock_balances GROUP BY product_id',
+          )
+          .all() as Array<{ id: string; q: number }>,
+        held: one<{ h: number }>('SELECT count(*) AS h FROM quarantine_lots').h,
+      };
+      const reports = new OwnerReports(c.db.pool, { now: () => new Date('2026-10-21T05:00:00Z') });
+      const o = await reports.overview('2026-10-01', '2026-10-31');
+      expect(o.freshness).toMatchObject({ status: 'receiving' });
+      expect(o.problems).toEqual([]);
+      expect(o.sales).toEqual({ count: local.sales.n, grossPaisa: local.sales.g });
+      expect(o.returns).toMatchObject({
+        refundCount: local.kinds.refund,
+        inventoryOnlyCount: local.kinds.inv,
+        refundedPaisa: local.refunded,
+      });
+      expect(o.netSalesPaisa).toBe(local.sales.g - local.refunded);
+      expect(o.cash).toEqual({
+        receivedPaisa: local.paid,
+        refundedPaisa: local.refunded,
+        netPaisa: local.paid - local.refunded,
+      });
+      expect(o.stock.quarantineHeldLots).toBeLessThanOrEqual(local.held);
+      const products = await reports.products({ q: '', filter: 'all', page: 1, pageSize: 100 });
+      for (const l of local.stock) {
+        const r = products.items.find((p) => p.productId === l.id);
+        expect(r?.onHandBase, l.id).toBe(l.q);
+        expect(r!.sellableBase + r!.expiredBase).toBe(r!.onHandBase);
+      }
     });
 
     it('sales continue while the cloud is unreachable; changes are sent later in order', async () => {

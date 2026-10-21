@@ -72,11 +72,24 @@ describe('process isolation (PRD §8)', () => {
     });
   });
 
-  it('owner dashboard has no write calls to the API (DASH-04, read-only)', () => {
-    const offenders = sourceFiles(join(root, 'apps/admin-web/src')).filter((file) =>
-      /method:\s*['"](POST|PUT|PATCH|DELETE)['"]/i.test(readFileSync(file, 'utf8')),
+  it('owner dashboard writes nothing but its own sign-in session (DASH-04, read-only)', () => {
+    const files = sourceFiles(join(root, 'apps/admin-web/src')).filter(
+      (f) => !/\.test\.tsx?$/.test(f),
     );
-    expect(offenders).toEqual([]);
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8');
+      // Only the API client may set a method, and only GET/POST.
+      if (!file.endsWith('lib/api.ts'))
+        expect(src, file).not.toMatch(/method:\s*['"](POST|PUT|PATCH|DELETE)['"]/i);
+      expect(src, file).not.toMatch(/['"](PUT|PATCH|DELETE)['"]/);
+      for (const m of src.matchAll(/apiPost(?:<[^>]*>)?\(\s*['"`]([^'"`]+)/g))
+        expect(m[1], file).toMatch(/^\/owner\/v1\/auth\//);
+    }
+    // The cloud side offers the owner no write endpoint other than the session ones.
+    const routes = readFileSync(join(root, 'apps/api/src/routes/owner.ts'), 'utf8');
+    for (const m of routes.matchAll(/\.(post|put|patch|delete)(?:<[^>]*>)?\(\s*['"`]([^'"`]+)/g))
+      expect(m[2]).toMatch(/^\/owner\/v1\/auth\//);
+    expect(routes).not.toMatch(/\.(put|patch|delete)\(/);
   });
 });
 
