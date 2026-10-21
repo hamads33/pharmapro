@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { AUDIT_LOCAL_ONLY_ACTIONS } from '@pharmapro/contracts';
 import { all, one } from '../../db/query';
 import type { LocalDatabase } from '../../db/sqlite';
 
@@ -22,7 +23,8 @@ const SUMS: Record<string, string> = {
   'purchases.total_cost_paisa': 'SELECT coalesce(sum(total_cost_paisa), 0) AS v FROM purchases',
   'products.count': 'SELECT count(*) AS v FROM products',
   'stock_batches.count': 'SELECT count(*) AS v FROM stock_batches',
-  'audit_log.count': 'SELECT count(*) AS v FROM audit_log',
+  // Same filter as the sync spec: local-only security entries are not in the cloud.
+  'audit_log.count': `SELECT count(*) AS v FROM audit_log WHERE action NOT IN (${AUDIT_LOCAL_ONLY_ACTIONS.map((a) => `'${a}'`).join(', ')})`,
 };
 
 /** Reconciliation metrics from this computer's SQLite (same definitions as the cloud). */

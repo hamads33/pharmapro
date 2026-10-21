@@ -24,6 +24,11 @@ const ConfigSchema = z.object({
       message: 'must be a postgres:// or postgresql:// connection string',
     }),
   DATABASE_HEALTH_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2000),
+  /** Set to 1 only when a TLS reverse proxy you control sits in front (client IP for limits). */
+  TRUST_PROXY: z
+    .enum(['0', '1'])
+    .default('0')
+    .transform((v) => v === '1'),
 });
 
 export type AppConfig = z.infer<typeof ConfigSchema>;

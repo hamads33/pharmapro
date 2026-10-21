@@ -36,6 +36,13 @@ export const SYNC_LIMITS = {
 
 type ColumnType = 'text' | 'int' | 'text?' | 'int?';
 
+/** Audit actions that are never sent to the cloud (they may contain mistyped credentials). */
+export const AUDIT_LOCAL_ONLY_ACTIONS = [
+  'auth.sign_in_failed',
+  'auth.authorization_failed',
+  'auth.locked_out',
+] as const;
+
 export interface SyncTableSpec {
   /** SQLite table name; the cloud projection is `store_<name>`. */
   name: string;
@@ -467,6 +474,9 @@ export const SYNC_TABLES: readonly SyncTableSpec[] = [
     name: 'audit_log',
     key: 'id',
     mutable: false,
+    // Failed sign-in entries quote what was typed as the user name (sometimes a password typed in
+    // the wrong box): they stay in this computer's Activity log only (DECISIONS Q-50).
+    where: `R.action NOT IN (${AUDIT_LOCAL_ONLY_ACTIONS.map((a) => `'${a}'`).join(', ')})`,
     columns: {
       id: 'int',
       occurred_at: 'text',

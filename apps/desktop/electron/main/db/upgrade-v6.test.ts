@@ -110,6 +110,15 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
         afterEdit,
       ),
     ).toBeGreaterThan(0);
+    // ...but the failed sign-in entry (it quotes what was typed) never leaves this computer.
+    expect(
+      t.db
+        .prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'auth.sign_in_failed'")
+        .get(),
+    ).toEqual({ n: 1 });
+    expect(JSON.stringify(t.db.prepare('SELECT data FROM sync_journal').all())).not.toContain(
+      'sign_in_failed',
+    );
 
     // Journal rows are immutable; unacknowledged rows cannot be pruned.
     expect(() => t.db.exec("UPDATE sync_journal SET data = '{}' WHERE seq = 1")).toThrow(
@@ -117,5 +126,22 @@ describe('upgrade from schema v5 (M2B-2) to v6 (M3A sync journal)', () => {
     );
     expect(() => t.db.exec('DELETE FROM sync_journal WHERE seq = 1')).toThrow(/acknowledged/);
     expect(() => t.db.exec('UPDATE sync_state SET acked_seq = 999999')).toThrow(/forward/);
+  });
+
+  it('every synced table keeps its change-capture triggers in a fully migrated database', () => {
+    // A later migration that rebuilds a table drops its triggers; this catches it.
+    const t = makeBackend();
+    const names = new Set(
+      (
+        t.db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all() as Array<{
+          name: string;
+        }>
+      ).map((r) => r.name),
+    );
+    for (const spec of SYNC_TABLES) {
+      expect(names.has(`sync_${spec.name}_insert`), spec.name).toBe(true);
+      if (spec.mutable) expect(names.has(`sync_${spec.name}_update`), spec.name).toBe(true);
+      if (spec.deletes) expect(names.has(`sync_${spec.name}_delete`), spec.name).toBe(true);
+    }
   });
 });

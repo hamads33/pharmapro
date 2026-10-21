@@ -32,6 +32,7 @@ export async function buildApp({
             redact: ['req.headers.authorization', 'req.body.pairingCode'],
           },
     disableRequestLogging: config.NODE_ENV === 'test',
+    trustProxy: config.TRUST_PROXY,
   });
 
   const dbPool =

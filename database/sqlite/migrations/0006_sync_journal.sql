@@ -125,7 +125,7 @@ SELECT lower(hex(randomblob(16))), 'quarantine_dispositions', 'insert', CAST(R.i
   FROM quarantine_dispositions R ORDER BY R.id;
 INSERT INTO sync_journal (event_id, table_name, op, row_key, data, origin, created_at)
 SELECT lower(hex(randomblob(16))), 'audit_log', 'insert', CAST(R.id AS TEXT), json_object('id', R.id, 'occurred_at', R.occurred_at, 'user_id', R.user_id, 'action', R.action, 'entity_type', R.entity_type, 'entity_id', R.entity_id, 'summary', R.summary, 'details', R.details), 'snapshot', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-  FROM audit_log R ORDER BY R.id;
+  FROM audit_log R WHERE R.action NOT IN ('auth.sign_in_failed', 'auth.authorization_failed', 'auth.locked_out') ORDER BY R.id;
 INSERT INTO sync_journal (event_id, table_name, op, row_key, data, origin, created_at)
 SELECT lower(hex(randomblob(16))), 'outbox_events', 'insert', CAST(R.seq AS TEXT), json_object('seq', R.seq, 'event_id', R.event_id, 'event_type', R.event_type, 'aggregate_type', R.aggregate_type, 'aggregate_id', R.aggregate_id, 'payload', R.payload, 'created_at', R.created_at), 'snapshot', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
   FROM outbox_events R ORDER BY R.seq;
@@ -296,6 +296,7 @@ BEGIN
   VALUES (lower(hex(randomblob(16))), 'quarantine_dispositions', 'insert', CAST(NEW.id AS TEXT), json_object('id', NEW.id, 'lot_id', NEW.lot_id, 'decision', NEW.decision, 'quantity_base', NEW.quantity_base, 'inspection', NEW.inspection, 'note', NEW.note, 'decided_by', NEW.decided_by, 'decided_at', NEW.decided_at, 'movement_id', NEW.movement_id), 'live', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 END;
 CREATE TRIGGER sync_audit_log_insert AFTER INSERT ON audit_log
+WHEN (NEW.action NOT IN ('auth.sign_in_failed', 'auth.authorization_failed', 'auth.locked_out'))
 BEGIN
   INSERT INTO sync_journal (event_id, table_name, op, row_key, data, origin, created_at)
   VALUES (lower(hex(randomblob(16))), 'audit_log', 'insert', CAST(NEW.id AS TEXT), json_object('id', NEW.id, 'occurred_at', NEW.occurred_at, 'user_id', NEW.user_id, 'action', NEW.action, 'entity_type', NEW.entity_type, 'entity_id', NEW.entity_id, 'summary', NEW.summary, 'details', NEW.details), 'live', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
