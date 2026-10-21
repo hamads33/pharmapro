@@ -18,18 +18,19 @@
    - `NODE_ENV=production`, `DATABASE_URL=postgres://…` (required in production), `HOST`, `PORT`;
    - `CORS_ORIGINS=https://dashboard.example.com` (dashboard origins; GET, plus POST for owner sign-in only);
    - `OWNER_SESSION_SECRET` (32+ random characters) and `OWNER_COOKIE_SECURE=1` (both required in production);
+   - `OWNER_MFA_KEY` (32+ random characters, different from the session secret, never changed; required in production) — encrypts owner authenticator secrets;
    - `TRUST_PROXY=1` **only** when your own reverse proxy terminates TLS in front of the API.
-3. **Migrate:** `pnpm db:pg:migrate` (advisory-locked, checksummed; adds `0002_sync` and `0003_owner_dashboard`).
+3. **Migrate** as the database owner: `pnpm db:pg:migrate` (advisory-locked, checksummed; `0002_sync`, `0003_owner_dashboard`, `0004_owner_mfa`). Then apply `database/postgres/roles.sql` and run the API as the least-privilege role it grants (row access only: no DDL, cannot disable the event-log triggers). Tested in `apps/api/src/db/roles.test.ts`.
 4. **TLS:** put the API behind HTTPS with a certificate the Windows PC trusts (e.g. a reverse proxy with a public CA certificate). The desktop refuses `http://` in installed builds and refuses redirects.
 5. **Build & start:** `pnpm --filter @pharmapro/api build` then `node dist/server.js` (or `pnpm --filter @pharmapro/api start`) under a process supervisor.
-6. **Back up the PostgreSQL database** with your provider's tooling. If it is ever restored to an older point, the desktop detects that the cloud lost acknowledged changes and **stops** ("cloud behind"); contact support — do not delete or re-pair (Q-56).
+6. **Back up the PostgreSQL database** (managed backups + point-in-time recovery, ≥ 14 days; monthly `scripts/recovery/cloud-restore-test.sh`; see `docs/DISASTER_RECOVERY.md`). Sync is not a backup of the PC. with your provider's tooling. If it is ever restored to an older point, the desktop detects that the cloud lost acknowledged changes and **stops** ("cloud behind"); contact support — do not delete or re-pair (Q-56).
 
 ## Owner dashboard (M3B)
 
 1. Serve `apps/admin-web/dist/` over HTTPS on the **same registrable domain** as the API (e.g. `dashboard.example.com` and `api.example.com`). The sign-in cookie is `SameSite=Strict`, so a dashboard on another domain cannot sign in. Build it with `VITE_API_BASE_URL=https://api.example.com`.
 2. Create the owner account on the server: `pnpm --filter @pharmapro/api sync:admin owner-invite owner@example.com "Owner name"`. It prints a one-time link (30 minutes); replace `<dashboard address>` and give it to the owner over a trusted channel. The owner chooses a password of at least 12 characters.
 3. Forgotten password: `sync:admin owner-reset <email>` (new one-time link; using it ends every existing session). Lost or leaving: `sync:admin owner-disable <email>` (sessions end at once).
-4. There is no e-mail delivery and no two-step verification yet (Q-60, Q-61); recovery always goes through the operator.
+4. Two-step verification (TOTP) is in Account › Two-step verification; sign-in then needs a code or a one-time recovery code. Phone and recovery codes lost: `sync:admin owner-reset-mfa <email> "<reason>"` after confirming identity (audited). There is no e-mail delivery (Q-60).
 
 ## Pairing the checkout PC (once)
 

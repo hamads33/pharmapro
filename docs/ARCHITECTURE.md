@@ -1,4 +1,4 @@
-# Architecture (M0 + M1 + M2A + M2B-1 + M2B-2 + M3A + M3B)
+# Architecture (M0 + M1 + M2A + M2B-1 + M2B-2 + M3A + M3B + M4A)
 
 This document records the consequential technical choices made in M0 (scaffold), M1 (local catalog, inventory and purchasing) M2A (offline checkout and sales engine), M2B-1 (Windows thermal receipt printing), M2B-2 (returns and refunds) and M3A (offline-first cloud database sync), and why. Product scope lives in `PRD.md`. Open product decisions are in `DECISIONS_PENDING.md`.
 
@@ -234,6 +234,31 @@ Retry and failure handling: lost response → resend → duplicates recognised �
 - Rotation: `POST /sync/v1/rotate` issues a pending secret; the old one keeps working until the new one is first used, which promotes it — a crash in between never locks the device out. Revocation: `sync:admin revoke active`. Re-pairing after revocation continues the same stream (`expectedSeq`).
 - Sync endpoints expose no generic database or file access; the only unauthenticated endpoints are pairing (rate-limited) and freshness status (no business data).
 
+### Backup and recovery (M4A, migration 0007)
+
+- **Backups** (`services/backup/`).
+  - `VACUUM INTO` from a read-only SQLite connection in a **worker thread**, so checkout keeps committing. WAL mode gives the copy exactly the committed state, including pages still in `-wal`.
+  - The copy goes to `<userData>/backups` (outside `data`) as `.partial`. The sync credential is removed with `secure_delete` and `VACUUM` (no bytes left in free pages), and the copy is switched to journal mode DELETE.
+  - The copy is then checked: `integrity_check`, `foreign_key_check`, stock = movements, sales = payments, returns = refunds. Only after that is it renamed into place, with a JSON manifest (sha256, size, schema version, totals).
+  - Scheduled (interval, default 24 h) and manual. Retention by count and size never deletes the newest checked or restore-tested copy, a staged restore, or files the app did not write. An optional verified extra copy goes to another folder. `backup_settings` holds the settings and last outcome (local only, never synced).
+- **Restore test.**
+  1. Copy into a new temp folder and verify the checksum.
+  2. Open it as the app would, migrating with the current migrations.
+  3. Reconcile the ledger and compare totals with the manifest.
+  4. Record the result in the manifest.
+- **Restore.**
+  - Staged by an active administrator _of the backup_ (verified against the copy) plus typing `RESTORE`. This works even when the live database is damaged. Five wrong attempts lock for 5 minutes.
+  - Applied at the next start, before the database opens (`restore-apply.ts`), in recorded, resumable phases. The live DB and its `-wal`/`-shm` are _moved_ to `replaced-databases/<time>`.
+  - The live database is never replaced while the app runs, and never deleted.
+- **Startup.**
+  - `PRAGMA quick_check` refuses a damaged file before any migration. The renderer's "cannot start" screen shows the reason and a restore panel (public IPC: status, stage, cancel, restart).
+  - Pre-upgrade copies go to the backup folder. The upgrade does not run if the copy cannot be written.
+- **Cloud rollback recovery.**
+  - `acked_seq` may move back only through an armed `rewind_to` in the same transaction, and only if every event in the range is still in the journal (trigger).
+  - `resendToCloud` (admin + password) asks the cloud for its `acceptedThroughSeq` and rewinds; the same events are sent again.
+  - Re-pairing already refuses a cloud that is ahead of the desktop.
+- **Readiness** (`services/readiness.ts`, Settings › Diagnostics). Only checks made on this computer can pass. Windows, hardware, HTTPS staging and cloud backups stay pending, and production is always "prohibited".
+
 ### Renderer
 
 - React state only; there is no router dependency, because pages switch on in-memory state.
@@ -258,7 +283,7 @@ Retry and failure handling: lost response → resend → duplicates recognised �
   - It returns `200 ok` only when the DB answers. Otherwise it returns `503 degraded` with `not_configured`, or with `down` plus a generic message.
   - Connection strings and stack traces are never returned.
   - `checks.sync` reports data freshness (M3A) or `not_configured`.
-- CORS allows only the configured dashboard origins, with credentials, `GET`, and `POST` (owner sign-in endpoints only).
+- CORS allows only the configured dashboard origins, with credentials, `GET`, and `POST` (owner sign-in, password and two-step verification endpoints only).
 - **PostgreSQL migrations:** plain SQL in `database/postgres/migrations`, run by `src/db/migrate.ts`. It uses a session advisory lock, runs each migration in its own transaction, and verifies checksums. The CLI is `pnpm db:pg:migrate`. `0002_sync.sql` (M3A, generated from `SYNC_TABLES`) adds the sync tables and `store_*` projections with indexes on every `*_id` column.
 - **Sync routes** (`src/routes/sync.ts`): `POST /sync/v1/enroll`, `POST /sync/v1/batches` (2 MB body limit), `GET /sync/v1/device`, `POST /sync/v1/rotate`, `POST /sync/v1/reconcile`, `GET /sync/v1/status`. Operator CLI: `src/admin-cli.ts` (`pair`, `devices`, `revoke`, `status`, `rejected`). bigint columns are parsed as safe JavaScript numbers.
 - **No ORM** was introduced. The PRD does not freeze one, and plain SQL keeps the M3 sync schema explicit. Revisit if query volume grows.
@@ -267,6 +292,14 @@ Retry and failure handling: lost response → resend → duplicates recognised �
   - Reports (GET only, each in one `READ ONLY REPEATABLE READ` transaction, so every figure on a page comes from one snapshot): `overview`, `sales[/:id]`, `reports/series`, `reports/top-medicines`, `reports/cashiers` (403 unless `OWNER_CASHIER_REPORTS=1`), `inventory/products[/:id]`, `inventory/batches`, `inventory/movements`, `purchases[/:id]`, `suppliers`, `returns[/:id]`, `quarantine`, `sync`. Ranges are validated (dates, from ≤ to, ≤ 1,100 days, daily series ≤ 400 days), pages are bounded (≤ 100 rows), and all sums are computed in PostgreSQL in integer paisa.
 - **Owner auth** (`src/owner/auth.ts`, migration `0003_owner_dashboard.sql`): separate `owner_accounts` (never the desktop users or their hashes); scrypt passwords of ≥ 12 characters; a 256-bit session value in an `HttpOnly; SameSite=Strict; Secure` cookie, only its SHA-256 stored; 8 h idle / 7 d absolute expiry; CSRF token = HMAC(`OWNER_SESSION_SECRET`, session) in `x-csrf-token`, plus a required `x-requested-with` header and Origin check on every POST; lock after 5 failures for 15 minutes and 10 sign-in attempts per address per 15 minutes; generic error for unknown accounts; one-time setup/reset tokens (hash stored, 30 minutes) issued by the operator CLI; `owner_audit` records sign-ins, failures, lockouts, password changes. MFA columns exist; an account with MFA enabled is refused until TOTP is built (no bypass).
 - **Reporting rules** (`src/owner/reports.ts`): days are the desktop's Karachi `business_date`; refunds count on the return's business date; net = gross − cash refunds; inventory-only returns are counted but move no money. Sellable = batch not expired on Karachi today and product active; returned stock is held in quarantine lots and is never on hand or sellable. Valuation = weighted-average receipt cost per batch × on hand, rounded per batch; batches with a cost-less receipt are reported as unvalued. Every response carries data status: freshness from M3A, overridden to "inconsistent" when the live accounting checks (cached 60 s) fail.
+- **Owner two-step verification (M4A, `0004_owner_mfa.sql`, `owner/totp.ts`).**
+  - RFC 6238 TOTP (SHA-1, 30 s, 6 digits, ±1 step); the last used step is stored, so a code works once.
+  - Secrets are AES-256-GCM encrypted with `OWNER_MFA_KEY`. Ten recovery codes are stored as HMAC hashes.
+  - Sign-in with MFA on: the password yields a 5-minute, 5-attempt challenge (`/auth/mfa/verify`). Wrong codes count toward the account lockout.
+  - Enable needs the password plus a working code. Disable, new recovery codes and password change need the password AND a code.
+  - Enabling or disabling revokes other sessions. Operator reset is CLI-only and audited.
+- **Least privilege (`database/postgres/roles.sql`).** The API runs as a role with row privileges only (no DDL, cannot disable triggers, cannot change `schema_migrations`); migrations run as the owner.
+- **Cloud verification (`sync/verify.ts`).** `sync:admin verify` and `scripts/recovery/` (pg_dump test restore into a scratch DB, desktop-backup comparison).
 - Build: esbuild bundles to `dist/`. Runtime dependencies stay in `node_modules`.
 
 ## Owner dashboard (apps/admin-web)

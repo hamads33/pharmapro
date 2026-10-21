@@ -78,7 +78,13 @@ REVIEW_LARGE_DB=/tmp/big xvfb-run -a pnpm --filter @pharmapro/desktop exec playw
 PERF=1 PERF_DB_DIR=/tmp/big TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/desktop exec vitest run electron/main/review/sync-perf
 # Cloud operator commands (server side):
 pnpm --filter @pharmapro/api sync:admin pair | devices | revoke <id|active> | status | rejected
-pnpm --filter @pharmapro/api sync:admin owner-invite <email> "<name>" | owner-reset <email> | owner-disable <email>
+pnpm --filter @pharmapro/api sync:admin owner-invite <email> "<name>" | owner-reset <email> | owner-reset-mfa <email> "<reason>" | owner-disable <email>
+pnpm --filter @pharmapro/api sync:admin verify            # read-only check of a cloud database (exit 1 on problems)
+# M4A recovery tooling (docs/DISASTER_RECOVERY.md):
+ADMIN_URL=postgres://…/postgres scripts/recovery/cloud-restore-test.sh dump.pgc [desktop-backup.sqlite]
+DATABASE_URL=postgres://… pnpm exec tsx scripts/recovery/compare-backup.ts backup.sqlite
+# Least-privilege role test (create a LOGIN role first; see database/postgres/roles.sql):
+TEST_APP_ROLE_URL=postgres://role:pass@127.0.0.1:5432/ TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/api exec vitest run src/db/roles
 # M3B owner dashboard E2E against the real API and PostgreSQL (without TEST_DATABASE_URL only the offline/signed-out checks run; SCREENSHOTS=1 refreshes docs/screenshots/m3b-dashboard):
 TEST_DATABASE_URL=postgres://… pnpm --filter @pharmapro/admin-web test:e2e
 # M3B owner-report benchmark (PERF_PRODUCTS / PERF_DAYS / PERF_SALES_PER_DAY to resize):

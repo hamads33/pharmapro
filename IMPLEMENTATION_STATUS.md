@@ -1,8 +1,8 @@
 # Implementation status
 
-**Milestone: M3B — secure read-only owner web dashboard** over the records synchronized in M3A (one pharmacy, one checkout installation). Built on M0–M3A without changing their sales, stock, returns or sync logic. **Work stops here: M4 (backups, installer, deployment) has not been started.**
+**Milestone: M4A — backup, recovery and security hardening** on top of M0–M3B (sales, stock, returns, sync and dashboard logic unchanged). **Work stops here: M4B/M4C (installer, pilot, production deployment) have not been started. Production deployment is prohibited.**
 
-Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows PC, XP-T80Q or scanner available**). Evidence: [`docs/M3B_RELEASE_REVIEW.md`](docs/M3B_RELEASE_REVIEW.md) (dashboard), [`docs/M3A_RELEASE_REVIEW.md`](docs/M3A_RELEASE_REVIEW.md) (sync), [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md), and the M2B-2 / M2B-1 / M2A reviews.
+Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows PC, XP-T80Q or scanner available**). Evidence: [`docs/M4A_RELEASE_REVIEW.md`](docs/M4A_RELEASE_REVIEW.md) (backup, recovery, MFA, hardening; risk matrix), [`docs/DISASTER_RECOVERY.md`](docs/DISASTER_RECOVERY.md), [`docs/M3B_RELEASE_REVIEW.md`](docs/M3B_RELEASE_REVIEW.md) (dashboard), [`docs/M3A_RELEASE_REVIEW.md`](docs/M3A_RELEASE_REVIEW.md) (sync), [`docs/SYNC_DEPLOYMENT.md`](docs/SYNC_DEPLOYMENT.md), and the M2B-2 / M2B-1 / M2A reviews.
 
 ## Release-readiness assessment
 
@@ -18,6 +18,11 @@ Last updated: 2026-10-21 (Linux container with real PostgreSQL 16; **no Windows 
 | Owner dashboard: separate secure sign-in, read-only reports, figures equal to the synced records, honest stale/inconsistent states                                                                       | **PASS** in software                                    | M3B review; `owner/owner.test.ts` (16, real PostgreSQL), desktop → cloud → reports test, dashboard E2E (10) at 4 sizes                                                                 |
 | Owner reports on a large history (54k sales)                                                                                                                                                             | **PASS**                                                | every report p95 ≤ 214 ms (M3B review §5)                                                                                                                                              |
 | Dashboard at go-live                                                                                                                                                                                     | **BLOCKED**                                             | Hosting/domain/TLS (Q-49, Q-59), data approval (Q-50), backups (Q-57); MFA recommended (Q-61)                                                                                          |
+| Local backup and restore: consistent while selling, checked, restore-tested in a separate folder, staged restore that survives interruption, damaged-database recovery                                   | **PASS** in software; **Windows NOT VERIFIED**          | M4A review §3; `services/backup/backup.test.ts` (18), E2E `m4a-backup` (3), W-57…W-63 pending                                                                                          |
+| Cloud rollback recovery and cloud verification / test restore                                                                                                                                            | **PASS** (within 30 days); beyond: not automated (Q-67) | `cloud-sync.review.test.ts` M4A (2, real PITR), `sync/recovery.test.ts` (4)                                                                                                            |
+| Owner two-step verification (TOTP, recovery codes, re-auth, lockout, operator reset)                                                                                                                     | **PASS**                                                | `owner/mfa.test.ts` (8), dashboard E2E                                                                                                                                                 |
+| Security hardening (least-privilege DB role, Fastify/Electron upgrades, CSRF, log redaction)                                                                                                             | **PASS**; dev-only advisories remain (Q-71)             | `db/roles.test.ts` (2), `pnpm audit`, all suites                                                                                                                                       |
+| Production deployment                                                                                                                                                                                    | **PROHIBITED**                                          | M4A review §4                                                                                                                                                                          |
 | Printing, returns, real billing at go-live                                                                                                                                                               | **BLOCKED**                                             | As before (M2A, M2B-1, M2B-2 reviews)                                                                                                                                                  |
 
 ## How to run
@@ -49,7 +54,19 @@ To try the owner dashboard locally: with PostgreSQL and data synced as above, ru
 
 All commands (checks, PostgreSQL, E2E, screenshots, benchmark) are in [`README.md`](README.md).
 
-## Implemented in M3B
+## Implemented in M4A
+
+| Area          | What actually works                                                                                                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local backups | Settings › Backup: Back up now, automatic every N hours while open (default 24), keep N / max MB, optional extra folder (verified copy). Copies are consistent (worker thread, SQLite `VACUUM INTO`), outside `data`, checked inside the copy, credential removed, with a manifest. Plain-language errors. |
+| Restore       | Test restore (temporary folder, upgrade, reconcile, compare totals). Restore staged by an administrator of the backup + `RESTORE`, applied at the next start, resumable, replaced database kept. Works from the "cannot start" screen when the database is damaged (`quick_check` at every start).         |
+| Sync recovery | Sync Center › Send lost changes again (administrator + password) after a cloud restore to an earlier point; refused if the PC no longer holds the events.                                                                                                                                                  |
+| Cloud tooling | `sync:admin verify`, `scripts/recovery/cloud-restore-test.sh`, `scripts/recovery/compare-backup.ts`, `database/postgres/roles.sql` (least privilege).                                                                                                                                                      |
+| Owner MFA     | Account › Two-step verification (QR set-up, 10 recovery codes); sign-in asks for a code; disable / new codes / password change need password + code; `sync:admin owner-reset-mfa`.                                                                                                                         |
+| Readiness     | Settings › Diagnostics › Release readiness: honest states; production always "prohibited".                                                                                                                                                                                                                 |
+| Dependencies  | Fastify 5.12.7, Electron 41.10.7.                                                                                                                                                                                                                                                                          |
+
+## Implemented in M3B (unchanged)
 
 | Area         | What actually works                                                                                                                                                                                                                                                                                                                                      |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -129,7 +146,8 @@ Unchanged and still working from M0/M1:
 
 ## Not built (by instruction) or still stubbed
 
-- **M4 backups/installer/deployment, mobile apps, SaaS, multi-branch, remote inventory editing:** not started (by instruction). Cloud sync is **not a backup**.
+- **M4B/M4C (Windows installer, pilot, production deployment), mobile apps, SaaS, multi-branch, remote inventory editing:** not started (by instruction). Cloud sync is **not a backup**.
+- **Not built in M4A:** rebuilding a cloud that lost history older than the 30-day journal (Q-67), merging a restored desktop with a newer cloud (Q-66, by design), backup encryption (Q-69).
 - **Not built in M3B (need owner decisions):** dashboard hosting (Q-59), e-mail recovery (Q-60), two-step verification (Q-61), cashier reports (Q-62), other valuation methods (Q-63).
 - **Not built in M3A (need owner/operator decisions):** hosting (Q-49), cloud backups (Q-57), moving to a new PC (Q-55), recovery after a cloud restore (Q-56), scheduled credential rotation (Q-54), more than one device (Q-58).
 - **Returns not built (need owner policy):** return deadlines (Q-37), cashier-only refunds or limits (Q-36, Q-44), refunds of discounted/taxed sales (Q-38, blocked), restocking fees (Q-45, none), exchanges, partial-pack returns (Q-43), cancelling a return (Q-48), supplier credit for "return to supplier" (Q-46), non-cash refunds.
@@ -150,14 +168,14 @@ Final run on this branch (PostgreSQL 16 via `TEST_DATABASE_URL`):
 | Command                                                             | Result                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`                  | Pass, Pass (0 problems), Pass                                                                                                                                                                                                                                                            |
-| `pnpm test`                                                         | **310 passed**, 3 skipped (opt-in benchmarks): domain 58, contracts 11, desktop 188, API 41, dashboard 3, architecture 9                                                                                                                                                                 |
+| `pnpm test` (with `TEST_DATABASE_URL`, `TEST_APP_ROLE_URL`)         | **344 passed**, 3 skipped (opt-in benchmarks): domain 58, contracts 11, desktop 208, API 55, dashboard 3, architecture 9                                                                                                                                                                 |
 | `pnpm build`                                                        | Pass                                                                                                                                                                                                                                                                                     |
-| Desktop E2E (`xvfb-run -a pnpm test:e2e`, with `TEST_DATABASE_URL`) | **43 passed** (incl. 5 M3A Sync Center), 18 opt-in skipped (screenshots, large-catalog latency)                                                                                                                                                                                          |
-| Dashboard E2E (real API + PostgreSQL)                               | **10 passed** (sign-in, sales, reports, inventory, purchases/returns, keyboard, 4 sizes, stale/inconsistent, sign-out, offline, signed out)                                                                                                                                              |
+| Desktop E2E (`xvfb-run -a pnpm test:e2e`, with `TEST_DATABASE_URL`) | **46 passed** (incl. 3 M4A backup/restore), 18 opt-in skipped                                                                                                                                                                                                                            |
+| Dashboard E2E (real API + PostgreSQL)                               | **11 passed** (adds two-step verification set-up and sign-in)                                                                                                                                                                                                                            |
 | Owner-report benchmark (`PERF=1`, 54,094 sales)                     | every report p95 ≤ 214 ms (overview 12 months 163 ms, top medicines 214 ms)                                                                                                                                                                                                              |
 | Sync benchmark (`PERF=1`, 6,000 products, 139,746 events)           | snapshot of 123,766 existing rows in 1,023 ms; upload 67 s (2,081 events/s, 281 batches); checkout during upload p50 3.9 / p95 11.5 / max 70 ms (2,282 sales); reconciliation 182 ms, matched; peak RSS 336 MB for the test process (desktop engine + cloud API + test harness together) |
 | Catalog benchmark (`PERF=1`)                                        | completeSale p95 11.7 ms (unchanged)                                                                                                                                                                                                                                                     |
-| Screenshots                                                         | `docs/screenshots/m3a-desktop/` (5 states × 4 sizes) ; `docs/screenshots/m3b-dashboard/` (39)                                                                                                                                                                                            |
+| Screenshots                                                         | `docs/screenshots/m3a-desktop/` (5 states × 4 sizes) ; `docs/screenshots/m3b-dashboard/` (incl. MFA); `docs/screenshots/m4a-desktop/` (backup, readiness, restore, damaged database × 4 sizes)                                                                                           |
 
 Sync tests requested for M3A:
 
@@ -195,6 +213,7 @@ Sync tests requested for M3A:
 - **Return receipt on the XP-T80Q** and a crash during a return on Windows (W-48…W-50): **NOT VERIFIED**.
 - **Cloud sync on Windows:** DPAPI credential storage, HTTPS through the shop's network/antivirus, power loss and sleep during upload, multi-day offline (W-51…W-56): **NOT VERIFIED**.
 - **Production TLS / hosting:** not deployed anywhere.
+- **Backup and restore on Windows** (W-57…W-63), including power cuts during restore: **NOT VERIFIED** (simulated in-process only).
 - **Usability with pharmacy staff:** not tested (including the returns screen and Sync Center).
 
 ## Blocked
@@ -205,9 +224,9 @@ Sync tests requested for M3A:
 
 ## Next milestone
 
-**M4** (not started, by instruction).
+**M4B** (not started, by instruction). Production deployment is prohibited.
 
 **Exact next step:**
 
-1. The owner/operator decides Q-49…Q-65 and provisions the cloud and dashboard (`docs/SYNC_DEPLOYMENT.md`).
-2. Run `WINDOWS_VERIFICATION.md` §H on a test PC against a test cloud database.
+1. The owner/operator decides Q-49…Q-71, provisions the cloud, backups/PITR, secrets and the least-privilege role (`docs/SYNC_DEPLOYMENT.md`, `docs/DISASTER_RECOVERY.md`).
+2. Run `WINDOWS_VERIFICATION.md` §H and §I on a test PC against a test cloud database.
