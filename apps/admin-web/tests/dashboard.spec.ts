@@ -10,7 +10,7 @@ const healthBody = (database: object) => ({
   uptimeSeconds: 12,
   checks: {
     database,
-    sync: { status: 'not_implemented', detail: 'Desktop sync endpoints are built in M3' },
+    sync: { status: 'not_configured', detail: 'The cloud database is not available or not migrated' },
   },
 });
 

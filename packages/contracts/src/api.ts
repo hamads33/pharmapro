@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CloudSyncFreshness } from './sync';
 
 /** GET /health. Database status is reported truthfully, including "not_configured". */
 export const DatabaseHealth = z.discriminatedUnion('status', [
@@ -21,7 +22,11 @@ export const ApiHealth = z.object({
   uptimeSeconds: z.number().nonnegative(),
   checks: z.object({
     database: DatabaseHealth,
-    sync: z.object({ status: z.literal('not_implemented'), detail: z.string() }),
+    /** Freshness of synced business data (M3A); never claims data is current when it may not be. */
+    sync: z.union([
+      z.object({ status: z.literal('not_configured'), detail: z.string() }),
+      CloudSyncFreshness,
+    ]),
   }),
 });
 export type ApiHealth = z.infer<typeof ApiHealth>;

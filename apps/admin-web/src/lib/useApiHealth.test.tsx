@@ -14,7 +14,7 @@ const health = (database: unknown) => ({
   status: 'degraded',
   time: new Date().toISOString(),
   uptimeSeconds: 3,
-  checks: { database, sync: { status: 'not_implemented', detail: 'M3' } },
+  checks: { database, sync: { status: 'not_configured', detail: 'M3' } },
 });
 
 describe('owner dashboard connection states', () => {

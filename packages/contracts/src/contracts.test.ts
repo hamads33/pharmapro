@@ -185,7 +185,7 @@ describe('API health contract', () => {
       status: 'ok',
       time: new Date().toISOString(),
       uptimeSeconds: 1,
-      checks: { sync: { status: 'not_implemented', detail: 'M3' } },
+      checks: { sync: { status: 'not_configured', detail: 'M3' } },
     };
     expect(
       ApiHealth.safeParse({ ...base, checks: { ...base.checks, database: { status: 'up' } } })

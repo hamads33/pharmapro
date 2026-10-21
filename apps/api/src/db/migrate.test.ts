@@ -50,7 +50,7 @@ describe.skipIf(!testDb)('migratePostgres (real PostgreSQL)', () => {
   it('applies the real migrations, then is a no-op on repeat', async () => {
     const migrations = loadPgMigrations(defaultMigrationsDir());
     const first = await migratePostgres(pool, migrations);
-    expect(first.applied).toEqual(['0001_foundation']);
+    expect(first.applied).toEqual(['0001_foundation', '0002_sync']);
     const second = await migratePostgres(pool, migrations);
     expect(second.applied).toEqual([]);
     const { rows } = await pool.query('SELECT value FROM service_metadata WHERE key = $1', [

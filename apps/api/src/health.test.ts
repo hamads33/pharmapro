@@ -22,7 +22,7 @@ describe('GET /health', () => {
       status: 'not_configured',
       detail: 'DATABASE_URL is not set',
     });
-    expect(body.checks.sync.status).toBe('not_implemented');
+    expect(body.checks.sync.status).toBe('not_configured');
     expect(res.headers['cache-control']).toBe('no-store');
   });
 

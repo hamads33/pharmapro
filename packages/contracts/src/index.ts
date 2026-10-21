@@ -9,3 +9,4 @@ export * from './api';
 export * from './sales';
 export * from './printing';
 export * from './returns';
+export * from './sync';

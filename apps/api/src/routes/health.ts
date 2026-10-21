@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ApiHealth, DatabaseHealth } from '@pharmapro/contracts';
 import type { Pool } from '../db/pool';
+import { freshness } from '../sync/reconcile';
 
 export interface HealthDeps {
   version: string;
@@ -76,7 +77,13 @@ export function registerHealthRoutes(app: FastifyInstance, deps: HealthDeps): vo
       uptimeSeconds: Math.round((Date.now() - deps.startedAt) / 1000),
       checks: {
         database,
-        sync: { status: 'not_implemented', detail: 'Desktop sync endpoints are built in M3' },
+        sync:
+          database.status === 'up' && (database.schemaVersion ?? 0) >= 2 && deps.pool
+            ? await freshness(deps.pool).catch(() => ({
+                status: 'not_configured' as const,
+                detail: 'Sync status could not be read',
+              }))
+            : { status: 'not_configured', detail: 'The cloud database is not available or not migrated' },
       },
     };
     reply.header('cache-control', 'no-store');
