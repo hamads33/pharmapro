@@ -1,0 +1,19 @@
+== primary cluster with WAL archiving
+Applied 0001_foundation, 0002_sync, 0003_owner_dashboard, 0004_owner_mfa (schema v0 -> v4)
+== nightly backup script (dump + base backup)
+NOTICE:  all required WAL segments have been archived
+backup ok 2026-10-21
+== synced data A
+{"phase":"A","sales":67,"seq":680}
+== recovery point T = 2026-10-21 07:22:24.939375+00; synced data B after it
+{"phase":"B","sales":160,"seq":1353}
+== primary lost; restoring base backup + WAL to T on a new cluster
+sales: at A = 67, after B = 160, restored = 67
+== verify the restored cloud database
+  "problems": []
+}
+VERIFIED: event log complete and accounts reconcile.
+== dump restore test with the operator script
+VERIFIED: event log complete and accounts reconcile.
+Test restore finished; the scratch database is dropped on exit.
+PITR DRILL PASSED
