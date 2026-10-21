@@ -1,0 +1,32 @@
+{
+  "name": "@pharmapro/license-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PharmaPro vendor licensing portal (M5): customers, licences, activations, transfers, audit. For the software vendor only — not for pharmacies.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "VITE_LICENSE_API_URL=http://localhost:4199 vite build && playwright test"
+  },
+  "dependencies": {
+    "@pharmapro/ui": "workspace:*",
+    "lucide-react": "0.544.0",
+    "qrcode": "1.5.4",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@pharmapro/licensing": "workspace:*",
+    "@playwright/test": "1.56.1",
+    "@tailwindcss/vite": "4.1.18",
+    "@types/qrcode": "1.5.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@vitejs/plugin-react": "5.2.0",
+    "tailwindcss": "4.1.18",
+    "vite": "7.3.7"
+  }
+}

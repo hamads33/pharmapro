@@ -1,0 +1,579 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ApiError, downloadLicense, fmt, fmtDate, get, post } from '../lib/api';
+import type { AuditEvent, Customer, License } from '../lib/api';
+import { Button, Card, Field, Message, Pill, Select } from '../ui';
+import { AuditTable } from './Audit';
+
+interface Detail {
+  customer: Customer;
+  licenses: License[];
+  notes: Array<{ id: number; body: string; at: string; by: string }>;
+  history: AuditEvent[];
+}
+type Msg = { ok: boolean; text: string } | null;
+
+const TYPE_LABEL = {
+  trial: 'Trial',
+  monthly: 'Monthly',
+  annual: 'Annual',
+  lifetime: 'Lifetime',
+} as const;
+
+export function CustomerPage({ id, canWrite }: { id: string; canWrite: boolean }) {
+  const [d, setD] = useState<Detail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const reload = useCallback(async () => {
+    try {
+      setD(await get<Detail>(`/vendor/v1/customers/${id}`));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not load the customer.');
+    }
+  }, [id]);
+  useEffect(() => {
+    let alive = true;
+    get<Detail>(`/vendor/v1/customers/${id}`).then(
+      (r) => alive && setD(r),
+      (e: unknown) =>
+        alive && setError(e instanceof ApiError ? e.message : 'Could not load the customer.'),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  if (error) return <Message m={{ ok: false, text: error }} />;
+  if (!d) return <p className="text-sm text-ink-subtle">Loading…</p>;
+  return (
+    <div className="max-w-5xl space-y-4">
+      <div>
+        <a href="#/customers" className="text-[13px] text-accent-700 hover:underline">
+          ← Customers
+        </a>
+        <h1 className="text-xl font-semibold">{d.customer.businessName}</h1>
+        <p className="text-sm text-ink-subtle">
+          {d.customer.id} · <Pill value={d.customer.status} />
+        </p>
+      </div>
+      {canWrite && <IssueLicense customerId={d.customer.id} onIssued={reload} />}
+      {d.licenses.map((l) => (
+        <LicenseCard key={l.id} license={l} canWrite={canWrite} onChanged={reload} />
+      ))}
+      {d.licenses.length === 0 && <p className="text-sm text-ink-subtle">No licences yet.</p>}
+      <CustomerDetails customer={d.customer} canWrite={canWrite} onSaved={reload} />
+      <Notes customerId={d.customer.id} notes={d.notes} onAdded={reload} />
+      <Card title="History">
+        <AuditTable events={d.history} />
+      </Card>
+    </div>
+  );
+}
+
+function IssueLicense({ customerId, onIssued }: { customerId: string; onIssued: () => void }) {
+  const [type, setType] = useState<License['type']>('annual');
+  const [days, setDays] = useState('');
+  const [devices, setDevices] = useState('1');
+  const [branches, setBranches] = useState('1');
+  const [issued, setIssued] = useState<{ licenseId: string; licenseKey: string } | null>(null);
+  const [m, setM] = useState<Msg>(null);
+  return (
+    <Card title="Issue a licence or trial">
+      <form
+        className="grid gap-3 sm:grid-cols-4"
+        noValidate
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setM(null);
+          try {
+            const r = await post<{ licenseId: string; licenseKey: string }>('/vendor/v1/licenses', {
+              customerId,
+              type,
+              maxDevices: Number(devices),
+              maxBranches: Number(branches),
+              ...(days && type !== 'lifetime' ? { durationDays: Number(days) } : {}),
+            });
+            setIssued(r);
+            onIssued();
+          } catch (err) {
+            setM({
+              ok: false,
+              text: err instanceof ApiError ? err.message : 'Could not issue the licence.',
+            });
+          }
+        }}
+      >
+        <Select
+          label="Type"
+          value={type}
+          onChange={setType}
+          options={[
+            ['trial', 'Trial'],
+            ['monthly', 'Monthly subscription'],
+            ['annual', 'Annual subscription'],
+            ['lifetime', 'Lifetime'],
+          ]}
+        />
+        <Field
+          label="Validity (days)"
+          value={days}
+          onChange={setDays}
+          hint={type === 'lifetime' ? 'No end date' : 'Empty: trial 14, monthly 31, annual 365'}
+        />
+        <Field label="Computers allowed" value={devices} onChange={setDevices} />
+        <Field label="Branches allowed" value={branches} onChange={setBranches} />
+        <div className="sm:col-span-4">
+          <Button type="submit" variant="primary">
+            Issue
+          </Button>
+        </div>
+      </form>
+      <Message m={m} />
+      {issued && (
+        <div className="rounded-lg border border-warn-200 bg-warn-50 p-3 text-sm" role="status">
+          <p className="font-semibold text-warn-700">
+            Licence key — shown only now. Give it to the customer securely.
+          </p>
+          <p className="mt-1 font-mono text-base select-all" data-testid="issued-key">
+            {issued.licenseKey}
+          </p>
+          <p className="mt-1 text-xs text-ink-subtle">
+            {issued.licenseId}. Only a hash is stored; it cannot be shown again.
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Row({ k, v }: { k: string; v: ReactNode }) {
+  return (
+    <>
+      <dt className="text-ink-subtle">{k}</dt>
+      <dd>{v}</dd>
+    </>
+  );
+}
+
+function LicenseCard({
+  license: l,
+  canWrite,
+  onChanged,
+}: {
+  license: License;
+  canWrite: boolean;
+  onChanged: () => void;
+}) {
+  const [m, setM] = useState<Msg>(null);
+  const [reason, setReason] = useState('');
+  const [days, setDays] = useState('365');
+  const [convertTo, setConvertTo] = useState<License['type']>('annual');
+  const [devices, setDevices] = useState(String(l.maxDevices));
+  const act = async (path: string, body: unknown, ok: string) => {
+    setM(null);
+    try {
+      await post(path, body);
+      setM({ ok: true, text: ok });
+      setReason('');
+      onChanged();
+    } catch (err) {
+      setM({ ok: false, text: err instanceof ApiError ? err.message : 'That did not work.' });
+    }
+  };
+  return (
+    <Card
+      title={`${TYPE_LABEL[l.type]} licence · …${l.keyHint}`}
+      action={<Pill value={l.status} />}
+    >
+      <dl className="grid grid-cols-[11rem_1fr] gap-y-1 text-sm" data-testid={`license-${l.id}`}>
+        <Row k="Licence id" v={<span className="font-mono text-xs">{l.id}</span>} />
+        <Row
+          k="Valid"
+          v={`${fmtDate(l.validFrom)} – ${l.expiresAt ? fmtDate(l.expiresAt) : 'no end date'}`}
+        />
+        <Row
+          k="Computers"
+          v={`${l.activeDevices} active of ${l.maxDevices} allowed · branches ${l.maxBranches}`}
+        />
+        <Row
+          k="After expiry"
+          v={`warn ${l.policy.renewalWarningDays} d before · grace ${l.policy.graceDays} d · emergency ${l.policy.emergencyDays} d`}
+        />
+      </dl>
+      <div>
+        <h3 className="mb-1 text-[13px] font-semibold">Computers</h3>
+        <table className="w-full text-[13px]">
+          <thead className="text-left text-xs text-ink-subtle">
+            <tr>
+              <th className="py-1 font-medium">Installation</th>
+              <th className="font-medium">Name</th>
+              <th className="font-medium">Activated</th>
+              <th className="font-medium">Last seen</th>
+              <th className="font-medium">State</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {l.installations.map((i) => (
+              <tr key={i.id} className="border-t border-line">
+                <td className="py-1 font-mono text-xs">{i.deviceId}</td>
+                <td>{i.label || '—'}</td>
+                <td>{fmt(i.activatedAt)}</td>
+                <td>{fmt(i.lastSeenAt)}</td>
+                <td>
+                  <Pill value={i.status} />
+                  {i.releaseReason && (
+                    <span className="block text-xs text-ink-subtle">{i.releaseReason}</span>
+                  )}
+                </td>
+                <td className="space-x-1 text-right">
+                  {canWrite && (
+                    <Button
+                      className="h-7 text-xs"
+                      onClick={async () => {
+                        try {
+                          const r = await post<{ license: unknown }>(
+                            `/vendor/v1/installations/${i.id}/entitlement`,
+                          );
+                          downloadLicense(
+                            r.license,
+                            `PharmaPro-${l.keyHint}-${i.deviceId.slice(4, 12)}`,
+                          );
+                        } catch (err) {
+                          setM({
+                            ok: false,
+                            text:
+                              err instanceof ApiError ? err.message : 'Could not create the file.',
+                          });
+                        }
+                      }}
+                    >
+                      Licence file
+                    </Button>
+                  )}
+                  {canWrite && i.status === 'active' && (
+                    <ReleaseButton installationId={i.id} onDone={onChanged} setM={setM} />
+                  )}
+                </td>
+              </tr>
+            ))}
+            {l.installations.length === 0 && (
+              <tr>
+                <td colSpan={6} className="py-2 text-ink-subtle">
+                  Not activated on any computer yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {canWrite && l.status !== 'revoked' && (
+        <div className="space-y-3 border-t border-line pt-3">
+          <Field
+            label="Reason (recorded in the history)"
+            value={reason}
+            onChange={setReason}
+            required
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            {l.type !== 'lifetime' && (
+              <>
+                <div className="w-28">
+                  <Field label="Extend (days)" value={days} onChange={setDays} />
+                </div>
+                <Button
+                  onClick={() =>
+                    act(
+                      `/vendor/v1/licenses/${l.id}/renew`,
+                      { extendDays: Number(days), reason },
+                      'Renewed. The computer receives it at its next online check, or send the licence file.',
+                    )
+                  }
+                >
+                  Renew
+                </Button>
+              </>
+            )}
+            <div className="w-40">
+              <Select
+                label="Convert to"
+                value={convertTo}
+                onChange={setConvertTo}
+                options={[
+                  ['monthly', 'Monthly'],
+                  ['annual', 'Annual'],
+                  ['lifetime', 'Lifetime'],
+                ]}
+              />
+            </div>
+            <Button
+              onClick={() =>
+                act(
+                  `/vendor/v1/licenses/${l.id}/convert`,
+                  { type: convertTo, reason },
+                  'Converted. Activations and pharmacy data are unchanged.',
+                )
+              }
+            >
+              Convert
+            </Button>
+            <div className="w-28">
+              <Field label="Computers" value={devices} onChange={setDevices} />
+            </div>
+            <Button
+              onClick={() =>
+                act(
+                  `/vendor/v1/licenses/${l.id}/terms`,
+                  { maxDevices: Number(devices), maxBranches: l.maxBranches, reason },
+                  'Terms changed.',
+                )
+              }
+            >
+              Change limit
+            </Button>
+            {l.status === 'active' ? (
+              <Button
+                variant="danger"
+                onClick={() =>
+                  act(
+                    `/vendor/v1/licenses/${l.id}/status`,
+                    { status: 'suspended', reason },
+                    'Suspended.',
+                  )
+                }
+              >
+                Suspend
+              </Button>
+            ) : (
+              <Button
+                onClick={() =>
+                  act(
+                    `/vendor/v1/licenses/${l.id}/status`,
+                    { status: 'active', reason },
+                    'Reinstated.',
+                  )
+                }
+              >
+                Reinstate
+              </Button>
+            )}
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (window.confirm('Revoke this licence permanently? This cannot be undone.'))
+                  void act(
+                    `/vendor/v1/licenses/${l.id}/status`,
+                    { status: 'revoked', reason },
+                    'Revoked.',
+                  );
+              }}
+            >
+              Revoke…
+            </Button>
+          </div>
+        </div>
+      )}
+      <Message m={m} />
+      {l.changes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-[13px] font-medium text-accent-700">
+            Licence history ({l.changes.length})
+          </summary>
+          <ul className="mt-2 space-y-1 text-[13px]">
+            {l.changes.map((c, i) => (
+              <li key={i}>
+                <span className="text-ink-subtle">{fmt(c.at)}</span> · <strong>{c.change}</strong>{' '}
+                by {c.by}: {c.reason}
+                {c.toExpiry && ` (until ${fmtDate(c.toExpiry)})`}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Card>
+  );
+}
+
+function ReleaseButton({
+  installationId,
+  onDone,
+  setM,
+}: {
+  installationId: string;
+  onDone: () => void;
+  setM: (m: Msg) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [check, setCheck] = useState('');
+  if (!open)
+    return (
+      <Button className="h-7 text-xs" variant="danger" onClick={() => setOpen(true)}>
+        Release…
+      </Button>
+    );
+  return (
+    <div className="mt-2 space-y-2 rounded-md border border-line p-2 text-left">
+      <Field label="Why (broken, stolen, replaced…)" value={reason} onChange={setReason} />
+      <Field
+        label="How you verified the customer"
+        value={check}
+        onChange={setCheck}
+        hint="e.g. called the owner on the registered number"
+      />
+      <div className="flex gap-2">
+        <Button
+          variant="danger"
+          className="h-7 text-xs"
+          onClick={async () => {
+            try {
+              await post(`/vendor/v1/installations/${installationId}/release`, {
+                reason,
+                identityCheck: check,
+              });
+              setM({
+                ok: true,
+                text: 'Computer released. The licence can be activated on the replacement.',
+              });
+              setOpen(false);
+              onDone();
+            } catch (err) {
+              setM({
+                ok: false,
+                text: err instanceof ApiError ? err.message : 'Could not release.',
+              });
+            }
+          }}
+        >
+          Release computer
+        </Button>
+        <Button className="h-7 text-xs" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CustomerDetails({
+  customer,
+  canWrite,
+  onSaved,
+}: {
+  customer: Customer;
+  canWrite: boolean;
+  onSaved: () => void;
+}) {
+  const [f, setF] = useState(customer);
+  const [m, setM] = useState<Msg>(null);
+  const set = (k: keyof Customer) => (v: string) => setF({ ...f, [k]: v });
+  return (
+    <Card title="Business and contact details">
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        noValidate
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            const { businessName, contactName, phone, email, city, address, status } = f;
+            await post(`/vendor/v1/customers/${customer.id}`, {
+              businessName,
+              contactName,
+              phone,
+              email,
+              city,
+              address,
+              status,
+            });
+            setM({ ok: true, text: 'Saved.' });
+            onSaved();
+          } catch (err) {
+            setM({ ok: false, text: err instanceof ApiError ? err.message : 'Could not save.' });
+          }
+        }}
+      >
+        <Field
+          label="Pharmacy (business) name"
+          value={f.businessName}
+          onChange={set('businessName')}
+        />
+        <Field label="Contact person" value={f.contactName} onChange={set('contactName')} />
+        <Field label="Phone" value={f.phone} onChange={set('phone')} />
+        <Field label="E-mail" value={f.email} onChange={set('email')} />
+        <Field label="City" value={f.city} onChange={set('city')} />
+        <Field label="Address" value={f.address} onChange={set('address')} />
+        <Select
+          label="Status"
+          value={f.status}
+          onChange={(v) => setF({ ...f, status: v })}
+          options={[
+            ['active', 'Active'],
+            ['archived', 'Archived'],
+          ]}
+        />
+        {canWrite && (
+          <div className="flex items-end">
+            <Button type="submit" variant="primary">
+              Save details
+            </Button>
+          </div>
+        )}
+      </form>
+      <Message m={m} />
+    </Card>
+  );
+}
+
+function Notes({
+  customerId,
+  notes,
+  onAdded,
+}: {
+  customerId: string;
+  notes: Detail['notes'];
+  onAdded: () => void;
+}) {
+  const [body, setBody] = useState('');
+  const [m, setM] = useState<Msg>(null);
+  return (
+    <Card title="Internal notes">
+      <ul className="space-y-2 text-sm">
+        {notes.map((n) => (
+          <li key={n.id} className="rounded-md bg-surface-muted px-3 py-2">
+            <p className="whitespace-pre-wrap">{n.body}</p>
+            <p className="mt-0.5 text-xs text-ink-subtle">
+              {n.by} · {fmt(n.at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="flex items-end gap-2"
+        noValidate
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await post(`/vendor/v1/customers/${customerId}/notes`, { body });
+            setBody('');
+            onAdded();
+          } catch (err) {
+            setM({
+              ok: false,
+              text: err instanceof ApiError ? err.message : 'Could not add the note.',
+            });
+          }
+        }}
+      >
+        <div className="flex-1">
+          <Field
+            label="Add a note (vendor staff only; never shown to the pharmacy)"
+            value={body}
+            onChange={setBody}
+          />
+        </div>
+        <Button type="submit" disabled={!body.trim()}>
+          Add note
+        </Button>
+      </form>
+      <Message m={m} />
+    </Card>
+  );
+}

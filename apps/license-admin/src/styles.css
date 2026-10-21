@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+@import '@pharmapro/ui/theme.css';
+
+@layer base {
+  body {
+    font-size: 14px;
+  }
+}
