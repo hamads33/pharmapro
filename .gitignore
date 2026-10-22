@@ -17,3 +17,4 @@ playwright-report/
 .DS_Store
 dist-installer/
 dist-linux-smoke/
+dist-linux-testdata/

@@ -84,6 +84,17 @@ jobs:
           $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
           "$h  $($f.Name)" | Out-File -Encoding ascii "$($f.FullName).sha256"
           "Test-data installer: $($f.Name), $($f.Length) bytes, SHA-256 $h (commit $env:GITHUB_SHA)" >> $env:GITHUB_STEP_SUMMARY
+      # Verify the real installer on Windows: silent per-user install, then drive the INSTALLED app.
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $f = Get-Item apps/desktop/dist-installer/PharmaPro-POS-TestData-Setup-*-x64.exe
+          Start-Process -FilePath $f.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\PharmaPro POS Test Data\PharmaPro POS Test Data.exe'
+          if (-not (Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 | Select-Object FullName; throw "not installed: $exe" }
+          "INSTALLED_TEST_DATA_APP=$exe" >> $env:GITHUB_ENV
+      - name: Smoke test the installed app (catalogue preloaded)
+        run: pnpm --filter @pharmapro/desktop exec playwright test installed-test-data
       - uses: actions/upload-artifact@v4
         with:
           name: PharmaPro-POS-TestData-Setup-x64-${{ github.sha }}
@@ -92,3 +103,27 @@ jobs:
             apps/desktop/dist-installer/PharmaPro-POS-TestData-Setup-*-x64.exe.sha256
           if-no-files-found: error
           retention-days: 90
+
+  # Full desktop end-to-end suite on real Windows (built app, Electron). PostgreSQL-backed cloud
+  # tests skip here (no database); they run in the Linux regression.
+  windows-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared packages
+        run: pnpm --filter "./packages/**" --if-present run build
+      - name: Desktop E2E
+        run: pnpm --filter @pharmapro/desktop test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: windows-e2e-results-${{ github.sha }}
+          path: apps/desktop/test-results
+          retention-days: 14
