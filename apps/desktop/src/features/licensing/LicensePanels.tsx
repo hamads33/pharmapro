@@ -481,14 +481,21 @@ function TransferRequest({ status }: { status: LicenseStatus }) {
 }
 
 function SupportInfo({ status }: { status: LicenseStatus }) {
+  const unset = 'Not configured in this version';
   return (
     <dl className="grid grid-cols-[10rem_1fr] gap-y-1.5 text-sm">
+      {!status.support.configured && (
+        <dd className="col-span-2 text-ink-subtle">
+          The PharmaPro support contact has not been set in this version. Ask the person who
+          installed PharmaPro, and quote the installation ID below.
+        </dd>
+      )}
       <dt className="text-ink-subtle">Phone</dt>
-      <dd>{status.support.phone}</dd>
+      <dd>{status.support.phone || unset}</dd>
       <dt className="text-ink-subtle">E-mail</dt>
-      <dd>{status.support.email}</dd>
+      <dd>{status.support.email || unset}</dd>
       <dt className="text-ink-subtle">Hours</dt>
-      <dd>{status.support.hours}</dd>
+      <dd>{status.support.hours || unset}</dd>
       <dt className="text-ink-subtle">Installation ID</dt>
       <dd className="font-mono text-xs break-all" data-selectable data-testid="installation-id">
         {status.deviceId}

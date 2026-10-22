@@ -164,4 +164,40 @@ describe('M5 licensing boundaries', () => {
       /if \(app\.isPackaged\)\s*return \{\s*mode: LICENSE_ENFORCEMENT,\s*trustedKeys: PRODUCTION_TRUSTED_KEYS,\s*serverUrl: LICENSE_SERVER_URL,\s*allowInsecureHttp: false/,
     );
   });
+
+  it('the licensing gate guards only first-time setup, new sales and new purchases', () => {
+    const calls = desktop.flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/assertCommercialUse\(/g)].map(() => file),
+    );
+    // One definition plus exactly three call sites, all in the IPC handlers.
+    const handlers = readFileSync(join(root, 'apps/desktop/electron/main/handlers.ts'), 'utf8');
+    expect(calls.filter((f) => f.endsWith('handlers.ts'))).toHaveLength(3);
+    expect(
+      calls.filter((f) => !f.endsWith('handlers.ts') && !f.endsWith('license-service.ts')),
+    ).toEqual([]);
+    // Split the handler map into its top-level entries (`    name: ...`) and find the gated ones.
+    const parts = handlers.split(/\n {4}(\w+):/);
+    const gated = parts.flatMap((p, k) =>
+      k % 2 === 1 && parts[k + 1]?.includes('assertCommercialUse(') ? [p] : [],
+    );
+    expect(gated.sort()).toEqual(['completeSale', 'postPurchase', 'setupFirstAdmin']);
+  });
+
+  it('licensing reads no environment, settings or SQLite flag; enforcement stays off until approved', () => {
+    const dirFiles = sourceFiles(
+      join(root, 'apps/desktop/electron/main/services/licensing'),
+    ).filter((f) => !/\.test\.ts$/.test(f));
+    for (const file of dirFiles) {
+      const src = readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/process\.env|app_meta|settings|\.prepare\(/);
+    }
+    // Changing this is a reviewed release decision (docs/M5_RELEASE_REVIEW.md), not a toggle.
+    const policy = readFileSync(
+      join(root, 'apps/desktop/electron/main/services/licensing/policy.ts'),
+      'utf8',
+    );
+    expect(policy).toMatch(
+      /export const LICENSE_ENFORCEMENT: 'enforce' \| 'advisory' = 'advisory';/,
+    );
+  });
 });

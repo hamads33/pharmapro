@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { publicKeyOf } from '@pharmapro/licensing';
-import type { Pool } from '../db/pool';
+import type pg from 'pg';
 
 /**
  * The licence-signing key. The private key is read from a file on the licensing server
@@ -23,8 +23,16 @@ export function loadSignerFile(kid: string, file: string): Signer {
   return { kid, privateKeyPem: pem, publicKey: publicKeyOf(pem) };
 }
 
-export async function assertActiveSigner(pool: Pool, signer: Signer): Promise<void> {
-  const { rows } = await pool.query<{ public_key: string; status: string }>(
+/**
+ * Checked before every signature, on the caller's own connection: inside an activation that is
+ * the transaction holding the licence row lock, so the check never waits for a second pool
+ * connection (which, under a burst of activations, could all be waiting on that same lock).
+ */
+export async function assertActiveSigner(
+  db: pg.Pool | pg.PoolClient,
+  signer: Signer,
+): Promise<void> {
+  const { rows } = await db.query<{ public_key: string; status: string }>(
     'SELECT public_key, status FROM signing_keys WHERE kid = $1',
     [signer.kid],
   );

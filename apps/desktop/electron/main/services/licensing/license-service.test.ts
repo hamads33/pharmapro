@@ -71,6 +71,7 @@ function service(
     mode?: 'enforce' | 'advisory';
     now?: () => Date;
     dbHighWater?: () => Date | null;
+    support?: { phone: string; email: string; hours: string };
   } = {},
 ) {
   return new LicenseService({
@@ -82,6 +83,7 @@ function service(
     appVersion: '0.1.0',
     now: o.now ?? (() => new Date('2026-10-21T05:00:00Z')),
     ...(o.dbHighWater ? { dbHighWater: o.dbHighWater } : {}),
+    ...(o.support ? { support: o.support } : {}),
   });
 }
 
@@ -297,6 +299,112 @@ describe('M5 desktop licence (real files)', () => {
     t = new Date('2027-11-28T06:00:00Z'); // but not forever (12 hours)
     expect(() => shift.assertCommercialUse('a new sale')).toThrow();
     now = new Date();
+  });
+});
+
+describe('M5 enforcement-readiness audit', () => {
+  it('an open shift cannot be stretched by turning the clock back (trusted time, rollback ends it)', () => {
+    let t = new Date('2027-11-27T00:00:00Z'); // emergency continuity ends 27 Nov 05:00
+    const { s } = activated({ now: () => t });
+    s.sessionStarted(t);
+    t = new Date('2027-11-27T08:00:00Z');
+    expect(s.status()).toMatchObject({ state: 'expired', shiftContinuity: true });
+    // Clock held two days back: trusted time freezes at the high-water mark, so without the
+    // rollback rule the 12 hours would never pass. Continuity ends instead.
+    t = new Date('2027-11-25T08:00:00Z');
+    expect(s.status()).toMatchObject({
+      state: 'expired',
+      clockRollbackDetected: true,
+      shiftContinuity: false,
+    });
+    expect(() => s.assertCommercialUse('a new sale')).toThrow(/has expired/);
+  });
+
+  it('signing in with the clock slightly back cannot claim a shift that began before the block', () => {
+    let t = new Date('2027-11-27T08:00:00Z'); // already expired
+    const { s } = activated({ now: () => t });
+    expect(s.status().state).toBe('expired');
+    t = new Date('2027-11-27T07:30:00Z'); // 30 minutes back: within the rollback tolerance
+    s.sessionStarted(t);
+    expect(s.status().shiftContinuity).toBe(false);
+    expect(() => s.assertCommercialUse('a new sale')).toThrow();
+  });
+
+  it('a lifetime licence never enters renewal, grace, emergency or expiry as time passes', () => {
+    for (const when of ['2027-10-21T05:00:00Z', '2040-01-01T00:00:00Z', '2099-12-31T00:00:00Z']) {
+      const s = service({ now: () => new Date(when) });
+      s.accept(
+        vendorIssues(s.createRequestText('', ''), {
+          type: 'lifetime',
+          expiresAt: null,
+          policy: { renewalWarningDays: 30, graceDays: 30, emergencyDays: 7 },
+        }),
+      );
+      expect(s.status()).toMatchObject({
+        state: 'activated',
+        commercialUse: true,
+        expiresAt: null,
+        graceEndsAt: null,
+        emergencyEndsAt: null,
+        daysLeft: null,
+      });
+      expect(() => s.assertCommercialUse('a new sale')).not.toThrow();
+    }
+  });
+
+  it('the support contact is configurable per build and reported as not configured until set', () => {
+    expect(service().status().support).toMatchObject({ configured: false, phone: '' });
+    const c = { phone: '0300-0000000', email: 'support@example.com', hours: 'Mon–Sat 9–6' };
+    expect(service({ support: c }).status().support).toEqual({ ...c, configured: true });
+    expect(service({ support: { ...c, hours: ' ' } }).status().support.configured).toBe(false);
+  });
+
+  it('when the licence cannot be read (no Windows key store), sign-in and diagnostics still work', async () => {
+    const broken = new LicenseService({
+      dir: dir(),
+      secrets: {
+        kind: 'unavailable',
+        protect: () => {
+          throw new Error('unavailable');
+        },
+        reveal: () => {
+          throw new Error('unavailable');
+        },
+      },
+      trustedKeys: trusted,
+      mode: 'advisory',
+      serverUrl: '',
+      appVersion: '0.1.0',
+    });
+    const t = makeBackend('2026-10-21T05:00:00Z', undefined, { licensing: broken });
+    await signInAdmin(t);
+    const r = await t.ok('getReadiness');
+    expect(r.items.find((i) => i.id === 'license')).toMatchObject({
+      state: 'attention',
+      detail: expect.stringMatching(/could not be checked.*data protection is unavailable/),
+    });
+  });
+
+  it('survives app restarts and a restored (older) pharmacy database: same identity, same licence, no downgrade', () => {
+    const d = dir();
+    let dbClock: Date | null = new Date('2026-12-01T00:00:00Z');
+    const now = () => new Date('2026-12-01T00:00:00Z');
+    const first = service({ dir: d, now, dbHighWater: () => dbClock });
+    const req = first.createRequestText('', 'Counter 1');
+    const v1 = vendorIssues(req);
+    first.accept(v1);
+    first.accept(vendorIssues(req, { sequence: 2, issuedAt: '2026-11-01T00:00:00.000Z' }));
+    const id = first.status().deviceId;
+    // Restart, then the database is restored from an old backup (its clock guard goes back).
+    dbClock = new Date('2026-10-21T05:00:00Z');
+    const restarted = service({ dir: d, now, dbHighWater: () => dbClock });
+    expect(restarted.status()).toMatchObject({ deviceId: id, state: 'activated' });
+    // The remembered sequence survives the restart: the old file is still refused.
+    expect(() => restarted.accept(v1)).toThrow(/older than the one already on this computer/);
+    // The database deleted entirely (no clock guard): still the same identity and licence,
+    // so a vendor-issued trial or activation is not available again (one per device, server).
+    const noDb = service({ dir: d, now, dbHighWater: () => null });
+    expect(noDb.status()).toMatchObject({ deviceId: id, state: 'activated' });
   });
 });
 

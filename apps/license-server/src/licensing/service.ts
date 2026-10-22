@@ -119,7 +119,7 @@ export const REFUSAL_MESSAGES: Record<ActivationRefusal, string> = {
 export class LicensingService {
   constructor(
     private readonly pool: Pool,
-    private readonly signer: () => Promise<Signer>,
+    private readonly signer: (db: pg.PoolClient) => Promise<Signer>,
     private readonly opts: { now?: () => Date; ipKey: Buffer },
   ) {}
 
@@ -166,7 +166,7 @@ export class LicensingService {
     ins: InstallationRow,
     requestId: string | null,
   ): Promise<SignedLicense> {
-    const signer = await this.signer();
+    const signer = await this.signer(c);
     const { rows } = await c.query<{ sequence: number }>(
       'UPDATE installations SET sequence = sequence + 1, last_seen_at = $2 WHERE id = $1 RETURNING sequence',
       [ins.id, this.now()],

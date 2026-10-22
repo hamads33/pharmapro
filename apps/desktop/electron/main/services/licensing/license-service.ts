@@ -52,6 +52,8 @@ export interface LicenseServiceOptions {
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** The business records' clock guard (latest time the pharmacy database has recorded). */
   dbHighWater?: () => Date | null;
+  /** Support contact for this build (defaults to the build-time SUPPORT_CONTACT). */
+  support?: { phone: string; email: string; hours: string };
   chooseFile?: () => Promise<string | null>;
   saveFile?: (suggestedName: string, contents: string) => Promise<string | null>;
 }
@@ -195,6 +197,7 @@ export class LicenseService {
     rollback: boolean;
     state: StateBody;
     stateValid: boolean;
+    trustedAt: Date;
   } {
     const d = this.ensureDevice();
     const { payload, damaged } = this.readLicense();
@@ -240,17 +243,19 @@ export class LicenseService {
       rollback: t.rollbackDetected,
       state: next,
       stateValid,
+      trustedAt: t.now,
     };
   }
 
   status(): LicenseStatus {
-    const { evaluation, payload, rollback, state } = this.evaluate();
+    const { evaluation, payload, rollback, state, trustedAt } = this.evaluate();
     return {
       mode: this.o.mode,
       state: evaluation.state,
       reason: evaluation.reason,
       commercialUse: evaluation.commercialUse,
-      shiftContinuity: !evaluation.commercialUse && this.shiftMayContinue(state),
+      shiftContinuity:
+        !evaluation.commercialUse && this.shiftMayContinue(state, trustedAt, rollback),
       customerName: payload?.customerName ?? null,
       licenseId: payload?.licenseId ?? null,
       type: payload?.type ?? null,
@@ -267,22 +272,42 @@ export class LicenseService {
       lastRefreshError: state.lastRefreshError,
       onlineActivationAvailable: !!this.o.serverUrl,
       trustedKeysConfigured: Object.keys(this.o.trustedKeys).length > 0,
-      support: SUPPORT_CONTACT,
+      support: (() => {
+        const c = this.o.support ?? SUPPORT_CONTACT;
+        return { ...c, configured: !!(c.phone.trim() && c.email.trim() && c.hours.trim()) };
+      })(),
     };
   }
 
-  /** The shift that was already open when the licence stopped allowing new work may finish. */
-  private shiftMayContinue(state: StateBody) {
-    if (!this.sessionStartedAt || !state.blockedSince) return false;
+  /**
+   * The shift that was already open when the licence stopped allowing new work may finish.
+   * Measured in TRUSTED time, and never while the clock has been turned back: otherwise a clock
+   * held behind the high-water mark would freeze the 12 hours and keep the "open shift" forever.
+   */
+  private shiftMayContinue(state: StateBody, trustedAt: Date, rollback: boolean) {
+    if (rollback || !this.sessionStartedAt || !state.blockedSince) return false;
     const blockedAt = Date.parse(state.blockedSince);
     return (
       this.sessionStartedAt.getTime() < blockedAt &&
-      this.now().getTime() - blockedAt < SHIFT_CONTINUITY_MS
+      trustedAt.getTime() - blockedAt < SHIFT_CONTINUITY_MS
     );
   }
 
+  /**
+   * Records when the signed-in session began, in trusted time: signing in with the clock turned
+   * back cannot pretend the shift started before the licence stopped allowing new work.
+   * Signing in itself is never blocked (a licensing failure here is ignored).
+   */
   sessionStarted(at: Date | null) {
-    this.sessionStartedAt = at;
+    if (!at) {
+      this.sessionStartedAt = null;
+      return;
+    }
+    try {
+      this.sessionStartedAt = new Date(Math.max(at.getTime(), this.evaluate().trustedAt.getTime()));
+    } catch {
+      this.sessionStartedAt = at;
+    }
   }
 
   /**

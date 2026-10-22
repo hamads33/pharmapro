@@ -7,6 +7,7 @@ import type { ScryptParams } from './auth/vendor-auth';
 import type { LicenseConfig } from './config';
 import { createPool } from './db/pool';
 import type { Pool } from './db/pool';
+import type pg from 'pg';
 import { LicensingService } from './licensing/service';
 import { assertActiveSigner, loadSignerFile, SignerError } from './licensing/signer';
 import type { Signer } from './licensing/signer';
@@ -62,14 +63,12 @@ export async function buildLicenseApp({
       : config.LICENSE_SIGNING_KEY_FILE && config.LICENSE_SIGNING_KID
         ? loadSignerFile(config.LICENSE_SIGNING_KID, config.LICENSE_SIGNING_KEY_FILE)
         : null;
-  let checked = false;
-  const getSigner = async () => {
+  const getSigner = async (db: pg.PoolClient) => {
     if (!fileSigner || !dbPool)
       throw new SignerError('No licence-signing key is configured on this server.');
-    if (!checked) {
-      await assertActiveSigner(dbPool, fileSigner);
-      checked = true;
-    }
+    // Every time, on the signing transaction's connection: a key retired while the server runs
+    // stops signing at once, and no second pool connection is needed under the row lock.
+    await assertActiveSigner(db, fileSigner);
     return fileSigner;
   };
 

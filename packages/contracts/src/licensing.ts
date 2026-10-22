@@ -49,7 +49,13 @@ export const LicenseStatus = z.object({
   lastRefreshError: z.string().nullable(),
   onlineActivationAvailable: z.boolean(),
   trustedKeysConfigured: z.boolean(),
-  support: z.object({ phone: z.string(), email: z.string(), hours: z.string() }),
+  support: z.object({
+    phone: z.string(),
+    email: z.string(),
+    hours: z.string(),
+    /** All three fields were filled in for this build (DECISIONS Q-79). */
+    configured: z.boolean(),
+  }),
 });
 export type LicenseStatus = z.infer<typeof LicenseStatus>;
 

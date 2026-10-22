@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   b64u,
@@ -299,6 +300,42 @@ describe.skipIf(!testDb)('M5 licensing server (real PostgreSQL)', () => {
     expect(n.rows[0].n).toBe(1);
   });
 
+  it('a burst of activations larger than the connection pool completes (no pool deadlock under the row lock)', async () => {
+    const env = await setup();
+    const v = await vendor(env);
+    const { licenseKey } = await customerWithLicense(env, v);
+    // A deliberately small pool: every connection can end up waiting on the licence row lock,
+    // so the lock holder must not need another connection to finish (signing-key check).
+    const small = new pg.Pool({ connectionString: env.db.url, max: 2 });
+    cleanup.push(() => small.end());
+    const app = await buildLicenseApp({
+      config: loadConfig({
+        NODE_ENV: 'test',
+        LICENSE_ADMIN_ORIGINS: ORIGIN,
+        LICENSE_SESSION_SECRET: 's'.repeat(40),
+        LICENSE_MFA_KEY: 'm'.repeat(40),
+      }),
+      pool: small,
+      signer: env.signer,
+      scrypt: FAST,
+      now: env.now,
+    });
+    cleanup.push(() => app.close());
+    const burst = Promise.all(
+      Array.from({ length: 8 }, () =>
+        activate(env, request(env, generateDeviceKeyPair(), licenseKey), app),
+      ),
+    );
+    const results = await Promise.race([
+      burst,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('activations hung: pool deadlock')), 4000),
+      ),
+    ]);
+    expect(results.filter((r) => r.statusCode === 200)).toHaveLength(1);
+    expect(results.filter((r) => r.json().error === 'device_limit')).toHaveLength(7);
+  }, 10_000);
+
   it('renewal, suspension, reinstatement and revocation reach the device through signed refreshes', async () => {
     const env = await setup();
     const v = await vendor(env);
@@ -412,6 +449,40 @@ describe.skipIf(!testDb)('M5 licensing server (real PostgreSQL)', () => {
       deviceId: device.deviceId,
       policy: { graceDays: 30 },
     });
+  });
+
+  it('lifetime licences: no expiry is ever signed, renewal is refused, and decades later refresh is still active', async () => {
+    const env = await setup();
+    const v = await vendor(env);
+    const l = await customerWithLicense(env, v, { type: 'lifetime' });
+    const device = generateDeviceKeyPair();
+    const first = payloadOf(
+      env,
+      (await activate(env, request(env, device, l.licenseKey))).json().license,
+    );
+    expect(first).toMatchObject({ type: 'lifetime', expiresAt: null });
+    const renew = await v.post(`/vendor/v1/licenses/${l.licenseId}/renew`, {
+      extendDays: 365,
+      reason: 'Attempted renewal of a lifetime licence',
+    });
+    expect(renew.statusCode).toBe(409);
+    env.tick(40 * 365 * 86_400_000);
+    const later = payloadOf(env, (await refresh(env, device, l.licenseId)).json().license);
+    expect(later).toMatchObject({ type: 'lifetime', status: 'active', expiresAt: null });
+    expect(evaluateLicense(later, { deviceId: device.deviceId, now: env.now() })).toMatchObject({
+      state: 'activated',
+      commercialUse: true,
+      graceEndsAt: null,
+      emergencyEndsAt: null,
+    });
+  });
+
+  it('self-service trials are disabled: there is no public endpoint that issues a licence or trial', async () => {
+    const env = await setup();
+    for (const url of ['/license/v1/trial', '/license/v1/trials', '/license/v1/issue'])
+      expect((await env.app.inject({ method: 'POST', url, payload: {} })).statusCode).toBe(404);
+    const routes = env.app.printRoutes({ commonPrefix: false });
+    expect(routes).not.toMatch(/trial/);
   });
 
   it('transfer: the new computer asks, the vendor verifies identity and approves; the old one learns it was released', async () => {

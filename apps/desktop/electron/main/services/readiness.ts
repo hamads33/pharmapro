@@ -24,6 +24,8 @@ export function readiness(input: {
   integrity: { stock: number; returns: number } | null;
   /** M5 commercial licence (null in tests of other features). */
   license?: LicenseStatus | null;
+  /** The licence could not be read (e.g. Windows data protection unavailable). */
+  licenseError?: string;
   now: Date;
 }): Readiness {
   const items: ReadinessItem[] = [];
@@ -250,6 +252,14 @@ export function readiness(input: {
             },
   );
 
+  if (input.licenseError)
+    add({
+      id: 'license',
+      group: 'configuration',
+      label: 'Commercial licence',
+      state: 'attention',
+      detail: `The licence could not be checked: ${input.licenseError}`,
+    });
   if (input.license) {
     const l = input.license;
     const usable = ['activated', 'renewal_due'].includes(l.state);
@@ -271,6 +281,15 @@ export function readiness(input: {
         l.mode === 'enforce'
           ? 'Enforcing build: activation, renewal, recovery and emergency continuity must be verified on Windows (docs/M5_RELEASE_REVIEW.md).'
           : 'Advisory build: licences are shown but nothing is blocked, until the owner approves the commercial policy and Windows verification is done (docs/M5_RELEASE_REVIEW.md).',
+    });
+    add({
+      id: 'license_support',
+      group: 'release',
+      label: 'Licence support contact',
+      state: l.support.configured ? 'passed' : 'incomplete',
+      detail: l.support.configured
+        ? `${l.support.phone} · ${l.support.email} · ${l.support.hours}`
+        : 'Not configured: set SUPPORT_CONTACT for this build before a commercial release (DECISIONS Q-79).',
     });
   }
 

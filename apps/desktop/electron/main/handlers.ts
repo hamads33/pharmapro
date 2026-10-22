@@ -280,7 +280,15 @@ export function createBackend(deps: HandlerDeps): Backend {
                 returns: returns.reconcile().length,
               }
             : null,
-        license: licensing ? licensing.status() : null,
+        // Diagnostics and recovery never fail because of licensing (e.g. no Windows key store).
+        ...(() => {
+          if (!licensing) return { license: null };
+          try {
+            return { license: licensing.status() };
+          } catch (e) {
+            return { license: null, licenseError: e instanceof Error ? e.message : String(e) };
+          }
+        })(),
         now: now(),
       }),
 

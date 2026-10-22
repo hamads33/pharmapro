@@ -20,11 +20,15 @@ export const PRODUCTION_TRUSTED_KEYS: Readonly<Record<string, string>> = {};
 /** The vendor's licensing server (HTTPS). Empty until it is deployed: offline activation only. */
 export const LICENSE_SERVER_URL = '';
 
-/** Shown on the activation screen; the owner supplies the real contact (DECISIONS Q-79). */
-export const SUPPORT_CONTACT = {
-  phone: 'Not configured yet',
-  email: 'Not configured yet',
-  hours: 'Not configured yet',
+/**
+ * Support contact shown on the activation screen and in Settings › Licence. Configured per build
+ * by the vendor (DECISIONS Q-79): fill in the fields below. While any field is empty the app says
+ * the contact is not configured and the release readiness check stays incomplete.
+ */
+export const SUPPORT_CONTACT: Readonly<{ phone: string; email: string; hours: string }> = {
+  phone: '',
+  email: '',
+  hours: '',
 };
 
 /** An already-open shift may finish this long after the licence stopped allowing new work. */
