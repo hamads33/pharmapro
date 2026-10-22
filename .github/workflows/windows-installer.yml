@@ -96,6 +96,12 @@ jobs:
       - name: Smoke test the installed app (catalogue preloaded)
         run: pnpm --filter @pharmapro/desktop exec playwright test installed-test-data
       - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: installed-test-data-results-${{ github.sha }}
+          path: apps/desktop/test-results
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
         with:
           name: PharmaPro-POS-TestData-Setup-x64-${{ github.sha }}
           path: |
@@ -121,6 +127,9 @@ jobs:
         run: pnpm --filter "./packages/**" --if-present run build
       - name: Desktop E2E
         run: pnpm --filter @pharmapro/desktop test:e2e
+        env:
+          # Stand-in "USB drive" on another volume (D:) than the app data (C:).
+          PHARMAPRO_E2E_SECOND_DISK: ${{ runner.temp }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

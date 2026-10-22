@@ -147,9 +147,18 @@ const runChildAsync = (dir: string, op: string, input: unknown, actor: unknown) 
   new Promise<{ ok: boolean; code?: string; already?: boolean }>((done, fail) => {
     const p = spawn(process.execPath, args(dir, op, input, actor, 'none'));
     let out = '';
+    let err = '';
     p.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    p.stderr.on('data', (d: Buffer) => (err += d.toString()));
     p.on('error', fail);
-    p.on('close', () => done(JSON.parse(out) as { ok: boolean }));
+    // A child that crashed prints no result: fail with its error output instead of a JSON error.
+    p.on('close', (code) => {
+      try {
+        done(JSON.parse(out) as { ok: boolean });
+      } catch {
+        fail(new Error(`child exited ${code} without a result:\n${err}`));
+      }
+    });
   });
 
 function reopen(dir: string) {

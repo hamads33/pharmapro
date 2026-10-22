@@ -14,10 +14,12 @@ import { seedCatalog, setupAdmin, signIn, passActivation } from './seed';
 test.describe.configure({ mode: 'serial' });
 const OUT = resolve(import.meta.dirname, '../../../../docs/screenshots/m4b-desktop');
 const PASS = 'blue mango river 42';
-// A separate device stands in for the USB drive (tmpfs at /dev/shm when available), so the
-// redundancy check sees a different disk; on a single-disk machine the app (correctly) refuses
-// to call the copy redundant and this test reports it.
-const usbRoot = existsSync('/dev/shm') ? '/dev/shm' : tmpdir();
+// A separate device stands in for the USB drive, so the redundancy check sees a different disk:
+// PHARMAPRO_E2E_SECOND_DISK (Windows CI: the runner's D: drive, while app data is on C:), else
+// tmpfs at /dev/shm. On a single-disk machine the app (correctly) refuses to call the copy
+// redundant and this test reports it.
+const usbRoot =
+  process.env['PHARMAPRO_E2E_SECOND_DISK'] ?? (existsSync('/dev/shm') ? '/dev/shm' : tmpdir());
 const usb = join(mkdtempSync(join(usbRoot, 'pharmapro-usb-')), 'PharmaPro backups');
 mkdirSync(usb);
 

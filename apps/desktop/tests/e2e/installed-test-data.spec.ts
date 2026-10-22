@@ -51,6 +51,11 @@ test('installed test-data edition: own data folder, catalogue preloaded and sell
       await expect(page.getByText(/Equirab 1000 IU\/5 ml/).first()).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 180_000 });
     await expect(page.getByText(/2,137\.88/).first()).toBeVisible();
+  } catch (error) {
+    // Evidence for CI (uploaded on failure): what the window showed.
+    const page = app.windows()[0];
+    if (page) await page.screenshot({ path: 'test-results/installed-test-data-failure.png' });
+    throw error;
   } finally {
     await app.close();
   }

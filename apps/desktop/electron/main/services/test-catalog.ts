@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { ProductInput } from '@pharmapro/contracts';
+import { transaction } from '../db/query';
+import type { LocalDatabase } from '../db/sqlite';
 import type { CatalogService } from './catalog';
 import type { ActionContext } from './context';
 
@@ -55,8 +57,15 @@ export function testCatalogProduct(row: TestCatalogFile['rows'][number]) {
  * Imports the catalogue through the normal product service (same validation and history).
  * Rows that clash with an existing product (same name and pack, or a repeated registration
  * number) are skipped and counted, never merged.
+ *
+ * Products are committed in batches (one disk flush per batch; a rejected row is undone on its
+ * own by a savepoint). Each batch stops after SLICE_MS, then the app gets control back, so the
+ * till stays responsive on a slow PC while the catalogue fills in.
  */
+const SLICE_MS = 50;
+
 export async function importTestCatalog(
+  db: LocalDatabase,
   catalog: CatalogService,
   ctx: ActionContext,
   file: TestCatalogFile,
@@ -64,19 +73,24 @@ export async function importTestCatalog(
   let imported = 0;
   let skipped = 0;
   const seenSku = new Set<string>();
-  for (const [i, row] of file.rows.entries()) {
-    // ~20,000 rows take tens of seconds: yield regularly so the app stays responsive while the
-    // catalogue fills in (each product is its own transaction, like a manual save).
-    if (i % 200 === 0) await new Promise((r) => setImmediate(r));
-    try {
-      const p = testCatalogProduct(row);
-      if (p.sku && seenSku.has(p.sku)) p.sku = null;
-      catalog.saveProduct(ctx, p);
-      if (p.sku) seenSku.add(p.sku);
-      imported++;
-    } catch {
-      skipped++;
-    }
+  let next = 0;
+  while (next < file.rows.length) {
+    await new Promise((r) => setTimeout(r, 1));
+    const sliceEnd = Date.now() + SLICE_MS;
+    transaction(db, () => {
+      while (next < file.rows.length && Date.now() < sliceEnd) {
+        const row = file.rows[next++]!;
+        try {
+          const p = testCatalogProduct(row);
+          if (p.sku && seenSku.has(p.sku)) p.sku = null;
+          catalog.saveProduct(ctx, p);
+          if (p.sku) seenSku.add(p.sku);
+          imported++;
+        } catch {
+          skipped++;
+        }
+      }
+    });
   }
   return { imported, skipped };
 }

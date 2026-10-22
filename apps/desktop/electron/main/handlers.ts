@@ -141,7 +141,7 @@ export function createBackend(deps: HandlerDeps): Backend {
       licensing?.sessionStarted(now());
       const file = deps.testCatalog?.();
       if (file && catalog && !db?.prepare('SELECT 1 FROM products LIMIT 1').get())
-        testCatalogImport = importTestCatalog(catalog, { actor: r, now: now() }, file).catch(
+        testCatalogImport = importTestCatalog(db!, catalog, { actor: r, now: now() }, file).catch(
           () => ({ imported: 0, skipped: file.rows.length }),
         );
       return r;

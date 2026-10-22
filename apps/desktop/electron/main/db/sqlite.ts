@@ -28,10 +28,12 @@ export function openLocalDatabase(path: string): LocalDatabase {
 export function applyConnectionPragmas(db: LocalDatabase): void {
   // WAL keeps readers non-blocking; synchronous=FULL favours durability of completed sales over
   // write speed (a POS writes rarely). Foreign keys are off by default in SQLite.
+  // busy_timeout FIRST: switching to WAL needs a lock, and without the timeout a connection that
+  // opens while another one is writing fails at once with "database is locked".
+  db.exec('PRAGMA busy_timeout = 5000');
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA synchronous = FULL');
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec('PRAGMA busy_timeout = 5000');
 }
 
 export function readPragma(db: LocalDatabase, name: 'journal_mode' | 'foreign_keys'): string {
