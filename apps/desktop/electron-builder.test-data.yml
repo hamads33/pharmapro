@@ -1,0 +1,20 @@
+# TEST-DATA Windows installer: the normal app plus a catalogue preloaded from DRAP's public price
+# list (test-data/drap-catalog.json, imported on first-time setup). For testing only.
+# Separate app id, name and data folder (%APPDATA%\PharmaPro POS Test Data), so it never touches
+# a real pharmacy installation. Build: `pnpm --filter @pharmapro/desktop dist:win:test-data`.
+extends: ./electron-builder.yml
+appId: pk.pharmapro.pos.testdata
+productName: PharmaPro POS Test Data
+extraResources:
+  - from: test-data/drap-catalog.json
+    to: test-data/drap-catalog.json
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: PharmaPro POS Test Data
+  deleteAppDataOnUninstall: false
+  artifactName: PharmaPro-POS-TestData-Setup-${version}-${arch}.${ext}

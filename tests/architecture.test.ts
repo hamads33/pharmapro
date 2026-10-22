@@ -201,3 +201,16 @@ describe('M5 licensing boundaries', () => {
     );
   });
 });
+
+describe('test-data installer is separate from the real one', () => {
+  it('only the test-data builder config ships the DRAP catalogue, under its own app id and name', () => {
+    const normal = readFileSync(join(root, 'apps/desktop/electron-builder.yml'), 'utf8');
+    expect(normal).not.toMatch(/test-data|drap-catalog|extraResources/);
+    const test = readFileSync(join(root, 'apps/desktop/electron-builder.test-data.yml'), 'utf8');
+    expect(test).toMatch(/appId: pk\.pharmapro\.pos\.testdata/);
+    expect(test).toMatch(/productName: PharmaPro POS Test Data/);
+    // The app switches to a separate data folder whenever the catalogue is shipped.
+    const index = readFileSync(join(root, 'apps/desktop/electron/main/index.ts'), 'utf8');
+    expect(index).toMatch(/IS_TEST_DATA_EDITION \? 'PharmaPro POS Test Data' : 'PharmaPro POS'/);
+  });
+});

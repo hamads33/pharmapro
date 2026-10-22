@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
@@ -25,6 +26,7 @@ import { ElectronPrinterDriver } from './services/printing/electron-driver';
 import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
+import { loadTestCatalog } from './services/test-catalog';
 import {
   LICENSE_ENFORCEMENT,
   LICENSE_SERVER_URL,
@@ -32,7 +34,16 @@ import {
   REFRESH_INTERVAL_MS,
 } from './services/licensing/policy';
 
-const APP_NAME = 'PharmaPro POS';
+/**
+ * The test-data installer (electron-builder.test-data.yml) ships a DRAP price-list catalogue.
+ * It runs under its own name and data folder (%APPDATA%\PharmaPro POS Test Data), so a test
+ * installation never opens, changes or backs up a real pharmacy's database.
+ */
+const TEST_CATALOG_FILE = app.isPackaged
+  ? join(process.resourcesPath, 'test-data', 'drap-catalog.json')
+  : process.env['PHARMAPRO_TEST_CATALOG'];
+const IS_TEST_DATA_EDITION = app.isPackaged && !!TEST_CATALOG_FILE && existsSync(TEST_CATALOG_FILE);
+const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' : 'PharmaPro POS';
 let syncEngine: SyncEngine | null = null;
 let backupService: BackupService | null = null;
 let licenseService: LicenseService | null = null;
@@ -256,6 +267,8 @@ void app.whenReady().then(() => {
 
   const backend = createBackend({
     licensing: licenseService,
+    // Only the test-data installer ships this file; development may point at one explicitly.
+    testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,
     appInfo: (): AppInfo => ({
       appName: APP_NAME,

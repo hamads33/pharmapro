@@ -59,3 +59,36 @@ jobs:
             apps/desktop/dist-installer/PharmaPro-POS-Setup-*-x64.exe.sha256
           if-no-files-found: error
           retention-days: 90
+
+  # TEST-DATA installer: same app, separate name and data folder, with the DRAP price-list
+  # catalogue (apps/desktop/test-data/drap-catalog.json) imported on first-time setup.
+  installer-test-data:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared packages
+        run: pnpm --filter "./packages/**" --if-present run build
+      - name: Build test-data installer
+        run: pnpm --filter @pharmapro/desktop dist:win:test-data
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $f = Get-Item apps/desktop/dist-installer/PharmaPro-POS-TestData-Setup-*-x64.exe
+          $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          "$h  $($f.Name)" | Out-File -Encoding ascii "$($f.FullName).sha256"
+          "Test-data installer: $($f.Name), $($f.Length) bytes, SHA-256 $h (commit $env:GITHUB_SHA)" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PharmaPro-POS-TestData-Setup-x64-${{ github.sha }}
+          path: |
+            apps/desktop/dist-installer/PharmaPro-POS-TestData-Setup-*-x64.exe
+            apps/desktop/dist-installer/PharmaPro-POS-TestData-Setup-*-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 90

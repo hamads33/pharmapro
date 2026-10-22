@@ -24,6 +24,8 @@ import type { Fetch } from './services/cloud/engine';
 import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
+import { importTestCatalog } from './services/test-catalog';
+import type { TestCatalogFile } from './services/test-catalog';
 import type { LicenseService } from './services/licensing/license-service';
 
 export interface HandlerDeps {
@@ -42,6 +44,8 @@ export interface HandlerDeps {
   backup?: BackupService;
   /** Commercial licensing (M5). Omitted (tests of other features): never gates anything. */
   licensing?: LicenseService;
+  /** Test-data builds only: catalogue preloaded on first-time setup (services/test-catalog). */
+  testCatalog?: () => TestCatalogFile | null;
   /** Cloud sync (M3A). Omitted: sync stays "not running". */
   sync?: {
     secrets: SecretStore;
@@ -61,6 +65,8 @@ export interface Backend {
   cloud: SyncEngine | null;
   backup: BackupService | null;
   licensing: LicenseService | null;
+  /** Test-data builds: the background catalogue import started by first-time setup, if any. */
+  testCatalogImport: () => Promise<{ imported: number; skipped: number }> | null;
 }
 
 const unavailable = (): never => {
@@ -110,6 +116,7 @@ export function createBackend(deps: HandlerDeps): Backend {
       );
     return need(licensing);
   };
+  let testCatalogImport: Promise<{ imported: number; skipped: number }> | null = null;
   const saleExists = (id: string) => !!db?.prepare('SELECT 1 FROM sales WHERE id = ?').get(id);
 
   const handlers: IpcHandlers = {
@@ -128,10 +135,15 @@ export function createBackend(deps: HandlerDeps): Backend {
     reconcileSync: () => need(cloud).reconcile(),
 
     getAuthState: () => need(auth).state(),
-    setupFirstAdmin: (input) => {
+    setupFirstAdmin: async (input) => {
       licensing?.assertCommercialUse('first-time setup');
-      const r = need(auth).setupFirstAdmin(input);
+      const r = await need(auth).setupFirstAdmin(input);
       licensing?.sessionStarted(now());
+      const file = deps.testCatalog?.();
+      if (file && catalog && !db?.prepare('SELECT 1 FROM products LIMIT 1').get())
+        testCatalogImport = importTestCatalog(catalog, { actor: r, now: now() }, file).catch(
+          () => ({ imported: 0, skipped: file.rows.length }),
+        );
       return r;
     },
     signIn: (input) => {
@@ -305,6 +317,7 @@ export function createBackend(deps: HandlerDeps): Backend {
 
   return {
     handlers,
+    testCatalogImport: () => testCatalogImport,
     auth,
     sessions: { current: () => auth?.current() ?? null },
     print,

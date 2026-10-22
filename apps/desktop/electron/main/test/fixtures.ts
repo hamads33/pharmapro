@@ -23,6 +23,7 @@ import {
   runSnapshotInline,
 } from '../services/backup/backup-service';
 import type { BackupServiceOptions } from '../services/backup/backup-service';
+import type { TestCatalogFile } from '../services/test-catalog';
 import type { LicenseService } from '../services/licensing/license-service';
 
 /**
@@ -48,6 +49,7 @@ export function makeBackend(
     fetch?: Fetch;
     /** M5 licensing service (omitted: licensing gates nothing, as in tests of other features). */
     licensing?: LicenseService;
+    testCatalog?: () => TestCatalogFile | null;
     /** File-backed databases only: locations for a real BackupService. */
     backup?: Pick<BackupServiceOptions, 'dbPath' | 'stateDir' | 'backupDir'> &
       Partial<Pick<BackupServiceOptions, 'runSnapshot' | 'runPortable' | 'secrets' | 'freeBytes'>>;
@@ -73,6 +75,7 @@ export function makeBackend(
   const backend = createBackend({
     ...(backup ? { backup } : {}),
     ...(options.licensing ? { licensing: options.licensing } : {}),
+    ...(options.testCatalog ? { testCatalog: options.testCatalog } : {}),
     db,
     appInfo: () => ({
       appName: 'T',
