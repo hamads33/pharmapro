@@ -12,7 +12,7 @@
     - **Pack size:** stored in the _strength_ field.
     - **SKU:** `DRAP-<registration number>`.
     - **Price:** one sellable unit, **Pack**, at the DRAP retail price.
-  - Exact duplicates are skipped.
+  - Rows repeating a name and pack size are skipped (crawl of 22 Oct 2026: 21,671 rows → 20,855 products, 816 repeats skipped).
 - **What is not imported.** No stock, suppliers, barcodes or sales. Record opening stock or a purchase before selling.
 - **Prices may be out of date.** They are DRAP's published retail prices on the crawl date (`retrievedAt` in the file) and may change. Do not use them as a pharmacy's real price list without checking them.
 
