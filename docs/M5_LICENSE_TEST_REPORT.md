@@ -11,12 +11,12 @@
 | `packages/licensing`                                     | 14 passed                                                                                |
 | `packages/domain`                                        | 58 passed                                                                                |
 | `packages/contracts`                                     | 11 passed                                                                                |
-| `apps/license-server` (real PostgreSQL)                  | 15 passed                                                                                |
+| `apps/license-server` (real PostgreSQL)                  | 18 passed                                                                                |
 | `apps/api` (real PostgreSQL)                             | 63 passed, 1 skipped (opt-in benchmark)                                                  |
 | `apps/admin-web` unit                                    | 3 passed                                                                                 |
-| `apps/desktop` unit and integration                      | 241 passed, 3 skipped (opt-in benchmarks)                                                |
-| Architecture rules                                       | 13 passed                                                                                |
-| **Total**                                                | **418 passed, 0 failed** (373 before M5)                                                 |
+| `apps/desktop` unit and integration                      | 247 passed, 3 skipped (opt-in benchmarks)                                                |
+| Architecture rules                                       | 15 passed                                                                                |
+| **Total**                                                | **429 passed, 0 failed** (373 before M5; 418 at the first M5 commit)                     |
 | Desktop E2E (Electron)                                   | 54 passed, 19 skipped (opt-in screenshots, packaged smoke, one review capture), 0 failed |
 | Packaged Linux build smoke (licensing overrides ignored) | 1 passed (run separately with `PACKAGED_APP`)                                            |
 | Owner dashboard E2E                                      | 12 passed                                                                                |
@@ -63,3 +63,23 @@ All three were fixed with tests.
 - HTTPS to a real licensing host.
 - A production key ceremony.
 - The Windows installer containing M5 has been **built** by CI on Windows, but not installed or run.
+
+## Enforcement-readiness pass (see M5_ENFORCEMENT_READINESS.md)
+
+New tests:
+
+- **Desktop (6):**
+  - shift continuity against clock rollback (2);
+  - lifetime licences over decades;
+  - support contact configuration;
+  - restart and older restored database;
+  - diagnostics when the licence cannot be read.
+- **Server (3):**
+  - lifetime renewal refused and refresh after 40 years;
+  - no self-service trial endpoint;
+  - an activation burst larger than the connection pool.
+- **Architecture (2):**
+  - only three handlers are gated;
+  - no environment, settings or SQLite input, and enforcement stays `advisory`.
+
+Four of the new tests (both rollback tests, the activation burst and the diagnostics test) **fail on the previous code** and pass with the fixes.

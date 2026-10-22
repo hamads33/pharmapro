@@ -4,6 +4,8 @@
 
 Installed builds ship in **advisory** mode (nothing blocked), with **no production signing key** and **no licensing server URL**. Production deployment remains prohibited. See [FINAL_RELEASE_GATE.md](FINAL_RELEASE_GATE.md).
 
+The enforcement-readiness pass, the adopted commercial defaults and the full pre-release checklist are in [M5_ENFORCEMENT_READINESS.md](M5_ENFORCEMENT_READINESS.md).
+
 ## Scope delivered
 
 | Requirement                                                                                                                                                  | Delivered                                                           | Where                                                                             |
@@ -28,8 +30,8 @@ Installed builds ship in **advisory** mode (nothing blocked), with **no producti
 | Item                                                                                                                                                                                        | Status                           | Evidence                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------ |
 | Signature, tamper, wrong-key, rotation, states, clock, keys                                                                                                                                 | **PASS** (automated)             | `packages/licensing` (14 tests)                        |
-| Server: activation, idempotency, concurrency, trials, renewal, suspension, revocation, transfer, offline, vendor auth and MFA, roles, CSRF, rate limits, audit, key checks, least privilege | **PASS** (real PostgreSQL)       | `apps/license-server` (15 tests)                       |
-| Desktop: copy and tamper scenarios, clock, sequence, gate, data isolation, shift continuity                                                                                                 | **PASS** (real files and SQLite) | `license-service.test.ts` (12 tests)                   |
+| Server: activation, idempotency, concurrency, trials, renewal, suspension, revocation, transfer, offline, vendor auth and MFA, roles, CSRF, rate limits, audit, key checks, least privilege | **PASS** (real PostgreSQL)       | `apps/license-server` (18 tests)                       |
+| Desktop: copy and tamper scenarios, clock, sequence, gate, data isolation, shift continuity (trusted time), lifetime, restart and restore, support contact                                  | **PASS** (real files and SQLite) | `license-service.test.ts` (18 tests)                   |
 | Desktop E2E, enforce mode against a real licensing server                                                                                                                                   | **PASS** (Linux, Xvfb)           | `m5-licensing.spec.ts` (3 tests)                       |
 | Vendor portal E2E against a real licensing server                                                                                                                                           | **PASS** (Chromium)              | `apps/license-admin/tests` (3 tests)                   |
 | Existing financial, inventory, returns, backup, printer and sync regressions                                                                                                                | **PASS**                         | [M5_LICENSE_TEST_REPORT.md](M5_LICENSE_TEST_REPORT.md) |
@@ -39,7 +41,7 @@ Installed builds ship in **advisory** mode (nothing blocked), with **no producti
 
 ## Gates before enforcing licences in a release
 
-1. The owner approves Q-73 (terms and continuity), Q-74 (enforce), Q-75 (what is blocked) and Q-79 (support contact).
+1. The owner records approval of the adopted defaults Q-73…Q-82 (at least Q-73, Q-74, Q-75 and Q-82) and supplies the support contact (Q-79).
 2. The licensing server is deployed with HTTPS on an authorised host (Q-78), with a separate database and least-privilege role ([runbooks/POSTGRES_DEPLOYMENT.md](runbooks/POSTGRES_DEPLOYMENT.md) applies analogously, with `database/license`).
 3. The production signing key is generated on the server, backed up offline, registered and activated, and its public key added to `PRODUCTION_TRUSTED_KEYS`.
 4. On a Windows PC (W-73…W-80 below), all PASS:

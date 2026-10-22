@@ -75,9 +75,9 @@ These were found by this review and fixed. Each has a test.
 | Contracts                    | 11 passed                                                                                 |
 | Dashboard unit               | 3 passed                                                                                  |
 | API                          | 63 passed, 1 skipped (opt-in benchmark)                                                   |
-| Desktop                      | 241 passed, 3 skipped (opt-in benchmarks)                                                 |
-| Architecture rules           | 9 passed                                                                                  |
-| **Total**                    | **418 passed, 0 failed** (incl. M5: licensing 14, licence server 15)                      |
+| Desktop                      | 247 passed, 3 skipped (opt-in benchmarks)                                                 |
+| Architecture rules           | 15 passed                                                                                 |
+| **Total**                    | **429 passed, 0 failed** (incl. M5: licensing 14, licence server 18)                      |
 | Desktop E2E (Electron, Xvfb) | 54 passed, 19 skipped (opt-in: screenshots, packaged smoke, one review capture), 0 failed |
 | Dashboard E2E                | 12 passed                                                                                 |
 | Vendor licensing portal E2E  | 3 passed                                                                                  |
