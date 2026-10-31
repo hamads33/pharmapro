@@ -836,7 +836,10 @@ describe.skipIf(!testDb)(
       if (options.ageBeforeRestore) {
         // 31 days later: one more sale and sync; pruning moves every older confirmed event into
         // the local archive (Q-67), so the journal alone could no longer repair the cloud.
-        t.setNow('2026-11-21T05:00:00Z');
+        // Journal rows are stamped by SQLite's own clock (the real date), so "31 days later" is
+        // measured from whichever is later: the test's start date or today.
+        const start = Math.max(Date.parse('2026-10-21T05:00:00Z'), Date.now());
+        t.setNow(new Date(start + 31 * 86_400_000).toISOString());
         await sell(t, other.id, other.unitIds.tab);
         before = await drain(t);
       }

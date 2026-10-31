@@ -57,6 +57,18 @@ describe('IPC registration', () => {
 /** Minimal valid-looking inputs so the access check (not validation) decides the outcome. */
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
+  renameOrganization: { name: 'Shifa Group' },
+  createBranch: { code: 'LHR2', name: 'Gulberg' },
+  renameBranch: { branchId: 'br_0000aaaa', name: 'Gulberg' },
+  setBranchActive: { branchId: 'br_0000aaaa', active: false },
+  createCounter: { code: '2', name: 'Counter 2' },
+  renameCounter: { counterId: 'ctr_0000aaaa', name: 'Counter 2' },
+  revokeCounter: { counterId: 'ctr_0000aaaa', reason: 'stolen' },
+  setUserBranchRole: {
+    userId: '00000000-0000-4000-8000-000000000001',
+    branchId: 'br_0000aaaa',
+    role: 'cashier',
+  },
   setupFirstAdmin: undefined,
   changeOwnPassword: { currentPassword: 'x', newPassword: 'abcdefgh', confirmPassword: 'abcdefgh' },
   createUser: {

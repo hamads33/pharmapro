@@ -13,6 +13,7 @@ import { all, one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 import { AppError, validationError } from '../errors';
 import { writeAudit } from './audit';
+import { branchRoleOf, localBranchId } from './organization';
 import type { ActionContext } from './context';
 import { DEFAULT_SCRYPT, hashPassword, verifyPassword } from './password';
 import type { ScryptParams } from './password';
@@ -198,6 +199,23 @@ export class AuthService {
 
   async signIn(input: SignInInput): Promise<SessionUser> {
     const u = await this.checkCredentials(input.username, input.password, 'sign_in');
+    // M6A: staff work only at branches they are authorised for. Administrators hold every
+    // branch. (A database not yet migrated to M6A has no branches: unchanged behaviour.)
+    const branch = localBranchId(this.db);
+    if (branch && u.role !== 'admin' && !branchRoleOf(this.db, u.id, branch)) {
+      writeAudit(this.db, {
+        userId: u.id,
+        action: 'auth.branch_denied',
+        entityType: 'branch',
+        entityId: branch,
+        summary: `"${u.username}" is not authorised for this branch`,
+        at: this.options.now(),
+      });
+      throw new AppError(
+        'FORBIDDEN',
+        'You are not authorised to work at this branch. Ask an administrator or the branch manager.',
+      );
+    }
     writeAudit(this.db, {
       userId: u.id,
       action: 'auth.sign_in',
@@ -289,6 +307,18 @@ export class AuthService {
         ctx.actor.id,
         now,
       );
+      // New staff work at this database's branch until reassigned (M6A).
+      const branch = localBranchId(this.db);
+      if (branch && input.role !== 'admin')
+        run(
+          this.db,
+          `INSERT INTO user_branch_roles (user_id, branch_id, role, granted_at, granted_by)
+           VALUES (?, ?, 'cashier', ?, ?)`,
+          id,
+          branch,
+          now,
+          ctx.actor.id,
+        );
       writeAudit(this.db, {
         userId: ctx.actor.id,
         action: 'user.create',

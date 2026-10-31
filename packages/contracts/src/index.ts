@@ -13,3 +13,4 @@ export * from './sync';
 export * from './backup';
 export * from './licensing';
 export * as owner from './owner';
+export * from './organization';

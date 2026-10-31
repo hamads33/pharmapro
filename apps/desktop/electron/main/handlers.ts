@@ -24,6 +24,7 @@ import type { Fetch } from './services/cloud/engine';
 import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
+import { OrganizationService } from './services/organization';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
 import type { LicenseService } from './services/licensing/license-service';
@@ -85,6 +86,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     ? new AuthService(db, { now, ...(deps.scrypt ? { scrypt: deps.scrypt } : {}) })
     : null;
   const catalog = db ? new CatalogService(db, today) : null;
+  const org = db ? new OrganizationService(db) : null;
   const suppliers = db ? new SupplierService(db) : null;
   const purchasing = db ? new PurchasingService(db, today) : null;
   const inventory = db ? new InventoryService(db, today) : null;
@@ -303,6 +305,16 @@ export function createBackend(deps: HandlerDeps): Backend {
         })(),
         now: now(),
       }),
+
+    getOrganization: (_input, ctx) => need(org).structure(act(ctx)),
+    renameOrganization: (input, ctx) => need(org).renameOrganization(act(ctx), input.name),
+    createBranch: (input, ctx) => need(org).createBranch(act(ctx), input),
+    renameBranch: (input, ctx) => need(org).renameBranch(act(ctx), input),
+    setBranchActive: (input, ctx) => need(org).setBranchActive(act(ctx), input),
+    createCounter: (input, ctx) => need(org).createCounter(act(ctx), input),
+    renameCounter: (input, ctx) => need(org).renameCounter(act(ctx), input),
+    revokeCounter: (input, ctx) => need(org).revokeCounter(act(ctx), input),
+    setUserBranchRole: (input, ctx) => need(org).setUserBranchRole(act(ctx), input),
 
     getLicenseStatus: () => need(licensing).status(),
     activateLicenseOnline: (input, ctx) =>

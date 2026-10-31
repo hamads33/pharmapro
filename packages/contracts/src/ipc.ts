@@ -89,6 +89,17 @@ import {
 } from './returns';
 import { IntegrationState } from './status';
 import {
+  CreateBranchInput,
+  CreateCounterInput,
+  OrganizationStructure,
+  RenameBranchInput,
+  RenameCounterInput,
+  RenameOrganizationInput,
+  RevokeCounterInput,
+  SetBranchActiveInput,
+  SetUserBranchRoleInput,
+} from './organization';
+import {
   ActivateLicenseInput,
   ActivationRequestResult,
   CreateActivationRequestInput,
@@ -118,7 +129,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M5'),
+  milestone: z.literal('M6A'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -302,6 +313,16 @@ export const IPC_SCHEMAS = {
   importLicense: { input: ImportLicenseInput, output: LicenseStatus },
   requestLicenseTransfer: { input: RequestTransferInput, output: TransferRequestResult },
   refreshLicense: { input: NoInput, output: LicenseStatus },
+
+  getOrganization: { input: NoInput, output: OrganizationStructure },
+  renameOrganization: { input: RenameOrganizationInput, output: OrganizationStructure },
+  createBranch: { input: CreateBranchInput, output: OrganizationStructure },
+  renameBranch: { input: RenameBranchInput, output: OrganizationStructure },
+  setBranchActive: { input: SetBranchActiveInput, output: OrganizationStructure },
+  createCounter: { input: CreateCounterInput, output: OrganizationStructure },
+  renameCounter: { input: RenameCounterInput, output: OrganizationStructure },
+  revokeCounter: { input: RevokeCounterInput, output: OrganizationStructure },
+  setUserBranchRole: { input: SetUserBranchRoleInput, output: OrganizationStructure },
 } as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;
 
 export type IpcInput<M extends IpcMethod> = z.input<(typeof IPC_SCHEMAS)[M]['input']>;

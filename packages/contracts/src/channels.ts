@@ -113,6 +113,18 @@ export const IPC_METHODS = {
   importLicense: { channel: 'license:import', access: 'public' },
   requestLicenseTransfer: { channel: 'license:request-transfer', access: 'public' },
   refreshLicense: { channel: 'license:refresh', access: 'signed_in' },
+
+  // Organization, branches and counters (M6A). Signed-in; the main process checks the
+  // branch-scoped permission of every change (organization admin / branch manager).
+  getOrganization: { channel: 'org:get', access: 'signed_in' },
+  renameOrganization: { channel: 'org:rename', access: 'signed_in' },
+  createBranch: { channel: 'org:create-branch', access: 'signed_in' },
+  renameBranch: { channel: 'org:rename-branch', access: 'signed_in' },
+  setBranchActive: { channel: 'org:set-branch-active', access: 'signed_in' },
+  createCounter: { channel: 'org:create-counter', access: 'signed_in' },
+  renameCounter: { channel: 'org:rename-counter', access: 'signed_in' },
+  revokeCounter: { channel: 'org:revoke-counter', access: 'signed_in' },
+  setUserBranchRole: { channel: 'org:set-user-branch-role', access: 'signed_in' },
 } as const satisfies Record<string, { channel: string; access: IpcAccess }>;
 
 export type IpcMethod = keyof typeof IPC_METHODS;

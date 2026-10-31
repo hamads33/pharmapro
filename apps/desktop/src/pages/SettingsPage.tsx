@@ -3,6 +3,7 @@ import {
   DatabaseBackup,
   Info,
   KeyRound,
+  Network,
   Printer,
   ReceiptText,
   ScanBarcode,
@@ -32,6 +33,7 @@ import {
   ReceiptLayoutSection,
 } from '../features/settings/PrintingSections';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
+import { OrganizationSection } from '../features/settings/OrganizationSection';
 import { LicenseSection } from '../features/licensing/LicensePanels';
 import type { Loadable } from '../lib/useSystemStatus';
 
@@ -39,6 +41,7 @@ export type SettingsSection =
   | 'account'
   | 'users'
   | 'activity'
+  | 'organization'
   | 'profile'
   | 'receipt'
   | 'scanner'
@@ -51,6 +54,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'account', label: 'My account', icon: UserRound },
   { id: 'users', label: 'Users & roles', icon: Users },
   { id: 'activity', label: 'Activity log', icon: ScrollText },
+  { id: 'organization', label: 'Organization & branch', icon: Network },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
   { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
@@ -121,6 +125,7 @@ export function SettingsPage({
             {section === 'scanner' && <ScannerSection devices={devices} />}
             {section === 'printer' && <PrinterSection onChanged={onDevicesChanged} />}
             {section === 'backup' && <BackupSection />}
+            {section === 'organization' && <OrganizationSection />}
             {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (
               <>
