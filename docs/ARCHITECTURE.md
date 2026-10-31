@@ -310,6 +310,15 @@ Retry and failure handling: lost response → resend → duplicates recognised �
 - **Deployment kit (`deploy/`, M4C).** Not run on a real server: see `docs/runbooks/POSTGRES_DEPLOYMENT.md`.
 - Build: esbuild bundles to `dist/`. Runtime dependencies stay in `node_modules`.
 
+## Organization, branches and counters (M6A)
+
+- **One branch, one writer.** Each desktop database belongs to exactly one branch (`branches.is_local`) and is that branch's only writer. Under the approved Option A, it runs on the main checkout PC.
+- **Ownership by location.** Existing records belong to the branch because they live in its database.
+- **Roles.** Organization administrators (`users.role = admin`) work at every branch; branch managers and cashiers work only where `user_branch_roles` grants it.
+- **Cloud sync is unchanged until M6D.**
+
+See [adr/ADR-M6.md](adr/ADR-M6.md) and [M6_DEPLOYMENT_OPTION_A.md](M6_DEPLOYMENT_OPTION_A.md).
+
 ## Commercial licensing (M5)
 
 Full description: [M5_LICENSING_ARCHITECTURE.md](M5_LICENSING_ARCHITECTURE.md); security: [M5_LICENSE_SECURITY.md](M5_LICENSE_SECURITY.md).
