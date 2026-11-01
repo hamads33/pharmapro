@@ -5,11 +5,10 @@
 extends: ./electron-builder.yml
 appId: pk.pharmapro.pos.testdata
 productName: PharmaPro POS Test Data
+# The DRAP reference is read from this same file in the test-data edition (index.ts).
 extraResources:
   - from: test-data/drap-catalog.json
     to: test-data/drap-catalog.json
-  - from: test-data/drap-catalog.json
-    to: reference/drap-medicines.json
 nsis:
   oneClick: false
   perMachine: false

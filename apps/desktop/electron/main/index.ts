@@ -312,7 +312,10 @@ void app.whenReady().then(() => {
     // Every installer ships the DRAP list as a reference (development reads the repository copy).
     drap: new DrapReference(
       app.isPackaged
-        ? join(process.resourcesPath, 'reference', 'drap-medicines.json')
+        ? ([
+            join(process.resourcesPath, 'reference', 'drap-medicines.json'),
+            join(process.resourcesPath, 'test-data', 'drap-catalog.json'),
+          ].find((f) => existsSync(f)) ?? null)
         : join(here, '../../test-data/drap-catalog.json'),
     ),
     // Only the test-data installer ships this file; development may point at one explicitly.

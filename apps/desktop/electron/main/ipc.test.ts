@@ -58,6 +58,8 @@ describe('IPC registration', () => {
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   getReportsOverview: { period: 'month' },
+  exportDocument: { kind: 'sales' },
+  searchDrapList: { query: 'panadol' },
   saveBranding: { appName: null, accentHex: null, logo: null, tagline: null },
   openShift: { openingFloatPaisa: 500_000 },
   closeShift: { shiftId: '00000000-0000-4000-8000-000000000002', countedCashPaisa: 0 },
