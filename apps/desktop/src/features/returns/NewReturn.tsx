@@ -116,7 +116,7 @@ function FindReceipt({
   );
   const items = list.data?.items ?? [];
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
+    <section className="rounded-2xl bg-surface shadow-md p-5">
       <h2 className="text-[15px] font-semibold">Find the original receipt</h2>
       <p className="mt-0.5 text-[13px] text-ink-subtle">
         Every return starts from the sale it came from. The original sale is never changed.
@@ -262,7 +262,7 @@ function ReturnForm({
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <section
         aria-label="Items to return"
-        className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface"
+        className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
@@ -470,7 +470,7 @@ function ReturnForm({
 
       <aside aria-label="Refund" className="flex min-h-0 flex-col gap-3">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
-          <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
+          <section className="space-y-3 rounded-2xl bg-surface shadow-md p-4">
             <Segmented
               label="Money"
               value={kind}
@@ -499,7 +499,7 @@ function ReturnForm({
             />
           </section>
 
-          <section className="space-y-2 rounded-xl border border-line bg-surface p-4">
+          <section className="space-y-2 rounded-2xl bg-surface shadow-md p-4">
             <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
               <ShieldCheck aria-hidden className="size-4 text-accent-700" /> Administrator
               authorisation
@@ -531,7 +531,7 @@ function ReturnForm({
             )}
           </section>
         </div>
-        <section className="shrink-0 space-y-3 rounded-xl border border-line bg-surface p-4">
+        <section className="shrink-0 space-y-3 rounded-2xl bg-surface shadow-md p-4">
           <div className="flex items-baseline justify-between">
             <span className="text-[13px] font-medium text-ink-muted">
               {kind === 'refund' ? 'Cash to refund' : 'No money is refunded'}
@@ -610,7 +610,7 @@ function ReturnSaved({ detail, onAnother }: { detail: ReturnDetail; onAnother: (
   return (
     <section
       aria-label="Return saved"
-      className="mx-auto w-full max-w-xl space-y-4 rounded-xl border border-line bg-surface p-6"
+      className="mx-auto w-full max-w-xl space-y-4 rounded-2xl bg-surface shadow-md p-6"
     >
       <div className="flex items-start gap-3">
         <CircleCheck aria-hidden className="mt-0.5 size-7 shrink-0 text-ok-700" />

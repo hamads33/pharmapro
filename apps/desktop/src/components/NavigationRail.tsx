@@ -50,13 +50,19 @@ export const SECONDARY_NAV: NavItem[] = [
 
 export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
 
-/** Narrow labelled rail: keeps checkout space while every section stays one click away. */
+/**
+ * Floating dark icon rail (2026 redesign). Labels stay readable: each button carries its name for
+ * screen readers and a hover tooltip, and the active page is a white tile.
+ */
 export function NavigationRail({
   current,
   onNavigate,
+  logo,
 }: {
   current: PageId;
   onNavigate: (id: PageId) => void;
+  /** The pharmacy's logo (data URL) from Settings › Branding, or null for the PharmaPro mark. */
+  logo?: string | null;
 }) {
   const renderItem = (item: NavItem) => {
     const active = item.id === current;
@@ -67,36 +73,45 @@ export function NavigationRail({
           type="button"
           onClick={() => onNavigate(item.id)}
           aria-current={active ? 'page' : undefined}
+          aria-label={item.label}
           title={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
           className={cx(
-            'relative flex h-[3.25rem] w-full flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium transition-colors [@media(max-height:720px)]:h-12',
+            'group relative mx-auto flex size-11 items-center justify-center rounded-[14px] transition-all',
             active
-              ? 'bg-accent-50 text-accent-700'
-              : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
+              ? 'bg-white text-night shadow-md'
+              : 'text-white/60 hover:bg-white/10 hover:text-white',
           )}
         >
-          {active && (
-            <span
-              aria-hidden
-              className="absolute top-2.5 bottom-2.5 -left-2 w-[3px] rounded-r bg-accent-600"
-            />
-          )}
-          <Icon aria-hidden className="size-5" strokeWidth={active ? 2.25 : 1.75} />
-          <span className="leading-none">{item.label}</span>
+          <Icon aria-hidden className="size-[1.2rem]" strokeWidth={active ? 2.25 : 1.75} />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-full z-20 ml-3 hidden rounded-lg bg-night px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white shadow-lg group-hover:block"
+          >
+            {item.label}
+            {item.shortcut ? <span className="ml-1.5 text-white/50">{item.shortcut}</span> : null}
+          </span>
         </button>
       </li>
     );
   };
 
   return (
-    <nav
-      aria-label="Main"
-      className="flex w-[5.25rem] shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-surface px-2 py-2"
-    >
-      <ul className="space-y-0.5">{PRIMARY_NAV.map(renderItem)}</ul>
-      <ul className="mt-2 space-y-0.5 border-t border-line pt-2">
-        {SECONDARY_NAV.map(renderItem)}
-      </ul>
+    <nav aria-label="Main" className="flex shrink-0 flex-col py-3 pl-3">
+      <div className="flex w-[4.25rem] flex-1 flex-col justify-between rounded-[22px] bg-night py-3 shadow-lg">
+        <div>
+          <div className="mx-auto mb-4 flex size-11 items-center justify-center overflow-hidden rounded-[14px] bg-white/10">
+            {logo ? (
+              <img src={logo} alt="" className="size-full object-cover" />
+            ) : (
+              <span aria-hidden className="text-lg font-semibold text-white">
+                ✳
+              </span>
+            )}
+          </div>
+          <ul className="space-y-1.5">{PRIMARY_NAV.map(renderItem)}</ul>
+        </div>
+        <ul className="space-y-1.5 pt-3">{SECONDARY_NAV.map(renderItem)}</ul>
+      </div>
     </nav>
   );
 }

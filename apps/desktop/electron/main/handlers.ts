@@ -1,5 +1,6 @@
 import type {
   AppInfo,
+  Branding,
   DeviceStatus,
   IpcResult,
   LocalDatabaseStatus,
@@ -32,6 +33,8 @@ import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 import { OrganizationService } from './services/organization';
 import { attribution, localPlace, ShiftService } from './services/shifts';
+import { ReportsService } from './services/reports';
+import { readBranding, saveBranding } from './services/branding';
 import type { LanControl } from './lan/control';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
@@ -55,6 +58,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** Branding changed: the main process updates the window title and icon. */
+  onBrandingChanged?: (b: Branding) => void;
   /** A new PC joins a branch as an extra counter (M6B); restarts the app in counter mode. */
   join?: (input: { address: string; code: string }) => Promise<IpcResult<'joinBranch'>>;
   /** Test-data builds only: catalogue preloaded on first-time setup (services/test-catalog). */
@@ -111,6 +116,7 @@ export function createBackend(deps: HandlerDeps): Backend {
   const catalog = db ? new CatalogService(db, today) : null;
   const org = db ? new OrganizationService(db) : null;
   const shifts = db && auth ? new ShiftService(db, auth) : null;
+  const reports = db ? new ReportsService(db, today) : null;
   const mainCounter = () => {
     const here = localPlace(db ?? unavailable());
     if (!here) throw new AppError('UNAVAILABLE', 'This database has no counter identity yet.');
@@ -355,6 +361,13 @@ export function createBackend(deps: HandlerDeps): Backend {
     revokeCounter: (input, ctx) => need(org).revokeCounter(act(ctx), input),
     setUserBranchRole: (input, ctx) => need(org).setUserBranchRole(act(ctx), input),
 
+    getReportsOverview: (input) => need(reports).overview(input.period),
+    getBranding: () => readBranding(db),
+    saveBranding: (input, ctx) => {
+      const b = saveBranding(db ?? unavailable(), act(ctx), input);
+      deps.onBrandingChanged?.(b);
+      return b;
+    },
     getCurrentShift: () => {
       const here = localPlace(db ?? unavailable());
       return { shift: here ? need(shifts).current(here.counterId) : null };

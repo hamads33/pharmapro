@@ -175,7 +175,7 @@ export function PurchaseForm({
         <div className="space-y-4 px-4 py-4 xl:px-6">
           <section
             aria-label="Invoice"
-            className="grid gap-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
+            className="grid gap-3 rounded-2xl bg-surface shadow-md p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]"
           >
             <div>
               <SelectField
@@ -231,7 +231,7 @@ export function PurchaseForm({
             />
           </section>
 
-          <section aria-label="Items" className="rounded-xl border border-line bg-surface">
+          <section aria-label="Items" className="rounded-2xl bg-surface shadow-md">
             <div className="border-b border-line p-3">
               <ProductPicker
                 inputRef={pickerRef}

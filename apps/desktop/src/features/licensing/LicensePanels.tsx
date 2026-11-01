@@ -352,7 +352,7 @@ function FileActivation({
             readOnly
             value={request}
             rows={4}
-            className="w-full rounded-md border border-line-strong bg-surface-muted p-2 font-mono text-xs break-all"
+            className="w-full rounded-full border border-line bg-surface-muted p-2 font-mono text-xs break-all"
             data-selectable
           />
           <Button
@@ -590,7 +590,7 @@ export function LicenseSection({ onChanged }: { onChanged?: () => void }) {
   if (!status) return <p className="text-sm text-ink-subtle">Reading the licence…</p>;
   return (
     <>
-      <section className="rounded-xl border border-line bg-surface">
+      <section className="rounded-2xl bg-surface shadow-md">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="text-[15px] font-semibold">Licence</h2>
           <LicenseBadge status={status} />
@@ -618,7 +618,7 @@ export function LicenseSection({ onChanged }: { onChanged?: () => void }) {
           )}
         </div>
       </section>
-      <section className="rounded-xl border border-line bg-surface">
+      <section className="rounded-2xl bg-surface shadow-md">
         <div className="border-b border-line px-5 py-3">
           <h2 className="text-[15px] font-semibold">Activate, renew or move the licence</h2>
         </div>

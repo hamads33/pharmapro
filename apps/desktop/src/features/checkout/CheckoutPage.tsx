@@ -282,7 +282,7 @@ export function CheckoutPage({
   };
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0 gap-1 pr-3 pb-3">
       <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col">
         <CheckoutNoticeStrip session={session} isAdmin={isAdmin} />
 
@@ -319,7 +319,7 @@ export function CheckoutPage({
           </div>
         </div>
 
-        <div className="mx-5 mb-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+        <div className="mx-5 mb-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md">
           {outcome?.kind === 'results' && (
             <>
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-muted px-4 text-xs text-ink-subtle">

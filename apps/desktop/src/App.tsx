@@ -17,6 +17,7 @@ import { PurchasesPage } from './features/purchases/PurchasesPage';
 import { SuppliersPage } from './features/suppliers/SuppliersPage';
 import { AuthContext } from './lib/auth';
 import { call } from './lib/bridge';
+import { useBranding } from './lib/branding';
 import { isEditableTarget } from './lib/keyboard';
 import { useIpcQuery } from './lib/useIpcQuery';
 import { useSystemStatus } from './lib/useSystemStatus';
@@ -126,6 +127,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   // user's draft so locking the screen or a restart never loses it.
   const session = useCheckoutSession(status.refresh);
   const profile = useIpcQuery('getPharmacyProfile', undefined);
+  const { branding } = useBranding();
 
   const lock = useCallback(async () => {
     if (await session.flush()) onLock();
@@ -200,6 +202,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
       <TopStatusBar
         user={user}
         pharmacyName={profile.data ? profile.data.name || null : undefined}
+        appName={branding.appName}
         devices={status.devices}
         sync={status.sync}
         onOpenDevices={() => {
@@ -220,7 +223,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         />
       )}
       <div className="flex min-h-0 flex-1">
-        <NavigationRail current={page} onNavigate={navigate} />
+        <NavigationRail current={page} onNavigate={navigate} logo={branding.logo} />
         <main className="min-w-0 flex-1" aria-label={page}>
           {page === 'checkout' && (
             <CheckoutPage

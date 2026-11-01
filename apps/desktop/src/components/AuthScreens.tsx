@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { SessionUser } from '@pharmapro/contracts';
 import { call } from '../lib/bridge';
+import { useBranding } from '../lib/branding';
 import { Button } from './Button';
 import { TextField, useFieldErrors } from './form';
 import { Notice } from './Notice';
@@ -23,45 +24,85 @@ export function AuthFrame({
   wide?: boolean;
   children: ReactNode;
 }) {
-  // Centred when it fits; when the window is shorter than the card the page scrolls from the
-  // top instead of cutting the top off (flex centring inside a scroll box clips the overflow).
+  const { branding } = useBranding();
+  // Split screen: a branded panel beside the form. When the window is short, the page scrolls
+  // from the top instead of cutting the top off.
   return (
     <main className="h-full overflow-y-auto bg-canvas">
-      <div className="flex min-h-full items-center justify-center p-6">
-        <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-sm'}`}>
-          <div className="mb-5 flex items-center gap-2.5">
-            <div
-              aria-hidden
-              className="flex size-9 items-center justify-center rounded-lg bg-accent-600 text-white"
-            >
-              <svg
-                viewBox="0 0 20 20"
-                className="size-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              >
-                <path d="M10 4v12M4 10h12" />
-              </svg>
+      <div className="flex min-h-full gap-4 p-4">
+        <aside className="relative hidden w-[38%] max-w-xl shrink-0 overflow-hidden rounded-[28px] bg-night p-10 text-white lg:flex lg:flex-col lg:justify-between">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-accent-500 opacity-40 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-sky-400 opacity-20 blur-3xl"
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-xl">
+              {branding.logo ? (
+                <img src={branding.logo} alt="" className="size-full object-cover" />
+              ) : (
+                <span aria-hidden>✳</span>
+              )}
             </div>
             <div className="leading-tight">
-              <p className="text-[15px] font-semibold text-ink">PharmaPro POS</p>
-              <p className="text-xs text-ink-subtle">Works offline · this computer only</p>
+              <p className="text-lg font-semibold">{branding.appName ?? 'PharmaPro POS'}</p>
+              <p className="text-sm text-white/60">
+                {branding.tagline ?? 'Pharmacy point of sale'}
+              </p>
             </div>
           </div>
-          <section className="rounded-xl border border-line bg-surface p-6 shadow-md">
-            <div className="mb-4 flex items-start gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700 [&>svg]:size-4.5">
-                {icon}
+          <div className="relative">
+            <p className="text-[34px] leading-tight font-light">
+              Fast checkout.
+              <br />
+              Every batch and expiry in check.
+            </p>
+            <ul className="mt-6 space-y-2 text-sm text-white/70">
+              <li>• Works offline: sales never wait for the internet</li>
+              <li>• FEFO stock, expiry alerts and returns built in</li>
+              <li>• Encrypted backups and cloud sync when you choose</li>
+            </ul>
+          </div>
+          <p className="relative text-xs text-white/40">Your records stay on this computer.</p>
+        </aside>
+        <div className="flex flex-1 items-center justify-center py-6">
+          <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
+            <div className="mb-5 flex items-center gap-2.5 lg:hidden">
+              <div
+                aria-hidden
+                className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-night text-white"
+              >
+                {branding.logo ? (
+                  <img src={branding.logo} alt="" className="size-full object-cover" />
+                ) : (
+                  '✳'
+                )}
               </div>
-              <div>
-                <h1 className="text-base font-semibold text-ink">{title}</h1>
-                <p className="text-[13px] text-ink-subtle">{subtitle}</p>
+              <div className="leading-tight">
+                <p className="text-[15px] font-semibold text-ink">
+                  {branding.appName ?? 'PharmaPro POS'}
+                </p>
+                <p className="text-xs text-ink-subtle">Works offline · this computer only</p>
               </div>
             </div>
-            {children}
-          </section>
+            <section className="rounded-[28px] bg-surface p-8 shadow-lg">
+              <div className="mb-6 flex items-start gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-accent-700 [&>svg]:size-5">
+                  {icon}
+                </div>
+                <div>
+                  <h1 className="text-[22px] leading-tight font-normal tracking-tight text-ink">
+                    {title}
+                  </h1>
+                  <p className="mt-0.5 text-[13px] text-ink-subtle">{subtitle}</p>
+                </div>
+              </div>
+              {children}
+            </section>
+          </div>
         </div>
       </div>
     </main>

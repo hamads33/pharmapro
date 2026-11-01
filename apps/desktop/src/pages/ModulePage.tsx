@@ -48,14 +48,14 @@ export function DisabledSearch({ placeholder }: { placeholder: string }) {
       aria-label={placeholder}
       disabled
       placeholder={placeholder}
-      className="h-9 w-72 max-w-full rounded-md border border-line-strong bg-surface-muted px-3 text-sm placeholder:text-ink-disabled disabled:cursor-not-allowed"
+      className="h-9 w-72 max-w-full rounded-full border border-line bg-surface-muted px-3 text-sm placeholder:text-ink-disabled disabled:cursor-not-allowed"
     />
   );
 }
 
 export function FilterTabs({ tabs }: { tabs: string[] }) {
   return (
-    <div role="tablist" aria-label="Filters" className="flex rounded-lg bg-surface-sunken p-0.5">
+    <div role="tablist" aria-label="Filters" className="flex rounded-full bg-surface p-1 shadow-sm">
       {tabs.map((t, i) => (
         <button
           key={t}
@@ -64,8 +64,8 @@ export function FilterTabs({ tabs }: { tabs: string[] }) {
           disabled={i !== 0}
           className={
             i === 0
-              ? 'h-8 rounded-md bg-surface px-3 text-[13px] font-medium text-ink shadow-sm'
-              : 'h-8 rounded-md px-3 text-[13px] font-medium text-ink-subtle disabled:cursor-not-allowed'
+              ? 'h-8 rounded-full bg-night px-4 text-[13px] font-medium text-white'
+              : 'h-8 rounded-full px-4 text-[13px] font-medium text-ink-subtle disabled:cursor-not-allowed'
           }
         >
           {t}

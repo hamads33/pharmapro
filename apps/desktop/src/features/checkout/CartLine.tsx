@@ -84,7 +84,7 @@ export function CartLine({
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <div className="flex items-center rounded-md border border-line-strong bg-surface">
+          <div className="flex items-center rounded-full border border-line bg-surface">
             <button
               type="button"
               aria-label={`Decrease quantity of ${name}`}

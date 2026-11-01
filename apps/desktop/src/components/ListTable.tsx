@@ -47,7 +47,7 @@ export function ListTable<T>({
   rowClassName?: (row: T) => string | undefined;
 }) {
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface">
+    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-surface shadow-md">
       <div className="min-h-0 flex-1 overflow-auto" aria-busy={loading || undefined}>
         <table className="w-full table-fixed border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
@@ -159,7 +159,7 @@ export function SearchBox({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-9 w-80 max-w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+      className="h-9 w-80 max-w-full min-w-0 rounded-full border border-line bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
     />
   );
 }
@@ -176,7 +176,11 @@ export function Segmented<V extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-surface-sunken p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex rounded-full bg-surface p-1 shadow-sm"
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -185,8 +189,8 @@ export function Segmented<V extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
-            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-ink-subtle hover:text-ink',
+            'h-8 rounded-full px-4 text-[13px] font-medium whitespace-nowrap transition-colors',
+            value === o.value ? 'bg-night text-white' : 'text-ink-subtle hover:text-ink',
           )}
         >
           {o.label}

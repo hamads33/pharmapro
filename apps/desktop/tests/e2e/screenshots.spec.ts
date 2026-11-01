@@ -68,7 +68,7 @@ for (const size of SIZES) {
 
     await nav(page, 'Purchases');
     await page.getByRole('button', { name: 'New purchase' }).click();
-    await page.getByLabel('Supplier').selectOption({ index: 1 });
+    await page.getByLabel('Supplier', { exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Invoice no.').fill('SD-55821');
     for (const [code, name, qty, batch, exp, cost] of [
       ['2900000000014', 'Paramol 500 mg', '5', 'PM-2410', '10/2028', '520'],

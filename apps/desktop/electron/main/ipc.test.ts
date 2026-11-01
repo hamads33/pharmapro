@@ -57,6 +57,8 @@ describe('IPC registration', () => {
 /** Minimal valid-looking inputs so the access check (not validation) decides the outcome. */
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
+  getReportsOverview: { period: 'month' },
+  saveBranding: { appName: null, accentHex: null, logo: null, tagline: null },
   openShift: { openingFloatPaisa: 500_000 },
   closeShift: { shiftId: '00000000-0000-4000-8000-000000000002', countedCashPaisa: 0 },
   setLanEnabled: { enabled: true },

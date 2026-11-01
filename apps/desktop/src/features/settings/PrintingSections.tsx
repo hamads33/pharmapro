@@ -38,7 +38,7 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-5 py-2.5">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {aside}

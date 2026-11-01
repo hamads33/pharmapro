@@ -25,7 +25,7 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {aside}
@@ -417,7 +417,7 @@ export function ActivityLogSection() {
           aria-label="Filter activity"
           value={entity}
           onChange={(e) => setEntity(e.target.value)}
-          className="h-8 rounded-md border border-line-strong bg-surface px-2 text-[13px]"
+          className="h-8 rounded-full border border-line bg-surface px-2 text-[13px]"
         >
           <option value="">All activity</option>
           <option value="product">Products</option>

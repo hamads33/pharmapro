@@ -14,9 +14,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-accent-600 text-white shadow-sm hover:bg-accent-700 active:bg-accent-800 disabled:bg-surface-sunken disabled:text-ink-disabled disabled:shadow-none',
+    'bg-night text-white shadow-md hover:bg-night-soft active:bg-black disabled:bg-surface-sunken disabled:text-ink-disabled disabled:shadow-none',
   secondary:
-    'bg-surface text-ink border border-line-strong shadow-xs hover:bg-surface-muted active:bg-surface-sunken disabled:text-ink-disabled disabled:bg-surface-muted',
+    'bg-surface text-ink border border-line-strong hover:border-ink-disabled hover:bg-surface-muted active:bg-surface-sunken disabled:text-ink-disabled disabled:bg-surface-muted',
   ghost:
     'text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:text-ink-disabled disabled:bg-transparent',
   danger:
@@ -24,10 +24,10 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-2.5 text-[13px] gap-1.5 rounded-md',
-  md: 'h-9 px-3 text-sm gap-2 rounded-md',
-  lg: 'h-11 px-4 text-[15px] gap-2 rounded-lg',
-  xl: 'h-14 px-5 text-base gap-2.5 rounded-lg',
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-full',
+  md: 'h-10 px-4 text-sm gap-2 rounded-full',
+  lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl',
+  xl: 'h-14 px-6 text-base gap-2.5 rounded-2xl',
 };
 
 /** Action hierarchy is communicated by variant; disabled buttons must sit next to a reason. */

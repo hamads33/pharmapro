@@ -174,7 +174,7 @@ export function SyncCenterPage({
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl space-y-4 px-6 py-5">
-          <section aria-label="Sync status" className="rounded-xl border border-line bg-surface">
+          <section aria-label="Sync status" className="rounded-2xl bg-surface shadow-md">
             <div className="flex items-start gap-3 border-b border-line px-5 py-4">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-muted">
                 {paired && s?.phase !== 'offline' ? (
@@ -304,7 +304,7 @@ export function SyncCenterPage({
           {paired && s && (
             <section
               aria-label="This computer's connection"
-              className="rounded-xl border border-line bg-surface px-5 py-4"
+              className="rounded-2xl bg-surface shadow-md px-5 py-4"
             >
               <h2 className="text-[15px] font-semibold">This computer’s connection</h2>
               <dl className="mt-2 grid gap-x-6 gap-y-1 text-[13px] sm:grid-cols-[10rem_1fr]">
@@ -446,7 +446,7 @@ function PairForm({
   return (
     <section
       aria-label="Pair with the cloud"
-      className="rounded-xl border border-line bg-surface px-5 py-4"
+      className="rounded-2xl bg-surface shadow-md px-5 py-4"
     >
       <h2 className="text-[15px] font-semibold">Pair this computer with the cloud</h2>
       <p className="mt-0.5 text-[13px] text-ink-subtle">
@@ -518,7 +518,7 @@ function Comparison({ rec }: { rec: NonNullable<SyncStatus['lastReconciliation']
   return (
     <section
       aria-label="Comparison with the cloud"
-      className="rounded-xl border border-line bg-surface px-5 py-4"
+      className="rounded-2xl bg-surface shadow-md px-5 py-4"
     >
       <div className="flex flex-wrap items-center gap-2">
         {rec.matched ? (

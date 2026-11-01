@@ -18,7 +18,7 @@ export function FormField({
       <input
         id={id}
         aria-describedby={hint ? hintId : undefined}
-        className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-disabled"
+        className="h-9 rounded-full border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-disabled"
         {...input}
       />
       {hint && (

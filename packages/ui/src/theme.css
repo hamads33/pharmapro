@@ -1,5 +1,6 @@
 /*
- * PharmaPro design tokens. Light, restrained clinical-retail theme with one teal accent.
+ * PharmaPro design tokens. Soft grey canvas, floating white cards, dark chrome and a lavender accent (2026 redesign);
+ * the accent follows the pharmacy's brand colour.
  * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
  * Inter is bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
  */
@@ -9,58 +10,63 @@
   --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  /* Neutrals: slightly cool greys, off-white canvas, white working surfaces. */
-  --color-canvas: #f3f4f6;
+  /* Neutrals: soft grey canvas, white floating cards, near-black ink (2026 redesign). */
+  --color-canvas: #ececef;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8f9fb;
-  --color-surface-sunken: #eef0f3;
-  --color-line: #e2e5ea;
-  --color-line-strong: #c9ced6;
-  --color-ink: #121721;
-  --color-ink-muted: #475161;
-  --color-ink-subtle: #5f6b7a;
-  --color-ink-disabled: #8a94a3;
+  --color-surface-muted: #f6f6f8;
+  --color-surface-sunken: #efeff3;
+  --color-line: #ebebf0;
+  --color-line-strong: #d6d6de;
+  --color-ink: #141418;
+  --color-ink-muted: #4a4a55;
+  --color-ink-subtle: #6b6b78;
+  --color-ink-disabled: #9a9aa6;
+  /* The dark chrome (sidebar, primary actions, dark stat cards). */
+  --color-night: #18181c;
+  --color-night-soft: #26262c;
 
-  /* Accent: deep teal. 600 on white = 5.6:1, 700 = 7.4:1 (WCAG AA). */
-  --color-accent-50: #effaf8;
-  --color-accent-100: #d3f1ec;
-  --color-accent-200: #a8e2d9;
-  --color-accent-500: #14897d;
-  --color-accent-600: #0e766b;
-  --color-accent-700: #0b5f57;
-  --color-accent-800: #0a4b45;
+  /* Accent: lavender-violet. 600 on white = 5.3:1, 700 = 7.0:1 (WCAG AA). Overridden at run time
+     by the pharmacy's own brand colour (Settings › Branding). */
+  --color-accent-50: #f4f2fd;
+  --color-accent-100: #e8e4fb;
+  --color-accent-200: #d0c9f5;
+  --color-accent-500: #8b7fd6;
+  --color-accent-600: #6a5bc4;
+  --color-accent-700: #5546a8;
+  --color-accent-800: #43378a;
 
   /* Semantic status colours. Always paired with text/icon, never colour alone. */
-  --color-ok-50: #effaf3;
+  --color-ok-50: #edf9f1;
   --color-ok-200: #b5e3c6;
   --color-ok-600: #15803d;
   --color-ok-700: #126b34;
-  --color-warn-50: #fff8eb;
+  --color-warn-50: #fff7ea;
   --color-warn-200: #f8dca6;
   --color-warn-600: #b45309;
   --color-warn-700: #92400e;
   --color-danger-50: #fef2f2;
   --color-danger-200: #f5c2c2;
-  --color-danger-600: #b91c1c;
+  --color-danger-600: #c0262d;
   --color-danger-700: #991b1b;
-  --color-info-50: #eff5ff;
+  --color-info-50: #eef4ff;
   --color-info-600: #1d4ed8;
 
-  /* Preview marker: violet so it is never mistaken for an error or success state. */
+  /* Preview marker: amber-violet so it is never mistaken for an error or success state. */
   --color-preview-50: #f5f3ff;
   --color-preview-200: #ddd6fe;
   --color-preview-600: #6d28d9;
   --color-preview-700: #5b21b6;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
 
-  --shadow-xs: 0 1px 0 rgb(18 23 33 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(18 23 33 / 0.06), 0 1px 1px rgb(18 23 33 / 0.03);
-  --shadow-md: 0 4px 12px rgb(18 23 33 / 0.08), 0 1px 3px rgb(18 23 33 / 0.06);
-  --shadow-lg: 0 16px 40px rgb(18 23 33 / 0.16), 0 2px 6px rgb(18 23 33 / 0.08);
+  --shadow-xs: 0 1px 0 rgb(20 20 24 / 0.03);
+  --shadow-sm: 0 1px 2px rgb(20 20 24 / 0.05);
+  --shadow-md: 0 6px 20px rgb(20 20 24 / 0.06), 0 1px 3px rgb(20 20 24 / 0.04);
+  --shadow-lg: 0 24px 60px rgb(20 20 24 / 0.16), 0 4px 12px rgb(20 20 24 / 0.06);
 
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
@@ -93,4 +99,13 @@
 @utility tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum', 'cv11';
+}
+
+/* Diagonal stripes, used for "previous period" bars and decorative chart fills. */
+@utility stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(20 20 24 / 0.1) 0 2px,
+    transparent 2px 6px
+  );
 }

@@ -28,7 +28,7 @@ function Chip({
       onClick={onClick}
       title={detail}
       aria-label={`${name}: ${stateLabel[state]}. ${detail}`}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2 text-xs text-ink-muted hover:bg-surface-muted [&>svg]:size-3.5 [&>svg]:text-ink-subtle"
+      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs text-ink-muted shadow-sm hover:shadow-md [&>svg]:size-3.5 [&>svg]:text-ink-subtle"
     >
       {icon}
       <span className="font-medium text-ink">{name}</span>
@@ -47,6 +47,7 @@ export function TopStatusBar({
   onLock,
   pharmacyName,
   user,
+  appName,
 }: {
   devices: Loadable<DeviceStatus>;
   sync: Loadable<SyncStatus>;
@@ -57,6 +58,8 @@ export function TopStatusBar({
   /** undefined while loading; null when no profile is set up. */
   pharmacyName: string | null | undefined;
   user: SessionUser;
+  /** Custom application name (Settings › Branding). */
+  appName?: string | null;
 }) {
   const now = useNow();
   const stateOf = <T,>(l: Loadable<T>, pick: (v: T) => IndicatorState): IndicatorState =>
@@ -65,11 +68,11 @@ export function TopStatusBar({
     l.state === 'loaded' ? pick(l.value) : l.state === 'failed' ? l.message : 'Checking…';
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface pr-3 pl-4">
+    <header className="flex h-16 shrink-0 items-center gap-3 pr-5 pl-5">
       <div className="flex min-w-0 items-center gap-2.5">
         <div
           aria-hidden
-          className="flex size-7 items-center justify-center rounded-lg bg-accent-600 text-white"
+          className="flex size-9 items-center justify-center rounded-xl bg-night text-white"
         >
           <svg
             viewBox="0 0 20 20"
@@ -83,7 +86,9 @@ export function TopStatusBar({
           </svg>
         </div>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold tracking-tight text-ink">PharmaPro</span>
+          <span className="text-[17px] font-semibold tracking-tight text-ink">
+            {appName ?? 'PharmaPro'}
+          </span>
           <span className="text-xs font-medium text-ink-subtle">POS</span>
         </div>
         <span aria-hidden className="mx-1 h-5 w-px bg-line" />
@@ -132,7 +137,7 @@ export function TopStatusBar({
         <button
           type="button"
           onClick={onShowShortcuts}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-muted hover:bg-surface-sunken"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink-muted shadow-sm hover:shadow-md"
         >
           <Keyboard aria-hidden className="size-4" />
           <span className="hidden min-[1500px]:inline">Shortcuts</span>

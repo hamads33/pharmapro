@@ -125,7 +125,7 @@ export function CounterConnections({
   );
 
   return (
-    <section className="rounded-xl border border-line bg-surface" data-testid="counter-connections">
+    <section className="rounded-2xl bg-surface shadow-md" data-testid="counter-connections">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Extra checkout counters</h2>
         {lan && (
@@ -277,7 +277,7 @@ export function ShiftSection() {
   };
 
   return (
-    <section className="rounded-xl border border-line bg-surface" data-testid="shift">
+    <section className="rounded-2xl bg-surface shadow-md" data-testid="shift">
       <div className="border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Shift &amp; cash drawer</h2>
       </div>

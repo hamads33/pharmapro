@@ -139,7 +139,7 @@ export function ProductPicker({
           id={listId}
           role="listbox"
           aria-label="Matching products"
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-lg"
+          className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-[20px] bg-surface shadow-md py-1 shadow-lg"
         >
           {items.length === 0 ? (
             <li className="px-3 py-2 text-sm text-ink-subtle">No active product matches</li>

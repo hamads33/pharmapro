@@ -1,0 +1,101 @@
+import { z } from 'zod';
+
+/** Local reports (desktop), computed from this branch's saved records only. */
+export const ReportPeriod = z.enum(['today', 'week', 'month', 'year']);
+export type ReportPeriod = z.infer<typeof ReportPeriod>;
+
+export const ReportsOverviewInput = z.object({ period: ReportPeriod.default('month') }).strict();
+
+export const ReportsOverview = z.object({
+  period: ReportPeriod,
+  from: z.string(),
+  to: z.string(),
+  salesCount: z.number().int(),
+  revenuePaisa: z.number().int(),
+  /** The same length of time just before `from`. */
+  previousRevenuePaisa: z.number().int(),
+  previousSalesCount: z.number().int(),
+  returnsCount: z.number().int(),
+  refundsPaisa: z.number().int(),
+  averageBillPaisa: z.number().int(),
+  series: z.array(
+    z.object({
+      label: z.string(),
+      date: z.string(),
+      revenuePaisa: z.number().int(),
+      refundsPaisa: z.number().int(),
+      salesCount: z.number().int(),
+    }),
+  ),
+  topProducts: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      genericName: z.string().nullable(),
+      quantityBase: z.number().int(),
+      basePlural: z.string(),
+      revenuePaisa: z.number().int(),
+      onHandBase: z.number().int(),
+    }),
+  ),
+  recent: z.array(
+    z.object({
+      saleId: z.string(),
+      receiptNo: z.string(),
+      cashierName: z.string(),
+      totalPaisa: z.number().int(),
+      completedAt: z.string(),
+      lineCount: z.number().int(),
+      returned: z.boolean(),
+    }),
+  ),
+  stock: z.object({
+    activeProducts: z.number().int(),
+    lowStock: z.number().int(),
+    nearExpiryBatches: z.number().int(),
+    expiredBatches: z.number().int(),
+  }),
+  byCashier: z.array(
+    z.object({ name: z.string(), salesCount: z.number().int(), revenuePaisa: z.number().int() }),
+  ),
+});
+export type ReportsOverview = z.infer<typeof ReportsOverview>;
+
+/** The pharmacy's own look (Settings › Branding). Nulls mean PharmaPro defaults. */
+export const Branding = z.object({
+  appName: z.string().nullable(),
+  accentHex: z.string().nullable(),
+  logo: z.string().nullable(),
+  tagline: z.string().nullable(),
+});
+export type Branding = z.infer<typeof Branding>;
+export const SaveBrandingInput = z
+  .object({
+    appName: z
+      .string()
+      .trim()
+      .max(40)
+      .nullable()
+      .transform((v) => (v ? v : null)),
+    accentHex: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^#[0-9a-f]{6}$/, 'Choose a colour like #6a5bc4')
+      .nullable(),
+    logo: z
+      .string()
+      .max(560_000, 'The logo is too large: use an image under 400 KB')
+      .regex(
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/,
+        'Use a PNG, JPEG or WebP image',
+      )
+      .nullable(),
+    tagline: z
+      .string()
+      .trim()
+      .max(80)
+      .nullable()
+      .transform((v) => (v ? v : null)),
+  })
+  .strict();

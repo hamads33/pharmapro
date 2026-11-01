@@ -62,10 +62,10 @@ export function Dialog({
         if (e.target === ref.current && !sheet) onClose();
       }}
       className={cx(
-        'border border-line bg-surface p-0 text-ink shadow-lg',
+        'border-0 bg-surface p-0 text-ink shadow-lg',
         sheet
-          ? `my-0 mr-0 ml-auto h-dvh max-h-dvh w-[min(100%,calc(100vw-5.25rem))] ${width} rounded-none border-y-0 border-r-0`
-          : `m-auto w-[calc(100%-2rem)] ${width} rounded-xl`,
+          ? `my-0 mr-0 ml-auto h-dvh max-h-dvh w-[min(100%,calc(100vw-5.25rem))] ${width} rounded-l-[24px]`
+          : `m-auto w-[calc(100%-2rem)] ${width} rounded-[24px]`,
       )}
     >
       {open && (
@@ -90,7 +90,7 @@ export function Dialog({
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-4">
               {footer}
             </div>
           )}

@@ -56,7 +56,7 @@ export function BackupSection() {
   const latest = status.backups.find((b) => b.intact && b.check.ok);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-line bg-surface">
+      <section className="rounded-2xl bg-surface shadow-md">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="text-[15px] font-semibold">Backup</h2>
           <BackupBadge status={status} />
@@ -203,7 +203,7 @@ function BackupSettingsForm({ status, onSaved }: { status: BackupStatus; onSaved
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<string | null>(null);
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Backup settings</h2>
       </div>
@@ -295,7 +295,7 @@ export function RestorePanel({
   const [working, setWorking] = useState(false);
   const pending = status.pendingRestore;
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Restore from a backup</h2>
       </div>
@@ -523,7 +523,7 @@ function PassphraseForm({ status, onSaved }: { status: BackupStatus; onSaved: ()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [working, setWorking] = useState(false);
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Recovery passphrase (encrypted copies)</h2>
         <span
@@ -632,7 +632,7 @@ export function ReadinessChecklist() {
   const [error, setError] = useState<string | null>(null);
   if (!isAdmin) return null;
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">Release readiness</h2>
         <Button

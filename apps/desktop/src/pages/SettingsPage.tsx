@@ -4,6 +4,7 @@ import {
   Info,
   KeyRound,
   Network,
+  Palette,
   Wallet,
   Printer,
   ReceiptText,
@@ -35,6 +36,7 @@ import {
 } from '../features/settings/PrintingSections';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
 import { OrganizationSection } from '../features/settings/OrganizationSection';
+import { BrandingSection } from '../features/settings/BrandingSection';
 import { ShiftSection } from '../features/lan/LanPanels';
 import { LicenseSection } from '../features/licensing/LicensePanels';
 import type { Loadable } from '../lib/useSystemStatus';
@@ -44,6 +46,7 @@ export type SettingsSection =
   | 'users'
   | 'activity'
   | 'organization'
+  | 'branding'
   | 'shift'
   | 'profile'
   | 'receipt'
@@ -60,6 +63,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'shift', label: 'Shift & cash drawer', icon: Wallet },
   { id: 'organization', label: 'Organization & branch', icon: Network },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
+  { id: 'branding', label: 'Branding', icon: Palette },
   { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
@@ -96,7 +100,7 @@ export function SettingsPage({
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Settings sections"
-          className="w-56 shrink-0 overflow-y-auto border-r border-line bg-surface p-2"
+          className="m-3 mr-0 w-60 shrink-0 overflow-y-auto rounded-[22px] bg-surface p-3 shadow-md"
         >
           <ul className="space-y-0.5">
             {SECTIONS.map((s) => (
@@ -131,6 +135,7 @@ export function SettingsPage({
             {section === 'backup' && <BackupSection />}
             {section === 'shift' && <ShiftSection />}
             {section === 'organization' && <OrganizationSection />}
+            {section === 'branding' && <BrandingSection />}
             {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (
               <>
@@ -155,7 +160,7 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="rounded-2xl bg-surface shadow-md">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {status}

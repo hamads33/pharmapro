@@ -83,7 +83,7 @@ export function CartPanel({
   return (
     <aside
       aria-label="Current bill"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col border-l border-line bg-surface @container"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md @container"
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
         {mode === 'bill' ? (
@@ -438,7 +438,7 @@ function PaymentPanel({
                   setCashInput(formatPaisa(amount, { symbol: null }));
                   cashRef.current?.focus();
                 }}
-                className="h-8 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] font-medium text-ink-muted tabular hover:bg-surface-muted"
+                className="h-8 rounded-full border border-line bg-surface px-2.5 text-[13px] font-medium text-ink-muted tabular hover:bg-surface-muted"
               >
                 {i === 0 ? 'Exact' : formatPaisa(amount)}
               </button>
@@ -527,7 +527,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
   return (
     <aside
       aria-label="Sale completed"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col border-l border-line bg-surface"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
         <CircleCheck aria-hidden className="size-5 text-ok-600" />

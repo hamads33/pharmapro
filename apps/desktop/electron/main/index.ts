@@ -1,8 +1,17 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
-import type { AppInfo } from '@pharmapro/contracts';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  nativeImage,
+  safeStorage,
+  session,
+  shell,
+} from 'electron';
+import type { AppInfo, Branding } from '@pharmapro/contracts';
 import { DATABASE_FILE_NAME, defaultBackupDir, initLocalDatabase } from './db/local-database';
 import type { LocalDatabaseHandle } from './db/local-database';
 import { SQLITE_MIGRATIONS } from './db/migrations';
@@ -27,6 +36,7 @@ import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
 import { loadTestCatalog } from './services/test-catalog';
+import { readBranding } from './services/branding';
 import { AppError } from './errors';
 import { BranchClient } from './lan/client';
 import type { ClientConfig } from './lan/client';
@@ -296,6 +306,7 @@ void app.whenReady().then(() => {
       pairingCode: (ctx, counterId) => (lan ?? lanOff()).pairingCode(ctx, counterId),
     },
     join: (input) => (lan ?? lanOff()).join(input),
+    onBrandingChanged: (b) => applyBranding(b),
     // Only the test-data installer ships this file; development may point at one explicitly.
     testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,
@@ -353,10 +364,22 @@ void app.whenReady().then(() => {
   });
 
   mainWindow = createMainWindow();
+  applyBranding(readBranding(database.db));
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
   });
 });
+
+/** The pharmacy's own name and logo on the window and taskbar (Settings › Branding). */
+function applyBranding(b: Branding) {
+  const win = mainWindow;
+  if (!win) return;
+  win.setTitle(b.appName ?? APP_NAME);
+  if (b.logo) {
+    const icon = nativeImage.createFromDataURL(b.logo);
+    if (!icon.isEmpty()) win.setIcon(icon);
+  }
+}
 
 /**
  * A LAN counter (M6B): the same app and screens, connected to the branch's main counter over a

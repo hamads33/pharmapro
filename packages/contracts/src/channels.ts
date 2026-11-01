@@ -127,6 +127,10 @@ export const IPC_METHODS = {
   setUserBranchRole: { channel: 'org:set-user-branch-role', access: 'signed_in' },
 
   // Shifts (M6B). On a LAN counter these run on the main counter's branch engine.
+  getReportsOverview: { channel: 'reports:overview', access: 'signed_in' },
+  // Branding is public so the sign-in screen can show the pharmacy's name and logo.
+  getBranding: { channel: 'branding:get', access: 'public' },
+  saveBranding: { channel: 'branding:save', access: 'admin' },
   getCurrentShift: { channel: 'shift:current', access: 'signed_in' },
   openShift: { channel: 'shift:open', access: 'signed_in' },
   closeShift: { channel: 'shift:close', access: 'signed_in' },

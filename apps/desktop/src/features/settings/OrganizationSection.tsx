@@ -29,7 +29,7 @@ export function OrganizationSection() {
   const local = s.branches.find((b) => b.id === s.localBranchId);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-line bg-surface" data-testid="organization">
+      <section className="rounded-2xl bg-surface shadow-md" data-testid="organization">
         <div className="border-b border-line px-5 py-3">
           <h2 className="text-[15px] font-semibold">Organization &amp; branch</h2>
         </div>

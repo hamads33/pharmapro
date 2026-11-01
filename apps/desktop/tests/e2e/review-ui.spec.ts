@@ -29,9 +29,10 @@ for (const size of SIZES) {
     await page.keyboard.press('F2');
     await expect(search).toBeFocused();
 
-    // Shell proportions from M0: 48px top bar, 84px labelled rail, 28px footer.
-    expect((await box(page, 'header')).height).toBe(48);
-    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(84);
+    // Shell proportions (2026 redesign): 64px top bar, 80px floating icon rail (68px + 12px
+    // inset) with named buttons, 28px footer.
+    expect((await box(page, 'header')).height).toBe(64);
+    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(80);
     expect((await box(page, 'footer >> nth=-1')).height).toBe(28);
     for (const label of [
       'Checkout',
@@ -59,7 +60,10 @@ for (const size of SIZES) {
     const main = await box(page, 'main');
     expect(cart.width).toBeGreaterThanOrEqual(352);
     expect(cart.width).toBeLessThanOrEqual(512);
-    expect(Math.abs(cart.width - Math.min(512, Math.max(352, main.width * 0.36)))).toBeLessThan(2);
+    // 36% of the checkout area, which has a 12px right gutter around the floating cart (redesign).
+    expect(
+      Math.abs(cart.width - Math.min(512, Math.max(352, (main.width - 12) * 0.36))),
+    ).toBeLessThan(2);
 
     // A long bill: total and the dominant action stay inside the window (list scrolls instead).
     // 6 scans + 6 searches choosing the smallest unit; 2 of those merge into scanned lines → 10 lines.
