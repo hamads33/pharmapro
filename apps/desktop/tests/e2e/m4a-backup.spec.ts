@@ -61,6 +61,8 @@ async function salesCount(): Promise<number> {
   await nav('Sales');
   await expect(page.getByRole('heading', { name: 'Sales history' })).toBeVisible();
   const rows = page.getByRole('table').first().getByRole('row');
+  // Count only once the list has loaded (the "Loading…" placeholder is a row too).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(rows.nth(1)).toBeVisible();
   return (await rows.count()) - 1;
 }

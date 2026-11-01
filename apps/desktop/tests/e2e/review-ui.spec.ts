@@ -28,6 +28,10 @@ for (const size of SIZES) {
     const search = page.locator('#medicine-search');
     await page.keyboard.press('F2');
     await expect(search).toBeFocused();
+    // Measure the settled layout, not a frame of the page-in animation.
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== 'running'),
+    );
 
     // Shell proportions (2026 redesign): 64px top bar, 80px floating icon rail (68px + 12px
     // inset) with named buttons, 28px footer.

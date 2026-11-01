@@ -163,6 +163,11 @@ export function CheckoutPage({
     return () => window.removeEventListener('keydown', onKey);
   }, [mode, completing, dismissLastSale]);
 
+  // Counts edits to the search box, so a finished lookup knows whether newer input arrived.
+  const typedSince = useRef(0);
+  const scanQueue = useRef<Promise<void>>(Promise.resolve());
+  const submittedAt = useRef(0);
+
   const unitFor = (p: CheckoutProduct) => unitChoice[p.id] ?? p.defaultUnitId;
 
   const add = (
@@ -185,7 +190,8 @@ export function CheckoutPage({
     if (result.ok) {
       session.dismissLastSale();
       setFlashLineId(result.state.lastTouchedId);
-      setQuery('');
+      // Never wipe what the scanner has typed since (the next code arriving during a lookup).
+      if (typedSince.current === submittedAt.current) setQuery('');
       setHighlight(0);
     }
     searchRef.current?.focus();
@@ -199,11 +205,42 @@ export function CheckoutPage({
     if (next) setUnitChoice((c) => ({ ...c, [active.id]: next }));
   };
 
-  const submit = async () => {
+  const submit = () => {
     const q = query;
-    // Reuse the displayed result when it is current; otherwise look up now (fast scanner input).
-    const current = lookup && lookup.query === q ? lookup.result : await runLookup(q);
-    if (!current) return;
+    const shown = lookup && lookup.query === q ? lookup.result : null;
+    submittedAt.current = typedSince.current;
+    // A scanned code leaves the box at once, so the next scan starts in an empty box even
+    // while this one is still being looked up.
+    if (looksLikeBarcode(q.trim()) || q.includes(GS)) {
+      setQuery('');
+      setHighlight(0);
+    }
+    // Scans are handled one after another, in the order they were made, and their lookups
+    // are never cancelled by later typing (fast scanner input must not lose a pack).
+    scanQueue.current = scanQueue.current.then(() => handle(q, shown)).catch(() => undefined);
+  };
+
+  const handle = async (q: string, shown: CheckoutLookupResult | null) => {
+    let current = shown;
+    if (!current) {
+      const r = await call('checkoutLookup', { query: q });
+      if (!r.ok) {
+        setFeedback({ tone: 'warn', message: r.error.message });
+        return;
+      }
+      current = r.data;
+    }
+    // A scan that adds nothing shows why (and, for an unknown code, "Add as new product"),
+    // unless the cashier has typed something new since.
+    if (
+      (current.kind === 'barcode_unknown' ||
+        current.kind === 'barcode_unavailable' ||
+        current.kind === 'scan_problem') &&
+      typedSince.current === submittedAt.current
+    ) {
+      seq.current += 1; // a background lookup still in flight must not replace this
+      setLookup({ query: '', result: current });
+    }
     switch (current.kind) {
       case 'barcode_match':
         add(current.product, current.unitId, 'scan');
@@ -219,7 +256,7 @@ export function CheckoutPage({
         break;
       case 'scan_problem':
         setFeedback({ tone: 'warn', message: current.message });
-        setQuery('');
+        if (typedSince.current === submittedAt.current) setQuery('');
         break;
       case 'results': {
         const pick = lookup?.query === q ? (active ?? current.items[0]) : current.items[0];
@@ -260,14 +297,14 @@ export function CheckoutPage({
         break;
       case 'Enter':
         e.preventDefault();
-        if (query.trim()) void submit();
+        if (query.trim()) submit();
         break;
       case 'Tab':
         // Scanners set to a Tab suffix (instead of Enter) must still add the item rather than
         // move focus away and lose the scan. Typed names keep normal Tab navigation.
         if (!e.shiftKey && query.trim() && (looksLikeBarcode(query.trim()) || query.includes(GS))) {
           e.preventDefault();
-          void submit();
+          submit();
         }
         break;
       case 'Escape':
@@ -291,6 +328,7 @@ export function CheckoutPage({
             ref={searchRef}
             value={query}
             onChange={(v) => {
+              typedSince.current += 1;
               setQuery(v);
               setHighlight(0);
             }}
