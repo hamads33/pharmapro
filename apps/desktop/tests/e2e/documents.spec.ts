@@ -1,9 +1,15 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test helper over the preload API */
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { launchDesktop } from './launch';
 import { seedCatalog, setupAdmin } from './seed';
+
+type Api = Record<
+  'saveBranding' | 'checkoutLookup' | 'completeSale' | 'exportDocument',
+  (input?: unknown) => Promise<any>
+>;
 
 /** Branded A4 PDFs (sales, stock, supplier reports; sale invoice), rendered by the real app. */
 test('reports and the A4 invoice are exported as branded PDFs', async () => {
@@ -13,7 +19,7 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
     await setupAdmin(page);
     await seedCatalog(page);
     const saleId = await page.evaluate(async () => {
-      const api = (window as any).pharmacy;
+      const api = (window as unknown as { pharmacy: Api }).pharmacy;
       await api.saveBranding({
         appName: 'Shifa POS',
         accentHex: '#0e766b',
@@ -44,7 +50,11 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
       await expect(page.getByText(/^Saved /)).toBeVisible();
     }
     const invoice = await page.evaluate(
-      (id) => (window as any).pharmacy.exportDocument({ kind: 'invoice', saleId: id }),
+      (id) =>
+        (window as unknown as { pharmacy: Api }).pharmacy.exportDocument({
+          kind: 'invoice',
+          saleId: id,
+        }),
       saleId,
     );
     expect(invoice.ok).toBe(true);
