@@ -35,6 +35,13 @@ import { OrganizationService } from './services/organization';
 import { attribution, localPlace, ShiftService } from './services/shifts';
 import { ReportsService } from './services/reports';
 import { readBranding, saveBranding } from './services/branding';
+import { writeAudit } from './services/audit';
+import {
+  invoiceHtml,
+  salesReportHtml,
+  stockReportHtml,
+  supplierReportHtml,
+} from './services/documents';
 import type { LanControl } from './lan/control';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
@@ -58,6 +65,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** Renders HTML to an A4 PDF and saves it where the user chooses; null if cancelled. */
+  savePdf?: (html: string, suggestedName: string) => Promise<string | null>;
   /** Branding changed: the main process updates the window title and icon. */
   onBrandingChanged?: (b: Branding) => void;
   /** A new PC joins a branch as an extra counter (M6B); restarts the app in counter mode. */
@@ -363,6 +372,46 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     getReportsOverview: (input) => need(reports).overview(input.period),
     getBranding: () => readBranding(db),
+    exportDocument: async (input, ctx) => {
+      const d = db ?? unavailable();
+      const actor = actorOf(ctx);
+      const head = {
+        branding: readBranding(d),
+        profile: readProfile(d),
+        generatedAt: ctx.now,
+        generatedBy: actor.displayName,
+      };
+      if ((input.kind === 'suppliers' || input.kind === 'stock') && actor.role !== 'admin')
+        throw new AppError('FORBIDDEN', 'Only an administrator can export this report.');
+      let html: string;
+      let name: string;
+      if (input.kind === 'invoice') {
+        if (!input.saleId) throw new AppError('VALIDATION', 'Choose a sale.');
+        const sale = need(sales).get(input.saleId);
+        html = invoiceHtml(head, sale);
+        name = `Invoice ${sale.receiptNo}.pdf`;
+      } else if (input.kind === 'sales') {
+        const o = need(reports).overview(input.period);
+        html = salesReportHtml(head, o);
+        name = `Sales report ${o.from} to ${o.to}.pdf`;
+      } else if (input.kind === 'stock') {
+        html = stockReportHtml(head, d, today());
+        name = `Stock and expiry ${today()}.pdf`;
+      } else {
+        const { from, to } = ReportsService.range(input.period, today());
+        html = supplierReportHtml(head, d, from, to);
+        name = `Supplier report ${from} to ${to}.pdf`;
+      }
+      const path = await need(deps.savePdf ?? null)(html, name);
+      if (path)
+        writeAudit(d, {
+          userId: actor.id,
+          action: 'document.exported',
+          summary: `Exported "${name}"`,
+          at: ctx.now,
+        });
+      return { path };
+    },
     saveBranding: (input, ctx) => {
       const b = saveBranding(db ?? unavailable(), act(ctx), input);
       deps.onBrandingChanged?.(b);

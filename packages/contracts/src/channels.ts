@@ -130,6 +130,7 @@ export const IPC_METHODS = {
   getReportsOverview: { channel: 'reports:overview', access: 'signed_in' },
   // Branding is public so the sign-in screen can show the pharmacy's name and logo.
   getBranding: { channel: 'branding:get', access: 'public' },
+  exportDocument: { channel: 'documents:export', access: 'signed_in' },
   saveBranding: { channel: 'branding:save', access: 'admin' },
   getCurrentShift: { channel: 'shift:current', access: 'signed_in' },
   openShift: { channel: 'shift:open', access: 'signed_in' },

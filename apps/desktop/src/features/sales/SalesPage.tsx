@@ -1,4 +1,4 @@
-import { QrCode, ReceiptText } from 'lucide-react';
+import { FileText, QrCode, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
 import type { PrintJobStatus, SaleDetail, SaleListItem } from '@pharmapro/contracts';
 import { formatExpiry, formatPaisa, karachiToday, paisa } from '@pharmapro/domain';
@@ -196,7 +196,19 @@ function SaleDetailSheet({
           ? `${formatDateTime(sale.completedAt)} · cashier ${sale.cashierName} · business date ${formatDate(sale.businessDate)}`
           : undefined
       }
-      footer={<Button onClick={onClose}>Close</Button>}
+      footer={
+        <>
+          {sale && (
+            <Button
+              icon={<FileText aria-hidden className="size-4" />}
+              onClick={() => void call('exportDocument', { kind: 'invoice', saleId: sale.id })}
+            >
+              A4 invoice (PDF)
+            </Button>
+          )}
+          <Button onClick={onClose}>Close</Button>
+        </>
+      }
     >
       {sale && (
         <div className="space-y-4">

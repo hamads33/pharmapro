@@ -13,6 +13,7 @@ import { Button } from '../components/Button';
 import { cx } from '../lib/cx';
 import { formatDateTime } from '../lib/format';
 import { useIpcQuery } from '../lib/useIpcQuery';
+import { call } from '../lib/bridge';
 
 const money = (p: number) => formatPaisa(paisa(p));
 const compact = (p: number) => {
@@ -102,10 +103,10 @@ function SalesChart({ data }: { data: ReportsOverview }) {
                   )}
                 </div>
               )}
-              <div className="flex h-full w-full items-end justify-center gap-0.5">
+              <div className="stripes relative flex h-full w-full max-w-9 items-end justify-center gap-0.5 rounded-[10px] bg-surface-muted">
                 <div
                   className={cx(
-                    'w-full max-w-9 rounded-[8px] transition-all',
+                    'animate-bar w-full rounded-[10px] transition-colors',
                     active ? 'bg-accent-600' : 'bg-accent-200 hover:bg-accent-500',
                   )}
                   style={{ height: `${h}%` }}
@@ -136,7 +137,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
   const maxBar = Math.max(1, ...data.series.slice(-10).map((s) => s.salesCount));
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-[22px] bg-night p-5 text-white shadow-lg" aria-label="Bills">
+      <section className="lift rounded-[22px] bg-night p-5 text-white shadow-lg" aria-label="Bills">
         <p className="text-[15px] text-white/80">Bills</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {data.salesCount.toLocaleString('en-US')}
@@ -156,7 +157,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
         </div>
       </section>
       <section
-        className="rounded-[22px] bg-gradient-to-br from-accent-700 via-accent-500 to-sky-400 p-5 text-white shadow-md"
+        className="lift rounded-[22px] bg-gradient-to-br from-accent-700 via-accent-500 to-sky-400 p-5 text-white shadow-md"
         aria-label="Revenue"
       >
         <p className="text-[15px] text-white/90">Revenue</p>
@@ -180,7 +181,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
         </div>
       </section>
       <section
-        className="rounded-[22px] bg-gradient-to-br from-orange-50 via-rose-50 to-amber-100 p-5 shadow-md"
+        className="lift rounded-[22px] bg-gradient-to-br from-orange-50 via-rose-50 to-amber-100 p-5 shadow-md"
         aria-label="Stock alerts"
       >
         <p className="text-[15px]">Stock alerts</p>
@@ -214,7 +215,57 @@ const initials = (n: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-export function ReportsPage({ onExport }: { onExport?: (period: ReportPeriod) => void }) {
+function ExportMenu({ period }: { period: ReportPeriod }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const run = async (kind: 'sales' | 'stock' | 'suppliers') => {
+    setOpen(false);
+    const r = await call('exportDocument', { kind, period });
+    setNote(r.ok ? (r.data.path ? `Saved ${r.data.path}` : null) : r.error.message);
+  };
+  return (
+    <div className="relative">
+      <Button
+        variant="primary"
+        icon={<Download aria-hidden className="size-4" />}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        Export PDF
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl bg-surface p-1.5 shadow-lg"
+        >
+          {(
+            [
+              ['sales', 'Sales report', 'Totals, days, products, cashiers'],
+              ['stock', 'Stock & expiry report', 'On hand, low stock, expiring batches'],
+              ['suppliers', 'Supplier report', 'Purchases and invoices by supplier'],
+            ] as const
+          ).map(([k, t, d]) => (
+            <button
+              key={k}
+              type="button"
+              role="menuitem"
+              onClick={() => void run(k)}
+              className="block w-full rounded-xl px-3 py-2 text-left hover:bg-surface-muted"
+            >
+              <span className="block text-sm font-medium">{t}</span>
+              <span className="block text-xs text-ink-subtle">{d}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {note && (
+        <p className="absolute right-0 mt-2 w-80 text-right text-xs text-ink-subtle">{note}</p>
+      )}
+    </div>
+  );
+}
+
+export function ReportsPage() {
   const [period, setPeriod] = useState<ReportPeriod>('month');
   const q = useIpcQuery('getReportsOverview', { period });
   const d = q.data;
@@ -249,15 +300,7 @@ export function ReportsPage({ onExport }: { onExport?: (period: ReportPeriod) =>
               </button>
             ))}
           </div>
-          {onExport && (
-            <Button
-              variant="primary"
-              icon={<Download aria-hidden className="size-4" />}
-              onClick={() => onExport(period)}
-            >
-              Export PDF
-            </Button>
-          )}
+          <ExportMenu period={period} />
         </div>
       </header>
       {q.status === 'error' && <p className="text-danger-700">{q.error.message}</p>}

@@ -12,6 +12,8 @@
     "test": "echo \"@pharmapro/ui: CSS only, no tests\""
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.0"
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/manrope": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0"
   }
 }

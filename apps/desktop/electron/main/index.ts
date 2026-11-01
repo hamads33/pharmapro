@@ -307,6 +307,7 @@ void app.whenReady().then(() => {
     },
     join: (input) => (lan ?? lanOff()).join(input),
     onBrandingChanged: (b) => applyBranding(b),
+    savePdf: (html, name) => savePdf(html, name),
     // Only the test-data installer ships this file; development may point at one explicitly.
     testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,
@@ -369,6 +370,44 @@ void app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
   });
 });
+
+/**
+ * Branded A4 PDF: rendered by Chromium in a hidden window with JavaScript disabled, then saved
+ * where the user chooses. Development/tests may set PHARMAPRO_E2E_PDF_DIR to skip the dialog.
+ */
+async function savePdf(html: string, suggestedName: string): Promise<string | null> {
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { javascript: false, sandbox: true, contextIsolation: true },
+  });
+  try {
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    const pdf = await win.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    const testDir = !app.isPackaged ? process.env['PHARMAPRO_E2E_PDF_DIR'] : undefined;
+    let path: string | null;
+    if (testDir) path = join(testDir, suggestedName.replace(/[\\/:*?"<>|]/g, '-'));
+    else {
+      const r = await dialog.showSaveDialog(mainWindow ?? win, {
+        title: 'Save PDF',
+        defaultPath: join(app.getPath('documents'), suggestedName.replace(/[\\/:*?"<>|]/g, '-')),
+        filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      });
+      path = r.canceled || !r.filePath ? null : r.filePath;
+    }
+    if (path) {
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync(path, pdf);
+      if (!testDir) void shell.openPath(path);
+    }
+    return path;
+  } finally {
+    win.destroy();
+  }
+}
 
 /** The pharmacy's own name and logo on the window and taskbar (Settings › Branding). */
 function applyBranding(b: Branding) {

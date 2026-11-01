@@ -111,7 +111,14 @@ import {
   SetLanEnabledInput,
   ShiftSummary,
 } from './shifts';
-import { Branding, ReportsOverview, ReportsOverviewInput, SaveBrandingInput } from './reports';
+import {
+  Branding,
+  ExportDocumentInput,
+  ExportDocumentResult,
+  ReportsOverview,
+  ReportsOverviewInput,
+  SaveBrandingInput,
+} from './reports';
 import {
   ActivateLicenseInput,
   ActivationRequestResult,
@@ -347,6 +354,7 @@ export const IPC_SCHEMAS = {
 
   getReportsOverview: { input: ReportsOverviewInput, output: ReportsOverview },
   getBranding: { input: NoInput, output: Branding },
+  exportDocument: { input: ExportDocumentInput, output: ExportDocumentResult },
   saveBranding: { input: SaveBrandingInput, output: Branding },
   getCurrentShift: { input: NoInput, output: CurrentShift },
   openShift: { input: OpenShiftInput, output: ShiftSummary },

@@ -2,12 +2,14 @@
  * PharmaPro design tokens. Soft grey canvas, floating white cards, dark chrome and a lavender accent (2026 redesign);
  * the accent follows the pharmacy's brand colour.
  * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
- * Inter is bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
+ * Plus Jakarta Sans (display and text) and Inter (fallback) are bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
  */
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
 
 @theme {
-  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans:
+    'Plus Jakarta Sans Variable', 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
   /* Neutrals: soft grey canvas, white floating cards, near-black ink (2026 redesign). */

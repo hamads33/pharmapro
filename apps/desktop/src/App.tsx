@@ -224,7 +224,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
       )}
       <div className="flex min-h-0 flex-1">
         <NavigationRail current={page} onNavigate={navigate} logo={branding.logo} />
-        <main className="min-w-0 flex-1" aria-label={page}>
+        <main key={page} className="animate-page min-w-0 flex-1" aria-label={page}>
           {page === 'checkout' && (
             <CheckoutPage
               session={session}

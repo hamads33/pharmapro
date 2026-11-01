@@ -99,3 +99,13 @@ export const SaveBrandingInput = z
       .transform((v) => (v ? v : null)),
   })
   .strict();
+
+/** Branded A4 PDF documents. */
+export const ExportDocumentInput = z
+  .object({
+    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice']),
+    period: ReportPeriod.default('month'),
+    saleId: z.uuid().nullable().default(null),
+  })
+  .strict();
+export const ExportDocumentResult = z.object({ path: z.string().nullable() });
