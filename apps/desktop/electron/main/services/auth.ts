@@ -198,6 +198,16 @@ export class AuthService {
   }
 
   async signIn(input: SignInInput): Promise<SessionUser> {
+    const user = await this.authenticate(input);
+    this.sessionUserId = user.id;
+    return user;
+  }
+
+  /**
+   * Checks a sign-in (credentials, lockout, branch authorisation, audit) WITHOUT changing this
+   * process's session. The branch engine uses it for cashiers signing in at LAN counters (M6B).
+   */
+  async authenticate(input: SignInInput, where?: { counterCode: string }): Promise<SessionUser> {
     const u = await this.checkCredentials(input.username, input.password, 'sign_in');
     // M6A: staff work only at branches they are authorised for. Administrators hold every
     // branch. (A database not yet migrated to M6A has no branches: unchanged behaviour.)
@@ -221,10 +231,26 @@ export class AuthService {
       action: 'auth.sign_in',
       entityType: 'user',
       entityId: u.id,
-      summary: `"${u.username}" signed in`,
+      summary: where
+        ? `"${u.username}" signed in at counter ${where.counterCode}`
+        : `"${u.username}" signed in`,
       at: this.options.now(),
     });
-    this.sessionUserId = u.id;
+    return toSession(u);
+  }
+
+  /**
+   * A manager approves one action (e.g. a shift closing with a cash variance, Q-87): an
+   * organization administrator, or a branch manager of this database's branch.
+   */
+  async verifyManager(username: string, password: string): Promise<SessionUser> {
+    const u = await this.checkCredentials(username, password, 'authorization');
+    const branch = localBranchId(this.db);
+    if (u.role !== 'admin' && !(branch && branchRoleOf(this.db, u.id, branch) === 'branch_manager'))
+      throw new AppError(
+        'FORBIDDEN',
+        'These credentials do not belong to a manager of this branch.',
+      );
     return toSession(u);
   }
 

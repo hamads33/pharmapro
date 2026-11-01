@@ -125,6 +125,18 @@ export const IPC_METHODS = {
   renameCounter: { channel: 'org:rename-counter', access: 'signed_in' },
   revokeCounter: { channel: 'org:revoke-counter', access: 'signed_in' },
   setUserBranchRole: { channel: 'org:set-user-branch-role', access: 'signed_in' },
+
+  // Shifts (M6B). On a LAN counter these run on the main counter's branch engine.
+  getCurrentShift: { channel: 'shift:current', access: 'signed_in' },
+  openShift: { channel: 'shift:open', access: 'signed_in' },
+  closeShift: { channel: 'shift:close', access: 'signed_in' },
+
+  // LAN (M6B). Main counter: serve the branch to paired counters. Client counter: join a branch.
+  getLanStatus: { channel: 'lan:status', access: 'signed_in' },
+  setLanEnabled: { channel: 'lan:set-enabled', access: 'signed_in' },
+  createPairingCode: { channel: 'lan:pairing-code', access: 'signed_in' },
+  getBranchConnection: { channel: 'lan:connection', access: 'public' },
+  joinBranch: { channel: 'lan:join', access: 'public' },
 } as const satisfies Record<string, { channel: string; access: IpcAccess }>;
 
 export type IpcMethod = keyof typeof IPC_METHODS;

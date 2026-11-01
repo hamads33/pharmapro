@@ -25,6 +25,8 @@ import type { SecretStore } from './services/cloud/secret-store';
 import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 import { OrganizationService } from './services/organization';
+import { attribution, localPlace, ShiftService } from './services/shifts';
+import type { LanControl } from './lan/control';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
 import type { LicenseService } from './services/licensing/license-service';
@@ -45,6 +47,8 @@ export interface HandlerDeps {
   backup?: BackupService;
   /** Commercial licensing (M5). Omitted (tests of other features): never gates anything. */
   licensing?: LicenseService;
+  /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
+  lan?: LanControl;
   /** Test-data builds only: catalogue preloaded on first-time setup (services/test-catalog). */
   testCatalog?: () => TestCatalogFile | null;
   /** Cloud sync (M3A). Omitted: sync stays "not running". */
@@ -66,6 +70,16 @@ export interface Backend {
   cloud: SyncEngine | null;
   backup: BackupService | null;
   licensing: LicenseService | null;
+  /** The services the LAN branch engine (M6B) serves to other counters; null without a database. */
+  services: {
+    db: LocalDatabase | null;
+    catalog: CatalogService | null;
+    drafts: DraftService | null;
+    sales: SalesService | null;
+    shifts: ShiftService | null;
+    clock: ClockGuard | null;
+    org: OrganizationService | null;
+  };
   /** Test-data builds: the background catalogue import started by first-time setup, if any. */
   testCatalogImport: () => Promise<{ imported: number; skipped: number }> | null;
 }
@@ -87,6 +101,12 @@ export function createBackend(deps: HandlerDeps): Backend {
     : null;
   const catalog = db ? new CatalogService(db, today) : null;
   const org = db ? new OrganizationService(db) : null;
+  const shifts = db && auth ? new ShiftService(db, auth) : null;
+  const mainCounter = () => {
+    const here = localPlace(db ?? unavailable());
+    if (!here) throw new AppError('UNAVAILABLE', 'This database has no counter identity yet.');
+    return here.counterId;
+  };
   const suppliers = db ? new SupplierService(db) : null;
   const purchasing = db ? new PurchasingService(db, today) : null;
   const inventory = db ? new InventoryService(db, today) : null;
@@ -180,7 +200,12 @@ export function createBackend(deps: HandlerDeps): Backend {
     completeSale: (input, ctx) => {
       // A retry of a sale that is already recorded always returns it (never blocked).
       if (!saleExists(input.saleId)) licensing?.assertCommercialUse('a new sale');
-      const sale = need(sales).complete(act(ctx), input);
+      const here = db ? localPlace(db) : null;
+      const sale = need(sales).complete(
+        act(ctx),
+        input,
+        here && db ? attribution(db, here, actorOf(ctx), 'sale_attribution') : undefined,
+      );
       // Print only after the sale is committed (PRT-03); a print problem never affects the sale.
       if (!sale.alreadyCompleted) print?.autoPrint(actorOf(ctx).id, sale.printJob.id);
       return sale;
@@ -190,7 +215,12 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     getSaleForReturn: (input, ctx) => need(returns).saleForReturn(input.saleId, ctx.now),
     completeReturn: async (input, ctx) => {
-      const detail = await need(returns).complete(act(ctx), input);
+      const here = db ? localPlace(db) : null;
+      const detail = await need(returns).complete(
+        act(ctx),
+        input,
+        here && db ? attribution(db, here, actorOf(ctx), 'return_attribution') : undefined,
+      );
       // The return receipt prints only after the return is committed; a print problem never
       // affects the return or the refund.
       if (!detail.alreadyCompleted) print?.autoPrint(actorOf(ctx).id, detail.printJob.id);
@@ -316,6 +346,35 @@ export function createBackend(deps: HandlerDeps): Backend {
     revokeCounter: (input, ctx) => need(org).revokeCounter(act(ctx), input),
     setUserBranchRole: (input, ctx) => need(org).setUserBranchRole(act(ctx), input),
 
+    getCurrentShift: () => {
+      const here = localPlace(db ?? unavailable());
+      return { shift: here ? need(shifts).current(here.counterId) : null };
+    },
+    openShift: (input, ctx) => need(shifts).open(act(ctx), mainCounter(), input.openingFloatPaisa),
+    closeShift: (input, ctx) => need(shifts).close(act(ctx), mainCounter(), input),
+
+    getLanStatus: (_input, ctx) => need(deps.lan ?? null).status(act(ctx)),
+    setLanEnabled: (input, ctx) => need(deps.lan ?? null).setEnabled(act(ctx), input.enabled),
+    createPairingCode: (input, ctx) =>
+      need(deps.lan ?? null).pairingCode(act(ctx), input.counterId),
+    getBranchConnection: () => ({
+      mode: 'standalone' as const,
+      state: 'not_applicable' as const,
+      mainAddress: null,
+      counterCode: null,
+      counterName: null,
+      branchName: null,
+      lastContactAt: null,
+      roundTripMs: null,
+      message: null,
+    }),
+    joinBranch: () => {
+      throw new AppError(
+        'CONFLICT',
+        'This PC already keeps a branch’s records. Only a new PC (with no records) can join a branch as an extra counter.',
+      );
+    },
+
     getLicenseStatus: () => need(licensing).status(),
     activateLicenseOnline: (input, ctx) =>
       licenseManager(ctx).activateOnline(input.licenseKey, input.label),
@@ -331,6 +390,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     handlers,
     testCatalogImport: () => testCatalogImport,
     auth,
+    services: { db, catalog, drafts, sales, shifts, clock, org },
     sessions: { current: () => auth?.current() ?? null },
     print,
     cloud,

@@ -45,6 +45,9 @@ export const ErrorCode = z.enum([
   'BLOCKED',
   // The commercial licence does not allow this (new sales/purchases, first setup) right now.
   'LICENSE_REQUIRED',
+  // M6B: a LAN counter sent a sale/return but could not learn whether the main counter saved it.
+  // The bill is kept with the same id; completing it again can never record it twice.
+  'OUTCOME_UNKNOWN',
   'UNAVAILABLE',
   'INTERNAL',
 ]);

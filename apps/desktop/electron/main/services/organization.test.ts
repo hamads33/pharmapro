@@ -11,6 +11,7 @@ import type { TestBackend } from '../test/fixtures';
  */
 const NOW = '2026-10-21T05:00:00Z';
 const V9 = SQLITE_MIGRATIONS.filter((m) => m.version <= 9);
+const V10 = SQLITE_MIGRATIONS.filter((m) => m.version <= 10);
 
 const meta = (t: TestBackend, key: string) =>
   (t.db.prepare('SELECT value FROM app_meta WHERE key = ?').get(key) as { value: string }).value;
@@ -111,7 +112,7 @@ describe('M6A migration 0010: existing single-counter installations', () => {
       t.db.prepare('SELECT max(seq) AS s FROM sync_journal').get() as { s: number }
     ).s;
 
-    expect(migrate(t.db, SQLITE_MIGRATIONS)).toMatchObject({ fromVersion: 9, toVersion: 10 });
+    expect(migrate(t.db, V10)).toMatchObject({ fromVersion: 9, toVersion: 10 });
 
     // Additive only: every old table still exists with identical rows.
     expect(tables(t)).toEqual(

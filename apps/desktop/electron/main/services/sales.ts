@@ -71,7 +71,11 @@ export class SalesService {
     private readonly clock: ClockGuard,
   ) {}
 
-  complete(ctx: ActionContext, input: CompleteInput): SaleDetail {
+  /**
+   * `place` (M6B) records where the sale was made (counter, shift) INSIDE the sale transaction;
+   * if it throws (e.g. the shift was closed meanwhile), nothing of the sale is saved.
+   */
+  complete(ctx: ActionContext, input: CompleteInput, place?: (saleId: string) => void): SaleDetail {
     const hash = payloadHash({ ...input, saleId: undefined });
     const outcome = transaction(this.db, (): 'created' | 'replayed' => {
       const prior = one<{ payload_hash: string }>(
@@ -323,6 +327,7 @@ export class SalesService {
         details: { receiptNo, totalPaisa: total, tenderedPaisa: tendered, changePaisa: change },
         at: ctx.now,
       });
+      place?.(input.saleId);
       return 'created';
     });
     return this.get(input.saleId, outcome === 'replayed');

@@ -244,7 +244,12 @@ export class ReturnsService {
     return this.get(input.returnId, true);
   }
 
-  async complete(ctx: ActionContext, input: CompleteInput): Promise<ReturnDetail> {
+  /** `place` (M6B): counter and shift attribution, inside the return transaction. */
+  async complete(
+    ctx: ActionContext,
+    input: CompleteInput,
+    place?: (returnId: string) => void,
+  ): Promise<ReturnDetail> {
     const hash = ReturnsService.hashOf(input);
     // A repeated request (double click, retry after a crash) returns the saved return as is.
     const earlier = this.replay(input, hash);
@@ -617,6 +622,7 @@ export class ReturnsService {
           details: { returnId: input.returnId, recordedBy: ctx.actor.id },
           at: ctx.now,
         });
+      place?.(input.returnId);
       return 'created' as const;
     });
     return this.get(input.returnId, outcome === 'replayed');

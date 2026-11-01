@@ -217,7 +217,7 @@ The dashboard is read-only. Where a policy is missing it shows less, never an es
 
 ## Raised during M6A (multi-counter and multi-branch)
 
-The topology (**Option A**: the main counter PC hosts the branch engine) was approved by the owner on 31 Oct 2026. The questions below are still open.
+The topology (**Option A**: the main counter PC hosts the branch engine) was approved by the owner on 31 Oct 2026. **The proposed defaults for Q-83…Q-91 were approved by the owner on 1 Nov 2026** (the M6B start). Each row says where it is implemented.
 
 | #    | Question                                                                                                                             | Proposed default                                                                                               | Blocks  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------- |

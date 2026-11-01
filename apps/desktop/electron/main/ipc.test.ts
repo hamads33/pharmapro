@@ -57,6 +57,11 @@ describe('IPC registration', () => {
 /** Minimal valid-looking inputs so the access check (not validation) decides the outcome. */
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
+  openShift: { openingFloatPaisa: 500_000 },
+  closeShift: { shiftId: '00000000-0000-4000-8000-000000000002', countedCashPaisa: 0 },
+  setLanEnabled: { enabled: true },
+  createPairingCode: { counterId: 'ctr_0000aaaa' },
+  joinBranch: { address: '192.168.1.10', code: 'ABCDE12345' },
   renameOrganization: { name: 'Shifa Group' },
   createBranch: { code: 'LHR2', name: 'Gulberg' },
   renameBranch: { branchId: 'br_0000aaaa', name: 'Gulberg' },

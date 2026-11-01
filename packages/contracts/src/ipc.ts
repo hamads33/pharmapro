@@ -100,6 +100,18 @@ import {
   SetUserBranchRoleInput,
 } from './organization';
 import {
+  BranchConnection,
+  CloseShiftInput,
+  CreatePairingCodeInput,
+  CurrentShift,
+  JoinBranchInput,
+  LanServerStatus,
+  OpenShiftInput,
+  PairingCode,
+  SetLanEnabledInput,
+  ShiftSummary,
+} from './shifts';
+import {
   ActivateLicenseInput,
   ActivationRequestResult,
   CreateActivationRequestInput,
@@ -323,6 +335,16 @@ export const IPC_SCHEMAS = {
   renameCounter: { input: RenameCounterInput, output: OrganizationStructure },
   revokeCounter: { input: RevokeCounterInput, output: OrganizationStructure },
   setUserBranchRole: { input: SetUserBranchRoleInput, output: OrganizationStructure },
+
+  getCurrentShift: { input: NoInput, output: CurrentShift },
+  openShift: { input: OpenShiftInput, output: ShiftSummary },
+  closeShift: { input: CloseShiftInput, output: ShiftSummary },
+
+  getLanStatus: { input: NoInput, output: LanServerStatus },
+  setLanEnabled: { input: SetLanEnabledInput, output: LanServerStatus },
+  createPairingCode: { input: CreatePairingCodeInput, output: PairingCode },
+  getBranchConnection: { input: NoInput, output: BranchConnection },
+  joinBranch: { input: JoinBranchInput, output: BranchConnection },
 } as const satisfies Record<IpcMethod, { input: z.ZodType; output: z.ZodType }>;
 
 export type IpcInput<M extends IpcMethod> = z.input<(typeof IPC_SCHEMAS)[M]['input']>;
