@@ -217,7 +217,10 @@ describe('M5 licensing boundaries', () => {
 describe('test-data installer is separate from the real one', () => {
   it('only the test-data builder config ships the DRAP catalogue, under its own app id and name', () => {
     const normal = readFileSync(join(root, 'apps/desktop/electron-builder.yml'), 'utf8');
-    expect(normal).not.toMatch(/test-data|drap-catalog|extraResources/);
+    // The normal installer ships the DRAP list only as a read-only reference, never at the
+    // test-data path that makes an installation import it.
+    expect(normal).not.toMatch(/to:\s*test-data\//);
+    expect(normal).toMatch(/to: reference\/drap-medicines\.json/);
     const test = readFileSync(join(root, 'apps/desktop/electron-builder.test-data.yml'), 'utf8');
     expect(test).toMatch(/appId: pk\.pharmapro\.pos\.testdata/);
     expect(test).toMatch(/productName: PharmaPro POS Test Data/);

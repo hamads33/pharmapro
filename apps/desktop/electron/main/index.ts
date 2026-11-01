@@ -37,6 +37,7 @@ import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
 import { loadTestCatalog } from './services/test-catalog';
 import { readBranding } from './services/branding';
+import { DrapReference } from './services/drap-reference';
 import { AppError } from './errors';
 import { BranchClient } from './lan/client';
 import type { ClientConfig } from './lan/client';
@@ -308,6 +309,12 @@ void app.whenReady().then(() => {
     join: (input) => (lan ?? lanOff()).join(input),
     onBrandingChanged: (b) => applyBranding(b),
     savePdf: (html, name) => savePdf(html, name),
+    // Every installer ships the DRAP list as a reference (development reads the repository copy).
+    drap: new DrapReference(
+      app.isPackaged
+        ? join(process.resourcesPath, 'reference', 'drap-medicines.json')
+        : join(here, '../../test-data/drap-catalog.json'),
+    ),
     // Only the test-data installer ships this file; development may point at one explicitly.
     testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,

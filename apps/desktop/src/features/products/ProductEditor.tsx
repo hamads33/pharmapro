@@ -23,10 +23,13 @@ import {
   autoPlural,
   emptyForm,
   formFromDetail,
+  formFromDrap,
   suggestPrice,
   toInput,
+  withUnits,
 } from './productForm';
 import type { ProductForm, UnitRow } from './productForm';
+import { QuickStart } from './QuickStart';
 
 export function ProductEditor({
   open,
@@ -153,6 +156,15 @@ export function ProductEditor({
     >
       <div onKeyDown={onKeyDown}>
         <fieldset disabled={readOnly || busy} className="space-y-6">
+          {!product && !readOnly && (
+            <QuickStart
+              baseUnit={form.units.find((u) => u.factor === '1')?.label || 'Tablet'}
+              onPick={(m) => setForm((f) => formFromDrap(f, m))}
+              onTemplate={(units) =>
+                setForm((f) => withUnits(f, units, f.baseUnitPlural || 'tablets'))
+              }
+            />
+          )}
           <Section title="Medicine">
             <div className="grid grid-cols-6 gap-x-3 gap-y-3">
               <TextField

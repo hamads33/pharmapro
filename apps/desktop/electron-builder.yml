@@ -11,6 +11,11 @@ files:
   - package.json
   - '!**/*.map'
 asar: true
+# DRAP public price list as a READ-ONLY reference for product entry (never imported automatically;
+# only the test-data edition ships test-data/drap-catalog.json, its auto-import marker).
+extraResources:
+  - from: test-data/drap-catalog.json
+    to: reference/drap-medicines.json
 npmRebuild: false
 nodeGypRebuild: false
 electronLanguages: [en-GB, en-US]

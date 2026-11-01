@@ -1,5 +1,14 @@
-import type { ProductDetail, ProductInput } from '@pharmapro/contracts';
-import { formatPaisa, paisa, parseRupees, suggestProportionalPrice } from '@pharmapro/domain';
+import type { DrapMedicine, ProductDetail, ProductInput } from '@pharmapro/contracts';
+import {
+  formatPaisa,
+  packUnits,
+  paisa,
+  parseMedicineName,
+  parsePackSize,
+  parseRupees,
+  suggestProportionalPrice,
+} from '@pharmapro/domain';
+import type { TemplateUnit } from '@pharmapro/domain';
 import { newId } from '../../lib/ids';
 
 /** Editable form state. Numbers stay as text until save so partial input never jumps. */
@@ -190,5 +199,65 @@ export function suggestPrice(f: ProductForm, unitId: string): number | null {
     source.price,
     { baseUnitsPerUnit: source.factor },
     { baseUnitsPerUnit: targetFactor },
+  );
+}
+
+/** Replaces the units of a NEW product with a template (tablet / strip / box, or one pack). */
+export function withUnits(f: ProductForm, units: TemplateUnit[], basePlural: string): ProductForm {
+  const rows: UnitRow[] = units.map((u) => ({
+    id: newId(),
+    label: u.label,
+    factor: String(u.baseUnitsPerUnit),
+    price: priceText(u.pricePaisa),
+    sellable: true,
+    inUse: false,
+  }));
+  // The everyday selling unit: the strip if there is one, else the largest pack, else the base.
+  const def = rows.find((r) => r.label === 'Strip') ?? rows[rows.length - 1]!;
+  return {
+    ...f,
+    units: rows,
+    defaultUnitId: def.id,
+    lowStockUnitId: rows[0]!.id,
+    baseUnitPlural: basePlural,
+    pluralEdited: true,
+    barcodes: [],
+  };
+}
+
+/** A product form filled from a DRAP price-list entry (still to be checked and saved). */
+export function formFromDrap(f: ProductForm, m: DrapMedicine): ProductForm {
+  const name = parseMedicineName(m.name);
+  const pack = parsePackSize(m.packSize);
+  const countable = /^(Tablet|Capsule)$/.test(name.dosageForm);
+  const units: TemplateUnit[] = pack.perStrip
+    ? packUnits({
+        baseUnit: name.baseUnit,
+        perStrip: pack.perStrip,
+        stripsPerBox: pack.stripsPerBox,
+        pricePaisa: m.pricePaisa,
+        priceOf: 'box',
+      })
+    : countable && pack.perPack > 1
+      ? [
+          {
+            label: name.baseUnit,
+            baseUnitsPerUnit: 1,
+            pricePaisa: Math.round(m.pricePaisa / pack.perPack),
+          },
+          { label: 'Pack', baseUnitsPerUnit: pack.perPack, pricePaisa: m.pricePaisa },
+        ]
+      : [{ label: name.baseUnit, baseUnitsPerUnit: 1, pricePaisa: m.pricePaisa }];
+  return withUnits(
+    {
+      ...f,
+      brandName: name.brandName,
+      strength: name.strength,
+      dosageForm: name.dosageForm || f.dosageForm,
+      genericName: m.genericName && m.genericName !== m.name ? m.genericName : f.genericName,
+      manufacturer: m.manufacturer || f.manufacturer,
+    },
+    units,
+    name.basePlural,
   );
 }

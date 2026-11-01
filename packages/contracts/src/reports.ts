@@ -109,3 +109,22 @@ export const ExportDocumentInput = z
   })
   .strict();
 export const ExportDocumentResult = z.object({ path: z.string().nullable() });
+
+/** Built-in DRAP price list (read-only reference for data entry). */
+export const DrapSearchInput = z.object({ query: z.string().trim().min(2).max(80) }).strict();
+export const DrapMedicine = z.object({
+  name: z.string(),
+  genericName: z.string(),
+  registrationNo: z.string(),
+  manufacturer: z.string(),
+  category: z.string(),
+  packSize: z.string(),
+  pricePaisa: z.number().int(),
+  effectiveFrom: z.string(),
+});
+export type DrapMedicine = z.infer<typeof DrapMedicine>;
+export const DrapSearchResult = z.object({
+  available: z.boolean(),
+  retrievedAt: z.string().nullable(),
+  items: z.array(DrapMedicine),
+});

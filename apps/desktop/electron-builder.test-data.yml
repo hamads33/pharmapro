@@ -8,6 +8,8 @@ productName: PharmaPro POS Test Data
 extraResources:
   - from: test-data/drap-catalog.json
     to: test-data/drap-catalog.json
+  - from: test-data/drap-catalog.json
+    to: reference/drap-medicines.json
 nsis:
   oneClick: false
   perMachine: false

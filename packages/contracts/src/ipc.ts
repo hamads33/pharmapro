@@ -113,6 +113,8 @@ import {
 } from './shifts';
 import {
   Branding,
+  DrapSearchInput,
+  DrapSearchResult,
   ExportDocumentInput,
   ExportDocumentResult,
   ReportsOverview,
@@ -355,6 +357,7 @@ export const IPC_SCHEMAS = {
   getReportsOverview: { input: ReportsOverviewInput, output: ReportsOverview },
   getBranding: { input: NoInput, output: Branding },
   exportDocument: { input: ExportDocumentInput, output: ExportDocumentResult },
+  searchDrapList: { input: DrapSearchInput, output: DrapSearchResult },
   saveBranding: { input: SaveBrandingInput, output: Branding },
   getCurrentShift: { input: NoInput, output: CurrentShift },
   openShift: { input: OpenShiftInput, output: ShiftSummary },

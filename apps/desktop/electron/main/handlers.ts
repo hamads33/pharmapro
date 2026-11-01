@@ -35,6 +35,7 @@ import { OrganizationService } from './services/organization';
 import { attribution, localPlace, ShiftService } from './services/shifts';
 import { ReportsService } from './services/reports';
 import { readBranding, saveBranding } from './services/branding';
+import { DrapReference } from './services/drap-reference';
 import { writeAudit } from './services/audit';
 import {
   invoiceHtml,
@@ -65,6 +66,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** Built-in DRAP price list (read-only reference for product entry). */
+  drap?: DrapReference;
   /** Renders HTML to an A4 PDF and saves it where the user chooses; null if cancelled. */
   savePdf?: (html: string, suggestedName: string) => Promise<string | null>;
   /** Branding changed: the main process updates the window title and icon. */
@@ -372,6 +375,7 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     getReportsOverview: (input) => need(reports).overview(input.period),
     getBranding: () => readBranding(db),
+    searchDrapList: (input) => (deps.drap ?? new DrapReference(null)).search(input.query),
     exportDocument: async (input, ctx) => {
       const d = db ?? unavailable();
       const actor = actorOf(ctx);
