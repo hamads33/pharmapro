@@ -59,6 +59,14 @@ To try the owner dashboard locally: with PostgreSQL and data synced as above, ru
 
 All commands (checks, PostgreSQL, E2E, screenshots, benchmark) are in [`README.md`](README.md).
 
+## Implemented in M6B (branch engine and LAN counters, Option A)
+
+- **Shifts and cash drawer.** Shifts with cash reconciliation (Q-87), and counter and shift attribution for every new sale and return.
+- **Branch engine over the LAN.** Served on pinned mutual TLS 1.3, with one-time-code pairing, revocation and counter-bound sessions.
+- **Outcome recovery.** If a sale's answer is lost, the counter recovers it by sale id, or reports "outcome unknown" (never "failed"). When the main counter is unreachable, the counter fails closed.
+- **Counter mode.** The same screens with no local ledger; receipts print on the counter's own printer and are recorded at the branch.
+- Report: [`docs/M6B_REPORT.md`](docs/M6B_REPORT.md). Windows LAN scenarios L-01…L-08: **not tested**.
+
 ## Implemented in M6A (organization, branches, counters)
 
 - **Migration 0010.** Additive and deterministic: `org_`/`br_`/`ctr_` ids derived from the installation id, and the branch code is the existing receipt prefix. Existing history is unchanged and receipts continue.

@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { TextField, useFieldErrors } from './form';
 import { Notice } from './Notice';
 import { StartupRestore } from '../features/settings/BackupSections';
+import { JoinBranchForm } from '../features/lan/LanPanels';
 
 export function AuthFrame({
   icon,
@@ -147,6 +148,15 @@ export function FirstRunSetup({ onDone }: { onDone: (user: SessionUser) => void 
           {busy ? 'Creating…' : 'Create administrator and sign in'}
         </Button>
       </form>
+      {/* M6B: an extra checkout PC joins the branch's main counter instead of starting empty. */}
+      <details className="mt-4 text-sm" data-testid="first-run-join">
+        <summary className="cursor-pointer font-medium text-accent-700">
+          Is this an extra checkout PC? Connect it to the branch’s main counter
+        </summary>
+        <div className="mt-3">
+          <JoinBranchForm />
+        </div>
+      </details>
       {/* A replacement PC restores the old one's backup instead of starting empty. */}
       <details className="mt-4 text-sm" data-testid="first-run-restore">
         <summary className="cursor-pointer font-medium text-accent-700">

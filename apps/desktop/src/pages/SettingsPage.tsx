@@ -4,6 +4,7 @@ import {
   Info,
   KeyRound,
   Network,
+  Wallet,
   Printer,
   ReceiptText,
   ScanBarcode,
@@ -34,6 +35,7 @@ import {
 } from '../features/settings/PrintingSections';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
 import { OrganizationSection } from '../features/settings/OrganizationSection';
+import { ShiftSection } from '../features/lan/LanPanels';
 import { LicenseSection } from '../features/licensing/LicensePanels';
 import type { Loadable } from '../lib/useSystemStatus';
 
@@ -42,6 +44,7 @@ export type SettingsSection =
   | 'users'
   | 'activity'
   | 'organization'
+  | 'shift'
   | 'profile'
   | 'receipt'
   | 'scanner'
@@ -54,6 +57,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'account', label: 'My account', icon: UserRound },
   { id: 'users', label: 'Users & roles', icon: Users },
   { id: 'activity', label: 'Activity log', icon: ScrollText },
+  { id: 'shift', label: 'Shift & cash drawer', icon: Wallet },
   { id: 'organization', label: 'Organization & branch', icon: Network },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
   { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
@@ -125,6 +129,7 @@ export function SettingsPage({
             {section === 'scanner' && <ScannerSection devices={devices} />}
             {section === 'printer' && <PrinterSection onChanged={onDevicesChanged} />}
             {section === 'backup' && <BackupSection />}
+            {section === 'shift' && <ShiftSection />}
             {section === 'organization' && <OrganizationSection />}
             {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (

@@ -2,7 +2,7 @@
 
 **Approved topology (owner, 31 Oct 2026).** The main checkout PC runs the cashier app **and** the branch's authoritative transaction engine. Other checkout PCs are authenticated LAN clients.
 
-**Status.** This document is a **design for review**. Nothing in it beyond M6A is implemented. Nothing is deployed, no port is opened, and licensing stays advisory.
+**Status.** M6B is **implemented and tested on Linux** as described in [M6B_REPORT.md](M6B_REPORT.md) (engine inside the main PC's app; Windows service still optional). Nothing in it beyond M6B is implemented. Nothing is deployed, no port is opened, and licensing stays advisory.
 
 ## Single-counter pharmacies (no change)
 

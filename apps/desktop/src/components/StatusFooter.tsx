@@ -3,6 +3,7 @@ import { Database } from 'lucide-react';
 import type { AppInfo, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contracts';
 import type { Loadable } from '../lib/useSystemStatus';
 import { StatusDot } from './StatusIndicator';
+import { BranchConnectionChip } from '../features/lan/LanPanels';
 
 export function StatusFooter({
   app,
@@ -52,6 +53,7 @@ export function StatusFooter({
         <StatusDot state={db.state} className="size-2" />
         <span className="truncate">{db.text}</span>
       </span>
+      <BranchConnectionChip />
       <span className="ml-auto hidden truncate lg:inline">{lastSync}</span>
       <span className="hidden tabular xl:inline">
         {app.state === 'loaded' ? `v${app.value.appVersion}` : ''}
