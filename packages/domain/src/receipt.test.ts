@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_RECEIPT_DESIGN,
+  receiptQrText,
   DEFAULT_RECEIPT_FORMAT,
   formatReceiptDateTime,
   receiptContentWidthMm,
@@ -199,5 +201,75 @@ describe('return receipt (M2B-2)', () => {
     expect(t).toContain('REFUND None');
     expect(t).toContain('REPRINT · COPY 2');
     expect(t).not.toContain('refunded in cash');
+  });
+});
+
+describe('receipt designer', () => {
+  const data = sampleReceiptData(
+    {
+      name: 'Shifa Pharmacy',
+      addressLines: ['Mall Road'],
+      phone: null,
+      licenceNo: null,
+      footer: null,
+    },
+    '2026-10-21T05:05:00Z',
+    'Ali',
+  );
+  const design = { ...DEFAULT_RECEIPT_DESIGN };
+  const logo = 'data:image/png;base64,iVBORw0KGgo=';
+  const qr =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>';
+
+  it('keeps the original layout when no design is set', () => {
+    expect(receiptHtml(data)).toContain('Cashier');
+    expect(receiptHtml(data)).not.toContain('class="logo"');
+  });
+
+  it('adds logo, header note, policy note and QR only when chosen', () => {
+    const html = receiptHtml(
+      data,
+      {
+        ...DEFAULT_RECEIPT_FORMAT,
+        design: {
+          ...design,
+          showLogo: true,
+          showQr: true,
+          headerNote: 'Open 24 hours',
+          policyNote: 'Returns within 7 days',
+        },
+      },
+      { logoDataUrl: logo, qrSvg: qr },
+    );
+    expect(html).toContain(`src="${logo}"`);
+    expect(html).toContain('Open 24 hours');
+    expect(html).toContain('Returns within 7 days');
+    expect(html).toContain('Receipt QR code');
+  });
+
+  it('hides cashier, item numbers and summary when switched off', () => {
+    const html = receiptHtml(data, {
+      ...DEFAULT_RECEIPT_FORMAT,
+      design: { ...design, showCashier: false, showItemNumbers: false, showSummary: false },
+    });
+    expect(html).not.toContain('<dt>Cashier</dt>');
+    expect(html).not.toContain('>1. ');
+    expect(html).not.toContain('paid in cash');
+  });
+
+  it('refuses a logo that is not a data image and a QR that carries script', () => {
+    const html = receiptHtml(
+      data,
+      { ...DEFAULT_RECEIPT_FORMAT, design: { ...design, showLogo: true, showQr: true } },
+      { logoDataUrl: 'https://evil.example/x.png', qrSvg: '<svg onload="x()"></svg>' },
+    );
+    expect(html).not.toContain('evil.example');
+    expect(html).not.toContain('onload');
+  });
+
+  it('encodes receipt number, time and total in the QR text', () => {
+    expect(receiptQrText({ receiptNumber: 'LHR-1', issuedAtUtc: 'T', totalPaisa: 12_345 })).toBe(
+      'RCPT:LHR-1;AT:T;TOTAL:123.45',
+    );
   });
 });

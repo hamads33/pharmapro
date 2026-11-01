@@ -6,6 +6,7 @@ import type {
   PharmacyProfileInput,
   PrinterSetup,
   PrintOutcomeView,
+  ReceiptDesignInput,
   ReceiptFormatInput,
 } from '@pharmapro/contracts';
 import { Button } from '../../components/Button';
@@ -216,7 +217,25 @@ export function ReceiptLayoutSection({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-type FormatText = Record<Exclude<keyof ReceiptFormatInput, 'paperWidthMm' | 'fontSize'>, string>;
+const DEFAULT_DESIGN: ReceiptDesignInput = {
+  showLogo: false,
+  headerAlign: 'center',
+  shopNameSize: 'large',
+  headerNote: null,
+  showCashier: true,
+  showItemNumbers: true,
+  showSummary: true,
+  showQr: false,
+  policyNote: null,
+  compact: false,
+};
+type ToggleKey =
+  'showLogo' | 'showQr' | 'showCashier' | 'showItemNumbers' | 'showSummary' | 'compact';
+
+type FormatText = Record<
+  Exclude<keyof ReceiptFormatInput, 'paperWidthMm' | 'fontSize' | 'design'>,
+  string
+>;
 
 function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => void }) {
   const toast = useToast();
@@ -231,6 +250,7 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
     marginBottomMm: String(f0.marginBottomMm),
     marginLeftMm: String(f0.marginLeftMm),
   });
+  const [design, setDesign] = useState<ReceiptDesignInput>(f0.design ?? DEFAULT_DESIGN);
   const [source, setSource] = useState<'sample' | 'latest'>('sample');
   const [busy, setBusy] = useState(false);
   const latest = useIpcQuery('listSales', { limit: 1 });
@@ -244,7 +264,24 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
     marginRightMm: Number(text.marginRightMm || 0),
     marginBottomMm: Number(text.marginBottomMm || 0),
     marginLeftMm: Number(text.marginLeftMm || 0),
+    design,
   };
+  const setD = <K extends keyof ReceiptDesignInput>(k: K, v: ReceiptDesignInput[K]) =>
+    setDesign((d) => ({ ...d, [k]: v }));
+  const toggle = (k: ToggleKey, label: string, hint: string) => (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-1.5 hover:bg-surface-muted">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-[var(--color-night)]"
+        checked={design[k]}
+        onChange={(e) => setD(k, e.target.checked)}
+      />
+      <span>
+        <span className="block text-[13px] font-medium">{label}</span>
+        <span className="block text-xs text-ink-subtle">{hint}</span>
+      </span>
+    </label>
+  );
   const previewInput = {
     source:
       source === 'latest' && latestSaleId
@@ -332,6 +369,57 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
               {field('marginBottomMm', 'Bottom')}
               {field('marginLeftMm', 'Left')}
               {field('marginRightMm', 'Right')}
+            </div>
+          </fieldset>
+          <fieldset className="rounded-2xl border border-line p-4" data-testid="receipt-designer">
+            <legend className="px-1 text-[13px] font-semibold">Design</legend>
+            <div className="grid grid-cols-2 gap-4">
+              <SelectField
+                label="Header alignment"
+                value={design.headerAlign}
+                onChange={(v) => setD('headerAlign', v as 'center' | 'left')}
+                options={[
+                  { value: 'center', label: 'Centred' },
+                  { value: 'left', label: 'Left' },
+                ]}
+              />
+              <SelectField
+                label="Pharmacy name size"
+                value={design.shopNameSize}
+                onChange={(v) => setD('shopNameSize', v as ReceiptDesignInput['shopNameSize'])}
+                options={[
+                  { value: 'normal', label: 'Normal' },
+                  { value: 'large', label: 'Large' },
+                  { value: 'xl', label: 'Extra large' },
+                ]}
+              />
+              <TextField
+                label="Header note"
+                hint="Under the address, e.g. Open 24 hours"
+                value={design.headerNote ?? ''}
+                onChange={(v) => setD('headerNote', v || null)}
+                maxLength={120}
+              />
+              <TextField
+                label="Policy note"
+                hint="At the bottom, e.g. return policy"
+                value={design.policyNote ?? ''}
+                onChange={(v) => setD('policyNote', v || null)}
+                maxLength={120}
+              />
+            </div>
+            <div className="mt-3 grid gap-1 sm:grid-cols-2">
+              {toggle('showLogo', 'Print logo', 'From Settings › Branding, in black and white')}
+              {toggle('showQr', 'QR code', 'Receipt number, date and total for quick returns')}
+              {toggle('showCashier', 'Cashier name', 'Who made the sale')}
+              {toggle('showItemNumbers', 'Line numbers', '1., 2., 3. before each medicine')}
+              {toggle('showSummary', 'Items summary', 'Number of items and units')}
+              {toggle('compact', 'Compact spacing', 'Tighter lines to save paper')}
+            </div>
+            <div className="mt-2 flex justify-end">
+              <Button size="sm" variant="ghost" onClick={() => setDesign(DEFAULT_DESIGN)}>
+                Reset design
+              </Button>
             </div>
           </fieldset>
           <p className="text-xs text-ink-subtle">

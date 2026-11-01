@@ -42,6 +42,27 @@ const Mm = (min: number, max: number, label: string) =>
     .min(min, `${label} must be at least ${min} mm`)
     .max(max, `${label} can be at most ${max} mm`);
 
+const Note = z
+  .string()
+  .trim()
+  .max(120, 'Use at most 120 characters')
+  .nullable()
+  .transform((v) => (v ? v : null));
+
+export const ReceiptDesignInput = z.object({
+  showLogo: z.boolean(),
+  headerAlign: z.enum(['center', 'left']),
+  shopNameSize: z.enum(['normal', 'large', 'xl']),
+  headerNote: Note,
+  showCashier: z.boolean(),
+  showItemNumbers: z.boolean(),
+  showSummary: z.boolean(),
+  showQr: z.boolean(),
+  policyNote: Note,
+  compact: z.boolean(),
+});
+export type ReceiptDesignInput = z.infer<typeof ReceiptDesignInput>;
+
 export const ReceiptFormatInput = z
   .object({
     paperWidthMm: z.union([z.literal(58), z.literal(80)]),
@@ -51,6 +72,7 @@ export const ReceiptFormatInput = z
     marginBottomMm: Mm(0, 30, 'Bottom margin'),
     marginLeftMm: Mm(0, 15, 'Left margin'),
     fontSize: z.enum(['normal', 'large']),
+    design: ReceiptDesignInput.optional(),
   })
   .superRefine((f, ctx) => {
     if (f.printableWidthMm > f.paperWidthMm)

@@ -8,11 +8,19 @@ import type {
   PrintOutcomeView,
   ReceiptPreview,
 } from '@pharmapro/contracts';
-import { receiptHtml, returnReceiptHtml, sampleReceiptData } from '@pharmapro/domain';
+import QRCode from 'qrcode';
+import {
+  DEFAULT_RECEIPT_DESIGN,
+  receiptHtml,
+  receiptQrText,
+  returnReceiptHtml,
+  sampleReceiptData,
+} from '@pharmapro/domain';
 import type {
   ReceiptData,
   ReceiptFormat,
   ReceiptItem,
+  ReceiptExtras,
   ReceiptPharmacy,
   ReturnReceiptData,
 } from '@pharmapro/domain';
@@ -21,6 +29,7 @@ import type { LocalDatabase } from '../../db/sqlite';
 import { AppError, notFound } from '../../errors';
 import { writeAudit } from '../audit';
 import type { ActionContext } from '../context';
+import { readBranding } from '../branding';
 import { readProfile, toReceiptPharmacy } from '../profile';
 import { DRIVER_MESSAGES } from './driver';
 import type { DriverErrorCode, DriverResult, PrinterDriver, PrintRequest } from './driver';
@@ -71,6 +80,7 @@ interface SettingsRow {
   margin_bottom_mm: number;
   margin_left_mm: number;
   font_size: 'normal' | 'large';
+  receipt_design: string | null;
   auto_print: number;
   last_test_at: string | null;
   last_test_outcome: 'completed' | 'failed' | 'uncertain' | null;
@@ -194,6 +204,9 @@ export class PrintService {
       marginBottomMm: r.margin_bottom_mm,
       marginLeftMm: r.margin_left_mm,
       fontSize: r.font_size,
+      ...(r.receipt_design
+        ? { design: { ...DEFAULT_RECEIPT_DESIGN, ...(JSON.parse(r.receipt_design) as object) } }
+        : {}),
     };
   }
 
@@ -213,7 +226,7 @@ export class PrintService {
       run(
         this.db,
         `UPDATE printer_settings SET printer_name = ?, paper_width_mm = ?, printable_width_mm = ?, margin_top_mm = ?,
-           margin_right_mm = ?, margin_bottom_mm = ?, margin_left_mm = ?, font_size = ?, auto_print = ?,
+           margin_right_mm = ?, margin_bottom_mm = ?, margin_left_mm = ?, font_size = ?, receipt_design = ?, auto_print = ?,
            updated_at = ?, updated_by = ? WHERE id = 1`,
         input.printerName,
         f.paperWidthMm,
@@ -223,6 +236,7 @@ export class PrintService {
         f.marginBottomMm,
         f.marginLeftMm,
         f.fontSize,
+        f.design ? JSON.stringify(f.design) : null,
         input.autoPrint,
         ctx.now.toISOString(),
         ctx.actor.id,
@@ -367,7 +381,18 @@ export class PrintService {
       const doc = JSON.parse(job.payload) as Omit<ReturnReceiptData, 'copy'>;
       return returnReceiptHtml({ ...doc, copy: this.copyOf(job) }, format);
     }
-    return receiptHtml(this.receiptData(job), format);
+    const data = this.receiptData(job);
+    return receiptHtml(data, format, this.extras(data, format));
+  }
+
+  /** Logo and QR code for the receipt designer (only computed when the design asks for them). */
+  private extras(data: ReceiptData, format: ReceiptFormat): ReceiptExtras {
+    const d = format.design;
+    if (!d) return {};
+    return {
+      logoDataUrl: d.showLogo ? readBranding(this.db).logo : null,
+      qrSvg: d.showQr ? qrSvg(receiptQrText(data)) : null,
+    };
   }
 
   private receiptData(job: JobRow): ReceiptData {
@@ -407,7 +432,10 @@ export class PrintService {
       data = this.receiptData(job);
       if (input.profile) data = { ...data, pharmacy };
     }
-    return { html: receiptHtml(data, format), paperWidthMm: format.paperWidthMm };
+    return {
+      html: receiptHtml(data, format, this.extras(data, format)),
+      paperWidthMm: format.paperWidthMm,
+    };
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -799,7 +827,7 @@ export class PrintService {
     );
     const result = await this.serial(() =>
       this.callDriver({
-        html: receiptHtml(data, settings.format),
+        html: receiptHtml(data, settings.format, this.extras(data, settings.format)),
         printerName,
         format: settings.format,
         documentName: 'PharmaPro test receipt',
@@ -865,4 +893,15 @@ export class PrintService {
       });
     });
   }
+}
+
+/** QR code as a black-on-white SVG path (thermal heads print pure black only). */
+function qrSvg(text: string): string {
+  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
+  const n = qr.modules.size;
+  let path = '';
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) if (qr.modules.get(y, x)) path += `M${x + 2} ${y + 2}h1v1h-1z`;
+  const v = n + 4;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}" shape-rendering="crispEdges"><rect width="${v}" height="${v}" fill="#fff"/><path fill="#000" d="${path}"/></svg>`;
 }

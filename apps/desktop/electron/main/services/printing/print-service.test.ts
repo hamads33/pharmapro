@@ -622,3 +622,37 @@ describe('preview', () => {
     expect(edited.html).not.toMatch(/<script/i);
   });
 });
+
+describe('receipt designer', () => {
+  it('saves the design and renders header note, policy note and a QR code', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const design = {
+      showLogo: true,
+      headerAlign: 'left' as const,
+      shopNameSize: 'xl' as const,
+      headerNote: 'Open 24 hours',
+      showCashier: false,
+      showItemNumbers: false,
+      showSummary: true,
+      showQr: true,
+      policyNote: 'Returns within 7 days with this receipt',
+      compact: true,
+    };
+    await t.ok('savePrinterSettings', {
+      printerName: null,
+      format: { ...FORMAT, design },
+      autoPrint: false,
+    });
+    const setup = await t.ok('getPrinterSetup');
+    expect(setup.settings.format.design).toEqual(design);
+    const preview = await t.ok('previewReceipt', { source: { kind: 'sample' } });
+    expect(preview.html).toContain('Open 24 hours');
+    expect(preview.html).toContain('Returns within 7 days with this receipt');
+    expect(preview.html).toContain('Receipt QR code');
+    expect(preview.html).not.toContain('<dt>Cashier</dt>');
+    // No logo set in Branding: nothing printed instead of a broken image.
+    expect(preview.html).not.toContain('class="logo"');
+    expect(preview.html).not.toMatch(/<script/i);
+  });
+});
