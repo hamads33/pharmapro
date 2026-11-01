@@ -199,7 +199,7 @@ describe.skipIf(!RUN)('M1 review — realistic catalog performance', () => {
         electronVersion: '0',
         platform: 'test',
         isPackaged: false,
-        milestone: 'M6A',
+        milestone: 'M6B',
       }),
       databaseStatus: () => handle.status(),
       deviceStatus: getDeviceStatus,

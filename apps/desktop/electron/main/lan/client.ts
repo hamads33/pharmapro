@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { request } from 'node:https';
+import type { TLSSocket } from 'node:tls';
 import { fingerprintOf } from './cert';
 import type { LanIdentity } from './cert';
 import {
@@ -96,7 +97,7 @@ function post(
           if (settled) return;
           settled = true;
           try {
-            const cert = (res.socket as import('node:tls').TLSSocket).getPeerX509Certificate?.();
+            const cert = (res.socket as TLSSocket).getPeerX509Certificate?.();
             resolve({
               response: JSON.parse(Buffer.concat(chunks).toString('utf8')) as CallResponse,
               serverFingerprint: cert ? fingerprintOf(cert.raw) : '',

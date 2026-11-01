@@ -141,7 +141,7 @@ export const AppInfo = z.object({
   electronVersion: z.string(),
   platform: z.string(),
   isPackaged: z.boolean(),
-  milestone: z.literal('M6A'),
+  milestone: z.literal('M6B'),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
 
@@ -163,6 +163,14 @@ export const LocalDatabaseStatus = z.discriminatedUnion('state', [
     path: z.string().nullable(),
     /** Plain-language message, never a stack trace (UX-11). */
     message: z.string(),
+  }),
+  // M6B: a LAN counter keeps no records; the branch's database is on the main counter.
+  z.object({
+    state: z.literal('remote'),
+    path: z.null(),
+    mainAddress: z.string(),
+    branchName: z.string(),
+    counterName: z.string(),
   }),
 ]);
 export type LocalDatabaseStatus = z.infer<typeof LocalDatabaseStatus>;

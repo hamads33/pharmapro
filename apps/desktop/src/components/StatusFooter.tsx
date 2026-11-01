@@ -25,7 +25,12 @@ export function StatusFooter({
               state: 'ready' as const,
               text: `Local database ready · schema v${database.value.schemaVersion}`,
             }
-          : { state: 'error' as const, text: database.value.message };
+          : database.value.state === 'remote'
+            ? {
+                state: 'ready' as const,
+                text: `${database.value.counterName} · branch records on the main counter (${database.value.mainAddress})`,
+              }
+            : { state: 'error' as const, text: database.value.message };
 
   const lastSync =
     sync.state === 'loaded'

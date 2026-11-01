@@ -1,4 +1,10 @@
-import type { AppInfo, DeviceStatus, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contracts';
+import type {
+  AppInfo,
+  DeviceStatus,
+  IpcResult,
+  LocalDatabaseStatus,
+  SyncStatus,
+} from '@pharmapro/contracts';
 import { karachiToday } from '@pharmapro/domain';
 import type { LocalDatabase } from './db/sqlite';
 import { AppError } from './errors';
@@ -49,6 +55,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** A new PC joins a branch as an extra counter (M6B); restarts the app in counter mode. */
+  join?: (input: { address: string; code: string }) => Promise<IpcResult<'joinBranch'>>;
   /** Test-data builds only: catalogue preloaded on first-time setup (services/test-catalog). */
   testCatalog?: () => TestCatalogFile | null;
   /** Cloud sync (M3A). Omitted: sync stays "not running". */
@@ -79,6 +87,7 @@ export interface Backend {
     shifts: ShiftService | null;
     clock: ClockGuard | null;
     org: OrganizationService | null;
+    print: PrintService | null;
   };
   /** Test-data builds: the background catalogue import started by first-time setup, if any. */
   testCatalogImport: () => Promise<{ imported: number; skipped: number }> | null;
@@ -368,12 +377,7 @@ export function createBackend(deps: HandlerDeps): Backend {
       roundTripMs: null,
       message: null,
     }),
-    joinBranch: () => {
-      throw new AppError(
-        'CONFLICT',
-        'This PC already keeps a branch’s records. Only a new PC (with no records) can join a branch as an extra counter.',
-      );
-    },
+    joinBranch: (input) => need(deps.join ?? null)(input),
 
     getLicenseStatus: () => need(licensing).status(),
     activateLicenseOnline: (input, ctx) =>
@@ -390,7 +394,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     handlers,
     testCatalogImport: () => testCatalogImport,
     auth,
-    services: { db, catalog, drafts, sales, shifts, clock, org },
+    services: { db, catalog, drafts, sales, shifts, clock, org, print },
     sessions: { current: () => auth?.current() ?? null },
     print,
     cloud,

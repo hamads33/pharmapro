@@ -47,7 +47,10 @@ export function readiness(input: {
           group: 'automated',
           label: 'Local database',
           state: 'attention',
-          detail: input.database.message,
+          detail:
+            input.database.state === 'error'
+              ? input.database.message
+              : 'This counter keeps no records; the branch database is on the main counter.',
         },
   );
   add(

@@ -246,6 +246,9 @@ function DiagnosticsSection({
       rows.push(['Journal mode', db.journalMode.toUpperCase()]);
       rows.push(['Foreign keys', db.foreignKeys ? 'Enforced' : 'OFF — problem']);
       rows.push(['SQLite', db.sqliteVersion]);
+    } else if (db.state === 'remote') {
+      rows.push(['Branch records', `On the main counter (${db.mainAddress}), ${db.branchName}`]);
+      rows.push(['This counter', db.counterName]);
     } else {
       rows.push(['Problem', db.message]);
     }

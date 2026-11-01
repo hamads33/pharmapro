@@ -81,7 +81,11 @@ const SESSION_METHODS = new Set([
   'openShift',
   'closeShift',
   'printSaleStart',
+  'printJobStart',
+  'reprintStart',
   'printFinish',
+  'listPrintJobs',
+  'resolveUncertainPrint',
 ]);
 /** State-changing calls whose answers are kept, so a retry returns the same outcome. */
 const RECORDED = new Set(['openShift', 'closeShift']);
@@ -531,8 +535,41 @@ export class BranchEngineServer {
         );
       case 'closeShift':
         return need(s.shifts).close(ctx, place.counterId, this.parse('closeShift', raw));
-      case 'printSaleStart':
-        return this.printStart(ctx, place, raw);
+      case 'printSaleStart': {
+        const saleId = String((raw as { saleId?: unknown })?.saleId ?? '');
+        this.ownSale(saleId, place);
+        const job = one<{ id: string }>(
+          this.o.db,
+          'SELECT id FROM print_jobs WHERE sale_id = ? AND return_id IS NULL ORDER BY copy_number LIMIT 1',
+          saleId,
+        );
+        if (!job) throw new AppError('NOT_FOUND', 'No receipt to print for this sale.');
+        return this.deferredPrint((q) => q.printJob(ctx.actor.id, job.id));
+      }
+      case 'printJobStart': {
+        const { jobId } = this.parse('printJob', raw);
+        this.ownJob(jobId, place);
+        return this.deferredPrint((q) => q.printJob(ctx.actor.id, jobId));
+      }
+      case 'reprintStart': {
+        const input = this.parse('reprintSale', raw);
+        this.ownSale(input.saleId, place);
+        if (input.returnId)
+          throw new AppError('FORBIDDEN', 'Return receipts are printed on the main counter.');
+        return this.deferredPrint((q) => q.reprint(ctx, input.saleId, input.requestId, null));
+      }
+      case 'listPrintJobs': {
+        const input = this.parse('listPrintJobs', raw);
+        if (!input.saleId)
+          throw new AppError('FORBIDDEN', 'The print queue is managed on the main counter.');
+        this.ownSale(input.saleId, place);
+        return need(s.print).listJobs({ ...input, returnId: null });
+      }
+      case 'resolveUncertainPrint': {
+        const input = this.parse('resolveUncertainPrint', raw);
+        this.ownJob(input.jobId, place);
+        return need(s.print).resolveUncertain(ctx, input.jobId, input.resolution);
+      }
       case 'printFinish':
         return this.printFinish(raw);
       default:
@@ -548,17 +585,31 @@ export class BranchEngineServer {
    * counter and waits for its result. If the counter never reports back, the queue's own timeout
    * records the print as uncertain (never "printed").
    */
-  private async printStart(ctx: ActionContext, place: Place, raw: unknown) {
-    const { saleId } = raw as { saleId?: string };
-    const db = this.o.db;
-    const job = one<{ id: string }>(
-      db,
-      `SELECT j.id FROM print_jobs j JOIN sale_attribution a ON a.sale_id = j.sale_id
-        WHERE j.sale_id = ? AND j.return_id IS NULL AND a.counter_id = ? ORDER BY j.copy_number LIMIT 1`,
-      saleId ?? '',
-      place.counterId,
+  private ownSale(saleId: string, place: Place) {
+    if (
+      !one(
+        this.o.db,
+        'SELECT 1 AS x FROM sale_attribution WHERE sale_id = ? AND counter_id = ?',
+        saleId,
+        place.counterId,
+      )
+    )
+      throw new AppError('FORBIDDEN', 'This receipt belongs to another counter.');
+  }
+  private ownJob(jobId: string, place: Place) {
+    const job = one<{ sale_id: string; return_id: string | null }>(
+      this.o.db,
+      'SELECT sale_id, return_id FROM print_jobs WHERE id = ?',
+      jobId,
     );
-    if (!job) throw new AppError('NOT_FOUND', 'No receipt to print for this sale at this counter.');
+    if (!job || job.return_id)
+      throw new AppError('FORBIDDEN', 'This receipt belongs to another counter.');
+    this.ownSale(job.sale_id, place);
+  }
+
+  private async deferredPrint(
+    start: (queue: PrintService) => Promise<unknown>,
+  ): Promise<{ ticket: string | null; request: PrintRequest | null; job: unknown }> {
     let handOver: (r: PrintRequest) => void = () => {};
     const requested = new Promise<PrintRequest>((resolve) => (handOver = resolve));
     let finish: (r: DriverResult) => void = () => {};
@@ -571,16 +622,16 @@ export class BranchEngineServer {
           handOver(request);
         }),
     };
-    const queue = new PrintService(db, driver, {
+    const queue = new PrintService(this.o.db, driver, {
       now: this.now,
       timeoutMs: this.o.remotePrintTimeoutMs ?? 60_000,
     });
-    const done = queue.printJob(ctx.actor.id, job.id);
+    const done = start(queue);
     const first = await Promise.race([requested, done.then(() => null)]);
     if (!first) return { ticket: null, request: null, job: await done };
     const ticket = randomBytes(16).toString('hex');
     this.tickets.set(ticket, { request: first, finish: (r) => finish(r), done });
-    void done.finally(() => this.tickets.delete(ticket));
+    void done.finally(() => this.tickets.delete(ticket)).catch(() => undefined);
     return { ticket, request: first, job: null };
   }
 

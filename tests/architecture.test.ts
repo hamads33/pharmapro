@@ -172,8 +172,20 @@ describe('M5 licensing boundaries', () => {
     // One definition plus exactly three call sites, all in the IPC handlers.
     const handlers = readFileSync(join(root, 'apps/desktop/electron/main/handlers.ts'), 'utf8');
     expect(calls.filter((f) => f.endsWith('handlers.ts'))).toHaveLength(3);
+    // M6B: the branch engine gates the same thing for LAN counters: new sales, once.
+    const engine = readFileSync(
+      join(root, 'apps/desktop/electron/main/lan/engine-server.ts'),
+      'utf8',
+    );
+    expect(engine.match(/assertCommercialUse\(/g)).toHaveLength(1);
+    expect(engine).toMatch(/case 'completeSale'[\s\S]{0,300}assertCommercialUse\('a new sale'\)/);
     expect(
-      calls.filter((f) => !f.endsWith('handlers.ts') && !f.endsWith('license-service.ts')),
+      calls.filter(
+        (f) =>
+          !f.endsWith('handlers.ts') &&
+          !f.endsWith('license-service.ts') &&
+          !f.endsWith('lan/engine-server.ts'),
+      ),
     ).toEqual([]);
     // Split the handler map into its top-level entries (`    name: ...`) and find the gated ones.
     const parts = handlers.split(/\n {4}(\w+):/);

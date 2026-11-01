@@ -27,6 +27,17 @@ import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
 import { loadTestCatalog } from './services/test-catalog';
+import { AppError } from './errors';
+import { BranchClient } from './lan/client';
+import type { ClientConfig } from './lan/client';
+import { createClientHandlers } from './lan/client-handlers';
+import { CounterSession } from './lan/counter-session';
+import {
+  LanManager,
+  loadOrCreateIdentity,
+  readClientConfig,
+  writeClientConfig,
+} from './lan/lan-manager';
 import {
   LICENSE_ENFORCEMENT,
   LICENSE_SERVER_URL,
@@ -109,6 +120,8 @@ app.setPath(
 const isPrimaryInstance = app.requestSingleInstanceLock();
 if (!isPrimaryInstance) app.quit();
 
+let lanManager: LanManager | null = null;
+let counterHeartbeat: NodeJS.Timeout | null = null;
 let database: LocalDatabaseHandle | null = null;
 let mainWindow: BrowserWindow | null = null;
 
@@ -163,6 +176,12 @@ void app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler(() => false);
 
   const userData = app.getPath('userData');
+  // M6B: a PC paired as an extra counter keeps NO records; it works through the main counter.
+  const clientConfig = readClientConfig(userData);
+  if (clientConfig) {
+    void startCounterMode(userData, clientConfig);
+    return;
+  }
   const dataDir = join(userData, 'data');
   const backupDir = defaultBackupDir(dataDir);
   // A restore staged by an administrator is applied now, before anything opens the database.
@@ -265,8 +284,18 @@ void app.whenReady().then(() => {
     },
   });
 
+  let lan: LanManager | null = null;
+  const lanOff = () => {
+    throw new Error('LAN not started');
+  };
   const backend = createBackend({
     licensing: licenseService,
+    lan: {
+      status: (ctx) => (lan ?? lanOff()).status(ctx),
+      setEnabled: (ctx, enabled) => (lan ?? lanOff()).setEnabled(ctx, enabled),
+      pairingCode: (ctx, counterId) => (lan ?? lanOff()).pairingCode(ctx, counterId),
+    },
+    join: (input) => (lan ?? lanOff()).join(input),
     // Only the test-data installer ships this file; development may point at one explicitly.
     testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,
@@ -276,7 +305,7 @@ void app.whenReady().then(() => {
       electronVersion: process.versions.electron,
       platform: process.platform,
       isPackaged: app.isPackaged,
-      milestone: 'M6A',
+      milestone: 'M6B',
     }),
     databaseStatus: () =>
       database?.status() ?? { state: 'error', path: null, message: 'Local database not started.' },
@@ -296,6 +325,22 @@ void app.whenReady().then(() => {
       : {}),
   });
   syncEngine = backend.cloud;
+  // Counter connections (M6B): off until a manager turns them on in Settings.
+  lan = new LanManager({
+    userData,
+    secrets,
+    getBackend: () => backend,
+    licensing: licenseService,
+    ...(!app.isPackaged && process.env['PHARMAPRO_LAN_PORT']
+      ? { port: Number(process.env['PHARMAPRO_LAN_PORT']) }
+      : {}),
+    relaunch: () => {
+      app.relaunch();
+      app.exit(0);
+    },
+  });
+  lanManager = lan;
+  void lan.init();
   // Background upload; never blocks checkout. Starts only if this computer is paired.
   syncEngine?.start();
   // Scheduled local backups (first check two minutes after start, then every five minutes).
@@ -313,11 +358,91 @@ void app.whenReady().then(() => {
   });
 });
 
+/**
+ * A LAN counter (M6B): the same app and screens, connected to the branch's main counter over a
+ * pinned TLS link. No local database is opened, no backups or cloud sync run here: the main
+ * counter keeps the only ledger. If it cannot be reached, sales stop on this PC with a clear
+ * message (fail closed).
+ */
+async function startCounterMode(userData: string, initial: ClientConfig) {
+  const secrets = secretStore();
+  licenseService = new LicenseService({
+    dir: join(userData, 'license'),
+    secrets,
+    ...licensingConfig(),
+    appVersion: app.getVersion(),
+    dbHighWater: () => null,
+  });
+  const windowsDriver = new ElectronPrinterDriver(() => mainWindow?.webContents ?? null);
+  const simulated = !app.isPackaged && process.env['PHARMAPRO_SIMULATED_PRINTER'] === '1';
+  const printer: PrinterDriver = simulated ? new SimulatedPrinterDriver() : windowsDriver;
+  let config = initial;
+  const appInfo = (): AppInfo => ({
+    appName: APP_NAME,
+    appVersion: app.getVersion(),
+    electronVersion: process.versions.electron,
+    platform: process.platform,
+    isPackaged: app.isPackaged,
+    milestone: 'M6B',
+  });
+  const local = createBackend({
+    db: null,
+    licensing: licenseService,
+    appInfo,
+    databaseStatus: () => ({
+      state: 'error',
+      path: null,
+      message: 'Records are on the main counter.',
+    }),
+    deviceStatus: getDeviceStatus,
+    syncStatus: () => getSyncStatus(null),
+  }).handlers;
+  let handlers;
+  try {
+    const identity = await loadOrCreateIdentity(userData, secrets, 'PharmaPro counter');
+    const session = new CounterSession(new BranchClient(config, identity), config);
+    handlers = createClientHandlers({
+      session,
+      config: () => config,
+      saveConfig: (c) => {
+        config = c;
+        writeClientConfig(userData, c);
+      },
+      local,
+      printer,
+    });
+    registerIpcHandlers(ipcMain, handlers, isTrustedUrl, {
+      sessions: { current: () => session.current() },
+      now: () => new Date(),
+    });
+    void session.ping();
+    counterHeartbeat = setInterval(() => void session.ping(), 15_000);
+  } catch (e) {
+    console.error('[lan] counter mode could not start:', e);
+    const message =
+      'This counter cannot use its connection key (Windows data protection). Ask an administrator to pair this PC again.';
+    registerIpcHandlers(
+      ipcMain,
+      {
+        ...local,
+        getAuthState: () => {
+          throw new AppError('UNAVAILABLE', message);
+        },
+      },
+      isTrustedUrl,
+      { sessions: { current: () => null }, now: () => new Date() },
+    );
+  }
+  mainWindow = createMainWindow();
+}
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('will-quit', () => {
+  void lanManager?.stop();
+  if (counterHeartbeat) clearInterval(counterHeartbeat);
   syncEngine?.stop();
   backupService?.stop();
   licenseService?.stop();

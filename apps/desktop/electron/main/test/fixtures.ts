@@ -83,7 +83,7 @@ export function makeBackend(
       electronVersion: '0',
       platform: 'test',
       isPackaged: false,
-      milestone: 'M6A',
+      milestone: 'M6B',
     }),
     databaseStatus: () => ({ state: 'error', path: null, message: 'n/a' }),
     deviceStatus: getDeviceStatus,
