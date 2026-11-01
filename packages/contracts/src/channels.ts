@@ -28,6 +28,9 @@ export const IPC_METHODS = {
   createUser: { channel: 'users:create', access: 'admin' },
   setUserActive: { channel: 'users:set-active', access: 'admin' },
   resetUserPassword: { channel: 'users:reset-password', access: 'admin' },
+  getRecoveryStatus: { channel: 'auth:recovery-status', access: 'admin' },
+  createRecoveryPhrase: { channel: 'auth:recovery-create', access: 'admin' },
+  recoverWithPhrase: { channel: 'auth:recovery-use', access: 'public' },
 
   checkoutLookup: { channel: 'checkout:lookup', access: 'signed_in' },
   refreshCheckoutProducts: { channel: 'checkout:refresh-products', access: 'signed_in' },

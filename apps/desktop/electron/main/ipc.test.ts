@@ -89,6 +89,12 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   },
   setUserActive: { userId: id, isActive: false },
   resetUserPassword: { userId: id, password: 'abcdefgh', confirmPassword: 'abcdefgh' },
+  recoverWithPhrase: {
+    username: 'admin',
+    phrase: 'x',
+    password: 'abcdefgh',
+    confirmPassword: 'abcdefgh',
+  },
   checkoutLookup: { query: '' },
   refreshCheckoutProducts: { productIds: [id] },
   saveCheckoutDraft: { saleId: id, lines: [] },

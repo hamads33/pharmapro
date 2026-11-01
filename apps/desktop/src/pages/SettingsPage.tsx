@@ -1,3 +1,4 @@
+import { useAuth } from '../lib/auth';
 import {
   Building2,
   DatabaseBackup,
@@ -26,6 +27,7 @@ import { cx } from '../lib/cx';
 import {
   ActivityLogSection,
   MyAccountSection,
+  RecoveryPhraseCard,
   StockIntegrityCheck,
   UsersSection,
 } from '../features/settings/AccountSections';
@@ -91,6 +93,7 @@ export function SettingsPage({
   database: Loadable<LocalDatabaseStatus>;
   devices: Loadable<DeviceStatus>;
 }) {
+  const { isAdmin } = useAuth();
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
@@ -127,7 +130,12 @@ export function SettingsPage({
           <div className="max-w-3xl space-y-4 px-6 py-5">
             {section === 'profile' && <PharmacyProfileSection onSaved={onProfileChanged} />}
             {section === 'receipt' && <ReceiptLayoutSection onSaved={onDevicesChanged} />}
-            {section === 'account' && <MyAccountSection />}
+            {section === 'account' && (
+              <div className="space-y-4">
+                <MyAccountSection />
+                {isAdmin && <RecoveryPhraseCard />}
+              </div>
+            )}
             {section === 'users' && <UsersSection />}
             {section === 'activity' && <ActivityLogSection />}
             {section === 'scanner' && <ScannerSection devices={devices} />}

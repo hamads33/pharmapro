@@ -1,9 +1,12 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type {
   AuthState,
   ChangeOwnPasswordInput,
   CreateUserInput,
   IpcParsedInput,
+  RecoveryPhrase,
+  RecoveryStatus,
+  RecoverWithPhraseInput,
   SessionUser,
   SetupFirstAdminInput,
   SignInInput,
@@ -305,11 +308,136 @@ export class AuthService {
     });
   }
 
-  listUsers(): UserSummary[] {
-    return all<UserRow>(
+  // ---- Administrator recovery phrase -------------------------------------------------------
+  // 6 groups of 4 letters/digits from an unambiguous 31-symbol alphabet (~118 bits). Shown once;
+  // only a scrypt hash is kept. Using it resets that administrator's password and consumes it.
+  private static readonly ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  static normalisePhrase(p: string): string {
+    return p.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  }
+
+  recoveryStatus(ctx: ActionContext): RecoveryStatus {
+    const r = one<{ created_at: string }>(
       this.db,
-      'SELECT * FROM users ORDER BY is_active DESC, role, display_name',
-    ).map(toSummary);
+      'SELECT created_at FROM admin_recovery_codes WHERE user_id = ?',
+      ctx.actor.id,
+    );
+    return { hasPhrase: !!r, createdAt: r?.created_at ?? null };
+  }
+
+  async createRecoveryPhrase(ctx: ActionContext): Promise<RecoveryPhrase> {
+    if (ctx.actor.role !== 'admin')
+      throw new AppError('FORBIDDEN', 'Only an administrator can create a recovery phrase.');
+    const a = AuthService.ALPHABET;
+    const groups = Array.from({ length: 6 }, () =>
+      Array.from({ length: 4 }, () => a[randomInt(a.length)]).join(''),
+    );
+    const phrase = groups.join('-');
+    const hash = await hashPassword(AuthService.normalisePhrase(phrase), this.scrypt);
+    const at = ctx.now.toISOString();
+    transaction(this.db, () => {
+      run(
+        this.db,
+        `INSERT INTO admin_recovery_codes (user_id, code_hash, created_at) VALUES (?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, created_at = excluded.created_at`,
+        ctx.actor.id,
+        hash,
+        at,
+      );
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: 'auth.recovery_phrase_created',
+        entityType: 'user',
+        entityId: ctx.actor.id,
+        summary: 'Created a new administrator recovery phrase (any earlier phrase stops working)',
+        at: ctx.now,
+      });
+    });
+    return { phrase, createdAt: at };
+  }
+
+  /** Forgotten administrator password: the recovery phrase sets a new one (offline, audited). */
+  async recoverWithPhrase(input: RecoverWithPhraseInput): Promise<void> {
+    const now = this.options.now();
+    const generic = new AppError('UNAUTHENTICATED', 'Username or recovery phrase is incorrect.');
+    const u = one<UserRow>(
+      this.db,
+      'SELECT * FROM users WHERE username = ?',
+      input.username.trim(),
+    );
+    const code = u
+      ? one<{ code_hash: string }>(
+          this.db,
+          'SELECT code_hash FROM admin_recovery_codes WHERE user_id = ?',
+          u.id,
+        )
+      : undefined;
+    if (u?.locked_until && u.locked_until > now.toISOString())
+      throw new AppError('RATE_LIMITED', 'Too many failed attempts. Try again in a minute.');
+    const given = AuthService.normalisePhrase(input.phrase);
+    if (!u || !code || u.role !== 'admin' || u.is_active !== 1) {
+      this.dummyHash ??= hashPassword('not-a-real-password', this.scrypt);
+      await verifyPassword(given, await this.dummyHash);
+      writeAudit(this.db, {
+        userId: u?.id ?? null,
+        action: 'auth.recovery_failed',
+        summary: `Failed recovery-phrase reset for "${input.username.slice(0, 64)}"`,
+        at: now,
+      });
+      throw generic;
+    }
+    if (!(await verifyPassword(given, code.code_hash))) {
+      transaction(this.db, () => {
+        const attempts = u.failed_attempts + 1;
+        const lock = attempts >= this.maxFailed;
+        run(
+          this.db,
+          'UPDATE users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?',
+          lock ? 0 : attempts,
+          lock ? new Date(now.getTime() + this.lockoutMs).toISOString() : u.locked_until,
+          now.toISOString(),
+          u.id,
+        );
+        writeAudit(this.db, {
+          userId: u.id,
+          action: 'auth.recovery_failed',
+          entityType: 'user',
+          entityId: u.id,
+          summary: `Wrong recovery phrase for "${u.username}"`,
+          at: now,
+        });
+      });
+      throw generic;
+    }
+    const hash = await hashPassword(input.password, this.scrypt);
+    transaction(this.db, () => {
+      run(
+        this.db,
+        'UPDATE users SET password_hash = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+        hash,
+        now.toISOString(),
+        u.id,
+      );
+      run(this.db, 'DELETE FROM admin_recovery_codes WHERE user_id = ?', u.id);
+      writeAudit(this.db, {
+        userId: u.id,
+        action: 'auth.recovery_used',
+        entityType: 'user',
+        entityId: u.id,
+        summary: `"${u.username}" reset their password with the recovery phrase (phrase used up)`,
+        at: now,
+      });
+    });
+  }
+
+  listUsers(): UserSummary[] {
+    const branch = localBranchId(this.db);
+    return all<UserRow & { branch_role: 'cashier' | 'branch_manager' | null }>(
+      this.db,
+      `SELECT u.*, (SELECT r.role FROM user_branch_roles r WHERE r.user_id = u.id AND r.branch_id = ?) AS branch_role
+         FROM users u ORDER BY u.is_active DESC, u.role, u.display_name`,
+      branch ?? '',
+    ).map((u) => ({ ...toSummary(u), branchRole: u.role === 'admin' ? null : u.branch_role }));
   }
 
   async createUser(ctx: ActionContext, input: CreateUserInput): Promise<UserSummary> {

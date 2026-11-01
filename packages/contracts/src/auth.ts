@@ -81,6 +81,8 @@ export const UserSummary = z.object({
   role: Role,
   isActive: z.boolean(),
   createdAt: z.string(),
+  /** Role at this computer's branch (M6A); null for administrators or unassigned staff. */
+  branchRole: z.enum(['cashier', 'branch_manager']).nullable().optional(),
 });
 export type UserSummary = z.infer<typeof UserSummary>;
 
@@ -88,3 +90,21 @@ export const ResetUserPasswordInput = z
   .object({ userId: Id, password: NewPassword, confirmPassword: z.string() })
   .refine(passwordsMatch, mismatch);
 export type ResetUserPasswordInput = z.input<typeof ResetUserPasswordInput>;
+
+/** Administrator recovery phrase (shown once; only a slow hash is kept). */
+export const RecoveryPhrase = z.object({ phrase: z.string(), createdAt: z.string() });
+export type RecoveryPhrase = z.infer<typeof RecoveryPhrase>;
+export const RecoveryStatus = z.object({
+  hasPhrase: z.boolean(),
+  createdAt: z.string().nullable(),
+});
+export type RecoveryStatus = z.infer<typeof RecoveryStatus>;
+export const RecoverWithPhraseInput = z
+  .object({
+    username: z.string().trim().min(1, 'Enter the administrator username').max(64),
+    phrase: z.string().trim().min(1, 'Enter the recovery phrase').max(200),
+    password: NewPassword,
+    confirmPassword: z.string(),
+  })
+  .refine(passwordsMatch, mismatch);
+export type RecoverWithPhraseInput = z.input<typeof RecoverWithPhraseInput>;

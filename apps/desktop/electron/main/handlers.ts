@@ -213,6 +213,12 @@ export function createBackend(deps: HandlerDeps): Backend {
     listUsers: () => ({ items: need(auth).listUsers() }),
     createUser: (input, ctx) => need(auth).createUser(act(ctx), input),
     setUserActive: (input, ctx) => need(auth).setUserActive(act(ctx), input),
+    getRecoveryStatus: (_i, ctx) => need(auth).recoveryStatus(act(ctx)),
+    createRecoveryPhrase: (_i, ctx) => need(auth).createRecoveryPhrase(act(ctx)),
+    recoverWithPhrase: async (input) => {
+      await need(auth).recoverWithPhrase(input);
+      return { ok: true as const };
+    },
     resetUserPassword: (input, ctx) => need(auth).resetUserPassword(act(ctx), input),
 
     checkoutLookup: (input) => need(catalog).checkoutLookup(input.query),

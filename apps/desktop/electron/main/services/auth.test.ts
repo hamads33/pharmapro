@@ -149,6 +149,64 @@ describe('offline authentication (AUTH-01..03)', () => {
     expect((await t.call('signIn', { username: 'owner', password: 'new-password' })).ok).toBe(true);
   });
 
+  it('lets an administrator reset a forgotten password with a one-time recovery phrase', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    expect((await t.ok('getRecoveryStatus')).hasPhrase).toBe(false);
+    const { phrase } = await t.ok('createRecoveryPhrase');
+    expect(phrase).toMatch(/^([2-9A-Z]{4}-){5}[2-9A-Z]{4}$/);
+    expect((await t.ok('getRecoveryStatus')).hasPhrase).toBe(true);
+    // Only a hash is stored.
+    const stored = t.db.prepare('SELECT code_hash FROM admin_recovery_codes').get() as {
+      code_hash: string;
+    };
+    expect(stored.code_hash).not.toContain(phrase.replace(/-/g, ''));
+    await t.ok('signOut');
+    const username = (
+      t.db.prepare("SELECT username FROM users WHERE role = 'admin'").get() as {
+        username: string;
+      }
+    ).username;
+    const wrong = await t.call('recoverWithPhrase', {
+      username,
+      phrase: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA',
+      password: 'recovered-pass',
+      confirmPassword: 'recovered-pass',
+    });
+    expect(wrong.ok).toBe(false);
+    // Lower case and spaces are accepted.
+    await t.ok('recoverWithPhrase', {
+      username,
+      phrase: phrase.toLowerCase().replace(/-/g, ' '),
+      password: 'recovered-pass',
+      confirmPassword: 'recovered-pass',
+    });
+    expect((await t.call('signIn', { username, password: 'recovered-pass' })).ok).toBe(true);
+    // Used up: the same phrase does not work twice.
+    await t.ok('signOut');
+    const again = await t.call('recoverWithPhrase', {
+      username,
+      phrase,
+      password: 'another-pass-1',
+      confirmPassword: 'another-pass-1',
+    });
+    expect(again.ok).toBe(false);
+    const actions = (
+      t.db
+        .prepare("SELECT action FROM audit_log WHERE action LIKE 'auth.recovery%'")
+        .all() as Array<{
+        action: string;
+      }>
+    ).map((r) => r.action);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'auth.recovery_phrase_created',
+        'auth.recovery_failed',
+        'auth.recovery_used',
+      ]),
+    );
+  });
+
   it('lets an administrator reset a forgotten password, audited', async () => {
     const t = makeBackend();
     await signInAdmin(t);

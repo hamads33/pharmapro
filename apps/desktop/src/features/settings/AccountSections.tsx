@@ -1,4 +1,4 @@
-import { KeyRound, Plus, ScrollText, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, KeyRound, LifeBuoy, Minus, Plus, ScrollText, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { UserSummary } from '@pharmapro/contracts';
@@ -41,6 +41,8 @@ export function UsersSection() {
   const users = useIpcQuery('listUsers', undefined);
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<UserSummary | null>(null);
+  const org = useIpcQuery('getOrganization', undefined);
+  const branchId = org.data?.localBranchId ?? null;
 
   if (!isAdmin) {
     return (
@@ -49,6 +51,22 @@ export function UsersSection() {
       </Card>
     );
   }
+
+  const setRole = async (u: UserSummary, role: string) => {
+    if (!branchId) return;
+    const r = await call('setUserBranchRole', {
+      userId: u.id,
+      branchId,
+      role: role === '' ? null : (role as 'cashier' | 'branch_manager'),
+    });
+    if (r.ok) {
+      toast(
+        'ok',
+        `${u.displayName}: ${role === '' ? 'no access at this branch' : ROLE_LABEL[role]}`,
+      );
+      users.reload();
+    } else toast('warn', r.error.message);
+  };
 
   const toggle = async (u: UserSummary) => {
     const r = await call('setUserActive', { userId: u.id, isActive: !u.isActive });
@@ -100,15 +118,25 @@ export function UsersSection() {
             },
             {
               key: 'role',
-              header: 'Role',
-              width: '8rem',
+              header: 'Role here',
+              width: '12rem',
               render: (u) =>
                 u.role === 'admin' ? (
                   <Chip tone="accent" icon={<ShieldCheck aria-hidden />}>
                     Administrator
                   </Chip>
                 ) : (
-                  <Chip icon={<UserRound aria-hidden />}>Cashier</Chip>
+                  <select
+                    aria-label={`Role of ${u.displayName}`}
+                    className="h-8 w-full rounded-full border border-line bg-surface px-3 text-[13px] font-medium"
+                    value={u.branchRole ?? ''}
+                    disabled={!branchId}
+                    onChange={(e) => void setRole(u, e.target.value)}
+                  >
+                    <option value="cashier">Cashier</option>
+                    <option value="branch_manager">Branch manager</option>
+                    <option value="">No access at this branch</option>
+                  </select>
                 ),
             },
             {
@@ -159,6 +187,7 @@ export function UsersSection() {
         }}
       />
       <ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />
+      <PermissionMatrix />
     </Card>
   );
 }
@@ -328,6 +357,158 @@ function ResetPasswordDialog({ user, onClose }: { user: UserSummary | null; onCl
         />
       </div>
     </Dialog>
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  cashier: 'Cashier',
+  branch_manager: 'Branch manager',
+  admin: 'Administrator',
+};
+
+/** What each role may do. Mirrors the checks in the main process (the source of truth). */
+const MATRIX: Array<{ group: string; rows: Array<[string, boolean, boolean, boolean]> }> = [
+  {
+    group: 'Counter',
+    rows: [
+      ['Sell, take payment, print receipts', true, true, true],
+      ['Open and close own shift', true, true, true],
+      ['Returns and refunds (with approval)', true, true, true],
+      ['Approve a cash-drawer variance', false, true, true],
+    ],
+  },
+  {
+    group: 'Stock & buying',
+    rows: [
+      ['View products, stock and expiry', true, true, true],
+      ['Add or edit products and prices', false, false, true],
+      ['Purchases, suppliers and stock adjustments', false, false, true],
+    ],
+  },
+  {
+    group: 'Branch & people',
+    rows: [
+      ['Manage counters and pairing', false, true, true],
+      ['Assign cashiers', false, true, true],
+      ['Assign branch managers, add users, reset passwords', false, false, true],
+      ['Branding, backup, licence and organization', false, false, true],
+    ],
+  },
+];
+
+function PermissionMatrix() {
+  const cell = (on: boolean, label: string) =>
+    on ? (
+      <span
+        aria-label={`${label}: allowed`}
+        className="inline-flex size-6 items-center justify-center rounded-full bg-ok-50 text-ok-700"
+      >
+        <Check aria-hidden className="size-3.5" strokeWidth={3} />
+      </span>
+    ) : (
+      <span
+        aria-label={`${label}: not allowed`}
+        className="inline-flex size-6 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle"
+      >
+        <Minus aria-hidden className="size-3.5" />
+      </span>
+    );
+  return (
+    <div
+      className="mt-5 overflow-hidden rounded-2xl border border-line"
+      data-testid="permission-matrix"
+    >
+      <table className="w-full text-[13px]">
+        <caption className="bg-surface-sunken px-4 py-3 text-left text-[13px] font-semibold">
+          Roles &amp; permissions
+        </caption>
+        <thead>
+          <tr className="border-b border-line text-xs text-ink-subtle">
+            <th className="px-4 py-2 text-left font-medium">Permission</th>
+            {['Cashier', 'Branch manager', 'Administrator'].map((r) => (
+              <th key={r} className="w-32 px-2 py-2 text-center font-medium">
+                {r}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {MATRIX.map((g) => (
+          <tbody key={g.group}>
+            <tr>
+              <th
+                colSpan={4}
+                className="bg-surface-muted px-4 pt-3 pb-1 text-left text-[11px] font-semibold tracking-wider text-ink-subtle uppercase"
+              >
+                {g.group}
+              </th>
+            </tr>
+            {g.rows.map(([label, c, m, a]) => (
+              <tr key={label} className="border-t border-line/60">
+                <td className="px-4 py-2">{label}</td>
+                <td className="text-center">{cell(c, `Cashier, ${label}`)}</td>
+                <td className="text-center">{cell(m, `Branch manager, ${label}`)}</td>
+                <td className="text-center">{cell(a, `Administrator, ${label}`)}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}
+
+/** Administrator recovery phrase: create (shown once) or replace. */
+export function RecoveryPhraseCard() {
+  const status = useIpcQuery('getRecoveryStatus', undefined);
+  const [shown, setShown] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const create = async () => {
+    setBusy(true);
+    const r = await call('createRecoveryPhrase');
+    setBusy(false);
+    if (!r.ok) return toast('warn', r.error.message);
+    setShown(r.data.phrase);
+    status.reload();
+  };
+  return (
+    <Card
+      title="Recovery phrase"
+      aside={<LifeBuoy aria-hidden className="size-4 text-ink-subtle" />}
+    >
+      <p className="mb-3 max-w-2xl text-[13px] text-ink-subtle">
+        If you forget your administrator password, this phrase lets you set a new one from the
+        sign-in screen, without the internet. Write it on paper and keep it locked away. It works
+        once; a new phrase replaces the old one.
+      </p>
+      {shown ? (
+        <div className="space-y-3">
+          <p
+            data-testid="recovery-phrase"
+            className="rounded-2xl bg-night px-5 py-4 font-mono text-lg tracking-[0.2em] text-white select-all"
+          >
+            {shown}
+          </p>
+          <Notice tone="warning">
+            This is the only time the phrase is shown. Write it down now.
+          </Notice>
+          <Button variant="secondary" onClick={() => setShown(null)}>
+            I have written it down
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {status.data?.hasPhrase ? (
+            <Chip tone="ok">Set up {formatDateTime(status.data.createdAt!)}</Chip>
+          ) : (
+            <Chip tone="warn">Not set up</Chip>
+          )}
+          <Button variant="primary" disabled={busy} onClick={() => void create()}>
+            {status.data?.hasPhrase ? 'Replace recovery phrase' : 'Create recovery phrase'}
+          </Button>
+        </div>
+      )}
+    </Card>
   );
 }
 

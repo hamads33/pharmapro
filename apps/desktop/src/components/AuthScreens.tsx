@@ -5,6 +5,7 @@ import type { SessionUser } from '@pharmapro/contracts';
 import { call } from '../lib/bridge';
 import { useBranding } from '../lib/branding';
 import { Button } from './Button';
+import { Dialog } from './Dialog';
 import { TextField, useFieldErrors } from './form';
 import { Notice } from './Notice';
 import { StartupRestore } from '../features/settings/BackupSections';
@@ -208,9 +209,9 @@ export function FirstRunSetup({ onDone }: { onDone: (user: SessionUser) => void 
         </div>
       </details>
       <Notice className="mt-4">
-        Keep this password safe. Administrators can reset staff passwords, but if the only
-        administrator forgets theirs it cannot be recovered in the app. Add a second administrator
-        later (see Q-11).
+        Keep this password safe. Administrators can reset staff passwords. After signing in, create
+        a recovery phrase in Settings › My account so a forgotten administrator password can be
+        reset on this PC.
       </Notice>
     </AuthFrame>
   );
@@ -223,13 +224,18 @@ export function SignInScreen({
   onDone: (user: SessionUser) => void;
   locked: boolean;
 }) {
-  const [username, setUsername] = useState('');
+  const [remembered] = useState(readRemembered);
+  const [username, setUsername] = useState(remembered ?? '');
+  const [remember, setRemember] = useState(remembered !== null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const errors = useFieldErrors();
   const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  const pass = useRef<HTMLInputElement>(null);
+  useEffect(() => (remembered ? pass.current : first.current)?.focus(), [remembered]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -238,6 +244,7 @@ export function SignInScreen({
     const r = await call('signIn', { username, password });
     setBusy(false);
     if (r.ok) {
+      writeRemembered(remember ? r.data.username : null);
       onDone(r.data);
       return;
     }
@@ -265,6 +272,7 @@ export function SignInScreen({
           autoCapitalize="none"
         />
         <TextField
+          inputRef={pass}
           label="Password"
           type="password"
           value={password}
@@ -274,6 +282,32 @@ export function SignInScreen({
           }}
           error={errors.get('password')}
         />
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <label className="flex cursor-pointer items-center gap-2 font-medium text-ink-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--color-night)]"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            Remember me on this PC
+          </label>
+          <button
+            type="button"
+            className="font-semibold text-accent-700 hover:underline"
+            onClick={() => setRecovering(true)}
+          >
+            Forgot password?
+          </button>
+        </div>
+        {notice && (
+          <p
+            role="status"
+            className="rounded-md bg-ok-50 px-3 py-2 text-[13px] font-medium text-ok-700"
+          >
+            {notice}
+          </p>
+        )}
         {message && (
           <p
             role="alert"
@@ -287,8 +321,134 @@ export function SignInScreen({
         </Button>
       </form>
       <p className="mt-4 text-xs text-ink-subtle">
-        Forgot your password? An administrator can reset it in Settings › Users.
+        Remember me keeps only your username on this PC, never your password.
       </p>
+      <RecoverDialog
+        open={recovering}
+        initialUsername={username}
+        onClose={() => setRecovering(false)}
+        onDone={(u) => {
+          setRecovering(false);
+          setUsername(u);
+          setNotice('Password changed. Sign in with your new password.');
+          pass.current?.focus();
+        }}
+      />
     </AuthFrame>
+  );
+}
+
+const REMEMBER_KEY = 'pharmapro.rememberedUsername';
+function readRemembered(): string | null {
+  try {
+    return window.localStorage.getItem(REMEMBER_KEY);
+  } catch {
+    return null;
+  }
+}
+function writeRemembered(username: string | null) {
+  try {
+    if (username) window.localStorage.setItem(REMEMBER_KEY, username);
+    else window.localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    /* storage unavailable: nothing to remember */
+  }
+}
+
+/** Forgotten password. Staff ask an administrator; administrators use their recovery phrase. */
+function RecoverDialog({
+  open,
+  initialUsername,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  initialUsername: string;
+  onClose: () => void;
+  onDone: (username: string) => void;
+}) {
+  const [form, setForm] = useState({ username: '', phrase: '', password: '', confirmPassword: '' });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const errors = useFieldErrors();
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setForm({ username: initialUsername, phrase: '', password: '', confirmPassword: '' });
+  }
+  const set = (k: keyof typeof form) => (v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    errors.clear(k);
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const r = await call('recoverWithPhrase', form);
+    setBusy(false);
+    if (r.ok) return onDone(form.username.trim());
+    errors.set(r.error.fieldErrors ?? {});
+    if (!r.error.fieldErrors) setMessage(r.error.message);
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title="Forgot your password?">
+      <p className="mb-4 text-[13px] text-ink-subtle">
+        <strong className="font-semibold text-ink-muted">Cashiers and managers:</strong> ask an
+        administrator to reset it in Settings › Users.{' '}
+        <strong className="font-semibold text-ink-muted">Administrators:</strong> enter the recovery
+        phrase you wrote down when you set it up (Settings › My account).
+      </p>
+      <form className="grid grid-cols-2 gap-3" onSubmit={submit} noValidate>
+        <TextField
+          label="Administrator username"
+          value={form.username}
+          onChange={set('username')}
+          error={errors.get('username')}
+          autoCapitalize="none"
+          fieldClassName="col-span-2"
+        />
+        <TextField
+          label="Recovery phrase"
+          value={form.phrase}
+          onChange={set('phrase')}
+          error={errors.get('phrase')}
+          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+          autoCapitalize="characters"
+          spellCheck={false}
+          fieldClassName="col-span-2"
+          className="font-mono tracking-wider"
+        />
+        <TextField
+          label="New password"
+          type="password"
+          value={form.password}
+          onChange={set('password')}
+          error={errors.get('password')}
+        />
+        <TextField
+          label="Confirm new password"
+          type="password"
+          value={form.confirmPassword}
+          onChange={set('confirmPassword')}
+          error={errors.get('confirmPassword')}
+        />
+        {message && (
+          <p
+            role="alert"
+            className="col-span-2 rounded-md bg-danger-50 px-3 py-2 text-[13px] font-medium text-danger-700"
+          >
+            {message}
+          </p>
+        )}
+        <div className="col-span-2 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? 'Checking…' : 'Set new password'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
