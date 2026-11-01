@@ -103,7 +103,7 @@ export const SaveBrandingInput = z
 /** Branded A4 PDF documents. */
 export const ExportDocumentInput = z
   .object({
-    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice']),
+    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder']),
     period: ReportPeriod.default('month'),
     saleId: z.uuid().nullable().default(null),
   })
@@ -128,3 +128,28 @@ export const DrapSearchResult = z.object({
   retrievedAt: z.string().nullable(),
   items: z.array(DrapMedicine),
 });
+
+/** Reorder list: what to buy next, from stock levels and the last 30 days of sales. */
+export const ReorderSuggestion = z.object({
+  productId: z.string(),
+  name: z.string(),
+  genericName: z.string().nullable(),
+  basePlural: z.string(),
+  onHandBase: z.number().int(),
+  thresholdBase: z.number().int().nullable(),
+  soldLast30Base: z.number().int(),
+  /** Days the current stock lasts at the last-30-day rate; null when nothing sold. */
+  daysOfCover: z.number().nullable(),
+  suggestedBase: z.number().int(),
+  reason: z.enum(['out_of_stock', 'below_threshold', 'running_low']),
+  lastSupplier: z.string().nullable(),
+  /** Last purchase cost per base unit (paisa); null when never purchased. */
+  lastCostPerBasePaisa: z.number().nullable(),
+  estimatedCostPaisa: z.number().int().nullable(),
+});
+export type ReorderSuggestion = z.infer<typeof ReorderSuggestion>;
+export const ReorderList = z.object({
+  items: z.array(ReorderSuggestion),
+  estimatedTotalPaisa: z.number().int(),
+});
+export type ReorderList = z.infer<typeof ReorderList>;

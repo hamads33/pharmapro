@@ -1,4 +1,9 @@
-import type { ReportPeriod, ReportsOverview } from '@pharmapro/contracts';
+import type {
+  ReorderList,
+  ReorderSuggestion,
+  ReportPeriod,
+  ReportsOverview,
+} from '@pharmapro/contracts';
 import { all, one } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 
@@ -226,6 +231,80 @@ export class ReportsService {
       recent,
       stock,
       byCashier,
+    };
+  }
+
+  /**
+   * What to buy next. A medicine is listed when it is out of stock, at or below its reorder
+   * level, or would run out within 14 days at the last 30 days' rate. The suggested quantity
+   * covers 30 days of sales (and at least twice the reorder level) minus what is on hand.
+   */
+  reorder(): ReorderList {
+    const today = this.today();
+    const from = addDays(today, -29);
+    const rows = all<{
+      id: string;
+      name: string;
+      generic: string | null;
+      plural: string;
+      threshold: number | null;
+      on_hand: number;
+      sold: number;
+    }>(
+      this.db,
+      `SELECT p.id, trim(p.brand_name || ' ' || p.strength || ' ' || p.dosage_form) AS name,
+              p.generic_name AS generic, p.base_unit_plural AS plural, p.low_stock_threshold_base AS threshold,
+              (SELECT coalesce(sum(b.quantity_base), 0) FROM stock_balances b WHERE b.product_id = p.id) AS on_hand,
+              (SELECT coalesce(sum(i.base_quantity), 0) FROM sale_items i JOIN sales s ON s.id = i.sale_id
+                WHERE i.product_id = p.id AND s.business_date BETWEEN ? AND ?) AS sold
+         FROM products p WHERE p.is_active = 1`,
+      from,
+      today,
+    );
+    const items: ReorderSuggestion[] = [];
+    for (const r of rows) {
+      const daily = r.sold / 30;
+      const cover = daily > 0 ? Math.round((r.on_hand / daily) * 10) / 10 : null;
+      const below = r.threshold !== null && r.on_hand <= r.threshold;
+      const runningLow = cover !== null && cover < 14;
+      const out = r.on_hand <= 0 && (r.sold > 0 || r.threshold !== null);
+      if (!out && !below && !runningLow) continue;
+      const target = Math.max(Math.ceil(daily * 30), (r.threshold ?? 0) * 2, 1);
+      const suggested = Math.max(1, target - Math.max(0, r.on_hand));
+      const last = one<{ supplier: string; cost: number; qty: number }>(
+        this.db,
+        `SELECT s.name AS supplier, i.line_cost_paisa AS cost, i.base_quantity AS qty
+           FROM purchase_items i JOIN purchases p ON p.id = i.purchase_id JOIN suppliers s ON s.id = p.supplier_id
+          WHERE i.product_id = ? ORDER BY p.invoice_date DESC, p.posted_at DESC LIMIT 1`,
+        r.id,
+      );
+      const perBase = last ? last.cost / last.qty : null;
+      items.push({
+        productId: r.id,
+        name: r.name,
+        genericName: r.generic,
+        basePlural: r.plural,
+        onHandBase: r.on_hand,
+        thresholdBase: r.threshold,
+        soldLast30Base: r.sold,
+        daysOfCover: cover,
+        suggestedBase: suggested,
+        reason: out ? 'out_of_stock' : below ? 'below_threshold' : 'running_low',
+        lastSupplier: last?.supplier ?? null,
+        lastCostPerBasePaisa: perBase === null ? null : Math.round(perBase * 100) / 100,
+        estimatedCostPaisa: perBase === null ? null : Math.round(perBase * suggested),
+      });
+    }
+    const rank = { out_of_stock: 0, below_threshold: 1, running_low: 2 } as const;
+    items.sort(
+      (a, b) =>
+        (a.lastSupplier ?? '\uffff').localeCompare(b.lastSupplier ?? '\uffff') ||
+        rank[a.reason] - rank[b.reason] ||
+        a.name.localeCompare(b.name),
+    );
+    return {
+      items,
+      estimatedTotalPaisa: items.reduce((n, i) => n + (i.estimatedCostPaisa ?? 0), 0),
     };
   }
 }

@@ -1,5 +1,11 @@
 import { formatPaisa, paisa } from '@pharmapro/domain';
-import type { Branding, PharmacyProfile, ReportsOverview, SaleDetail } from '@pharmapro/contracts';
+import type {
+  Branding,
+  PharmacyProfile,
+  ReorderList,
+  ReportsOverview,
+  SaleDetail,
+} from '@pharmapro/contracts';
 import { all } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 
@@ -233,4 +239,43 @@ ${sale.taxPaisa ? `<tr><td>Tax</td><td class="r">${money(sale.taxPaisa)}</td></t
 ${sale.returns.length ? `<p class="muted">Returns against this invoice: ${sale.returns.map((r) => `${esc(r.returnNo)} (${money(r.refundPaisa)})`).join(', ')}</p>` : ''}
 ${head.profile.footer ? `<p style="margin-top:18px">${esc(head.profile.footer)}</p>` : ''}`;
   return shell(head, 'Sales invoice', `Receipt ${sale.receiptNo}`, body);
+}
+
+const REASON: Record<string, string> = {
+  out_of_stock: '<span class="badge">out of stock</span>',
+  below_threshold: '<span class="badge warn">below reorder level</span>',
+  running_low: '<span class="badge warn">runs out soon</span>',
+};
+
+/** Reorder list grouped by the supplier each medicine was last bought from. */
+export function reorderReportHtml(head: Letterhead, list: ReorderList, today: string): string {
+  const groups = new Map<string, ReorderList['items']>();
+  for (const i of list.items) {
+    const k = i.lastSupplier ?? 'No purchase recorded yet';
+    groups.set(k, [...(groups.get(k) ?? []), i]);
+  }
+  const body = `
+<div class="cards">
+  <div class="card dark"><div class="k">Medicines to order</div><div class="v">${n(list.items.length)}</div></div>
+  <div class="card"><div class="k">Out of stock</div><div class="v">${n(list.items.filter((i) => i.reason === 'out_of_stock').length)}</div></div>
+  <div class="card"><div class="k">Estimated cost</div><div class="v">${money(list.estimatedTotalPaisa)}</div></div>
+</div>
+${
+  [...groups]
+    .map(
+      ([supplier, items]) => `<h2>${esc(supplier)}</h2>
+<table><thead><tr><th>Medicine</th><th class="r">On hand</th><th class="r">Sold (30 days)</th><th class="r">Order</th><th class="r">Est. cost</th></tr></thead><tbody>
+${items
+  .map(
+    (i) =>
+      `<tr><td>${esc(i.name)} ${REASON[i.reason] ?? ''}<div class="muted">${esc(i.genericName ?? '')}${i.daysOfCover !== null ? ` · lasts ${i.daysOfCover} days` : ''}</div></td><td class="r">${n(i.onHandBase)} ${esc(i.basePlural)}</td><td class="r">${n(i.soldLast30Base)}</td><td class="r"><b>${n(i.suggestedBase)} ${esc(i.basePlural)}</b></td><td class="r">${i.estimatedCostPaisa === null ? '—' : `${money(i.estimatedCostPaisa)}`}</td></tr>`,
+  )
+  .join('')}
+</tbody></table>`,
+    )
+    .join('') ||
+  '<p class="muted">Nothing needs ordering: every medicine is above its reorder level and has more than 14 days of stock.</p>'
+}
+<p class="muted">Suggested quantities cover 30 days of sales (at least twice the reorder level). Check before ordering.</p>`;
+  return shell(head, 'Reorder list', `As of ${today}`, body);
 }

@@ -41,6 +41,7 @@ import {
   invoiceHtml,
   salesReportHtml,
   stockReportHtml,
+  reorderReportHtml,
   supplierReportHtml,
 } from './services/documents';
 import type { LanControl } from './lan/control';
@@ -380,6 +381,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     setUserBranchRole: (input, ctx) => need(org).setUserBranchRole(act(ctx), input),
 
     getReportsOverview: (input) => need(reports).overview(input.period),
+    getReorderList: () => need(reports).reorder(),
     getBranding: () => readBranding(db),
     searchDrapList: (input) => (deps.drap ?? new DrapReference(null)).search(input.query),
     exportDocument: async (input, ctx) => {
@@ -391,7 +393,10 @@ export function createBackend(deps: HandlerDeps): Backend {
         generatedAt: ctx.now,
         generatedBy: actor.displayName,
       };
-      if ((input.kind === 'suppliers' || input.kind === 'stock') && actor.role !== 'admin')
+      if (
+        (input.kind === 'suppliers' || input.kind === 'stock' || input.kind === 'reorder') &&
+        actor.role !== 'admin'
+      )
         throw new AppError('FORBIDDEN', 'Only an administrator can export this report.');
       let html: string;
       let name: string;
@@ -404,6 +409,9 @@ export function createBackend(deps: HandlerDeps): Backend {
         const o = need(reports).overview(input.period);
         html = salesReportHtml(head, o);
         name = `Sales report ${o.from} to ${o.to}.pdf`;
+      } else if (input.kind === 'reorder') {
+        html = reorderReportHtml(head, need(reports).reorder(), today());
+        name = `Reorder list ${today()}.pdf`;
       } else if (input.kind === 'stock') {
         html = stockReportHtml(head, d, today());
         name = `Stock and expiry ${today()}.pdf`;

@@ -4,6 +4,7 @@ import {
   CalendarClock,
   Download,
   PackageX,
+  ShoppingCart,
   TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { cx } from '../lib/cx';
 import { formatDateTime } from '../lib/format';
 import { useIpcQuery } from '../lib/useIpcQuery';
 import { call } from '../lib/bridge';
+import { useAuth } from '../lib/auth';
 
 const money = (p: number) => formatPaisa(paisa(p));
 const compact = (p: number) => {
@@ -218,7 +220,7 @@ const initials = (n: string) =>
 function ExportMenu({ period }: { period: ReportPeriod }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const run = async (kind: 'sales' | 'stock' | 'suppliers') => {
+  const run = async (kind: 'sales' | 'stock' | 'suppliers' | 'reorder') => {
     setOpen(false);
     const r = await call('exportDocument', { kind, period });
     setNote(r.ok ? (r.data.path ? `Saved ${r.data.path}` : null) : r.error.message);
@@ -243,6 +245,7 @@ function ExportMenu({ period }: { period: ReportPeriod }) {
               ['sales', 'Sales report', 'Totals, days, products, cashiers'],
               ['stock', 'Stock & expiry report', 'On hand, low stock, expiring batches'],
               ['suppliers', 'Supplier report', 'Purchases and invoices by supplier'],
+              ['reorder', 'Reorder list', 'What to buy next, grouped by supplier'],
             ] as const
           ).map(([k, t, d]) => (
             <button
@@ -267,6 +270,7 @@ function ExportMenu({ period }: { period: ReportPeriod }) {
 
 export function ReportsPage() {
   const [period, setPeriod] = useState<ReportPeriod>('month');
+  const { isAdmin } = useAuth();
   const q = useIpcQuery('getReportsOverview', { period });
   const d = q.data;
   return (
@@ -420,8 +424,101 @@ export function ReportsPage() {
             </section>
           </div>
           <StatCards data={d} />
+          {isAdmin && <ReorderCard />}
         </div>
       )}
     </div>
+  );
+}
+
+const REASON_LABEL = {
+  out_of_stock: { text: 'Out of stock', cls: 'bg-danger-50 text-danger-700' },
+  below_threshold: { text: 'Below reorder level', cls: 'bg-warn-50 text-warn-700' },
+  running_low: { text: 'Runs out soon', cls: 'bg-accent-50 text-accent-700' },
+} as const;
+
+/** What to buy next (administrators): from reorder levels and the last 30 days of sales. */
+function ReorderCard() {
+  const q = useIpcQuery('getReorderList', undefined);
+  const items = q.data?.items ?? [];
+  return (
+    <section
+      className="lift rounded-3xl bg-surface p-5 shadow-sm"
+      data-testid="reorder-list"
+      aria-labelledby="reorder-title"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-night text-white">
+            <ShoppingCart aria-hidden className="size-5" />
+          </span>
+          <div>
+            <h2 id="reorder-title" className="text-lg font-semibold">
+              Reorder list
+            </h2>
+            <p className="text-xs text-ink-subtle">
+              Out of stock, below reorder level, or under 14 days left at the last 30 days' rate.
+            </p>
+          </div>
+        </div>
+        {q.data && q.data.estimatedTotalPaisa > 0 && (
+          <p className="text-sm text-ink-subtle">
+            Estimated{' '}
+            <span className="font-semibold text-ink">{money(q.data.estimatedTotalPaisa)}</span>
+          </p>
+        )}
+      </div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-ink-subtle">
+            <th className="py-2 font-medium">Medicine</th>
+            <th className="font-medium">Supplier</th>
+            <th className="text-right font-medium">On hand</th>
+            <th className="text-right font-medium">Sold 30 d</th>
+            <th className="text-right font-medium">Order</th>
+          </tr>
+        </thead>
+        <tbody>
+          {q.status === 'ready' && items.length === 0 && (
+            <tr>
+              <td colSpan={5} className="py-3 text-ink-subtle">
+                Nothing needs ordering right now.
+              </td>
+            </tr>
+          )}
+          {items.slice(0, 12).map((i) => (
+            <tr key={i.productId} className="border-t border-line">
+              <td className="py-2.5">
+                <span className="block font-medium">{i.name}</span>
+                <span
+                  className={cx(
+                    'mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                    REASON_LABEL[i.reason].cls,
+                  )}
+                >
+                  {REASON_LABEL[i.reason].text}
+                  {i.daysOfCover !== null && i.reason === 'running_low'
+                    ? ` · ${i.daysOfCover} days left`
+                    : ''}
+                </span>
+              </td>
+              <td className="text-ink-muted">{i.lastSupplier ?? '—'}</td>
+              <td className="text-right tabular">
+                {i.onHandBase.toLocaleString('en-US')} {i.basePlural}
+              </td>
+              <td className="text-right tabular">{i.soldLast30Base.toLocaleString('en-US')}</td>
+              <td className="text-right font-semibold tabular">
+                {i.suggestedBase.toLocaleString('en-US')} {i.basePlural}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {items.length > 12 && (
+        <p className="mt-2 text-xs text-ink-subtle">
+          {items.length - 12} more in the PDF (Export PDF › Reorder list).
+        </p>
+      )}
+    </section>
   );
 }

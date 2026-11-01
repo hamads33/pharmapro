@@ -39,12 +39,18 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
       if (!r.ok) throw new Error(JSON.stringify(r.error));
       return id;
     });
-    // Overview menu: three reports.
+    // Overview menu: four reports.
     await page
       .getByRole('navigation', { name: 'Main' })
       .getByRole('button', { name: 'Reports', exact: true })
       .click();
-    for (const item of ['Sales report', 'Stock & expiry report', 'Supplier report']) {
+    await expect(page.getByTestId('reorder-list')).toBeVisible();
+    for (const item of [
+      'Sales report',
+      'Stock & expiry report',
+      'Supplier report',
+      'Reorder list',
+    ]) {
       await page.getByRole('button', { name: 'Export PDF' }).click();
       await page.getByRole('menuitem', { name: new RegExp(item) }).click();
       await expect(page.getByText(/^Saved /)).toBeVisible();
@@ -59,7 +65,8 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
     );
     expect(invoice.ok).toBe(true);
     const files = readdirSync(out).sort();
-    expect(files).toHaveLength(4);
+    expect(files).toHaveLength(5);
+    expect(files.some((f) => f.startsWith('Reorder list '))).toBe(true);
     expect(files.some((f) => f.startsWith('Invoice '))).toBe(true);
     for (const f of files)
       expect(readFileSync(join(out, f)).subarray(0, 5).toString()).toBe('%PDF-');

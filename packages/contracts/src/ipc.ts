@@ -122,6 +122,7 @@ import {
   ExportDocumentResult,
   ReportsOverview,
   ReportsOverviewInput,
+  ReorderList,
   SaveBrandingInput,
 } from './reports';
 import {
@@ -361,6 +362,7 @@ export const IPC_SCHEMAS = {
   setUserBranchRole: { input: SetUserBranchRoleInput, output: OrganizationStructure },
 
   getReportsOverview: { input: ReportsOverviewInput, output: ReportsOverview },
+  getReorderList: { input: NoInput, output: ReorderList },
   getBranding: { input: NoInput, output: Branding },
   exportDocument: { input: ExportDocumentInput, output: ExportDocumentResult },
   searchDrapList: { input: DrapSearchInput, output: DrapSearchResult },

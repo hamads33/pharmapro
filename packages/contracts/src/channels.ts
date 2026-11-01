@@ -131,6 +131,7 @@ export const IPC_METHODS = {
 
   // Shifts (M6B). On a LAN counter these run on the main counter's branch engine.
   getReportsOverview: { channel: 'reports:overview', access: 'signed_in' },
+  getReorderList: { channel: 'reports:reorder', access: 'admin' },
   // Branding is public so the sign-in screen can show the pharmacy's name and logo.
   getBranding: { channel: 'branding:get', access: 'public' },
   exportDocument: { channel: 'documents:export', access: 'signed_in' },
