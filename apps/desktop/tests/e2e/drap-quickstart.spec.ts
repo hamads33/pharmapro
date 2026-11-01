@@ -14,7 +14,11 @@ test('a new product is filled from the DRAP list (tablet / strip / box with pric
     await page.getByRole('button', { name: 'Add product' }).click();
     const quick = page.getByTestId('product-quick-start');
     await quick.getByLabel('Medicine name, generic or registration number').fill('panadol');
-    const first = quick.getByRole('list', { name: 'DRAP matches' }).getByRole('button').first();
+    const first = quick
+      .getByRole('list', { name: 'DRAP matches' })
+      .getByRole('button')
+      .filter({ hasText: /panadol/i })
+      .first();
     await expect(first).toBeVisible();
     await first.click();
     await expect(page.getByLabel('Brand name')).toHaveValue(/Panadol/i);
