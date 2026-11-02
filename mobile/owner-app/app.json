@@ -6,10 +6,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F2F5",
-    "splash": {
-      "backgroundColor": "#14141F",
-      "resizeMode": "contain"
-    },
     "android": {
       "package": "pk.pharmapro.owner",
       "versionCode": 1,
@@ -24,13 +20,24 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#14141F"
       }
     },
     "plugins": [
       "expo-secure-store",
       "expo-font",
-      "expo-asset"
-    ]
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#14141F",
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }
