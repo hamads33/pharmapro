@@ -6,3 +6,4 @@ export * from './keys';
 export * from './request';
 export * from './clock';
 export * from './state';
+export * from './release';

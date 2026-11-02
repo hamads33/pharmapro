@@ -44,6 +44,10 @@ export const PERMISSIONS = {
   'devices.manage': ['super_admin', 'license_manager'],
   /** Deployment registry: release channel, role and branch/counter labels. */
   'deployments.manage': ['super_admin', 'operations_admin'],
+  /** Create release drafts and publish to Internal / Pilot; pause, rollout, withdraw there. */
+  'releases.manage': ['super_admin', 'operations_admin'],
+  /** Publish, resume and widen STABLE releases (the service also requires a different author). */
+  'releases.publish_stable': ['super_admin'],
   /** Create staff, change roles, disable staff: high-risk, super admin only. */
   'staff.manage': ['super_admin'],
 } as const satisfies Record<string, readonly VendorRole[]>;

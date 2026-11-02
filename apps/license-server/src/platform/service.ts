@@ -19,7 +19,7 @@ export interface VendorActor {
 /** A device counts as online only if seen within this window; the registry never stores "online". */
 export const ONLINE_WINDOW_MS = 15 * 60_000;
 
-export const CHANNELS = ['development', 'qa', 'pilot', 'stable'] as const;
+export const CHANNELS = ['internal', 'pilot', 'stable'] as const;
 export type ReleaseChannel = (typeof CHANNELS)[number];
 
 async function audit(

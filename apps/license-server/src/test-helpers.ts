@@ -28,7 +28,11 @@ export function newSigner(kid: string): Signer {
 
 export const FAST = { N: 1024, r: 8, p: 1 };
 
-export async function setup(opts: { registerKey?: boolean; signer?: Signer } = {}) {
+export async function setup(
+  opts: { registerKey?: boolean; signer?: Signer; releaseSigner?: Signer | null } = {},
+) {
+  const releaseSigner =
+    opts.releaseSigner === undefined ? newSigner('rel_dev_test') : opts.releaseSigner;
   const db = await freshLicenseDatabase();
   cleanup.push(db.drop);
   const signer = opts.signer ?? newSigner('k2026a');
@@ -46,7 +50,14 @@ export async function setup(opts: { registerKey?: boolean; signer?: Signer } = {
     LICENSE_MFA_KEY: 'm'.repeat(40),
   });
   const start = async () => {
-    const app = await buildLicenseApp({ config, pool: db.pool, signer, scrypt: FAST, now });
+    const app = await buildLicenseApp({
+      config,
+      pool: db.pool,
+      signer,
+      releaseSigner,
+      scrypt: FAST,
+      now,
+    });
     cleanup.push(() => app.close());
     return app;
   };
@@ -57,6 +68,7 @@ export async function setup(opts: { registerKey?: boolean; signer?: Signer } = {
     app,
     start,
     signer,
+    releaseSigner,
     trusted: { [signer.kid]: signer.publicKey } as Record<string, string>,
     auth,
     tick: (ms: number) => (clock += ms),

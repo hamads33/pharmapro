@@ -14,6 +14,7 @@ import type { Signer } from './licensing/signer';
 import { registerPublicRoutes } from './routes/public';
 import { ephemeralSecret, registerVendorRoutes } from './routes/vendor';
 import { PlatformService } from './platform/service';
+import { ReleaseService } from './platform/releases';
 
 export const LICENSE_SERVER_VERSION = '0.1.0';
 
@@ -22,6 +23,8 @@ export interface BuildOptions {
   pool?: Pool | null;
   /** Inject the signing key (tests). Otherwise read from LICENSE_SIGNING_KEY_FILE. */
   signer?: Signer | null;
+  /** Inject the RELEASE signing key (tests). Otherwise LICENSE_RELEASE_KEY_FILE. */
+  releaseSigner?: Signer | null;
   scrypt?: ScryptParams;
   now?: () => Date;
 }
@@ -30,9 +33,27 @@ export async function buildLicenseApp({
   config,
   pool,
   signer,
+  releaseSigner,
   scrypt,
   now,
 }: BuildOptions): Promise<FastifyInstance> {
+  // Signing keys are checked before anything else is built (configuration errors fail fast).
+  const configuredSigner =
+    signer !== undefined
+      ? signer
+      : config.LICENSE_SIGNING_KEY_FILE && config.LICENSE_SIGNING_KID
+        ? loadSignerFile(config.LICENSE_SIGNING_KID, config.LICENSE_SIGNING_KEY_FILE)
+        : null;
+  const relSigner =
+    releaseSigner !== undefined
+      ? releaseSigner
+      : config.LICENSE_RELEASE_KEY_FILE && config.LICENSE_RELEASE_KID
+        ? loadSignerFile(config.LICENSE_RELEASE_KID, config.LICENSE_RELEASE_KEY_FILE)
+        : null;
+  // The release key must never be the licence key (separate trust, separate rotation).
+  if (relSigner && configuredSigner && relSigner.publicKey === configuredSigner.publicKey)
+    throw new Error('The release signing key must differ from the licence signing key.');
+
   const app = Fastify({
     logger:
       config.NODE_ENV === 'test'
@@ -58,12 +79,7 @@ export async function buildLicenseApp({
         : null;
   const ownsPool = pool === undefined && dbPool !== null;
 
-  const fileSigner =
-    signer !== undefined
-      ? signer
-      : config.LICENSE_SIGNING_KEY_FILE && config.LICENSE_SIGNING_KID
-        ? loadSignerFile(config.LICENSE_SIGNING_KID, config.LICENSE_SIGNING_KEY_FILE)
-        : null;
+  const fileSigner = configuredSigner;
   const getSigner = async (db: pg.PoolClient) => {
     if (!fileSigner || !dbPool)
       throw new SignerError('No licence-signing key is configured on this server.');
@@ -133,9 +149,11 @@ export async function buildLicenseApp({
       signingKey: !!fileSigner,
     });
   });
-  registerPublicRoutes(app, { pool: dbPool, service });
+  const releases = dbPool ? new ReleaseService(dbPool, relSigner, now) : null;
+  registerPublicRoutes(app, { pool: dbPool, service, releases });
   registerVendorRoutes(app, {
     platform: dbPool ? new PlatformService(dbPool, now) : null,
+    releases,
     pool: dbPool,
     auth,
     service,

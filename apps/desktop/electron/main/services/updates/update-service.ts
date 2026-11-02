@@ -1,0 +1,391 @@
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statfsSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { decideOffer, verifyReleaseManifest } from '@pharmapro/licensing';
+import type {
+  InstalledState,
+  OfferDecision,
+  ReleaseChannel,
+  ReleaseManifest,
+  TrustedKeys,
+} from '@pharmapro/licensing';
+import { all, run } from '../../db/query';
+import type { LocalDatabase } from '../../db/sqlite';
+
+/**
+ * Secure desktop updates (Phase 3). Development/staging only: production remote updates are
+ * DISABLED (no production release key is trusted, and `mode` is 'disabled' in customer builds).
+ *
+ * Trust chain for one update:
+ *   1. Signed release manifest (Ed25519 release key from THIS build's trust set) → which version,
+ *      channel, rollout, installer SHA-512 and size.
+ *   2. The downloaded installer must match that SHA-512 and size exactly.
+ *   3. Windows Authenticode: the installer's publisher certificate must match this build's
+ *      expected publisher (development: our self-signed DEV certificate thumbprint, never trusted
+ *      by Windows; production: the future OV certificate, validated by Windows).
+ *   4. Maintenance gate: never during an unfinished payment, a print in progress, or (main
+ *      counter) while counters are connected without an approved maintenance window; a verified
+ *      backup is made first.
+ * The installer is the SAME NSIS installer (same appId and upgrade GUID), run in update mode.
+ */
+export type UpdateMode = 'disabled' | 'development';
+
+export interface PublisherCheck {
+  /** 'valid': chain trusted by Windows. 'untrusted_root': signed, but root not trusted. */
+  status: 'valid' | 'untrusted_root' | 'unsigned' | 'invalid' | 'unsupported';
+  thumbprint: string | null;
+  subject: string | null;
+}
+
+export interface UpdateConfig {
+  mode: UpdateMode;
+  /** Fixed in the build; never configurable by the customer. */
+  feedUrl: string | null;
+  trustedReleaseKeys: TrustedKeys;
+  /**
+   * Expected installer publisher. Development: the DEV certificate thumbprint (status may be
+   * 'untrusted_root' because it is self-signed). Production: subject + thumbprint, status 'valid'.
+   */
+  publisher: { thumbprints: string[]; requireTrustedRoot: boolean } | null;
+  updatesDir: string;
+}
+
+export interface UpdateDeps {
+  db: LocalDatabase;
+  config: UpdateConfig;
+  installed: () => InstalledState;
+  fetch: (
+    url: string,
+  ) => Promise<{
+    ok: boolean;
+    status: number;
+    json: () => Promise<unknown>;
+    bytes: () => Promise<Uint8Array>;
+  }>;
+  checkPublisher: (file: string) => Promise<PublisherCheck>;
+  maintenance: () => MaintenanceState;
+  backup: () => Promise<{ ok: boolean; detail: string }>;
+  launchInstaller: (file: string) => void;
+  now: () => Date;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface MaintenanceState {
+  /** A bill is being paid / completed right now. */
+  paymentInProgress: boolean;
+  /** Receipts the printer is processing right now. */
+  printsInProgress: number;
+  /** This computer hosts the branch service (main counter). */
+  isMainCounter: boolean;
+  /** LAN counters currently connected to this main counter. */
+  connectedCounters: number;
+  /** An administrator approved a maintenance window that is open now. */
+  maintenanceApproved: boolean;
+}
+
+export type UpdateStatus =
+  | { state: 'disabled'; reason: string }
+  | { state: 'idle' }
+  | { state: 'no_update'; reason: string }
+  | { state: 'available'; manifest: ReleaseManifest }
+  | { state: 'downloading'; manifest: ReleaseManifest; received: number; total: number }
+  | { state: 'ready'; manifest: ReleaseManifest; file: string; publisher: PublisherCheck }
+  | { state: 'failed'; detail: string };
+
+export class UpdateError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const sha512 = (b: Uint8Array) => createHash('sha512').update(b).digest('base64');
+
+export class UpdateService {
+  private status: UpdateStatus;
+  constructor(private readonly d: UpdateDeps) {
+    this.status = this.disabledReason() ?? { state: 'idle' };
+  }
+
+  private disabledReason(): UpdateStatus | null {
+    const c = this.d.config;
+    if (c.mode === 'disabled')
+      return { state: 'disabled', reason: 'Automatic updates are not enabled in this version.' };
+    if (!c.feedUrl || Object.keys(c.trustedReleaseKeys).length === 0 || !c.publisher)
+      return { state: 'disabled', reason: 'This build has no update trust configured.' };
+    return null;
+  }
+
+  current(): UpdateStatus {
+    return this.status;
+  }
+
+  history(limit = 50) {
+    return all<{
+      at: string;
+      event: string;
+      version: string | null;
+      channel: string | null;
+      detail: string | null;
+    }>(
+      this.d.db,
+      'SELECT at, event, version, channel, detail FROM update_history ORDER BY id DESC LIMIT ?',
+      limit,
+    );
+  }
+
+  private record(event: string, m: Partial<ReleaseManifest> | null, detail: string | null = null) {
+    run(
+      this.d.db,
+      'INSERT INTO update_history (at, event, version, channel, release_id, detail) VALUES (?, ?, ?, ?, ?, ?)',
+      this.d.now().toISOString(),
+      event,
+      m?.version ?? null,
+      m?.channel ?? null,
+      m?.releaseId ?? null,
+      detail ? detail.slice(0, 500) : null,
+    );
+  }
+
+  /** At start-up: an attempted install is only "installed" when the new version is running. */
+  confirmAfterRestart(runningVersion: string) {
+    const last = all<{ event: string; version: string | null }>(
+      this.d.db,
+      "SELECT event, version FROM update_history WHERE event IN ('install_started', 'installed', 'install_failed') ORDER BY id DESC LIMIT 1",
+    )[0];
+    if (!last || last.event !== 'install_started') return;
+    if (last.version === runningVersion)
+      this.record('installed', { version: runningVersion }, null);
+    else
+      this.record(
+        'install_failed',
+        { version: last.version ?? undefined },
+        `Still running ${runningVersion} after the installer ran.`,
+      );
+  }
+
+  async check(): Promise<UpdateStatus> {
+    const off = this.disabledReason();
+    if (off) return (this.status = off);
+    const s = this.d.installed();
+    let res;
+    try {
+      res = await this.d.fetch(`${this.d.config.feedUrl}/updates/v1/manifest/${s.channel}`);
+    } catch {
+      this.record('checked', { channel: s.channel }, 'update server unreachable');
+      return (this.status = { state: 'no_update', reason: 'The update server cannot be reached.' });
+    }
+    if (res.status === 404) {
+      this.record('checked', { channel: s.channel }, 'no release on channel');
+      return (this.status = { state: 'no_update', reason: 'No release on this channel.' });
+    }
+    if (!res.ok)
+      return (this.status = { state: 'no_update', reason: `Update server error (${res.status}).` });
+    const v = verifyReleaseManifest(await res.json(), this.d.config.trustedReleaseKeys);
+    if (!v.ok) {
+      this.record('verify_failed', { channel: s.channel }, `manifest ${v.reason}`);
+      return (this.status = {
+        state: 'failed',
+        detail: `The update information is not genuine (${v.reason}).`,
+      });
+    }
+    const decision: OfferDecision = decideOffer(v.manifest, s);
+    if (!decision.offer) {
+      this.record('not_offered', v.manifest, decision.reason);
+      return (this.status = { state: 'no_update', reason: decision.reason });
+    }
+    this.record('offered', v.manifest);
+    return (this.status = { state: 'available', manifest: v.manifest });
+  }
+
+  /** Download with retries; keeps the file only if size and SHA-512 match the signed manifest. */
+  async download(onProgress?: (received: number, total: number) => void): Promise<UpdateStatus> {
+    if (this.status.state !== 'available')
+      throw new UpdateError('no_update', 'Check for an update first.');
+    const m = this.status.manifest;
+    const dir = join(this.d.config.updatesDir, m.version);
+    mkdirSync(dir, { recursive: true });
+    const free = (() => {
+      try {
+        const st = statfsSync(dir);
+        return Number(st.bavail) * Number(st.bsize);
+      } catch {
+        return Number.POSITIVE_INFINITY;
+      }
+    })();
+    if (free < m.artifact.size * 2)
+      return this.fail(
+        m,
+        `Not enough free disk space (needs about ${Math.ceil((m.artifact.size * 2) / 1e6)} MB).`,
+      );
+    const sleep = this.d.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+    let lastError = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      this.status = { state: 'downloading', manifest: m, received: 0, total: m.artifact.size };
+      try {
+        const res = await this.d.fetch(m.artifact.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const bytes = await res.bytes();
+        onProgress?.(bytes.length, m.artifact.size);
+        if (bytes.length !== m.artifact.size)
+          throw new Error(`size ${bytes.length} ≠ ${m.artifact.size}`);
+        if (sha512(bytes) !== m.artifact.sha512) {
+          // A wrong file is never retried into acceptance: it is a verification failure.
+          return this.fail(
+            m,
+            'The downloaded installer does not match the signed release (SHA-512).',
+            'verify_failed',
+          );
+        }
+        const file = join(dir, m.artifact.file);
+        writeFileSync(`${file}.partial`, bytes);
+        renameSync(`${file}.partial`, file);
+        const publisher = await this.d.checkPublisher(file);
+        const pub = this.d.config.publisher!;
+        const okRoot =
+          publisher.status === 'valid' ||
+          (!pub.requireTrustedRoot && publisher.status === 'untrusted_root');
+        if (
+          !okRoot ||
+          !publisher.thumbprint ||
+          !pub.thumbprints.includes(publisher.thumbprint.toUpperCase())
+        ) {
+          rmSync(file, { force: true });
+          return this.fail(
+            m,
+            `Installer publisher check failed (${publisher.status}).`,
+            'verify_failed',
+          );
+        }
+        this.record('downloaded', m, `attempt ${attempt}`);
+        return (this.status = { state: 'ready', manifest: m, file, publisher });
+      } catch (e) {
+        lastError = e instanceof Error ? e.message : String(e);
+        if (attempt < 3) await sleep(attempt * 2000);
+      }
+    }
+    return this.fail(m, `Download failed after 3 attempts: ${lastError}`);
+  }
+
+  private fail(m: ReleaseManifest, detail: string, event = 'install_failed'): UpdateStatus {
+    this.record(event === 'verify_failed' ? 'verify_failed' : 'install_failed', m, detail);
+    return (this.status = { state: 'failed', detail });
+  }
+
+  /** Reasons the installer must NOT run now (empty = safe). */
+  installBlockers(): string[] {
+    const s = this.d.maintenance();
+    const reasons: string[] = [];
+    if (s.paymentInProgress) reasons.push('A sale is being completed.');
+    if (s.printsInProgress > 0) reasons.push('A receipt is printing.');
+    if (s.isMainCounter && s.connectedCounters > 0 && !s.maintenanceApproved)
+      reasons.push(
+        `${s.connectedCounters} counter(s) are connected to this main counter. Approve a maintenance window first; they pause while it restarts.`,
+      );
+    return reasons;
+  }
+
+  /** Development only: verified backup, then run the same NSIS installer in update mode. */
+  async install(): Promise<{ started: boolean; reasons: string[] }> {
+    if (this.d.config.mode !== 'development')
+      return { started: false, reasons: ['Automatic installation is disabled in this version.'] };
+    if (this.status.state !== 'ready')
+      return { started: false, reasons: ['No verified update is ready.'] };
+    const m = this.status.manifest;
+    const file = this.status.file;
+    const blockers = this.installBlockers();
+    if (blockers.length) {
+      this.record('install_refused', m, blockers.join(' '));
+      return { started: false, reasons: blockers };
+    }
+    // Re-verify the file right before running it (it sat on disk since the download).
+    if (!existsSync(file) || sha512(readFileSync(file)) !== m.artifact.sha512) {
+      this.fail(m, 'The installer changed on disk after verification.', 'verify_failed');
+      return { started: false, reasons: ['The installer changed on disk after verification.'] };
+    }
+    const b = await this.d.backup();
+    if (!b.ok) {
+      this.record('install_refused', m, `backup failed: ${b.detail}`);
+      return { started: false, reasons: [`A verified backup could not be made: ${b.detail}`] };
+    }
+    this.record('install_started', m, b.detail);
+    this.d.launchInstaller(file);
+    return { started: true, reasons: [] };
+  }
+
+  /**
+   * Offline package (USB): a signed manifest file + the installer. Same rules as online except
+   * channel and rollout (the vendor handed this package to this pharmacy on purpose).
+   */
+  async verifyOfflinePackage(
+    manifestJson: unknown,
+    installerFile: string,
+  ): Promise<{ ok: boolean; detail: string; manifest?: ReleaseManifest }> {
+    const v = verifyReleaseManifest(manifestJson, this.d.config.trustedReleaseKeys);
+    if (!v.ok) {
+      this.record('offline_rejected', null, `manifest ${v.reason}`);
+      return { ok: false, detail: `The update package is not genuine (${v.reason}).` };
+    }
+    const m = v.manifest;
+    const s = this.d.installed();
+    const decision = decideOffer(
+      {
+        ...m,
+        channel: s.channel,
+        rollout: { percent: 100, paused: false, withdrawn: m.rollout.withdrawn },
+      },
+      s,
+    );
+    if (!decision.offer) {
+      this.record('offline_rejected', m, decision.reason);
+      return {
+        ok: false,
+        detail: `This package cannot be installed here (${decision.reason}).`,
+        manifest: m,
+      };
+    }
+    const bytes = existsSync(installerFile) ? readFileSync(installerFile) : null;
+    if (!bytes || bytes.length !== m.artifact.size || sha512(bytes) !== m.artifact.sha512) {
+      this.record('offline_rejected', m, 'installer does not match the signed manifest');
+      return {
+        ok: false,
+        detail: 'The installer file does not match the signed release.',
+        manifest: m,
+      };
+    }
+    const publisher = await this.d.checkPublisher(installerFile);
+    const pub = this.d.config.publisher;
+    const okRoot =
+      publisher.status === 'valid' ||
+      (!!pub && !pub.requireTrustedRoot && publisher.status === 'untrusted_root');
+    if (
+      !pub ||
+      !okRoot ||
+      !publisher.thumbprint ||
+      !pub.thumbprints.includes(publisher.thumbprint.toUpperCase())
+    ) {
+      this.record('offline_rejected', m, `publisher ${publisher.status}`);
+      return {
+        ok: false,
+        detail: `Installer publisher check failed (${publisher.status}).`,
+        manifest: m,
+      };
+    }
+    this.record('offline_verified', m);
+    return { ok: true, detail: `Verified PharmaPro ${m.version}.`, manifest: m };
+  }
+}
+
+/** Builds are compiled with this channel trust. Production: none yet (updates disabled). */
+export const PRODUCTION_RELEASE_KEYS: TrustedKeys = {};
+export type { ReleaseChannel };

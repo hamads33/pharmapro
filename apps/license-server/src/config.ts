@@ -35,6 +35,12 @@ const ConfigSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{4,64}$/)
     .optional(),
+  /** Release (update manifest) signing key: SEPARATE from the licence key. */
+  LICENSE_RELEASE_KEY_FILE: z.string().min(1).optional(),
+  LICENSE_RELEASE_KID: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{4,64}$/)
+    .optional(),
   LICENSE_COOKIE_SECURE: flag,
   TRUST_PROXY: flag,
 });

@@ -11,6 +11,7 @@ import { LicenseError } from '../licensing/service';
 import type { Actor, LicensingService } from '../licensing/service';
 import { AttemptLimiter } from './attempt-limiter';
 import type { PlatformService } from '../platform/service';
+import type { ReleaseService } from '../platform/releases';
 
 export const VENDOR_COOKIE = 'pp_vendor';
 export const ephemeralSecret = () => randomBytes(48).toString('base64url');
@@ -65,6 +66,7 @@ export interface VendorRouteDeps {
   auth: VendorAuth | null;
   service: LicensingService | null;
   platform?: PlatformService | null;
+  releases?: ReleaseService | null;
   secret: string;
   secureCookie: boolean;
   allowedOrigins: string[];
@@ -682,7 +684,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       const q = parse(
         z.object({
           customerId: z.string().max(64).optional(),
-          channel: z.enum(['development', 'qa', 'pilot', 'stable']).optional(),
+          channel: z.enum(['internal', 'pilot', 'stable']).optional(),
           status: z.enum(['online', 'offline', 'outdated']).optional(),
         }),
         request.query,
@@ -698,7 +700,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     const b = parse(
       z
         .object({
-          releaseChannel: z.enum(['development', 'qa', 'pilot', 'stable']),
+          releaseChannel: z.enum(['internal', 'pilot', 'stable']),
           role: z.enum(['main', 'client', 'unknown']),
           branchCode: z.string().trim().max(16),
           counterCode: z.string().trim().max(16),
@@ -708,5 +710,75 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       request.body,
     );
     await platform().setDeployment(vactor(admin), id(request), b);
+  });
+
+  // --- Phase 3: releases (signed update manifests; production auto-install stays disabled) -----
+  const releases = () => {
+    if (!deps.releases) throw new HttpError(503, 'unavailable', 'Releases are not configured.');
+    return deps.releases;
+  };
+  const Channel = z.enum(['internal', 'pilot', 'stable']);
+  const Pct = z.number().int().min(0).max(100);
+  /** Stable needs the stronger permission; internal/pilot the release-manager one. */
+  const releaseAllow = async (admin: VendorAdmin, releaseId: string) => {
+    const r = (await releases().list()).find((x) => x.id === releaseId);
+    if (!r) throw new HttpError(404, 'not_found', 'Release not found.');
+    allow(admin, r.channel === 'stable' ? 'releases.publish_stable' : 'releases.manage');
+  };
+  app.get(
+    '/vendor/v1/releases',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'platform.read');
+      return { releases: await releases().list() };
+    }),
+  );
+  post('/vendor/v1/releases', 'releases.manage', async (request, admin) => {
+    const b = parse(
+      z
+        .object({
+          channel: Channel,
+          version: z.string().regex(/^\d+\.\d+\.\d+$/),
+          minFromVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+          schemaVersion: z.number().int().min(1),
+          protocol: z
+            .object({ min: z.number().int().min(1), max: z.number().int().min(1) })
+            .strict(),
+          artifact: z
+            .object({
+              file: z.string().regex(/^PharmaPro-POS-Setup-\d+\.\d+\.\d+-x64\.exe$/),
+              url: z.string().url().startsWith('https://'),
+              sha512: z.string().regex(/^[A-Za-z0-9+/]{86}==$/),
+              size: z.number().int().min(1),
+            })
+            .strict(),
+          notes: z.string().max(4000).default(''),
+        })
+        .strict(),
+      request.body,
+    );
+    return { id: await releases().create(vactor(admin), b) };
+  });
+  post('/vendor/v1/releases/:id/publish', 'releases.manage', async (request, admin) => {
+    await releaseAllow(admin, id(request));
+    const b = parse(z.object({ rolloutPercent: Pct }).strict(), request.body);
+    return releases().publish(vactor(admin), id(request), b.rolloutPercent);
+  });
+  post('/vendor/v1/releases/:id/rollout', 'releases.manage', async (request, admin) => {
+    await releaseAllow(admin, id(request));
+    const b = parse(z.object({ percent: Pct }).strict(), request.body);
+    return releases().setRollout(vactor(admin), id(request), b.percent);
+  });
+  // Pausing or withdrawing is a SAFETY action: any release manager may stop a bad release.
+  post('/vendor/v1/releases/:id/pause', 'releases.manage', async (request, admin) =>
+    releases().pause(vactor(admin), id(request)),
+  );
+  post('/vendor/v1/releases/:id/resume', 'releases.manage', async (request, admin) => {
+    await releaseAllow(admin, id(request));
+    return releases().resume(vactor(admin), id(request));
+  });
+  post('/vendor/v1/releases/:id/withdraw', 'releases.manage', async (request, admin) => {
+    const b = parse(z.object({ reason: Reason }).strict(), request.body);
+    return releases().withdraw(vactor(admin), id(request), b.reason);
   });
 }

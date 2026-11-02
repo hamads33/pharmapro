@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, fmt, get, post } from '../lib/api';
 import { Button, Card, Field, Message, Pill, Select } from '../ui';
 
-type Channel = 'development' | 'qa' | 'pilot' | 'stable';
+type Channel = 'internal' | 'pilot' | 'stable';
 interface Deployment {
   installationId: string;
   customerId: string;
@@ -74,8 +74,7 @@ export function DeploymentsPage({ canManage }: { canManage: boolean }) {
             onChange={setChannel}
             options={[
               ['', 'All'],
-              ['development', 'Development'],
-              ['qa', 'QA / staging'],
+              ['internal', 'Internal'],
               ['pilot', 'Pilot'],
               ['stable', 'Stable'],
             ]}
@@ -195,8 +194,7 @@ function EditDeployment({ d, onDone }: { d: Deployment; onDone: () => void }) {
           value={f.releaseChannel}
           onChange={(v) => setF({ ...f, releaseChannel: v })}
           options={[
-            ['development', 'Development'],
-            ['qa', 'QA / staging'],
+            ['internal', 'Internal'],
             ['pilot', 'Pilot'],
             ['stable', 'Stable'],
           ]}

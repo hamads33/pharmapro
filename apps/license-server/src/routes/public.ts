@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
+import type { ReleaseService } from '../platform/releases';
 import type { Pool } from '../db/pool';
 import { LicenseError, REFUSAL_MESSAGES } from '../licensing/service';
 import type { LicensingService } from '../licensing/service';
@@ -24,8 +25,22 @@ const Transfer = z
 
 export function registerPublicRoutes(
   app: FastifyInstance,
-  deps: { pool: Pool | null; service: LicensingService | null },
+  deps: { pool: Pool | null; service: LicensingService | null; releases?: ReleaseService | null },
 ) {
+  // Signed release manifest per channel (public: the signature, not the transport, is the trust).
+  app.get('/updates/v1/manifest/:channel', async (request, reply) => {
+    reply.header('cache-control', 'no-store');
+    const channel = (request.params as { channel: string }).channel;
+    if (!['internal', 'pilot', 'stable'].includes(channel))
+      return reply.code(404).send({ error: 'not_found', message: 'Unknown channel.' });
+    if (!deps.releases)
+      return reply.code(503).send({ error: 'unavailable', message: 'Updates are not configured.' });
+    const m = await deps.releases.currentManifest(channel as 'internal' | 'pilot' | 'stable');
+    if (!m)
+      return reply.code(404).send({ error: 'not_found', message: 'No release on this channel.' });
+    return m;
+  });
+
   const activationLimit = new AttemptLimiter(deps.pool, 'activation', 20, 15 * 60_000);
   const refreshLimit = new AttemptLimiter(deps.pool, 'refresh', 30, 15 * 60_000);
   const transferLimit = new AttemptLimiter(deps.pool, 'transfer', 5, 60 * 60_000);
