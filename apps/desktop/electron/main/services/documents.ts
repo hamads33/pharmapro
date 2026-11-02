@@ -131,7 +131,12 @@ export function stockReportHtml(head: Letterhead, db: LocalDatabase, today: stri
     `SELECT p.brand_name || ' ' || p.strength || ' ' || p.dosage_form AS name, p.generic_name AS generic,
             p.base_unit_plural AS plural, p.low_stock_threshold_base AS threshold,
             (SELECT coalesce(sum(b.quantity_base), 0) FROM stock_balances b WHERE b.product_id = p.id) AS on_hand
-       FROM products p WHERE p.is_active = 1 ORDER BY p.brand_name, p.strength`,
+       FROM products p WHERE p.is_active = 1
+        -- Only medicines this pharmacy stocks or watches (not every catalogue entry never bought).
+        AND (EXISTS (SELECT 1 FROM stock_balances b WHERE b.product_id = p.id AND b.quantity_base <> 0)
+             OR p.low_stock_threshold_base IS NOT NULL
+             OR EXISTS (SELECT 1 FROM stock_batches sb WHERE sb.product_id = p.id))
+      ORDER BY p.brand_name, p.strength`,
   );
   const batches = all<{
     name: string;
@@ -149,7 +154,7 @@ export function stockReportHtml(head: Letterhead, db: LocalDatabase, today: stri
   const low = rows.filter((r) => r.threshold !== null && r.on_hand <= r.threshold).length;
   const body = `
 <div class="cards">
-  <div class="card dark"><div class="k">Active medicines</div><div class="v">${n(rows.length)}</div></div>
+  <div class="card dark"><div class="k">Medicines stocked</div><div class="v">${n(rows.length)}</div></div>
   <div class="card"><div class="k">Low stock</div><div class="v">${n(low)}</div></div>
   <div class="card"><div class="k">Expiring ≤ 90 days / expired</div><div class="v">${n(batches.length)}</div></div>
 </div>

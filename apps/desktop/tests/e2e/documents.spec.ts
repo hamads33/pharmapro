@@ -53,7 +53,9 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
     ]) {
       await page.getByRole('button', { name: 'Export PDF' }).click();
       await page.getByRole('menuitem', { name: new RegExp(item) }).click();
-      await expect(page.getByText(/^Saved /)).toBeVisible();
+      await expect(
+        page.getByText(new RegExp(`^Saved .*${item.split(' ')[0]}`)).last(),
+      ).toBeVisible();
     }
     const invoice = await page.evaluate(
       (id) =>

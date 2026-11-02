@@ -390,8 +390,14 @@ async function savePdf(html: string, suggestedName: string): Promise<string | nu
     show: false,
     webPreferences: { javascript: false, sandbox: true, contextIsolation: true },
   });
+  // A temporary file, not a data: URL: Chromium refuses URLs over 2 MB, and a stock report
+  // for a large catalogue is bigger than that.
+  const { mkdtempSync, rmSync, writeFileSync: write } = await import('node:fs');
+  const tmp = mkdtempSync(join(app.getPath('temp'), 'pharmapro-pdf-'));
+  const file = join(tmp, 'document.html');
+  write(file, html, 'utf8');
   try {
-    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    await win.loadFile(file);
     const pdf = await win.webContents.printToPDF({
       pageSize: 'A4',
       printBackground: true,
@@ -416,6 +422,7 @@ async function savePdf(html: string, suggestedName: string): Promise<string | nu
     return path;
   } finally {
     win.destroy();
+    rmSync(tmp, { recursive: true, force: true });
   }
 }
 

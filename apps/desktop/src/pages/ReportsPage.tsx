@@ -16,6 +16,7 @@ import { formatDateTime } from '../lib/format';
 import { useIpcQuery } from '../lib/useIpcQuery';
 import { call } from '../lib/bridge';
 import { useAuth } from '../lib/auth';
+import { useToast } from '../components/Toast';
 
 const money = (p: number) => formatPaisa(paisa(p));
 const compact = (p: number) => {
@@ -219,11 +220,12 @@ const initials = (n: string) =>
 
 function ExportMenu({ period }: { period: ReportPeriod }) {
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const toast = useToast();
   const run = async (kind: 'sales' | 'stock' | 'suppliers' | 'reorder') => {
     setOpen(false);
     const r = await call('exportDocument', { kind, period });
-    setNote(r.ok ? (r.data.path ? `Saved ${r.data.path}` : null) : r.error.message);
+    if (!r.ok) toast('warn', r.error.message);
+    else if (r.data.path) toast('ok', `Saved ${r.data.path}`);
   };
   return (
     <div className="relative">
@@ -260,9 +262,6 @@ function ExportMenu({ period }: { period: ReportPeriod }) {
             </button>
           ))}
         </div>
-      )}
-      {note && (
-        <p className="absolute right-0 mt-2 w-80 text-right text-xs text-ink-subtle">{note}</p>
       )}
     </div>
   );

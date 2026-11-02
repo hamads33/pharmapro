@@ -101,7 +101,10 @@ export function CounterConnections({
   };
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await call('createCounter', newCounter);
+    const r = await call('createCounter', {
+      ...newCounter,
+      code: newCounter.code.trim() || nextFree,
+    });
     if (r.ok) {
       onChanged(r.data);
       setNewCounter({ code: '', name: '' });
@@ -123,6 +126,12 @@ export function CounterConnections({
   const clients = org.counters.filter(
     (c) => c.branchId === org.localBranchId && c.kind === 'client',
   );
+  const used = new Set(
+    org.counters.filter((c) => c.branchId === org.localBranchId).map((c) => c.code),
+  );
+  let free = 2;
+  while (used.has(String(free))) free++;
+  const nextFree = String(free);
 
   return (
     <section className="rounded-2xl bg-surface shadow-md" data-testid="counter-connections">
@@ -205,9 +214,11 @@ export function CounterConnections({
             </li>
           ))}
         </ul>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={add} noValidate>
+        <form className="flex flex-wrap items-start gap-2" onSubmit={add} noValidate>
           <TextField
             label="Counter no."
+            hint="No. 1 is this main counter"
+            placeholder={nextFree}
             value={newCounter.code}
             onChange={(code) => setNewCounter((v) => ({ ...v, code }))}
             error={errors.get('code')}
@@ -220,7 +231,9 @@ export function CounterConnections({
             error={errors.get('name')}
             fieldClassName="w-56"
           />
-          <Button type="submit">Add counter</Button>
+          <Button type="submit" className="mt-[26px]">
+            Add counter
+          </Button>
         </form>
       </div>
     </section>
