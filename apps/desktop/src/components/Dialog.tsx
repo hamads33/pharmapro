@@ -70,9 +70,9 @@ export function Dialog({
     >
       {open && (
         <div className={cx('flex flex-col', sheet ? 'h-full' : 'max-h-[calc(100dvh-2rem)]')}>
-          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-3.5">
+          <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3">
             <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-semibold">
+              <h2 id={titleId} className="text-lg font-normal">
                 {title}
               </h2>
               {description && (
@@ -83,14 +83,14 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-1.5 rounded-md p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-ink"
+              className="-mr-1.5 flex size-9 items-center justify-center rounded-full bg-surface-sunken text-ink-subtle hover:text-ink"
             >
               <X aria-hidden className="size-4" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
               {footer}
             </div>
           )}

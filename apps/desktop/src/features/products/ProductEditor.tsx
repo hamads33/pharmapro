@@ -533,7 +533,7 @@ function UnitsSection({
                           };
                         })
                       }
-                      className="rounded p-1.5 text-ink-subtle hover:bg-danger-50 hover:text-danger-700"
+                      className="rounded p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-danger-700"
                     >
                       <Trash2 aria-hidden className="size-4" />
                     </button>
@@ -751,7 +751,7 @@ function BarcodesSection({
                         barcodes: f.barcodes.filter((x) => x.key !== b.key),
                       }))
                     }
-                    className="rounded p-1.5 text-ink-subtle hover:bg-danger-50 hover:text-danger-700"
+                    className="rounded p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-danger-700"
                   >
                     <Trash2 aria-hidden className="size-4" />
                   </button>

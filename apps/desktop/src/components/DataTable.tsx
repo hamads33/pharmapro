@@ -21,10 +21,10 @@ export function DataTable({
   caption: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-[20px] bg-surface shadow-md">
+    <div className="overflow-hidden rounded-[24px] bg-surface">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-surface-muted">
+        <thead className="border-b border-line">
           <tr>
             {columns.map((c) => (
               <th
@@ -52,7 +52,10 @@ export function DataTable({
                 {columns.map((c) => (
                   <td
                     key={c.key}
-                    className={cx('h-11 px-3', c.align === 'right' && 'tabular text-right')}
+                    className={cx(
+                      'h-[52px] px-3 text-[15px] first:pl-6 last:pr-6',
+                      c.align === 'right' && 'tabular text-right whitespace-nowrap',
+                    )}
                   >
                     {row[c.key]}
                   </td>

@@ -57,7 +57,7 @@ function SalesChart({ data }: { data: ReportsOverview }) {
   const focus = hover ?? data.series.length - 1;
   const showEvery = data.series.length > 16 ? 3 : 1;
   return (
-    <section className="rounded-[22px] bg-surface p-5 shadow-md" aria-label="Sales analytics">
+    <section className="rounded-[24px] bg-surface p-5 shadow-md" aria-label="Sales analytics">
       <div className="flex items-start justify-between">
         <div>
           <h2 className="text-[15px] font-medium">Sales analytics</h2>
@@ -140,7 +140,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
   const maxBar = Math.max(1, ...data.series.slice(-10).map((s) => s.salesCount));
   return (
     <div className="flex flex-col gap-4">
-      <section className="lift rounded-[22px] bg-night p-5 text-white shadow-lg" aria-label="Bills">
+      <section className="lift rounded-[24px] bg-night p-5 text-white shadow-lg" aria-label="Bills">
         <p className="text-[15px] text-white/80">Bills</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {data.salesCount.toLocaleString('en-US')}
@@ -159,10 +159,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
           </div>
         </div>
       </section>
-      <section
-        className="lift rounded-[22px] bg-gradient-to-br from-accent-700 via-accent-500 to-sky-400 p-5 text-white shadow-md"
-        aria-label="Revenue"
-      >
+      <section className="lift rounded-[24px] bg-night p-6 text-white" aria-label="Revenue">
         <p className="text-[15px] text-white/90">Revenue</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {compact(data.revenuePaisa)}
@@ -184,7 +181,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
         </div>
       </section>
       <section
-        className="lift rounded-[22px] bg-gradient-to-br from-orange-50 via-rose-50 to-amber-100 p-5 shadow-md"
+        className="lift rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6"
         aria-label="Stock alerts"
       >
         <p className="text-[15px]">Stock alerts</p>
@@ -313,7 +310,7 @@ export function ReportsPage() {
             <SalesChart data={d} />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <section
-                className="rounded-[22px] bg-surface p-5 shadow-md"
+                className="rounded-[24px] bg-surface p-5 shadow-md"
                 aria-label="Sales by cashier"
               >
                 <h2 className="text-[15px] font-medium">Sales by cashier</h2>
@@ -340,7 +337,7 @@ export function ReportsPage() {
                 </ul>
               </section>
               <section
-                className="rounded-[22px] bg-surface p-5 shadow-md"
+                className="rounded-[24px] bg-surface p-5 shadow-md"
                 aria-label="Last activity"
               >
                 <h2 className="text-[15px] font-medium">Last activity</h2>
@@ -374,7 +371,7 @@ export function ReportsPage() {
                 </ul>
               </section>
             </div>
-            <section className="rounded-[22px] bg-surface p-5 shadow-md" aria-label="Product sales">
+            <section className="rounded-[24px] bg-surface p-5 shadow-md" aria-label="Product sales">
               <h2 className="text-[15px] font-medium">Product sales</h2>
               <table className="mt-3 w-full text-sm">
                 <thead>
@@ -431,8 +428,8 @@ export function ReportsPage() {
 }
 
 const REASON_LABEL = {
-  out_of_stock: { text: 'Out of stock', cls: 'bg-danger-50 text-danger-700' },
-  below_threshold: { text: 'Below reorder level', cls: 'bg-warn-50 text-warn-700' },
+  out_of_stock: { text: 'Out of stock', cls: 'bg-surface-sunken text-danger-700' },
+  below_threshold: { text: 'Below reorder level', cls: 'bg-surface-sunken text-warn-700' },
   running_low: { text: 'Runs out soon', cls: 'bg-accent-50 text-accent-700' },
 } as const;
 

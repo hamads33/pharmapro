@@ -20,17 +20,20 @@ export function EmptyState({
     <div
       className={cx('flex flex-col items-center justify-center px-6 py-10 text-center', className)}
     >
-      {icon && (
-        <div
-          className={cx(
-            'mb-3 flex size-11 items-center justify-center rounded-xl [&>svg]:size-5',
-            tone === 'warning' ? 'bg-warn-50 text-warn-700' : 'bg-surface-sunken text-ink-muted',
-          )}
-        >
-          {icon}
-        </div>
-      )}
-      <p className="text-[15px] font-semibold text-ink">{title}</p>
+      <div
+        aria-hidden
+        className={cx(
+          'mb-4 flex h-20 w-56 max-w-full items-center justify-center rounded-[18px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.07)_0_2px,transparent_2px_9px)] [&>svg]:size-6 [&>svg]:stroke-[1.6]',
+          tone === 'warning' ? 'text-warn-700' : 'text-ink-subtle',
+        )}
+      >
+        {icon && (
+          <span className="flex size-11 items-center justify-center rounded-full bg-surface">
+            {icon}
+          </span>
+        )}
+      </div>
+      <p className="text-base font-normal text-ink">{title}</p>
       {children && (
         <div className="mt-1 max-w-md text-sm leading-relaxed text-ink-subtle">{children}</div>
       )}

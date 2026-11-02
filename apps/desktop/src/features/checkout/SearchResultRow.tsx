@@ -69,7 +69,7 @@ export function SearchResultRow({
       onClick={onAdd}
       className={cx(
         'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] min-h-16 items-center gap-x-4 border-b border-line px-5 py-3 transition-colors duration-100 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
-        highlighted ? 'bg-accent-100' : 'hover:bg-[#f7f7f8]',
+        highlighted ? 'bg-accent-100' : 'hover:bg-surface-muted',
       )}
     >
       {highlighted && (

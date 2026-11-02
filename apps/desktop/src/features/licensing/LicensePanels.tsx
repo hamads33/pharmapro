@@ -94,9 +94,9 @@ export function LicenseBadge({ status }: { status: LicenseStatus }) {
       data-testid="license-state"
       className={cx(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        t.tone === 'ok' && 'bg-ok-50 text-ok-700',
-        t.tone === 'warn' && 'bg-warn-50 text-warn-700',
-        t.tone === 'bad' && 'bg-danger-50 text-danger-700',
+        t.tone === 'ok' && 'bg-surface-sunken text-ok-700',
+        t.tone === 'warn' && 'bg-surface-sunken text-warn-700',
+        t.tone === 'bad' && 'bg-surface-sunken text-danger-700',
       )}
     >
       {t.tone === 'ok' ? (
@@ -127,8 +127,8 @@ export function LicenseBanner({ status, onOpen }: { status: LicenseStatus; onOpe
       className={cx(
         'flex items-center gap-3 border-b px-4 py-2 text-[13px]',
         urgent
-          ? 'border-danger-200 bg-danger-50 text-danger-700'
-          : 'border-warn-200 bg-warn-50 text-warn-700',
+          ? 'border-transparent bg-surface-sunken text-danger-700'
+          : 'border-transparent bg-surface-sunken text-warn-700',
       )}
     >
       <ShieldAlert aria-hidden className="size-4 shrink-0" />

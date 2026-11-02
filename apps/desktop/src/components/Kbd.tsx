@@ -14,7 +14,7 @@ export function Kbd({
         'inline-flex h-5 min-w-5 items-center justify-center rounded-[6px] px-1.5 font-sans text-[11px] leading-none font-medium',
         tone === 'onAccent'
           ? 'bg-white/15 text-white/70'
-          : 'border border-[#e2dfd9] bg-white text-ink-muted',
+          : 'border border-line-strong bg-white text-ink-muted',
       )}
     >
       {children}

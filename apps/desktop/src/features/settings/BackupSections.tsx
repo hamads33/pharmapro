@@ -310,7 +310,7 @@ export function RestorePanel({
         {pending ? (
           <div
             role="alert"
-            className="space-y-2 rounded-lg border border-warn-200 bg-warn-50 px-4 py-3"
+            className="space-y-2 rounded-lg border border-transparent bg-surface-sunken px-4 py-3"
           >
             <p className="font-semibold text-warn-700">
               Restore of {pending.file} is waiting for a restart

@@ -23,7 +23,7 @@ export function ModulePage({
         description={description}
         badges={
           <>
-            <span className="inline-flex h-6 items-center rounded-md border border-warn-200 bg-warn-50 px-2 text-xs font-semibold text-warn-700">
+            <span className="inline-flex h-6 items-center text-[13px] font-medium text-warn-700">
               Not yet implemented
             </span>
             <MilestoneTag milestone={milestone} />
@@ -32,7 +32,7 @@ export function ModulePage({
         actions={actions}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-4 px-6 py-5">{children}</div>
+        <div className="max-w-6xl space-y-4 pr-6 pb-5 pl-5">{children}</div>
       </div>
     </div>
   );
@@ -48,14 +48,18 @@ export function DisabledSearch({ placeholder }: { placeholder: string }) {
       aria-label={placeholder}
       disabled
       placeholder={placeholder}
-      className="h-9 w-72 max-w-full rounded-full border border-line bg-surface-muted px-3 text-sm placeholder:text-ink-disabled disabled:cursor-not-allowed"
+      className="h-10 w-72 max-w-full rounded-full border border-line-strong bg-surface px-4 text-sm placeholder:text-ink-disabled disabled:cursor-not-allowed"
     />
   );
 }
 
 export function FilterTabs({ tabs }: { tabs: string[] }) {
   return (
-    <div role="tablist" aria-label="Filters" className="flex rounded-full bg-surface p-1 shadow-sm">
+    <div
+      role="tablist"
+      aria-label="Filters"
+      className="flex rounded-full border border-line-strong bg-surface p-1"
+    >
       {tabs.map((t, i) => (
         <button
           key={t}

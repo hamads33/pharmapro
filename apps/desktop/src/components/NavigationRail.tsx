@@ -110,7 +110,7 @@ export function NavigationRail({
 
   return (
     <nav aria-label="Main" className="flex shrink-0 flex-col gap-3 pt-4 pb-4 pl-4">
-      <div className="flex w-16 flex-1 flex-col justify-between overflow-hidden rounded-[24px] bg-night py-2.5">
+      <div className="flex min-h-0 w-16 flex-1 flex-col justify-between overflow-y-auto rounded-[24px] bg-night py-2.5 [scrollbar-width:none]">
         <div>
           <div className="mx-auto mb-1.5 flex size-9 items-center justify-center overflow-hidden text-white">
             {logo ? (

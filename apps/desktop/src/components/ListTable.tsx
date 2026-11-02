@@ -47,11 +47,11 @@ export function ListTable<T>({
   rowClassName?: (row: T) => string | undefined;
 }) {
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-surface shadow-md">
+    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface">
       <div className="min-h-0 flex-1 overflow-auto" aria-busy={loading || undefined}>
         <table className="w-full table-fixed border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="sticky top-0 z-10 bg-surface-muted shadow-[inset_0_-1px_0_var(--color-line)]">
+          <thead className="sticky top-0 z-10 bg-surface shadow-[inset_0_-1px_0_var(--color-line)]">
             <tr>
               {columns.map((c) => (
                 <th
@@ -59,7 +59,7 @@ export function ListTable<T>({
                   scope="col"
                   style={c.width ? { width: c.width } : undefined}
                   className={cx(
-                    'h-9 px-3 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-subtle uppercase',
+                    'h-11 px-3 text-[13px] font-normal whitespace-nowrap text-ink-subtle first:pl-6 last:pr-6',
                     c.align === 'right'
                       ? 'text-right'
                       : c.align === 'center'
@@ -104,7 +104,7 @@ export function ListTable<T>({
                   className={cx(
                     'border-b border-line last:border-b-0',
                     onOpen &&
-                      'cursor-pointer hover:bg-surface-muted focus-visible:bg-accent-50 focus-visible:outline-offset-[-2px]',
+                      'cursor-pointer hover:bg-surface-muted focus-visible:bg-accent-100 focus-visible:shadow-[inset_3px_0_0_var(--color-accent-600)] focus-visible:outline-none',
                     rowClassName?.(row),
                   )}
                 >
@@ -112,7 +112,7 @@ export function ListTable<T>({
                     <td
                       key={c.key}
                       className={cx(
-                        'h-12 px-3 py-1.5 align-middle',
+                        'h-[52px] px-3 py-1.5 align-middle text-[15px] first:pl-6 last:pr-6',
                         c.align === 'right' && 'text-right tabular',
                         c.align === 'center' && 'text-center',
                         c.hideBelow && hide[c.hideBelow],
@@ -130,7 +130,7 @@ export function ListTable<T>({
       {total !== undefined && total > rows.length && (
         <p
           role="status"
-          className="shrink-0 border-t border-line bg-surface-muted px-3 py-1.5 text-xs text-ink-subtle tabular"
+          className="shrink-0 border-t border-line px-6 py-2 text-[13px] text-ink-subtle tabular"
         >
           Showing {rows.length.toLocaleString('en-US')} of {total.toLocaleString('en-US')}. Search
           or filter to find the rest.
@@ -159,7 +159,7 @@ export function SearchBox({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-9 w-80 max-w-full min-w-0 rounded-full border border-line bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-accent-600 focus:ring-2 focus:ring-accent-100 focus:outline-none"
+      className="h-9 w-80 max-w-full min-w-0 rounded-full border border-line bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-ink focus:ring-2 focus:ring-[rgb(28_25_23/0.12)] focus:outline-none"
     />
   );
 }
@@ -179,7 +179,7 @@ export function Segmented<V extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex rounded-full bg-surface p-1 shadow-sm"
+      className="flex rounded-full border border-line-strong bg-surface p-1"
     >
       {options.map((o) => (
         <button

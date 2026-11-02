@@ -130,7 +130,7 @@ test('scan, review, F4, cash, Enter: the sale is saved with a receipt number and
   await page.keyboard.press('F2');
   await expect(completed()).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Scan items to start a bill')).toBeVisible();
+  await expect(page.getByText('Scan or search to start a sale')).toBeVisible();
 });
 
 test('pressing Enter repeatedly on Complete sale saves exactly one sale', async () => {
@@ -222,7 +222,7 @@ test('locking keeps the unfinished bill for its cashier only; another cashier wo
 
   await signIn(page, 'bilal', 'cashier-pass');
   await expect(page.getByText(/Ayesha Owner has an unfinished bill \(2 lines\)/)).toBeVisible();
-  await expect(page.getByText('Scan items to start a bill')).toBeVisible();
+  await expect(page.getByText('Scan or search to start a sale')).toBeVisible();
   await scan('2900000000076');
   await page.keyboard.press('F4');
   await page.getByRole('button', { name: 'Exact' }).click();

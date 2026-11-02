@@ -523,7 +523,7 @@ function LineRow({
             type="button"
             aria-label={`Remove ${name}`}
             onClick={onRemove}
-            className="rounded p-1.5 text-ink-subtle hover:bg-danger-50 hover:text-danger-700"
+            className="rounded p-1.5 text-ink-subtle hover:bg-surface-sunken hover:text-danger-700"
           >
             <Trash2 aria-hidden className="size-4" />
           </button>

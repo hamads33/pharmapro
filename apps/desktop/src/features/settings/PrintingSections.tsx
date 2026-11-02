@@ -659,8 +659,8 @@ function PrinterForm({ setup, reload }: { setup: PrinterSetup; reload: () => voi
             role="status"
             className={
               test.outcome === 'completed'
-                ? 'flex items-start gap-2 rounded-lg bg-ok-50 px-3 py-2 text-[13px] text-ok-700'
-                : 'flex items-start gap-2 rounded-lg bg-danger-50 px-3 py-2 text-[13px] text-danger-700'
+                ? 'flex items-start gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-[13px] text-ok-700'
+                : 'flex items-start gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-[13px] text-danger-700'
             }
           >
             {test.outcome === 'completed' ? (

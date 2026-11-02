@@ -21,7 +21,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(18 23 33 / 0.38);
+    background: rgb(28 25 23 / 0.32);
   }
 
   /* Thin, visible scrollbars: cashiers need to see that a list scrolls. */

@@ -94,8 +94,8 @@ export function CheckoutNoticeStrip({
 }
 
 const stripTones = {
-  danger: 'border-danger-200 bg-danger-50 text-danger-700',
-  ok: 'border-ok-200 bg-ok-50 text-ok-700',
+  danger: 'border-transparent bg-surface-sunken text-danger-700',
+  ok: 'border-transparent bg-surface-sunken text-ok-700',
   neutral: 'border-line bg-surface-muted text-ink-muted',
 } as const;
 

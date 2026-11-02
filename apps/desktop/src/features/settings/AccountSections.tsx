@@ -401,7 +401,7 @@ function PermissionMatrix() {
     on ? (
       <span
         aria-label={`${label}: allowed`}
-        className="inline-flex size-6 items-center justify-center rounded-full bg-ok-50 text-ok-700"
+        className="inline-flex size-6 items-center justify-center rounded-full bg-surface-sunken text-ok-700"
       >
         <Check aria-hidden className="size-3.5" strokeWidth={3} />
       </span>

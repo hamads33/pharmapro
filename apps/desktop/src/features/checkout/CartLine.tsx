@@ -49,7 +49,7 @@ export function CartLine({
   return (
     <li
       ref={ref}
-      className="relative border-b border-[#eeece8] px-6 py-3 transition-colors duration-150 ease-out @container"
+      className="relative border-b border-line px-6 py-3 transition-colors duration-150 ease-out @container"
       aria-label={`Line ${index + 1}: ${name}, ${line.quantity} ${line.unit.label}`}
     >
       {flashKey !== null && (
@@ -88,7 +88,7 @@ export function CartLine({
               aria-label={`Decrease quantity of ${name}`}
               disabled={line.quantity <= 1 || serialized}
               onClick={() => onSetQuantity(line.quantity - 1)}
-              className="flex size-8 items-center justify-center rounded-full bg-[#f2f1ee] text-ink transition-colors duration-150 hover:bg-[#e2dfd9] active:scale-95 disabled:text-ink-disabled disabled:hover:bg-[#f2f1ee]"
+              className="flex size-8 items-center justify-center rounded-full bg-surface-sunken text-ink transition-colors duration-150 hover:bg-line-strong active:scale-95 disabled:text-ink-disabled disabled:hover:bg-surface-sunken"
             >
               <Minus aria-hidden className="size-4" strokeWidth={1.8} />
             </button>
@@ -116,14 +116,14 @@ export function CartLine({
                   onDoneEditing();
                 }
               }}
-              className="h-8 w-9 rounded-full bg-transparent text-center text-[15px] font-medium tabular focus:bg-[#f2f1ee] focus:outline-none"
+              className="h-8 w-9 rounded-full bg-transparent text-center text-[15px] font-medium tabular focus:bg-surface-sunken focus:outline-none"
             />
             <button
               type="button"
               aria-label={`Increase quantity of ${name}`}
               disabled={line.quantity >= MAX_LINE_QUANTITY || serialized}
               onClick={() => onSetQuantity(line.quantity + 1)}
-              className="flex size-8 items-center justify-center rounded-full bg-[#f2f1ee] text-ink transition-colors duration-150 hover:bg-[#e2dfd9] active:scale-95 disabled:text-ink-disabled disabled:hover:bg-[#f2f1ee]"
+              className="flex size-8 items-center justify-center rounded-full bg-surface-sunken text-ink transition-colors duration-150 hover:bg-line-strong active:scale-95 disabled:text-ink-disabled disabled:hover:bg-surface-sunken"
             >
               <Plus aria-hidden className="size-4" strokeWidth={1.8} />
             </button>

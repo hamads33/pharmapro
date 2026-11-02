@@ -38,7 +38,7 @@ export function AuthFrame({
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-sky-400 opacity-20 blur-3xl"
+            className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-accent-500 opacity-10 blur-3xl"
           />
           <div className="relative flex items-center gap-3">
             <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-xl">
@@ -303,7 +303,7 @@ export function SignInScreen({
         {notice && (
           <p
             role="status"
-            className="rounded-md bg-ok-50 px-3 py-2 text-[13px] font-medium text-ok-700"
+            className="rounded-md bg-surface-sunken px-3 py-2 text-[13px] font-medium text-ok-700"
           >
             {notice}
           </p>
@@ -311,7 +311,7 @@ export function SignInScreen({
         {message && (
           <p
             role="alert"
-            className="rounded-md bg-danger-50 px-3 py-2 text-[13px] font-medium text-danger-700"
+            className="rounded-md bg-surface-sunken px-3 py-2 text-[13px] font-medium text-danger-700"
           >
             {message}
           </p>
@@ -435,7 +435,7 @@ function RecoverDialog({
         {message && (
           <p
             role="alert"
-            className="col-span-2 rounded-md bg-danger-50 px-3 py-2 text-[13px] font-medium text-danger-700"
+            className="col-span-2 rounded-md bg-surface-sunken px-3 py-2 text-[13px] font-medium text-danger-700"
           >
             {message}
           </p>

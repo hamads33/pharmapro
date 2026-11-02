@@ -185,7 +185,7 @@ function BrandingForm() {
             {busy ? 'Saving…' : 'Save branding'}
           </Button>
         </div>
-        <div aria-label="Preview" className="rounded-[22px] bg-night p-4 text-white">
+        <div aria-label="Preview" className="rounded-[24px] bg-night p-4 text-white">
           <div className="flex items-center gap-3">
             <div className="flex size-11 items-center justify-center overflow-hidden rounded-[14px] bg-white/10">
               {form.logo ? (

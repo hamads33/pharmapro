@@ -20,7 +20,7 @@ const variants: Record<Variant, string> = {
   ghost:
     'text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:text-ink-disabled disabled:bg-transparent',
   danger:
-    'text-danger-700 hover:bg-danger-50 active:bg-danger-50 disabled:text-ink-disabled disabled:bg-transparent',
+    'text-danger-700 hover:bg-surface-sunken active:bg-surface-sunken disabled:text-ink-disabled disabled:bg-transparent',
 };
 
 const sizes: Record<Size, string> = {

@@ -18,7 +18,6 @@ import { cashChange, formatPaisa, paisa, parseRupees, subtractPaisa } from '@pha
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
-import { EmptyState } from '../../components/EmptyState';
 import { Kbd } from '../../components/Kbd';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { cx } from '../../lib/cx';
@@ -328,7 +327,7 @@ function PaymentPanel({
           <div
             ref={alertRef}
             role="alert"
-            className="rounded-lg border border-danger-200 bg-danger-50 px-3.5 py-3 text-[13px] text-danger-700"
+            className="rounded-lg border border-transparent bg-surface-sunken px-3.5 py-3 text-[13px] text-danger-700"
           >
             <p className="flex items-start gap-2 font-semibold">
               <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -494,9 +493,9 @@ function PaymentPanel({
           className={cx(
             'mb-3 flex items-baseline justify-between rounded-lg px-4 py-2.5',
             change !== null
-              ? 'bg-ok-50'
+              ? 'bg-surface-sunken'
               : tendered !== null && !invalid
-                ? 'bg-warn-50'
+                ? 'bg-surface-sunken'
                 : 'bg-surface-muted',
           )}
           aria-live="polite"
@@ -577,7 +576,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
         <h2 className="text-[15px] font-semibold text-ink">Sale saved</h2>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">
-        <div className="rounded-lg border border-ok-200 bg-ok-50 px-4 py-3">
+        <div className="rounded-lg border border-transparent bg-surface-sunken px-4 py-3">
           <p className="text-xs font-medium tracking-wide text-ok-700 uppercase">Receipt number</p>
           <p className="text-[26px] leading-9 font-bold tracking-tight text-ink tabular">
             {sale.receiptNo}

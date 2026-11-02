@@ -1,7 +1,6 @@
 import {
   CircleAlert,
   CircleCheck,
-  PackageSearch,
   Pill,
   QrCode,
   ScanBarcode,
@@ -302,10 +301,12 @@ export function CheckoutPage({
 
   // Alt+1…9 adds the matching quick pick (only while the bill is being built).
   const quickAdd = useRef<(n: number) => void>(() => {});
-  quickAdd.current = (n: number) => {
-    const p = home.data?.picks[n];
-    if (p) add(p, quickUnit(p), 'search');
-  };
+  useEffect(() => {
+    quickAdd.current = (n: number) => {
+      const p = home.data?.picks[n];
+      if (p) add(p, quickUnit(p), 'search');
+    };
+  });
   useEffect(() => {
     if (mode !== 'bill') return;
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -735,7 +736,7 @@ function HomeWorkspace({
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value as PickOrder)}
-              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1917]/15"
+              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(28_25_23/0.12)]"
             >
               <option value="top">Top sellers</option>
               <option value="az">A–Z</option>
@@ -770,9 +771,9 @@ function HomeWorkspace({
                   onClick={() => onAdd(p)}
                   aria-label={`Add ${productTitle(p)}, 1 ${unitLabel(p)}`}
                   title={`${full}${hot < 9 ? ` · Alt+${hot + 1}` : ''}`}
-                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-[#f7f7f8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1917]/15"
+                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(28_25_23/0.12)]"
                 >
-                  <span className="flex size-10 items-center justify-center rounded-full bg-[#f2f1ee] text-ink-muted transition-colors duration-150 group-hover:bg-[#eeece8] group-hover:text-ink">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors duration-150 group-hover:bg-line group-hover:text-ink">
                     <FormIcon aria-hidden className="size-[18px]" strokeWidth={1.6} />
                   </span>
                   <span className="min-w-0 truncate text-[15px] text-ink">

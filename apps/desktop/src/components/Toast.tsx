@@ -47,7 +47,7 @@ function ToastItem({ toast, onDone }: { toast: Toast; onDone: () => void }) {
         'pointer-events-auto flex animate-toast-in items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-lg',
         toast.tone === 'ok'
           ? 'border-ok-600/30 bg-surface text-ink'
-          : 'border-warn-200 bg-warn-50 text-warn-700',
+          : 'border-transparent bg-surface-sunken text-warn-700',
       )}
     >
       {toast.tone === 'ok' ? (

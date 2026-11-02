@@ -3,7 +3,6 @@ import type { SessionUser } from '@pharmapro/contracts';
 import { FirstRunSetup, SignInScreen } from './components/AuthScreens';
 import { NavigationRail } from './components/NavigationRail';
 import type { PageId } from './components/NavigationRail';
-import { ALL_NAV } from './components/NavigationRail';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { StatusFooter } from './components/StatusFooter';
 import { ToastProvider, useToast } from './components/Toast';
@@ -75,7 +74,7 @@ export function App() {
       <main className="flex h-full flex-col items-center justify-center gap-4 overflow-y-auto bg-canvas p-6">
         <div
           role="alert"
-          className="w-full max-w-2xl rounded-xl border border-danger-200 bg-surface p-6 text-sm"
+          className="w-full max-w-2xl rounded-xl border border-transparent bg-surface p-6 text-sm"
         >
           <p className="font-semibold text-danger-700">PharmaPro cannot start</p>
           <p className="mt-1 text-ink-muted">{auth.message}</p>
@@ -210,7 +209,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopStatusBar
-            title={page === 'checkout' ? 'Sale' : (ALL_NAV.find((n) => n.id === page)?.label ?? '')}
+            title={page === 'checkout' ? 'Sale' : null}
             user={user}
             pharmacyName={profile.data ? profile.data.name || null : undefined}
             appName={branding.appName}

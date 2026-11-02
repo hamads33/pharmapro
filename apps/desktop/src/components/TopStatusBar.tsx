@@ -146,8 +146,8 @@ export function TopStatusBar({
   onShowShortcuts: () => void;
   onLock?: () => void;
   onOpenProfile: () => void;
-  /** Page title, e.g. "Sale". */
-  title: string;
+  /** Page title on the Sale screen; other pages draw their own PageHeader. */
+  title: string | null;
   /** undefined while loading; null when no profile is set up. */
   pharmacyName: string | null | undefined;
   user: SessionUser;
@@ -161,10 +161,18 @@ export function TopStatusBar({
     l.state === 'loaded' ? pick(l.value) : l.state === 'failed' ? l.message : 'Checking…';
 
   return (
-    <header className="flex h-[88px] shrink-0 items-center gap-4 pt-2 pr-6 pl-5">
+    <header
+      className={`flex shrink-0 items-center gap-4 pt-2 pr-6 pl-5 ${title ? 'h-[88px]' : 'h-16'}`}
+    >
       <div className="min-w-0">
-        <h1 className="text-[32px] leading-10 font-normal tracking-tight text-ink">{title}</h1>
-        <p className="truncate text-sm text-ink-subtle">
+        {title ? (
+          <h1 className="text-[32px] leading-10 font-normal tracking-tight text-ink">{title}</h1>
+        ) : null}
+        <p
+          className={
+            title ? 'truncate text-sm text-ink-subtle' : 'truncate text-base text-ink-muted'
+          }
+        >
           {pharmacyName || appName || 'PharmaPro POS'}
           <span className="tabular">
             {' '}
@@ -207,7 +215,7 @@ export function TopStatusBar({
         <span
           className="flex size-11 items-center justify-center rounded-full bg-night text-sm font-medium text-white"
           title={`${user.displayName} · ${user.role === 'admin' ? 'Administrator' : 'Cashier'}`}
-          aria-label={`Signed in as ${user.displayName}`}
+          aria-label={`Signed in as ${user.displayName}, ${user.role === 'admin' ? 'Administrator' : 'Cashier'}`}
         >
           {user.displayName
             .split(/\s+/)

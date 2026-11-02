@@ -32,7 +32,7 @@ test('fresh install asks for the first administrator, then opens checkout', asyn
   await page.getByRole('button', { name: 'Create administrator and sign in' }).click();
   await expect(page.getByText('Name is required')).toBeVisible();
   await setupAdmin(page);
-  await expect(page.getByText('Ayesha Owner')).toBeVisible();
+  await expect(page.getByLabel('Signed in as Ayesha Owner, Administrator')).toBeVisible();
   await expect(page.getByText('No products in the catalog yet')).toBeVisible();
   await expect(search()).toBeFocused();
 });
@@ -214,7 +214,7 @@ test('cashier can sign in and look up stock but cannot change anything', async (
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('Username or password is incorrect.')).toBeVisible();
   await signIn(page, 'bilal', 'cashier-pass');
-  await expect(page.getByText('Cashier', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Signed in as Bilal Cashier, Cashier')).toBeVisible();
 
   await nav('Products');
   await expect(page.getByRole('button', { name: 'Add product' })).toHaveCount(0);
