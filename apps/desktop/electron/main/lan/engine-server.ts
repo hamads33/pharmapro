@@ -69,6 +69,7 @@ const SESSION_METHODS = new Set([
   'signOut',
   'checkoutLookup',
   'refreshCheckoutProducts',
+  'getQuickPicks',
   'getCheckoutDraft',
   'saveCheckoutDraft',
   'discardCheckoutDraft',
@@ -504,6 +505,8 @@ export class BranchEngineServer {
         return need(s.catalog).refreshCheckoutProducts(
           this.parse('refreshCheckoutProducts', raw).productIds,
         );
+      case 'getQuickPicks':
+        return need(s.catalog).quickPicks();
       case 'getCheckoutDraft':
         return need(s.drafts).get(ctx, place);
       case 'saveCheckoutDraft':

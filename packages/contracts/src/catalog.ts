@@ -219,6 +219,31 @@ export const CheckoutProduct = z.object({
 });
 export type CheckoutProduct = z.infer<typeof CheckoutProduct>;
 
+/** Checkout workspace when the search is empty (read-only). */
+export const QuickPicks = z.object({
+  /** 'sales': best sellers of the last 30 days; 'alphabetical': no sales history yet (or mixed). */
+  source: z.enum(['sales', 'alphabetical']),
+  picks: z.array(CheckoutProduct),
+  recentSales: z.array(
+    z.object({
+      saleId: z.string(),
+      receiptNo: z.string(),
+      completedAt: z.string(),
+      totalPaisa: z.number().int(),
+      lineCount: z.number().int(),
+    }),
+  ),
+  lowStock: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      onHandBase: z.number().int(),
+      basePlural: z.string(),
+    }),
+  ),
+});
+export type QuickPicks = z.infer<typeof QuickPicks>;
+
 // ---------------------------------------------------------------------------------------------
 // Scanned packs (2D GS1 DataMatrix)
 // ---------------------------------------------------------------------------------------------

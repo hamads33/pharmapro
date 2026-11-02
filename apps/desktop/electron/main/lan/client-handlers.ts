@@ -17,6 +17,7 @@ import type { CounterSession } from './counter-session';
 const REMOTE: IpcMethod[] = [
   'checkoutLookup',
   'refreshCheckoutProducts',
+  'getQuickPicks',
   'getCheckoutDraft',
   'saveCheckoutDraft',
   'getSale',

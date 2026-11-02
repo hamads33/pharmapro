@@ -1,4 +1,4 @@
-import { Cloud, Keyboard, Lock, Printer, ScanBarcode, ShieldCheck, UserRound } from 'lucide-react';
+import { Cloud, MonitorSmartphone, Printer, ScanBarcode } from 'lucide-react';
 import type { SessionUser } from '@pharmapro/contracts';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -9,7 +9,6 @@ import type { DeviceStatus, SyncStatus } from '@pharmapro/contracts';
 import { useNow } from '../lib/useNow';
 import { StatusDot, stateLabel } from './StatusIndicator';
 import type { IndicatorState } from './StatusIndicator';
-import { Kbd } from './Kbd';
 
 type Device = {
   key: string;
@@ -24,7 +23,7 @@ type Device = {
  * One compact status indicator for Sync, Printer and Scanner. It only turns amber/red when
  * something actually blocks work (an error); "not set up" is neutral, not a warning.
  */
-function DeviceStatus({
+function DevicesIndicator({
   devices,
   needsProfile,
   onOpenProfile,
@@ -66,26 +65,24 @@ function DeviceStatus({
         aria-label={`Device status: ${devices.map((d) => `${d.name} ${stateLabel[d.state]}`).join(', ')}`}
         title={devices.map((d) => `${d.name}: ${stateLabel[d.state]}`).join(' · ')}
         className={cx(
-          'inline-flex h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors duration-150',
-          problems.length
-            ? 'bg-danger-50 text-danger-700 hover:bg-danger-50'
-            : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
+          'relative flex size-11 items-center justify-center rounded-full bg-surface text-ink transition-colors duration-150 hover:bg-surface-muted',
         )}
       >
+        <MonitorSmartphone aria-hidden className="size-5" strokeWidth={1.6} />
         <span
           aria-hidden
           className={cx(
-            'size-2 rounded-full',
-            problems.length ? 'bg-danger-600' : allReady ? 'bg-ok-600' : 'bg-ink-disabled',
+            'absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-surface',
+            problems.length ? 'bg-danger-600' : allReady ? 'bg-ok-600' : 'bg-accent-500',
           )}
         />
-        {summary}
+        <span className="sr-only">{summary}</span>
       </button>
       {open && (
         <div
           role="dialog"
           aria-label="Device status"
-          className="absolute top-full right-0 z-50 mt-2 w-80 animate-toast-in rounded-xl bg-surface p-2 shadow-lg"
+          className="absolute top-full right-0 z-50 mt-2 w-80 animate-toast-in rounded-2xl bg-surface p-2 shadow-lg"
         >
           <ul>
             {devices.map((d) => (
@@ -136,9 +133,8 @@ export function TopStatusBar({
   sync,
   onOpenDevices,
   onOpenSync,
-  onShowShortcuts,
-  onLock,
   onOpenProfile,
+  title,
   pharmacyName,
   user,
   appName,
@@ -148,8 +144,10 @@ export function TopStatusBar({
   onOpenDevices: () => void;
   onOpenSync: () => void;
   onShowShortcuts: () => void;
-  onLock: () => void;
+  onLock?: () => void;
   onOpenProfile: () => void;
+  /** Page title, e.g. "Sale". */
+  title: string;
   /** undefined while loading; null when no profile is set up. */
   pharmacyName: string | null | undefined;
   user: SessionUser;
@@ -163,48 +161,20 @@ export function TopStatusBar({
     l.state === 'loaded' ? pick(l.value) : l.state === 'failed' ? l.message : 'Checking…';
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface pr-4 pl-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div aria-hidden className="hidden">
-          <svg
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          >
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[17px] font-semibold tracking-tight text-ink">
-            {appName ?? 'PharmaPro'}
+    <header className="flex h-[88px] shrink-0 items-center gap-4 pt-2 pr-6 pl-5">
+      <div className="min-w-0">
+        <h1 className="text-[32px] leading-10 font-normal tracking-tight text-ink">{title}</h1>
+        <p className="truncate text-sm text-ink-subtle">
+          {pharmacyName || appName || 'PharmaPro POS'}
+          <span className="tabular">
+            {' '}
+            · {formatKarachiDate(now)} · {formatKarachiTime(now)}
           </span>
-          <span className="text-xs font-medium text-ink-subtle">POS</span>
-        </div>
-        {pharmacyName && (
-          <>
-            <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-            <span
-              className="truncate text-sm font-medium text-ink-muted"
-              title="Pharmacy name printed on receipts (Settings › Pharmacy profile)"
-            >
-              {pharmacyName}
-            </span>
-          </>
-        )}
+        </p>
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <p
-          className="mr-1 hidden text-right text-xs leading-4 text-ink-muted tabular lg:block"
-          title="Pakistan time (Asia/Karachi)"
-        >
-          <span className="block font-semibold text-ink">{formatKarachiTime(now)}</span>
-          {formatKarachiDate(now)}
-        </p>
-        <DeviceStatus
+      <div className="ml-auto flex shrink-0 items-center gap-3">
+        <DevicesIndicator
           needsProfile={pharmacyName === null}
           onOpenProfile={onOpenProfile}
           devices={[
@@ -234,45 +204,18 @@ export function TopStatusBar({
             },
           ]}
         />
-        <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
-        <button
-          type="button"
-          onClick={onShowShortcuts}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-ink-muted transition-colors duration-150 hover:bg-surface-sunken hover:text-ink"
-        >
-          <Keyboard aria-hidden className="size-4" />
-          <span className="hidden min-[1500px]:inline">Shortcuts</span>
-          <Kbd>F1</Kbd>
-        </button>
         <span
-          className="inline-flex h-8 max-w-48 items-center gap-2 pl-1 text-xs"
-          title={`Signed in as ${user.username}`}
+          className="flex size-11 items-center justify-center rounded-full bg-night text-sm font-medium text-white"
+          title={`${user.displayName} · ${user.role === 'admin' ? 'Administrator' : 'Cashier'}`}
+          aria-label={`Signed in as ${user.displayName}`}
         >
-          <span
-            className={`flex size-6 shrink-0 items-center justify-center rounded-full ${user.role === 'admin' ? 'bg-accent-50 text-accent-700' : 'bg-surface-sunken text-ink-subtle'}`}
-          >
-            {user.role === 'admin' ? (
-              <ShieldCheck aria-hidden className="size-3.5" />
-            ) : (
-              <UserRound aria-hidden className="size-3.5" />
-            )}
-          </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate font-semibold text-ink">{user.displayName}</span>
-            <span className="block text-xs text-ink-subtle">
-              {user.role === 'admin' ? 'Administrator' : 'Cashier'}
-            </span>
-          </span>
+          {user.displayName
+            .split(/\s+/)
+            .map((w) => w[0])
+            .slice(0, 2)
+            .join('')
+            .toUpperCase()}
         </span>
-        <button
-          type="button"
-          onClick={onLock}
-          title="Lock the screen and sign out"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-ink-muted transition-colors duration-150 hover:bg-surface-sunken hover:text-ink"
-        >
-          <Lock aria-hidden className="size-3.5" />
-          Lock
-        </button>
       </div>
     </header>
   );

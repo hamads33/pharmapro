@@ -49,20 +49,20 @@ export function CartLine({
   return (
     <li
       ref={ref}
-      className="relative mx-2 my-1 rounded-lg border border-transparent px-3 py-2.5 transition-colors duration-150 ease-out @container hover:border-line hover:bg-surface-muted"
+      className="relative border-b border-[#eeece8] px-6 py-3 transition-colors duration-150 ease-out @container"
       aria-label={`Line ${index + 1}: ${name}, ${line.quantity} ${line.unit.label}`}
     >
       {flashKey !== null && (
         <span
           key={flashKey}
           aria-hidden
-          className="pointer-events-none absolute inset-0 animate-flash rounded-lg"
+          className="pointer-events-none absolute inset-0 animate-flash"
         />
       )}
       <div className="relative flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p
-            className="line-clamp-2 text-sm leading-5 font-medium text-ink"
+            className="line-clamp-2 text-[15px] leading-6 font-medium text-ink"
             title={`${name} ${line.product.dosageForm}`}
           >
             {name} <span className="font-normal text-ink-subtle">{line.product.dosageForm}</span>
@@ -70,29 +70,27 @@ export function CartLine({
         </div>
         <MoneyAmount
           value={lineTotal(line)}
-          className="pt-px text-sm font-semibold text-ink"
-          symbolClassName="text-xs"
+          className="pt-px text-[15px] font-medium text-ink"
+          symbolClassName="text-[13px]"
         />
       </div>
-      <div className="relative mt-1.5 flex items-center gap-2">
+      <div className="relative mt-2 flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 @[26rem]:flex-row @[26rem]:items-center @[26rem]:gap-2">
-          <span className="inline-flex h-6 max-w-full items-center truncate rounded-md bg-accent-50 px-2 text-xs font-medium text-accent-700">
-            {unitNote}
-          </span>
-          <span className="max-w-full truncate text-xs text-ink-subtle tabular">
+          <span className="max-w-full truncate text-[13px] text-ink-subtle">{unitNote}</span>
+          <span className="max-w-full truncate text-[13px] text-ink-subtle tabular">
             @ {formatPaisa(paisa(line.unit.pricePaisa))}
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <div className="flex items-center rounded-md border border-line-strong bg-surface">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               aria-label={`Decrease quantity of ${name}`}
               disabled={line.quantity <= 1 || serialized}
               onClick={() => onSetQuantity(line.quantity - 1)}
-              className="flex size-7 items-center justify-center rounded-l-md text-ink-muted transition-colors duration-150 hover:bg-surface-sunken disabled:text-ink-disabled disabled:hover:bg-transparent"
+              className="flex size-8 items-center justify-center rounded-full bg-[#f2f1ee] text-ink transition-colors duration-150 hover:bg-[#e2dfd9] active:scale-95 disabled:text-ink-disabled disabled:hover:bg-[#f2f1ee]"
             >
-              <Minus aria-hidden className="size-3.5" strokeWidth={1.75} />
+              <Minus aria-hidden className="size-4" strokeWidth={1.8} />
             </button>
             <input
               aria-label={`Quantity of ${name}`}
@@ -118,16 +116,16 @@ export function CartLine({
                   onDoneEditing();
                 }
               }}
-              className="h-7 w-10 border-x border-line bg-transparent text-center text-sm font-semibold tabular focus:bg-accent-50 focus:outline-none"
+              className="h-8 w-9 rounded-full bg-transparent text-center text-[15px] font-medium tabular focus:bg-[#f2f1ee] focus:outline-none"
             />
             <button
               type="button"
               aria-label={`Increase quantity of ${name}`}
               disabled={line.quantity >= MAX_LINE_QUANTITY || serialized}
               onClick={() => onSetQuantity(line.quantity + 1)}
-              className="flex size-7 items-center justify-center rounded-r-md text-ink-muted transition-colors duration-150 hover:bg-surface-sunken disabled:text-ink-disabled"
+              className="flex size-8 items-center justify-center rounded-full bg-[#f2f1ee] text-ink transition-colors duration-150 hover:bg-[#e2dfd9] active:scale-95 disabled:text-ink-disabled disabled:hover:bg-[#f2f1ee]"
             >
-              <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
+              <Plus aria-hidden className="size-4" strokeWidth={1.8} />
             </button>
           </div>
           <button
@@ -135,10 +133,9 @@ export function CartLine({
             onClick={onRemove}
             aria-label={`Remove ${name}`}
             title="Remove line"
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-danger-700 transition-colors duration-150 hover:bg-danger-50"
+            className="inline-flex size-8 items-center justify-center rounded-full text-ink-disabled transition-colors duration-150 hover:text-danger-600"
           >
             <Trash2 aria-hidden className="size-4" />
-            <span className="hidden @[22rem]:inline">Remove</span>
           </button>
         </div>
       </div>

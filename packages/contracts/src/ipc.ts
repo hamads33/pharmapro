@@ -91,6 +91,7 @@ import {
   SaveReturnsPolicyInput,
 } from './returns';
 import { IntegrationState } from './status';
+import { QuickPicks } from './catalog';
 import {
   InstallUpdateResult,
   MaintenanceWindowInput,
@@ -294,6 +295,7 @@ export const IPC_SCHEMAS = {
 
   checkoutLookup: { input: CheckoutLookupInput, output: CheckoutLookupResult },
   refreshCheckoutProducts: { input: RefreshProductsInput, output: RefreshProductsResult },
+  getQuickPicks: { input: NoInput, output: QuickPicks },
   getCheckoutDraft: { input: NoInput, output: CheckoutDraftState },
   saveCheckoutDraft: { input: SaveDraftInput, output: z.object({ savedAt: z.string() }) },
   discardCheckoutDraft: { input: DiscardDraftInput, output: Ok },

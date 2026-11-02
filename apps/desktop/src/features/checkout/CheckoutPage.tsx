@@ -7,12 +7,19 @@ import {
   ScanBarcode,
   Search,
   TriangleAlert,
+  ChevronDown,
+  FlaskConical,
+  SprayCan,
+  Syringe,
+  Tablets,
+  TestTube,
+  ReceiptText,
 } from 'lucide-react';
 import type { Khata } from './CartPanel';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
-import type { CheckoutLookupResult, CheckoutProduct } from '@pharmapro/contracts';
-import { formatExpiry, GS, looksLikeBarcode } from '@pharmapro/domain';
+import type { CheckoutLookupResult, CheckoutProduct, QuickPicks } from '@pharmapro/contracts';
+import { formatExpiry, formatPaisa, GS, looksLikeBarcode, paisa } from '@pharmapro/domain';
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -156,6 +163,13 @@ export function CheckoutPage({
     searchRef.current?.focus();
   }, []);
 
+  // Workspace content (read-only): quick picks, recent sales, low stock. Refreshed after a sale.
+  const home = useIpcQuery('getQuickPicks', undefined);
+  const reloadHome = home.reload;
+  useEffect(() => {
+    if (lastSale) reloadHome();
+  }, [lastSale, reloadHome]);
+
   // Leaving payment returns the cashier to scanning (deliberate focus return, UX-04).
   useEffect(() => {
     if (mode === 'bill') searchRef.current?.focus();
@@ -181,6 +195,9 @@ export function CheckoutPage({
   const submittedAt = useRef(0);
 
   const unitFor = (p: CheckoutProduct) => unitChoice[p.id] ?? p.defaultUnitId;
+  /** Quick picks add one strip when the product sells strips, else its default unit. */
+  const quickUnit = (p: CheckoutProduct) =>
+    p.units.find((u) => /^strip$/i.test(u.label))?.id ?? p.defaultUnitId;
 
   const add = (
     product: CheckoutProduct,
@@ -281,6 +298,26 @@ export function CheckoutPage({
     }
   };
 
+  const homeView = outcome === null || outcome.kind === 'idle' || outcome.kind === 'no_results';
+
+  // Alt+1…9 adds the matching quick pick (only while the bill is being built).
+  const quickAdd = useRef<(n: number) => void>(() => {});
+  quickAdd.current = (n: number) => {
+    const p = home.data?.picks[n];
+    if (p) add(p, quickUnit(p), 'search');
+  };
+  useEffect(() => {
+    if (mode !== 'bill') return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || !/^Digit[1-9]$/.test(e.code)) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      quickAdd.current(Number(e.code.slice(5)) - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode]);
+
   const onSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // Keyboard-wedge scanners send the GS1 group separator (FNC1) as Ctrl+] (W-19, W-20).
     if (e.ctrlKey && (e.key === ']' || e.code === 'BracketRight')) {
@@ -332,11 +369,11 @@ export function CheckoutPage({
   };
 
   return (
-    <div className="flex h-full min-h-0 gap-1 pr-3 pb-3">
+    <div className="flex h-full min-h-0 gap-4 pr-6 pb-4 pl-5">
       <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col">
         <CheckoutNoticeStrip session={session} isAdmin={isAdmin} />
 
-        <div className="shrink-0 px-5 pt-4 pb-3">
+        <div className="shrink-0 pb-4">
           <MedicineSearch
             ref={searchRef}
             value={query}
@@ -352,13 +389,13 @@ export function CheckoutPage({
             expanded={results.length > 0}
             paused={mode === 'payment'}
           />
-          <div aria-live="polite" className="mt-2 min-h-8">
+          <div aria-live="polite" className="relative h-0">
             {feedback && (
               <p
                 key={feedback.message}
                 className={cx(
-                  'inline-flex max-w-full animate-toast-in items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium',
-                  feedback.tone === 'ok' ? 'bg-ok-50 text-ok-700' : 'bg-warn-50 text-warn-700',
+                  'absolute -top-[21px] right-0 inline-flex max-w-[55%] animate-toast-in items-center gap-1.5 text-[13px]',
+                  feedback.tone === 'ok' ? 'text-ok-700' : 'text-warn-700',
                 )}
               >
                 {feedback.tone === 'ok' ? (
@@ -374,13 +411,15 @@ export function CheckoutPage({
 
         <div
           className={cx(
-            'mx-5 mb-5 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md',
-            outcome?.kind !== 'no_results' && 'flex-1',
+            'flex min-h-0 flex-1 flex-col',
+            homeView
+              ? 'overflow-y-auto [scrollbar-width:none]'
+              : 'overflow-hidden rounded-[24px] bg-surface',
           )}
         >
           {outcome?.kind === 'results' && (
             <>
-              <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-muted px-4 text-xs text-ink-subtle">
+              <div className="flex h-12 shrink-0 items-center justify-between px-6 pt-2 text-[13px] text-ink-subtle">
                 <span>
                   <span className="font-semibold text-ink-muted">{results.length}</span>{' '}
                   {results.length === 1 ? 'match' : 'matches'} for “{lookup?.query.trim()}”
@@ -416,34 +455,13 @@ export function CheckoutPage({
             </>
           )}
 
-          {(outcome === null || outcome.kind === 'idle') && (
-            <IdleState
-              catalogSize={outcome?.kind === 'idle' ? outcome.catalogSize : null}
-              isAdmin={isAdmin}
-              onManageProducts={onManageProducts}
-              onPick={(name) => {
-                typedSince.current += 1;
-                showingScanAnswer.current = false;
-                setQuery(name);
-                setHighlight(0);
-                searchRef.current?.focus();
-              }}
-            />
-          )}
-
           {outcome?.kind === 'no_results' && (
-            <div className="flex items-start gap-3 px-5 py-4">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-subtle">
-                <Search aria-hidden className="size-4" strokeWidth={1.75} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">
-                  No medicine matches “{outcome.query}”
-                </p>
-                <p className="mt-0.5 text-[13px] text-ink-muted">
-                  Check the spelling or try the generic name. Unknown items are never added.
-                </p>
-              </div>
+            <div className="mb-4 flex shrink-0 items-center gap-3 rounded-[20px] bg-surface px-5 py-3">
+              <Search aria-hidden className="size-5 shrink-0 text-ink-subtle" strokeWidth={1.75} />
+              <p className="min-w-0 flex-1 text-[15px] text-ink">
+                <span className="font-medium">No medicine matches “{outcome.query}”.</span>{' '}
+                <span className="text-ink-muted">Unknown items are never added.</span>
+              </p>
               <Button
                 size="sm"
                 variant="secondary"
@@ -458,6 +476,18 @@ export function CheckoutPage({
                 Search by generic name
               </Button>
             </div>
+          )}
+
+          {homeView && (
+            <HomeWorkspace
+              data={home.data}
+              catalogSize={outcome?.kind === 'idle' ? outcome.catalogSize : null}
+              showStrips={outcome?.kind !== 'no_results'}
+              isAdmin={isAdmin}
+              onManageProducts={onManageProducts}
+              unitLabel={(p) => p.units.find((u) => u.id === quickUnit(p))?.label ?? ''}
+              onAdd={(p) => add(p, quickUnit(p), 'search')}
+            />
           )}
 
           {outcome?.kind === 'barcode_match' && (
@@ -633,138 +663,212 @@ export function CheckoutPage({
   );
 }
 
-function IdleState({
+type PickOrder = 'top' | 'az' | 'stock';
+
+function HomeWorkspace({
+  data,
   catalogSize,
+  showStrips,
   isAdmin,
   onManageProducts,
-  onPick,
+  unitLabel,
+  onAdd,
 }: {
+  data: QuickPicks | null;
   catalogSize: number | null;
+  showStrips: boolean;
   isAdmin: boolean;
   onManageProducts: () => void;
-  onPick: (name: string) => void;
+  unitLabel: (p: CheckoutProduct) => string;
+  onAdd: (p: CheckoutProduct) => void;
 }) {
-  // Read-only: this month's best sellers and stock alerts from the existing reports overview.
-  const overview = useIpcQuery('getReportsOverview', { period: 'month' });
-  if (catalogSize === 0) {
+  const [order, setOrder] = useState<PickOrder>('top');
+  if (catalogSize === 0 || (data && data.picks.length === 0)) {
     return (
-      <EmptyState
-        icon={<Pill aria-hidden />}
-        title="No products in the catalog yet"
-        className="flex-1"
-        action={
-          isAdmin ? (
-            <Button variant="primary" onClick={onManageProducts}>
-              Add products
-            </Button>
-          ) : undefined
-        }
-      >
-        {isAdmin
-          ? 'Add medicines with their units, prices and barcodes, then record opening stock or a purchase.'
-          : 'Ask an administrator to add medicines in Products.'}
-      </EmptyState>
+      <div className="flex flex-1 items-center justify-center rounded-[24px] bg-surface">
+        <EmptyState
+          icon={<Pill aria-hidden />}
+          title="No products in the catalog yet"
+          action={
+            isAdmin ? (
+              <Button variant="primary" onClick={onManageProducts}>
+                Add products
+              </Button>
+            ) : undefined
+          }
+        >
+          {isAdmin
+            ? 'Add medicines with their units, prices and barcodes, then record opening stock or a purchase.'
+            : 'Ask an administrator to add medicines in Products.'}
+        </EmptyState>
+      </div>
     );
   }
-  const picks = overview.data?.topProducts.slice(0, 8) ?? [];
-  const stock = overview.data?.stock;
-  const alerts = stock
-    ? [
-        {
-          n: stock.expiredBatches,
-          label: ['expired batch', 'expired batches'],
-          tone: 'danger' as const,
-        },
-        {
-          n: stock.nearExpiryBatches,
-          label: ['batch near expiry', 'batches near expiry'],
-          tone: 'warn' as const,
-        },
-        {
-          n: stock.lowStock,
-          label: ['product low on stock', 'products low on stock'],
-          tone: 'warn' as const,
-        },
-      ].filter((a) => a.n > 0)
-    : [];
-  const plural = (n: number, w: string[]) =>
-    `${n.toLocaleString('en-US')} ${n === 1 ? w[0] : w[1]}`;
+  const base = data?.picks ?? [];
+  // Display order only; Alt+1…9 always follows the server's best-seller order.
+  const picks =
+    order === 'az'
+      ? [...base].sort((a, b) => a.brandName.localeCompare(b.brandName))
+      : order === 'stock'
+        ? [...base].sort((a, b) => a.eligibleBaseQuantity - b.eligibleBaseQuantity)
+        : base;
+  const priceOf = (p: CheckoutProduct) =>
+    p.units.find((u) => u.label === unitLabel(p)) ?? p.units[0]!;
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto p-5">
-      <div className="flex items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-accent-50 text-accent-700">
-          <PackageSearch aria-hidden className="size-[18px]" strokeWidth={1.75} />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-ink">Ready for the next item</p>
-          <p className="text-[13px] text-ink-muted">
-            Scan a pack or type a brand or generic name
-            {catalogSize !== null && (
-              <span className="tabular">
-                {' '}
-                · {catalogSize.toLocaleString('en-US')} active{' '}
-                {catalogSize === 1 ? 'product' : 'products'}
-              </span>
-            )}
-          </p>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <section
+        aria-label="Quick picks"
+        className="flex min-h-0 flex-1 flex-col rounded-[24px] bg-surface pt-5 pb-2"
+      >
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-4 px-6">
+          <div className="min-w-0">
+            <h2 className="text-lg font-normal text-ink">Quick picks</h2>
+            <p className="truncate text-[13px] text-ink-subtle">
+              {data?.source === 'sales'
+                ? 'Best sellers, last 30 days'
+                : 'Alphabetical until sales are recorded'}{' '}
+              · Alt+1–9 adds
+            </p>
+          </div>
+          <label className="relative shrink-0">
+            <span className="sr-only">Order quick picks</span>
+            <select
+              value={order}
+              onChange={(e) => setOrder(e.target.value as PickOrder)}
+              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1917]/15"
+            >
+              <option value="top">Top sellers</option>
+              <option value="az">A–Z</option>
+              <option value="stock">Lowest stock</option>
+            </select>
+            <ChevronDown
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-subtle"
+            />
+          </label>
         </div>
-      </div>
-
-      {alerts.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-xs font-medium tracking-wide text-ink-subtle uppercase">
-            Stock alerts
-          </h3>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {alerts.map((a) => (
-              <li
-                key={a.label[0]}
-                className={cx(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium',
-                  a.tone === 'danger' ? 'bg-danger-50 text-danger-700' : 'bg-warn-50 text-warn-700',
-                )}
-              >
-                <TriangleAlert aria-hidden className="size-3.5" strokeWidth={1.75} />
-                <span className="tabular">{plural(a.n, a.label)}</span>
-              </li>
-            ))}
-          </ul>
+        <div
+          aria-hidden
+          className="grid shrink-0 grid-cols-[40px_minmax(0,1fr)_90px_110px] gap-x-3 px-6 pb-1 text-[13px] text-ink-subtle"
+        >
+          <span className="col-span-2">Item</span>
+          <span className="text-right">Stock</span>
+          <span className="text-right">Price</span>
         </div>
-      )}
-
-      {picks.length > 0 && (
-        <div className="mt-5">
-          <h3 className="text-xs font-medium tracking-wide text-ink-subtle uppercase">
-            Quick picks · best sellers this month
-          </h3>
-          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
-            {picks.map((p) => (
-              <li key={p.productId}>
+        <ul className="min-h-0 flex-1 overflow-y-auto px-3 [scrollbar-width:thin]">
+          {picks.map((p) => {
+            const unit = priceOf(p);
+            const out = p.eligibleBaseQuantity <= 0;
+            const low = !out && p.availability === 'low_stock';
+            const hot = base.indexOf(p);
+            const FormIcon = formIcon(p.dosageForm);
+            const full = `${p.brandName} ${[p.strength, p.dosageForm].filter(Boolean).join(' ')}`;
+            return (
+              <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => onPick(p.name)}
-                  className="flex w-full flex-col items-start rounded-lg border border-line px-3 py-2.5 text-left transition-[border-color,background-color] duration-150 ease-out hover:border-accent-200 hover:bg-accent-50"
+                  onClick={() => onAdd(p)}
+                  aria-label={`Add ${productTitle(p)}, 1 ${unitLabel(p)}`}
+                  title={`${full}${hot < 9 ? ` · Alt+${hot + 1}` : ''}`}
+                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-[#f7f7f8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1917]/15"
                 >
-                  <span className="w-full truncate text-sm font-medium text-ink">{p.name}</span>
-                  <span className="w-full truncate text-xs text-ink-subtle">
-                    {p.genericName ?? '—'} ·{' '}
-                    <span className="tabular">
-                      {p.onHandBase.toLocaleString('en-US')} {p.basePlural}
-                    </span>{' '}
-                    in stock
+                  <span className="flex size-10 items-center justify-center rounded-full bg-[#f2f1ee] text-ink-muted transition-colors duration-150 group-hover:bg-[#eeece8] group-hover:text-ink">
+                    <FormIcon aria-hidden className="size-[18px]" strokeWidth={1.6} />
+                  </span>
+                  <span className="min-w-0 truncate text-[15px] text-ink">
+                    {p.brandName}{' '}
+                    <span className="text-ink-subtle">
+                      {[p.strength, p.dosageForm].filter(Boolean).join(' ')}
+                    </span>
+                  </span>
+                  <span
+                    className={cx(
+                      'text-right text-[15px] whitespace-nowrap tabular',
+                      out ? 'text-danger-600' : low ? 'text-warn-600' : 'text-ink',
+                    )}
+                  >
+                    {out ? 'Out' : p.eligibleBaseQuantity.toLocaleString('en-US')}
+                  </span>
+                  <span className="text-right text-[15px] whitespace-nowrap text-ink tabular">
+                    {formatPaisa(paisa(unit.pricePaisa))}
                   </span>
                 </button>
               </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            );
+          })}
+        </ul>
+      </section>
 
-      {picks.length === 0 && alerts.length === 0 && (
-        <p className="mt-5 text-[13px] text-ink-subtle">
-          Best sellers and stock alerts appear here once sales are recorded.
-        </p>
+      {showStrips && data && (
+        <div className="grid h-[120px] shrink-0 grid-cols-2 gap-4">
+          <section
+            aria-label="Recent sales"
+            className="flex min-h-0 flex-col rounded-[24px] bg-surface px-6 pt-4 pb-2"
+          >
+            <h2 className="mb-1 shrink-0 text-base font-normal text-ink">Recent sales</h2>
+            {data.recentSales.length === 0 ? (
+              <p className="py-2 text-sm text-ink-subtle">No sales yet.</p>
+            ) : (
+              <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+                {data.recentSales.map((r) => (
+                  <li key={r.saleId} className="flex items-center gap-3 py-1.5 tabular">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted">
+                      <ReceiptText aria-hidden className="size-4" strokeWidth={1.6} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] text-ink">{r.receiptNo}</span>
+                      <span className="block text-[13px] text-ok-700">Paid</span>
+                    </span>
+                    <span className="text-[13px] text-ink-subtle">{formatTime(r.completedAt)}</span>
+                    <span className="w-24 text-right text-[15px] text-ink">
+                      {formatPaisa(paisa(r.totalPaisa))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section
+            aria-label="Low stock"
+            className="flex min-h-0 flex-col rounded-[24px] bg-surface px-6 pt-4 pb-2"
+          >
+            <h2 className="mb-1 shrink-0 text-base font-normal text-ink">Low stock</h2>
+            {data.lowStock.length === 0 ? (
+              <p className="py-2 text-sm text-ink-subtle">Nothing below its reorder level.</p>
+            ) : (
+              <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+                {data.lowStock.map((l) => (
+                  <li key={l.productId} className="flex items-center justify-between gap-3 py-2">
+                    <span className="truncate text-[15px] text-ink">{l.name}</span>
+                    <span className="shrink-0 text-[13px] text-danger-600 tabular">
+                      {l.onHandBase.toLocaleString('en-US')} {l.basePlural} left
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );
 }
+
+/** Row icon from the dosage form (default: pill). */
+function formIcon(form: string) {
+  const f = form.toLowerCase();
+  if (/syringe|injection|vial|ampoule/.test(f)) return Syringe;
+  if (/syrup|suspension|solution|drops|liquid|elixir/.test(f)) return FlaskConical;
+  if (/inhaler|aerosol|spray/.test(f)) return SprayCan;
+  if (/cream|ointment|gel|tube|lotion/.test(f)) return TestTube;
+  if (/capsule/.test(f)) return Pill;
+  if (/tablet/.test(f)) return Tablets;
+  return Pill;
+}
+
+const formatTime = (iso: string) =>
+  new Intl.DateTimeFormat('en-PK', {
+    timeZone: 'Asia/Karachi',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso));

@@ -33,11 +33,11 @@ for (const size of SIZES) {
       document.getAnimations().every((a) => a.playState !== 'running'),
     );
 
-    // Shell proportions (premium redesign, Nov 2026): 56px top bar, 64px light icon rail with
-    // named buttons, 32px footer.
-    expect((await box(page, 'header')).height).toBe(56);
-    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(64);
-    expect((await box(page, 'footer >> nth=-1')).height).toBe(32);
+    // Shell proportions (reference redesign, Nov 2026): 88px title header on the canvas, 64px
+    // floating black rail inset 16px (80px column), 28px footer.
+    expect((await box(page, 'header')).height).toBe(88);
+    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(80);
+    expect((await box(page, 'footer >> nth=-1')).height).toBe(28);
     for (const label of [
       'Checkout',
       'Sales',
@@ -57,16 +57,16 @@ for (const size of SIZES) {
       ).toBeVisible();
     }
 
-    // Scan field is the dominant control (52px), cart panel keeps its clamp(22rem, 36%, 32rem) width.
+    // Scan field is the dominant control (60px), cart panel keeps its clamp(22rem, 36%, 32rem) width.
     const field = await box(page, 'div:has(> #medicine-search)');
-    expect(field.height).toBe(52);
+    expect(field.height).toBe(60);
     const cart = await box(page, 'aside[aria-label="Current bill"]');
     const main = await box(page, 'main');
     expect(cart.width).toBeGreaterThanOrEqual(352);
     expect(cart.width).toBeLessThanOrEqual(512);
-    // 36% of the checkout area, which has a 12px right gutter around the floating cart (redesign).
+    // 36% of the checkout area inside its 20px left and 24px right gutters.
     expect(
-      Math.abs(cart.width - Math.min(512, Math.max(352, (main.width - 12) * 0.36))),
+      Math.abs(cart.width - Math.min(512, Math.max(352, (main.width - 44) * 0.36))),
     ).toBeLessThan(2);
 
     // A long bill: total and the dominant action stay inside the window (list scrolls instead).
@@ -100,7 +100,7 @@ for (const size of SIZES) {
       10,
     );
     const pay = await box(page, 'button:has-text("Review payment")');
-    expect(pay.y + pay.height).toBeLessThanOrEqual(size.height - 32);
+    expect(pay.y + pay.height).toBeLessThanOrEqual(size.height - 28);
     await expect(page.getByText('Total', { exact: true })).toBeInViewport();
     expect(
       await page.evaluate(

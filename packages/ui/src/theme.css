@@ -4,88 +4,80 @@
  * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
  * Inter is bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
  */
+@import '@fontsource-variable/outfit';
 @import '@fontsource-variable/inter';
 
 @theme {
-  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Outfit Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  /* Neutrals (slate). Body text ink-muted on surface = 10.4:1, ink-subtle = 7.6:1 (WCAG AA+). */
-  --color-canvas: #f7f8fa;
+  /* Warm neutrals. Muted #78716C on white = 4.8:1 (AA). */
+  --color-canvas: #f2f1ee;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-surface-sunken: #f1f4f8;
-  --color-line: #e8ebf0;
-  --color-line-strong: #d5dae2;
-  --color-ink: #0f172a;
-  --color-ink-muted: #334155;
-  --color-ink-subtle: #475569;
-  --color-ink-disabled: #94a3b8;
-  /* Dark chrome for dark stat cards; softened slate rather than black. */
-  --color-night: #1e293b;
-  --color-night-soft: #334155;
+  --color-surface-muted: #f7f7f8;
+  --color-surface-sunken: #f2f1ee;
+  --color-line: #eeece8;
+  --color-line-strong: #e2dfd9;
+  --color-ink: #1c1917;
+  --color-ink-muted: #44403c;
+  --color-ink-subtle: #78716c;
+  --color-ink-disabled: #a8a29e;
+  --color-night: #1c1917;
+  --color-night-soft: #292524;
 
-  /* Brand accent: pharmacy teal. 600 on white = 5.5:1, 700 = 7.6:1 (WCAG AA). Overridden at run
-     time by the pharmacy's own brand colour (Settings › Branding). */
-  --color-accent-50: #effcf9;
-  --color-accent-100: #ccf5ec;
-  --color-accent-200: #99e9da;
-  --color-accent-500: #14b8a6;
-  --color-accent-600: #0f766e;
-  --color-accent-700: #115e59;
-  --color-accent-800: #134e4a;
+  /* Sage accent, used sparingly: selected row, new-line flash, notification dot. Overridden at run time
+     by the pharmacy's own brand colour (Settings › Branding). */
+  --color-accent-50: #f1f6f2;
+  --color-accent-100: #e8f0ea;
+  --color-accent-200: #cfe0d4;
+  --color-accent-500: #4d7c5f;
+  --color-accent-600: #4d7c5f;
+  --color-accent-700: #3e664d;
+  --color-accent-800: #30503c;
+  --color-sand-to: #ede6da;
+  --color-sand-from: #f5ede4;
 
-  /* Semantic status colours. Always paired with text/icon, never colour alone. */
-  --color-ok-50: #ecfdf3;
-  --color-ok-200: #abefc6;
-  --color-ok-600: #15803d;
-  --color-ok-700: #166534;
-  --color-warn-50: #fffaeb;
-  --color-warn-200: #fedf89;
-  --color-warn-600: #b54708;
-  --color-warn-700: #93370d;
-  --color-danger-50: #fef3f2;
-  --color-danger-200: #fecdca;
-  --color-danger-600: #c4320a;
-  --color-danger-700: #9a2a0c;
+  /* Status: small text only (trends, stock warnings), never fills. */
+  --color-ok-50: #f0fdf4;
+  --color-ok-200: #bbf7d0;
+  --color-ok-600: #16a34a;
+  --color-ok-700: #15803d;
+  --color-warn-50: #fffbeb;
+  --color-warn-200: #fde68a;
+  --color-warn-600: #b45309;
+  --color-warn-700: #b45309;
+  --color-danger-50: #fef2f2;
+  --color-danger-200: #fecaca;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #dc2626;
   --color-info-50: #eff6ff;
-  --color-info-600: #1d4ed8;
+  --color-info-600: #2563eb;
 
-  --color-preview-50: #f5f3ff;
-  --color-preview-200: #ddd6fe;
-  --color-preview-600: #6d28d9;
-  --color-preview-700: #5b21b6;
+  --color-preview-50: #f5f3ef;
+  --color-preview-200: #e2dfd9;
+  --color-preview-600: #57534e;
+  --color-preview-700: #44403c;
 
-  /* 8px inputs/buttons, 12px cards, 14px panels. */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
 
-  /* Soft layered depth with a 1px hairline, never heavy borders. */
-  --shadow-xs: 0 1px 0 rgb(15 23 42 / 0.03);
-  --shadow-sm: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
-  --shadow-md:
-    0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
-  --shadow-lg:
-    0 0 0 1px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.12), 0 4px 8px rgb(15 23 42 / 0.04);
+  /* Cards sit flat on the canvas: no borders, almost no shadow. */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-lg: 0 12px 32px rgb(28 25 23 / 0.14);
 
-  /* Type scale 12/13/14/16/20/28/40. */
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-3xl: 1.75rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-5xl: 2.5rem;
-  --text-5xl--line-height: 1;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-toast-in: toast-in 180ms var(--ease-out);
@@ -101,45 +93,31 @@
   }
 }
 
-/* Dark mode: same token names, own values (Settings › Appearance; 'system' follows Windows). */
-:root[data-theme='dark'] {
+/* Dark: on <html> for dark mode, or scoped to one surface (the black bill card). */
+[data-theme='dark'] {
   color-scheme: dark;
-  --color-canvas: #0b1220;
-  --color-surface: #111a2b;
-  --color-surface-muted: #152034;
-  --color-surface-sunken: #1a263c;
-  --color-line: #233047;
-  --color-line-strong: #31405b;
-  --color-ink: #e8edf5;
-  --color-ink-muted: #c4cedc;
-  --color-ink-subtle: #9aa8bc;
-  --color-ink-disabled: #64748b;
-  --color-night: #0f172a;
-  --color-night-soft: #1e293b;
-  --color-accent-50: #0b2b29;
-  --color-accent-100: #11403c;
-  --color-accent-200: #1a5c56;
-  --color-accent-500: #2dd4bf;
-  --color-accent-600: #2dd4bf;
-  --color-accent-700: #5eead4;
-  --color-accent-800: #99f6e4;
-  --color-ok-50: #0c2a1a;
-  --color-ok-200: #1f5a39;
+  --color-canvas: #1c1917;
+  --color-surface: #1c1917;
+  --color-surface-muted: rgb(255 255 255 / 0.06);
+  --color-surface-sunken: rgb(255 255 255 / 0.1);
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-line-strong: rgb(255 255 255 / 0.18);
+  --color-ink: #fafafa;
+  --color-ink-muted: #d4d4d8;
+  --color-ink-subtle: #a1a1aa;
+  --color-ink-disabled: #71717a;
+  --color-accent-50: rgb(77 124 95 / 0.14);
+  --color-accent-100: rgb(77 124 95 / 0.28);
+  --color-accent-600: #8fbf9f;
+  --color-accent-700: #b7d6c1;
+  --color-accent-800: #dcebe0;
   --color-ok-600: #4ade80;
   --color-ok-700: #86efac;
-  --color-warn-50: #2e2109;
-  --color-warn-200: #6b4a12;
   --color-warn-600: #fbbf24;
   --color-warn-700: #fcd34d;
-  --color-danger-50: #321313;
-  --color-danger-200: #6e2525;
+  --color-danger-50: rgb(239 68 68 / 0.12);
   --color-danger-600: #f87171;
   --color-danger-700: #fca5a5;
-  --color-info-50: #0f1d3a;
-  --color-info-600: #93b4ff;
-  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.07), 0 4px 12px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -152,13 +130,15 @@
   }
 
   body {
+    font-size: 0.9375rem;
+    font-weight: 400;
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent-600);
+    outline: 2px solid rgb(28 25 23 / 0.35);
     outline-offset: 2px;
   }
 

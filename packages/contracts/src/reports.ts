@@ -81,7 +81,7 @@ export const SaveBrandingInput = z
       .string()
       .trim()
       .toLowerCase()
-      .regex(/^#[0-9a-f]{6}$/, 'Choose a colour like #6a5bc4')
+      .regex(/^#[0-9a-f]{6}$/, 'Choose a colour like #4d7c5f')
       .nullable(),
     logo: z
       .string()

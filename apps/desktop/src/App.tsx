@@ -3,6 +3,7 @@ import type { SessionUser } from '@pharmapro/contracts';
 import { FirstRunSetup, SignInScreen } from './components/AuthScreens';
 import { NavigationRail } from './components/NavigationRail';
 import type { PageId } from './components/NavigationRail';
+import { ALL_NAV } from './components/NavigationRail';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { StatusFooter } from './components/StatusFooter';
 import { ToastProvider, useToast } from './components/Toast';
@@ -199,66 +200,73 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   }, [page, reloadLicense]);
 
   return (
-    <div className="flex h-full flex-col">
-      <TopStatusBar
-        user={user}
-        pharmacyName={profile.data ? profile.data.name || null : undefined}
-        appName={branding.appName}
-        devices={status.devices}
-        sync={status.sync}
-        onOpenDevices={() => {
-          setSettingsSection('printer');
-          setPage('settings');
-        }}
-        onOpenSync={() => setPage('sync')}
-        onShowShortcuts={() => setShortcutsOpen(true)}
-        onLock={() => void lock()}
-        onOpenProfile={() => {
-          setSettingsSection('profile');
-          setPage('settings');
-        }}
-      />
-      {license.status && (
-        <LicenseBanner
-          status={license.status}
-          onOpen={() => {
-            setSettingsSection('license');
-            setPage('settings');
-          }}
-        />
-      )}
+    <div className="flex h-full flex-col bg-canvas">
       <div className="flex min-h-0 flex-1">
-        <NavigationRail current={page} onNavigate={navigate} logo={branding.logo} />
-        <main key={page} className="animate-page min-w-0 flex-1" aria-label={page}>
-          {page === 'checkout' && (
-            <CheckoutPage
-              session={session}
-              handleRef={checkout}
-              onManageProducts={() => setPage('products')}
+        <NavigationRail
+          current={page}
+          onNavigate={navigate}
+          logo={branding.logo}
+          onLock={() => void lock()}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopStatusBar
+            title={page === 'checkout' ? 'Sale' : (ALL_NAV.find((n) => n.id === page)?.label ?? '')}
+            user={user}
+            pharmacyName={profile.data ? profile.data.name || null : undefined}
+            appName={branding.appName}
+            devices={status.devices}
+            sync={status.sync}
+            onOpenDevices={() => {
+              setSettingsSection('printer');
+              setPage('settings');
+            }}
+            onOpenSync={() => setPage('sync')}
+            onShowShortcuts={() => setShortcutsOpen(true)}
+            onOpenProfile={() => {
+              setSettingsSection('profile');
+              setPage('settings');
+            }}
+          />
+          {license.status && (
+            <LicenseBanner
+              status={license.status}
+              onOpen={() => {
+                setSettingsSection('license');
+                setPage('settings');
+              }}
             />
           )}
-          {page === 'sales' && <SalesPage />}
-          {page === 'products' && <ProductsPage />}
-          {page === 'inventory' && <InventoryPage />}
-          {page === 'purchases' && <PurchasesPage />}
-          {page === 'suppliers' && <SuppliersPage />}
-          {page === 'returns' && <ReturnsPage />}
-          {page === 'customers' && <CustomersPage />}
-          {page === 'reports' && <ReportsPage />}
-          {page === 'sync' && <SyncCenterPage sync={status.sync} onRefresh={status.refresh} />}
-          {page === 'settings' && (
-            <SettingsPage
-              section={settingsSection}
-              onSection={setSettingsSection}
-              app={status.app}
-              database={status.database}
-              devices={status.devices}
-              onDevicesChanged={status.refresh}
-              onProfileChanged={profile.reload}
-              onLicenseChanged={() => void license.reload()}
-            />
-          )}
-        </main>
+          <main key={page} className="animate-page min-h-0 min-w-0 flex-1" aria-label={page}>
+            {page === 'checkout' && (
+              <CheckoutPage
+                session={session}
+                handleRef={checkout}
+                onManageProducts={() => setPage('products')}
+              />
+            )}
+            {page === 'sales' && <SalesPage />}
+            {page === 'products' && <ProductsPage />}
+            {page === 'inventory' && <InventoryPage />}
+            {page === 'purchases' && <PurchasesPage />}
+            {page === 'suppliers' && <SuppliersPage />}
+            {page === 'returns' && <ReturnsPage />}
+            {page === 'customers' && <CustomersPage />}
+            {page === 'reports' && <ReportsPage />}
+            {page === 'sync' && <SyncCenterPage sync={status.sync} onRefresh={status.refresh} />}
+            {page === 'settings' && (
+              <SettingsPage
+                section={settingsSection}
+                onSection={setSettingsSection}
+                app={status.app}
+                database={status.database}
+                devices={status.devices}
+                onDevicesChanged={status.refresh}
+                onProfileChanged={profile.reload}
+                onLicenseChanged={() => void license.reload()}
+              />
+            )}
+          </main>
+        </div>
       </div>
       <StatusFooter
         app={status.app}

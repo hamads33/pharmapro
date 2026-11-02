@@ -27,7 +27,7 @@ export const MedicineSearch = forwardRef<
   const [focused, setFocused] = useState(false);
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-3">
+      <div className="sr-only">
         <label htmlFor="medicine-search" className="text-[13px] font-medium text-ink-muted">
           Scan barcode or search medicine
         </label>
@@ -62,16 +62,14 @@ export const MedicineSearch = forwardRef<
       </div>
       <div
         className={cx(
-          'flex h-[52px] items-center gap-3 rounded-lg border bg-surface px-4 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out',
-          focused
-            ? 'border-accent-600 ring-[3px] ring-accent-100'
-            : 'border-line-strong hover:border-ink-disabled',
+          'flex h-[60px] items-center gap-3 rounded-[20px] border bg-surface px-5 transition-[border-color,box-shadow] duration-150 ease-out',
+          focused ? 'border-[#1c1917] ring-2 ring-[rgb(28_25_23/0.12)]' : 'border-transparent',
         )}
       >
         <ScanBarcode
           aria-hidden
-          strokeWidth={1.5}
-          className={cx('size-5 shrink-0', focused ? 'text-accent-600' : 'text-ink-subtle')}
+          strokeWidth={1.6}
+          className={cx('size-6 shrink-0', focused ? 'text-ink' : 'text-ink-subtle')}
         />
         <input
           ref={ref}
@@ -91,7 +89,7 @@ export const MedicineSearch = forwardRef<
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-ink placeholder:font-normal placeholder:text-ink-subtle focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent focus-visible:outline-none text-[17px] text-ink placeholder:text-ink-subtle focus:outline-none"
         />
         {value ? (
           <button

@@ -11,10 +11,10 @@ export function Kbd({
   return (
     <kbd
       className={cx(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded px-1 font-sans text-[11px] leading-none font-semibold',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-[6px] px-1.5 font-sans text-[11px] leading-none font-medium',
         tone === 'onAccent'
-          ? 'bg-white/20 text-white ring-1 ring-white/30'
-          : 'bg-surface text-ink-muted shadow-[inset_0_-1px_0_var(--color-line-strong)] ring-1 ring-line-strong',
+          ? 'bg-white/15 text-white/70'
+          : 'border border-[#e2dfd9] bg-white text-ink-muted',
       )}
     >
       {children}

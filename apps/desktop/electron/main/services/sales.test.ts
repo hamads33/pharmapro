@@ -95,6 +95,20 @@ beforeEach(async () => {
 });
 
 describe('completing a cash sale (SAL-01…SAL-04)', () => {
+  it('falls back to alphabetical with no history, then ranks last-30-day best sellers first', async () => {
+    const before = await t.ok('getQuickPicks');
+    expect(before.source).toBe('alphabetical');
+    expect(before.picks.map((p) => p.id)).toContain(product.id);
+    expect(before.recentSales).toEqual([]);
+    await stock('QP1', '2030-01-31', 100);
+    await t.ok('completeSale', sale([line('strip', 2)], 10_000));
+    const after = await t.ok('getQuickPicks');
+    expect(after.source).toBe('sales');
+    expect(after.picks[0]!.id).toBe(product.id);
+    expect(after.picks.length).toBeLessThanOrEqual(12);
+    expect(after.recentSales).toHaveLength(1);
+  });
+
   it('writes header, line snapshots, FEFO allocation, movements, payment, print job, outbox and audit atomically', async () => {
     await stock('LATE', '2027-12-31', 100);
     await stock('EARLY', '2027-01-31', 100);

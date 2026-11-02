@@ -35,7 +35,7 @@ export interface Letterhead {
 }
 
 function shell(head: Letterhead, title: string, subtitle: string, body: string): string {
-  const accent = head.branding.accentHex ?? '#0f766e';
+  const accent = head.branding.accentHex ?? '#4d7c5f';
   const name = head.profile.name || head.branding.appName || 'Pharmacy';
   const lines = [
     head.profile.address1,

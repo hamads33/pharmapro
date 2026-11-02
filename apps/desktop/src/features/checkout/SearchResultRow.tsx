@@ -68,8 +68,8 @@ export function SearchResultRow({
       onMouseMove={onHover}
       onClick={onAdd}
       className={cx(
-        'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line px-4 py-2.5 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
-        highlighted ? 'bg-accent-50' : 'hover:bg-surface-muted',
+        'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] min-h-16 items-center gap-x-4 border-b border-line px-5 py-3 transition-colors duration-100 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
+        highlighted ? 'bg-accent-100' : 'hover:bg-[#f7f7f8]',
       )}
     >
       {highlighted && (
@@ -86,7 +86,7 @@ export function SearchResultRow({
           <span className="font-semibold">{medicine.strength}</span>
           <span className="text-ink-subtle"> · {medicine.dosageForm}</span>
         </p>
-        <p className="flex min-w-0 items-center gap-2 text-[13px] leading-5 text-ink-subtle">
+        <p className="flex min-w-0 items-center gap-2 text-sm leading-5 text-ink-subtle">
           <span className="truncate">{medicine.genericName ?? 'Generic not recorded'}</span>
           <span className="shrink-0 @2xl:hidden">
             <AvailabilityLabel medicine={medicine} />
@@ -119,9 +119,9 @@ export function SearchResultRow({
                   : u.label
               }
               className={cx(
-                'h-6 rounded px-2 text-xs font-medium transition-colors',
+                'h-7 rounded px-2.5 text-[13px] font-medium transition-colors',
                 u.id === unit.id
-                  ? 'bg-surface text-accent-700 shadow-sm'
+                  ? 'bg-surface text-ink shadow-sm'
                   : 'text-ink-subtle hover:text-ink',
               )}
             >
@@ -130,8 +130,10 @@ export function SearchResultRow({
           ))}
         </div>
         <p className="text-[13px] whitespace-nowrap text-ink-subtle tabular">
-          <span className="font-semibold text-ink">{formatPaisa(paisa(unit.pricePaisa))}</span> /{' '}
-          {unit.label.toLowerCase()}
+          <span className="text-base font-bold text-ink">
+            {formatPaisa(paisa(unit.pricePaisa))}
+          </span>{' '}
+          / {unit.label.toLowerCase()}
           {unit.baseUnitsPerUnit > 1 && <span> ({unit.baseUnitsPerUnit})</span>}
         </p>
       </div>

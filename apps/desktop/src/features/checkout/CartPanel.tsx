@@ -84,96 +84,107 @@ export function CartPanel({
   return (
     <aside
       aria-label="Current bill"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md @container"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col gap-4 @container"
     >
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface text-ink">
+        <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 px-6 pt-1">
+          {mode === 'bill' ? (
+            <>
+              <div className="min-w-0">
+                <h2 className="text-lg font-normal text-ink">Current bill</h2>
+                <p className="text-[13px] text-ink-subtle tabular" aria-live="polite">
+                  {empty
+                    ? 'No items'
+                    : `${cart.lines.length} ${cart.lines.length === 1 ? 'line' : 'lines'} · ${unitCount} ${unitCount === 1 ? 'unit' : 'units'}`}
+                  {!empty && <SaveNote state={saveState} />}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Trash2 aria-hidden className="size-4" />}
+                disabled={empty || completing}
+                onClick={onClear}
+              >
+                Clear bill
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<ArrowLeft aria-hidden className="size-4" />}
+                disabled={completing}
+                onClick={() => onModeChange('bill')}
+              >
+                Back to bill <Kbd>Esc</Kbd>
+              </Button>
+              <span className="text-[13px] font-semibold text-ink-muted">Cash payment</span>
+            </>
+          )}
+        </header>
+
         {mode === 'bill' ? (
           <>
-            <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-ink">Current bill</h2>
-              <p className="text-xs text-ink-subtle tabular" aria-live="polite">
-                {empty
-                  ? 'No items'
-                  : `${cart.lines.length} ${cart.lines.length === 1 ? 'line' : 'lines'} · ${unitCount} ${unitCount === 1 ? 'unit' : 'units'}`}
-                {!empty && <SaveNote state={saveState} />}
-              </p>
+            <div className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+              {empty ? (
+                <div className="flex h-full flex-col justify-center px-6 pb-6">
+                  <div
+                    aria-hidden
+                    className="h-24 shrink-0 rounded-[18px] bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.09)_0_2px,transparent_2px_9px)] bg-surface-sunken"
+                  />
+                  <p className="mt-5 text-lg font-normal text-ink">
+                    Scan or search to start a sale
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-subtle">
+                    Press <Kbd>F2</Kbd> to focus search
+                  </p>
+                </div>
+              ) : (
+                <ul aria-label="Bill lines" className="py-2">
+                  {cart.lines.map((line, index) => (
+                    <CartLine
+                      key={line.id}
+                      line={line}
+                      index={index}
+                      error={problem?.lines[line.id] ?? null}
+                      flashKey={line.id === flashLineId ? cart.touchSeq : null}
+                      onSetQuantity={(q) => onSetQuantity(line.id, q)}
+                      onRemove={() => onRemove(line.id)}
+                      onDoneEditing={onReturnFocus}
+                    />
+                  ))}
+                  <li aria-hidden className="mx-6 mt-3 mb-4 flex items-center gap-4">
+                    <span className="h-12 flex-1 rounded-[14px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.08)_0_2px,transparent_2px_9px)]" />
+                    <span className="shrink-0 text-[13px] text-ink-subtle">
+                      Scan or search to add more · <Kbd>F2</Kbd>
+                    </span>
+                  </li>
+                </ul>
+              )}
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Trash2 aria-hidden className="size-4" />}
-              disabled={empty || completing}
-              onClick={onClear}
-            >
-              Clear bill
-            </Button>
           </>
         ) : (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ArrowLeft aria-hidden className="size-4" />}
-              disabled={completing}
-              onClick={() => onModeChange('bill')}
-            >
-              Back to bill <Kbd>Esc</Kbd>
-            </Button>
-            <span className="text-[13px] font-semibold text-ink-muted">Cash payment</span>
-          </>
-        )}
-      </header>
-
-      {mode === 'bill' ? (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
-            {empty ? (
-              <EmptyState
-                icon={<ScanBarcode aria-hidden />}
-                title="Scan items to start a bill"
-                className="h-full"
-              >
-                Scan a barcode or search by medicine name. Items appear here with unit, quantity and
-                price.
-                <span className="mt-3 flex items-center justify-center gap-1.5 text-xs">
-                  <Kbd>F2</Kbd> focus search
-                </span>
-              </EmptyState>
-            ) : (
-              <ul aria-label="Bill lines">
-                {cart.lines.map((line, index) => (
-                  <CartLine
-                    key={line.id}
-                    line={line}
-                    index={index}
-                    error={problem?.lines[line.id] ?? null}
-                    flashKey={line.id === flashLineId ? cart.touchSeq : null}
-                    onSetQuantity={(q) => onSetQuantity(line.id, q)}
-                    onRemove={() => onRemove(line.id)}
-                    onDoneEditing={onReturnFocus}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-          <BillTotals
-            subtotal={subtotal}
+          <PaymentPanel
+            cart={cart}
             total={total}
-            unitCount={unitCount}
-            empty={empty}
-            onPay={() => onModeChange('payment')}
+            completing={completing}
+            salesBlocked={salesBlocked}
+            problem={problem}
+            onComplete={onComplete}
+            onRefreshPrices={onRefreshPrices}
+            onBackToBill={() => onModeChange('bill')}
           />
-        </>
-      ) : (
-        <PaymentPanel
-          cart={cart}
+        )}
+      </div>
+      {mode === 'bill' && (
+        <BillTotals
+          subtotal={subtotal}
           total={total}
-          completing={completing}
-          salesBlocked={salesBlocked}
-          problem={problem}
-          onComplete={onComplete}
-          onRefreshPrices={onRefreshPrices}
-          onBackToBill={() => onModeChange('bill')}
+          unitCount={unitCount}
+          empty={empty}
+          onPay={() => onModeChange('payment')}
         />
       )}
     </aside>
@@ -204,46 +215,39 @@ function BillTotals({
   onPay: () => void;
 }) {
   return (
-    <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
-      <dl className="space-y-1 text-sm">
-        <div className="flex items-center justify-between">
-          <dt className="text-ink-muted">
-            Subtotal
-            {unitCount > 0 && (
-              <span className="text-ink-subtle tabular">
-                {' '}
-                · {unitCount.toLocaleString('en-US')} {unitCount === 1 ? 'unit' : 'units'}
-              </span>
-            )}
-          </dt>
-          <dd>
-            <MoneyAmount value={subtotal} className="font-medium text-ink" />
-          </dd>
+    <>
+      <section
+        aria-label="Bill total"
+        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-night"
+      >
+        <p className="text-sm text-night/70">Total</p>
+        <div className="flex">
+          <MoneyAmount
+            value={total}
+            className="text-[44px] leading-[52px] font-normal tracking-tight text-night"
+            symbolClassName="text-2xl font-normal text-night/60"
+          />
         </div>
-      </dl>
-      <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
-        <span className="text-base font-semibold text-ink">Total</span>
-        <MoneyAmount
-          value={total}
-          className="text-[2.5rem] leading-none font-semibold tracking-tight text-ink"
-          symbolClassName="text-xl text-ink-subtle"
-        />
-      </div>
+        <p className="flex justify-between text-sm text-night/70 tabular">
+          <span>
+            Subtotal
+            {unitCount > 0 &&
+              ` · ${unitCount.toLocaleString('en-US')} ${unitCount === 1 ? 'unit' : 'units'}`}
+          </span>
+          <MoneyAmount value={subtotal} className="text-night/80" symbolClassName="text-night/60" />
+        </p>
+      </section>
       <Button
         variant="primary"
-        size="xl"
-        className="mt-4 w-full"
+        className="h-14 w-full shrink-0 rounded-[16px] text-base font-medium disabled:!bg-night disabled:!text-white disabled:opacity-40"
         disabled={empty}
         onClick={onPay}
-        icon={<Banknote aria-hidden className="size-5" />}
-        trailing={<Kbd tone={empty ? 'default' : 'onAccent'}>F4</Kbd>}
+        icon={<Banknote aria-hidden className="!size-[18px]" strokeWidth={1.6} />}
+        trailing={<Kbd tone="onAccent">F4</Kbd>}
       >
         Review payment
       </Button>
-      <p className="mt-2 text-center text-xs text-ink-subtle">
-        {empty ? 'Add items to review payment.' : 'Cash only · prices are checked again on saving.'}
-      </p>
-    </footer>
+    </>
   );
 }
 
@@ -485,7 +489,7 @@ function PaymentPanel({
         </div>
       </div>
 
-      <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
+      <footer className="shrink-0 border-t-2 border-line-strong bg-canvas px-5 pt-4 pb-5">
         <div
           className={cx(
             'mb-3 flex items-baseline justify-between rounded-lg px-4 py-2.5',
@@ -565,7 +569,8 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
   return (
     <aside
       aria-label="Sale completed"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md"
+
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[24px] bg-surface text-ink"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
         <CircleCheck aria-hidden className="size-5 text-ok-600" />
@@ -608,7 +613,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
           )}
         </div>
       </div>
-      <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
+      <footer className="shrink-0 border-t-2 border-line-strong bg-canvas px-5 pt-4 pb-5">
         <Button
           variant="primary"
           size="xl"

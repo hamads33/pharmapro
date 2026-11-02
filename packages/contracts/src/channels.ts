@@ -34,6 +34,7 @@ export const IPC_METHODS = {
 
   checkoutLookup: { channel: 'checkout:lookup', access: 'signed_in' },
   refreshCheckoutProducts: { channel: 'checkout:refresh-products', access: 'signed_in' },
+  getQuickPicks: { channel: 'checkout:quick-picks', access: 'signed_in' },
   getCheckoutDraft: { channel: 'checkout:get-draft', access: 'signed_in' },
   saveCheckoutDraft: { channel: 'checkout:save-draft', access: 'signed_in' },
   discardCheckoutDraft: { channel: 'checkout:discard-draft', access: 'signed_in' },

@@ -8,14 +8,14 @@ import { call } from '../../lib/bridge';
 import { accentScale, applyAccent, useBranding } from '../../lib/branding';
 
 const PRESETS = [
+  '#4d7c5f',
   '#0f766e',
-  '#6a5bc4',
   '#1d4ed8',
   '#be185d',
   '#c2410c',
   '#15803d',
   '#0f172a',
-  '#7c3aed',
+  '#78716c',
 ];
 
 /** Reads an image file and scales it to at most 256 px (PNG), so the logo stays small. */
@@ -117,7 +117,7 @@ function BrandingForm() {
               <label className="ml-2 inline-flex items-center gap-2">
                 <input
                   type="color"
-                  value={form.accentHex ?? '#0f766e'}
+                  value={form.accentHex ?? '#4d7c5f'}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, accentHex: e.target.value.toLowerCase() }))
                   }

@@ -49,7 +49,7 @@ export function UpdatesSection() {
         Sign in as an administrator to manage updates.
       </Notice>
     );
-  if (q.error && !q.data)
+  if (q.status === 'error' && !q.data)
     return (
       <Notice tone="warning" title="Updates unavailable">
         {q.error.message}

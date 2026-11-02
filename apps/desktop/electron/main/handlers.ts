@@ -229,6 +229,7 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     checkoutLookup: (input) => need(catalog).checkoutLookup(input.query),
     refreshCheckoutProducts: (input) => need(catalog).refreshCheckoutProducts(input.productIds),
+    getQuickPicks: () => need(catalog).quickPicks(),
     getCheckoutDraft: (_input, ctx) => need(drafts).get(act(ctx)),
     saveCheckoutDraft: (input, ctx) => need(drafts).save(act(ctx), input),
     discardCheckoutDraft: (input, ctx) => {
