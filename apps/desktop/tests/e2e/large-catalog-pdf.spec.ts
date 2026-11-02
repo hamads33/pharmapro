@@ -9,7 +9,10 @@ import { setupAdmin } from './seed';
  * Regression: with the full DRAP catalogue preloaded (about 21,000 medicines) the stock report
  * failed ("Something went wrong") because its HTML was over Chromium's 2 MB URL limit.
  */
-test.setTimeout(240_000);
+// Importing ~21,700 medicines takes about 1 minute on Linux CI and over 3 minutes on the Windows
+// runner (slower disk); the import runs in the background of the test-data edition only.
+const IMPORT_WAIT = process.platform === 'win32' ? 600_000 : 180_000;
+test.setTimeout(IMPORT_WAIT + 120_000);
 test('stock and reorder PDFs export with the full DRAP catalogue preloaded', async () => {
   const out = mkdtempSync(join(tmpdir(), 'pharmapro-bigpdf-'));
   const { app, page } = await launchDesktop({
@@ -34,7 +37,7 @@ test('stock and reorder PDFs export with the full DRAP catalogue preloaded', asy
         return (await api['getReportsOverview']!({ period: 'month' })).data.stock.activeProducts;
       });
       expect(n).toBeGreaterThan(20_000);
-    }).toPass({ timeout: 180_000 });
+    }).toPass({ timeout: IMPORT_WAIT });
     for (const kind of ['stock', 'reorder', 'sales']) {
       const r = await page.evaluate(
         (k) =>

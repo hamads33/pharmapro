@@ -43,7 +43,13 @@ jobs:
       - name: Build shared packages
         run: pnpm --filter "./packages/**" --if-present run build
       - name: Build installer
-        run: pnpm --filter @pharmapro/desktop dist:win -- -c.extraMetadata.version=0.1.${{ github.run_number }}
+        run: |
+          # Every CI build is newer than the last (0.1.<run>), so Windows sees an upgrade.
+          # Set in package.json for this build only (pnpm would pass a literal '--' to flags).
+          cd apps/desktop
+          npm pkg set version=0.1.${{ github.run_number }}
+          cd ../..
+          pnpm --filter @pharmapro/desktop dist:win
       - name: Checksum
         shell: pwsh
         run: |
@@ -76,7 +82,13 @@ jobs:
       - name: Build shared packages
         run: pnpm --filter "./packages/**" --if-present run build
       - name: Build test-data installer
-        run: pnpm --filter @pharmapro/desktop dist:win:test-data -- -c.extraMetadata.version=0.1.${{ github.run_number }}
+        run: |
+          # Every CI build is newer than the last (0.1.<run>), so Windows sees an upgrade.
+          # Set in package.json for this build only (pnpm would pass a literal '--' to flags).
+          cd apps/desktop
+          npm pkg set version=0.1.${{ github.run_number }}
+          cd ../..
+          pnpm --filter @pharmapro/desktop dist:win:test-data
       - name: Checksum
         shell: pwsh
         run: |

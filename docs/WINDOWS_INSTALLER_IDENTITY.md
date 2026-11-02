@@ -53,3 +53,9 @@ The app never deletes any data folder automatically.
 - `perMachine: false` and `allowElevation: false`: the key is under HKCU, so per-user installs upgrade per-user installs.
 - `allowToChangeInstallationDirectory: true` does not change the key (the NSIS uninstaller of the previous version runs first).
 - **Unverified (needs a Windows PC):** all items in IMPLEMENTATION_STATUS.md › Windows checks. Linux CI cannot run the NSIS installer.
+
+## Correction (Phase 2)
+
+- The Phase 1 version stamp did **not** take effect: run 28 still built `PharmaPro-POS-Setup-0.1.0-x64.exe`. pnpm forwards a literal `--` to the script, so electron-builder ignored `-c.extraMetadata.version`.
+- Fixed: CI now runs `npm pkg set version=0.1.<run>` in `apps/desktop` before building (CI only, never committed). The installer name, Windows file version and `app.getVersion()` then all carry the build number.
+- To verify on the next Windows CI run: the installer is named `PharmaPro-POS-Setup-0.1.<run>-x64.exe`.
