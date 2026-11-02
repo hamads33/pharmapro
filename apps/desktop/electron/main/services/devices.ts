@@ -33,6 +33,10 @@ export interface ReceiptDocument {
   paymentMethod: 'cash';
   tenderedPaisa: number;
   changePaisa: number;
+  /** Customer the bill was for, if any (frozen at sale time). */
+  customerName?: string;
+  /** Part of the total put on the customer's account (khata). */
+  onAccountPaisa?: number;
   /** Pharmacy identity at the moment of sale (null when no profile was set up). */
   pharmacy: ReceiptPharmacy | null;
 }

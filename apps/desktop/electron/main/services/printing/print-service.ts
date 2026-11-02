@@ -47,6 +47,8 @@ interface StoredReceipt {
   paymentMethod: 'cash';
   tenderedPaisa: number;
   changePaisa: number;
+  customerName?: string;
+  onAccountPaisa?: number;
   /** Present for sales made since M2B-1; older sales use the current profile. */
   pharmacy?: ReceiptPharmacy | null;
 }
@@ -409,6 +411,8 @@ export class PrintService {
       paymentMethod: 'cash',
       tenderedPaisa: doc.tenderedPaisa,
       changePaisa: doc.changePaisa,
+      customerName: doc.customerName ?? null,
+      onAccountPaisa: doc.onAccountPaisa ?? 0,
       pharmacy: doc.pharmacy !== undefined ? doc.pharmacy : toReceiptPharmacy(readProfile(this.db)),
       copy: this.copyOf(job),
     };

@@ -24,7 +24,12 @@ export const CompleteSaleInput = z.object({
   lines: z.array(SaleLineInput).min(1, 'The bill is empty').max(200, 'Too many lines in one bill'),
   payment: z.object({
     method: z.literal('cash'),
+    /** Cash handed over now (covers the total minus the part put on account). */
     tenderedPaisa: Paisa,
+    /** Customer this bill is for (optional; required when part of it goes on account). */
+    customerId: Id.nullable().default(null),
+    /** Part of the total the customer will pay later (khata). 0 = all paid now. */
+    onAccountPaisa: Paisa.default(0),
   }),
   /** The total the cashier showed the customer; must equal the recomputed total. */
   expectedTotalPaisa: Paisa,
@@ -80,6 +85,11 @@ export const SaleDetail = z.object({
   paymentMethod: z.literal('cash'),
   tenderedPaisa: z.number().int(),
   changePaisa: z.number().int(),
+  /** Cash actually taken for this bill (total minus the part on account). */
+  cashPaisa: z.number().int(),
+  /** Part of the total put on the customer's account (khata). */
+  onAccountPaisa: z.number().int(),
+  customer: z.object({ id: Id, name: z.string() }).nullable(),
   /** The original receipt's print job. */
   printJob: z.object({
     id: Id,

@@ -125,7 +125,7 @@ export class OwnerReports {
         await db.query<{ n: number; gross: number; received: number }>(
           `SELECT count(*)::bigint AS n, coalesce(sum(total_paisa), 0)::bigint AS gross,
                   coalesce((SELECT sum(p.amount_paisa) FROM store_payments p JOIN store_sales s2 ON s2.id = p.sale_id
-                             WHERE s2.business_date BETWEEN $1 AND $2), 0)::bigint AS received
+                             WHERE s2.business_date BETWEEN $1 AND $2 AND p.method = 'cash'), 0)::bigint AS received
              FROM store_sales WHERE business_date BETWEEN $1 AND $2`,
           [from, to],
         )
@@ -137,7 +137,7 @@ export class OwnerReports {
                   count(*) FILTER (WHERE kind = 'inventory_only')::bigint AS inv,
                   coalesce(sum(refund_paisa), 0)::bigint AS refunded,
                   coalesce((SELECT sum(f.amount_paisa) FROM store_refunds f JOIN store_returns r2 ON r2.id = f.return_id
-                             WHERE r2.business_date BETWEEN $1 AND $2), 0)::bigint AS paid
+                             WHERE r2.business_date BETWEEN $1 AND $2 AND f.method = 'cash'), 0)::bigint AS paid
              FROM store_returns WHERE business_date BETWEEN $1 AND $2`,
           [from, to],
         )

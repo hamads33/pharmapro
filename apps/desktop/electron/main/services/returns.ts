@@ -509,17 +509,42 @@ export class ReturnsService {
           );
       });
 
+      // A sale that was partly on account (khata): the refund is credited to that customer's
+      // account instead of paying cash out of the drawer.
+      const khata =
+        input.kind === 'refund' &&
+        one(this.db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_customers'")
+          ? one<{ customer_id: string }>(
+              this.db,
+              `SELECT sc.customer_id FROM sale_customers sc
+                WHERE sc.sale_id = ? AND EXISTS (SELECT 1 FROM payments p WHERE p.sale_id = sc.sale_id AND p.method = 'account')`,
+              sale.id,
+            )
+          : undefined;
       if (input.kind === 'refund')
         run(
           this.db,
           `INSERT INTO refunds (id, return_id, method, amount_paisa, paid_at, paid_by, authorized_by)
-           VALUES (?, ?, 'cash', ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
           randomUUID(),
           input.returnId,
+          khata ? 'account' : 'cash',
           refund,
           at,
           ctx.actor.id,
           authorizer.id,
+        );
+      if (khata && refund > 0)
+        run(
+          this.db,
+          `INSERT INTO customer_ledger (id, customer_id, kind, amount_paisa, return_id, created_at, created_by)
+           VALUES (?, ?, 'return', ?, ?, ?, ?)`,
+          randomUUID(),
+          khata.customer_id,
+          -refund,
+          input.returnId,
+          at,
+          ctx.actor.id,
         );
 
       const receipt: Omit<ReturnReceiptData, 'copy'> = {
@@ -571,7 +596,10 @@ export class ReturnsService {
           reason: input.reason,
           recordedBy: ctx.actor.id,
           authorizedBy: authorizer.id,
-          refund: input.kind === 'refund' ? { method: 'cash', amountPaisa: refund } : null,
+          refund:
+            input.kind === 'refund'
+              ? { method: khata ? 'account' : 'cash', amountPaisa: refund }
+              : null,
           lines: prepared.map((p) => ({
             saleItemId: p.item.id,
             productId: p.item.product_id,
@@ -598,7 +626,7 @@ export class ReturnsService {
         action: input.kind === 'refund' ? 'return.refund' : 'return.inventory_only',
         entityType: 'sale',
         entityId: input.saleId,
-        summary: `Return ${returnNo} against receipt ${sale.receipt_no}: ${prepared.length} line${prepared.length === 1 ? '' : 's'}, ${input.kind === 'refund' ? `${formatPaisa(paisa(refund))} cash refunded` : 'no refund'} — ${RETURN_REASON_LABELS[input.reason]}: ${input.reasonNote}`,
+        summary: `Return ${returnNo} against receipt ${sale.receipt_no}: ${prepared.length} line${prepared.length === 1 ? '' : 's'}, ${input.kind === 'refund' ? `${formatPaisa(paisa(refund))} ${khata ? 'credited to the customer account' : 'cash refunded'}` : 'no refund'} — ${RETURN_REASON_LABELS[input.reason]}: ${input.reasonNote}`,
         details: {
           returnId: input.returnId,
           returnNo,

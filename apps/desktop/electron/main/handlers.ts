@@ -33,6 +33,7 @@ import { SalesService } from './services/sales';
 import { SupplierService } from './services/suppliers';
 import { OrganizationService } from './services/organization';
 import { attribution, localPlace, ShiftService } from './services/shifts';
+import { CustomerService } from './services/customers';
 import { ReportsService } from './services/reports';
 import { readBranding, saveBranding } from './services/branding';
 import { DrapReference } from './services/drap-reference';
@@ -139,7 +140,8 @@ export function createBackend(deps: HandlerDeps): Backend {
   const purchasing = db ? new PurchasingService(db, today) : null;
   const inventory = db ? new InventoryService(db, today) : null;
   const clock = db ? new ClockGuard(db) : null;
-  const sales = db && clock ? new SalesService(db, clock) : null;
+  const customers = db ? new CustomerService(db) : null;
+  const sales = db && clock ? new SalesService(db, clock, customers!) : null;
   const drafts = db && catalog ? new DraftService(db, catalog) : null;
   const returns = db && clock && auth ? new ReturnsService(db, clock, auth) : null;
   const cloud = db && deps.sync ? new SyncEngine(db, { ...deps.sync, now }) : null;
@@ -245,6 +247,18 @@ export function createBackend(deps: HandlerDeps): Backend {
       return sale;
     },
     listSales: (input) => need(sales).list(input),
+    listCustomers: (input) => need(customers).list(input),
+    getCustomerStatement: (input) => need(customers).statement(input.customerId),
+    saveCustomer: (input, ctx) => need(customers).save(act(ctx), input),
+    receiveCustomerPayment: (input, ctx) => {
+      const here = db ? localPlace(db) : null;
+      const shift = here && shifts ? shifts.current(here.counterId) : null;
+      return need(customers).receivePayment(act(ctx), input, {
+        shiftId: shift?.id ?? null,
+        counterId: here?.counterId ?? null,
+      });
+    },
+    adjustCustomerBalance: (input, ctx) => need(customers).adjust(act(ctx), input),
     getSale: (input) => need(sales).get(input.id),
 
     getSaleForReturn: (input, ctx) => need(returns).saleForReturn(input.saleId, ctx.now),

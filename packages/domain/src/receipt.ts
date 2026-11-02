@@ -47,6 +47,10 @@ export interface ReceiptData {
   paymentMethod: 'cash';
   tenderedPaisa: number;
   changePaisa: number;
+  /** Customer the bill was for (khata), if any. */
+  customerName?: string | null;
+  /** Part of the total the customer pays later (khata). */
+  onAccountPaisa?: number;
   pharmacy: ReceiptPharmacy | null;
   copy: ReceiptCopy;
 }
@@ -274,6 +278,7 @@ export function receiptHtml(
 <dt>Receipt</dt><dd class="num">${e(data.receiptNumber)}</dd>
 <dt>Date</dt><dd class="num">${e(formatReceiptDateTime(data.issuedAtUtc))}</dd>
 ${d.showCashier ? `<dt>Cashier</dt><dd>${e(data.cashierName)}</dd>` : ''}
+${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
 </dl>`);
   parts.push('<hr class="rule">');
 
@@ -296,12 +301,16 @@ ${d.showCashier ? `<dt>Cashier</dt><dd>${e(data.cashierName)}</dd>` : ''}
     if (data.taxPaisa !== 0) row('Tax', money(data.taxPaisa));
   }
   row(`TOTAL Rs`, money(data.totalPaisa), 'grand');
-  row('Cash received', money(data.tenderedPaisa));
-  row('Change', money(data.changePaisa));
+  const onAccount = data.onAccountPaisa ?? 0;
+  if (onAccount > 0) row('On account (khata)', money(onAccount));
+  if (onAccount < data.totalPaisa || data.tenderedPaisa > 0) {
+    row('Cash received', money(data.tenderedPaisa));
+    row('Change', money(data.changePaisa));
+  }
   parts.push(`<div class="totals">${rows.join('\n')}</div>`);
   if (d.showSummary)
     parts.push(
-      `<p class="small summary">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} · paid in cash</p>`,
+      `<p class="small summary">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} · ${onAccount === 0 ? 'paid in cash' : onAccount >= data.totalPaisa ? 'on account' : 'part on account'}</p>`,
     );
 
   const foot: string[] = [];

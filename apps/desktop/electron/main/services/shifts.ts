@@ -119,18 +119,28 @@ export class ShiftService {
     );
   }
 
-  /** Cash the drawer should hold: float + cash taken by sales − cash refunded, in this shift. */
+  /** Cash the drawer should hold: float + cash taken by sales + khata payments − refunds. */
   private expected(shift: ShiftRow) {
     const sales = one<{ n: number; total: number }>(
       this.db,
-      `SELECT count(*) AS n, coalesce(sum(s.total_paisa), 0) AS total
-         FROM sale_attribution a JOIN sales s ON s.id = a.sale_id WHERE a.shift_id = ?`,
+      `SELECT count(*) AS n,
+              coalesce(sum((SELECT coalesce(sum(p.amount_paisa), 0) FROM payments p
+                             WHERE p.sale_id = a.sale_id AND p.method = 'cash')), 0) AS total
+         FROM sale_attribution a WHERE a.shift_id = ?`,
+      shift.id,
+    )!;
+    // Cash customers paid towards their account (khata) in this shift.
+    const khata = one<{ total: number }>(
+      this.db,
+      `SELECT coalesce(-sum(l.amount_paisa), 0) AS total
+         FROM customer_payment_attribution a JOIN customer_ledger l ON l.id = a.ledger_id WHERE a.shift_id = ?`,
       shift.id,
     )!;
     const refunds = one<{ n: number; total: number }>(
       this.db,
       `SELECT count(*) AS n, coalesce(sum(r.amount_paisa), 0) AS total
-         FROM return_attribution a JOIN refunds r ON r.return_id = a.return_id WHERE a.shift_id = ?`,
+         FROM return_attribution a JOIN refunds r ON r.return_id = a.return_id
+        WHERE a.shift_id = ? AND r.method = 'cash'`,
       shift.id,
     )!;
     return {
@@ -138,7 +148,8 @@ export class ShiftService {
       cashSalesPaisa: sales.total,
       refundCount: refunds.n,
       refundsPaisa: refunds.total,
-      expectedCashPaisa: shift.opening_float_paisa + sales.total - refunds.total,
+      customerPaymentsPaisa: khata.total,
+      expectedCashPaisa: shift.opening_float_paisa + sales.total + khata.total - refunds.total,
     };
   }
 

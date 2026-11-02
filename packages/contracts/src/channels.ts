@@ -130,6 +130,11 @@ export const IPC_METHODS = {
   setUserBranchRole: { channel: 'org:set-user-branch-role', access: 'signed_in' },
 
   // Shifts (M6B). On a LAN counter these run on the main counter's branch engine.
+  listCustomers: { channel: 'customers:list', access: 'signed_in' },
+  getCustomerStatement: { channel: 'customers:statement', access: 'signed_in' },
+  saveCustomer: { channel: 'customers:save', access: 'signed_in' },
+  receiveCustomerPayment: { channel: 'customers:receive-payment', access: 'signed_in' },
+  adjustCustomerBalance: { channel: 'customers:adjust', access: 'admin' },
   getReportsOverview: { channel: 'reports:overview', access: 'signed_in' },
   getReorderList: { channel: 'reports:reorder', access: 'admin' },
   // Branding is public so the sign-in screen can show the pharmacy's name and logo.

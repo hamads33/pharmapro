@@ -91,6 +91,16 @@ import {
   SaveReturnsPolicyInput,
 } from './returns';
 import { IntegrationState } from './status';
+import { Id } from './common';
+import {
+  AdjustCustomerBalanceInput,
+  Customer,
+  CustomerList,
+  CustomerStatement,
+  ListCustomersInput,
+  ReceiveCustomerPaymentInput,
+  SaveCustomerInput,
+} from './customers';
 import {
   CreateBranchInput,
   CreateCounterInput,
@@ -361,6 +371,11 @@ export const IPC_SCHEMAS = {
   revokeCounter: { input: RevokeCounterInput, output: OrganizationStructure },
   setUserBranchRole: { input: SetUserBranchRoleInput, output: OrganizationStructure },
 
+  listCustomers: { input: ListCustomersInput, output: CustomerList },
+  getCustomerStatement: { input: z.object({ customerId: Id }), output: CustomerStatement },
+  saveCustomer: { input: SaveCustomerInput, output: Customer },
+  receiveCustomerPayment: { input: ReceiveCustomerPaymentInput, output: CustomerStatement },
+  adjustCustomerBalance: { input: AdjustCustomerBalanceInput, output: CustomerStatement },
   getReportsOverview: { input: ReportsOverviewInput, output: ReportsOverview },
   getReorderList: { input: NoInput, output: ReorderList },
   getBranding: { input: NoInput, output: Branding },

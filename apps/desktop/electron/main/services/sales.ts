@@ -14,6 +14,7 @@ import type { BatchStock } from '@pharmapro/domain';
 import { all, likeTerm, one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
 import { AppError, notFound, validationError } from '../errors';
+import { CustomerService } from './customers';
 import { writeAudit } from './audit';
 import { receiptPharmacySnapshot } from './profile';
 import type { ProductRow, UnitRow } from './catalog';
@@ -69,14 +70,33 @@ export class SalesService {
   constructor(
     private readonly db: LocalDatabase,
     private readonly clock: ClockGuard,
+    private readonly customers: CustomerService = new CustomerService(db),
   ) {}
+
+  private customersTable: boolean | null = null;
+  /** False only on a database not yet upgraded to schema 15 (tests of older installations). */
+  private hasCustomers(): boolean {
+    this.customersTable ??= !!one(
+      this.db,
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_customers'",
+    );
+    return this.customersTable;
+  }
 
   /**
    * `place` (M6B) records where the sale was made (counter, shift) INSIDE the sale transaction;
    * if it throws (e.g. the shift was closed meanwhile), nothing of the sale is saved.
    */
   complete(ctx: ActionContext, input: CompleteInput, place?: (saleId: string) => void): SaleDetail {
-    const hash = payloadHash({ ...input, saleId: undefined });
+    // Default khata fields are left out so a bill hashes the same as before customers existed
+    // (a retry after an upgrade, or from a counter on the older version, still matches).
+    const { customerId: cid, onAccountPaisa: oa, ...cashPart } = input.payment;
+    const payment = {
+      ...cashPart,
+      ...(cid ? { customerId: cid } : {}),
+      ...(oa ? { onAccountPaisa: oa } : {}),
+    };
+    const hash = payloadHash({ ...input, payment, saleId: undefined });
     const outcome = transaction(this.db, (): 'created' | 'replayed' => {
       const prior = one<{ payload_hash: string }>(
         this.db,
@@ -118,15 +138,28 @@ export class SalesService {
           'CONFLICT',
           `The bill total is ${formatPaisa(paisa(total))}, not ${formatPaisa(paisa(input.expectedTotalPaisa))}. Review the bill and try again.`,
         );
+      // Part of the bill may go on the customer's account (khata); the rest is paid in cash now.
+      const onAccount = input.payment.onAccountPaisa ?? 0;
+      const customerId = input.payment.customerId ?? null;
+      if (onAccount > total)
+        throw validationError({ 'payment.onAccountPaisa': 'More than the bill total' });
+      if (onAccount > 0 && !customerId)
+        throw validationError(
+          { 'payment.customerId': 'Choose the customer to put this on account' },
+          'Choose a customer.',
+        );
+      const cashDue = total - onAccount;
       const tendered = input.payment.tenderedPaisa;
-      if (tendered < total)
+      if (tendered < cashDue)
         throw validationError(
           {
-            'payment.tenderedPaisa': `Cash received must be at least ${formatPaisa(paisa(total))}`,
+            'payment.tenderedPaisa': `Cash received must be at least ${formatPaisa(paisa(cashDue))}`,
           },
           'Cash received is less than the total.',
         );
-      const change = tendered - total;
+      const change = tendered - cashDue;
+      // The sales row records everything handed over (cash + account) against the total.
+      const settled = tendered + onAccount;
 
       this.allocate(lines, today);
 
@@ -155,7 +188,7 @@ export class SalesService {
         lines.length,
         subtotal,
         total,
-        tendered,
+        settled,
         change,
         hash,
         at,
@@ -232,18 +265,45 @@ export class SalesService {
         }
       }
 
-      run(
-        this.db,
-        `INSERT INTO payments (id, sale_id, method, amount_paisa, tendered_paisa, change_paisa, received_at, received_by)
-         VALUES (?, ?, 'cash', ?, ?, ?, ?, ?)`,
-        randomUUID(),
-        input.saleId,
-        total,
-        tendered,
-        change,
-        at,
-        ctx.actor.id,
-      );
+      if (cashDue > 0 || onAccount === 0)
+        run(
+          this.db,
+          `INSERT INTO payments (id, sale_id, method, amount_paisa, tendered_paisa, change_paisa, received_at, received_by)
+           VALUES (?, ?, 'cash', ?, ?, ?, ?, ?)`,
+          randomUUID(),
+          input.saleId,
+          cashDue,
+          tendered,
+          change,
+          at,
+          ctx.actor.id,
+        );
+      if (onAccount > 0)
+        run(
+          this.db,
+          `INSERT INTO payments (id, sale_id, method, amount_paisa, tendered_paisa, change_paisa, received_at, received_by)
+           VALUES (?, ?, 'account', ?, ?, 0, ?, ?)`,
+          randomUUID(),
+          input.saleId,
+          onAccount,
+          onAccount,
+          at,
+          ctx.actor.id,
+        );
+      let customerName: string | null = null;
+      if (customerId) {
+        this.customers.recordSale(ctx, {
+          saleId: input.saleId,
+          receiptNo,
+          customerId,
+          onAccountPaisa: onAccount,
+        });
+        customerName = one<{ name: string }>(
+          this.db,
+          'SELECT name FROM customers WHERE id = ?',
+          customerId,
+        )!.name;
+      }
 
       const receipt: ReceiptDocument = {
         receiptNumber: receiptNo,
@@ -264,6 +324,8 @@ export class SalesService {
         paymentMethod: 'cash',
         tenderedPaisa: tendered,
         changePaisa: change,
+        ...(customerName ? { customerName } : {}),
+        ...(onAccount > 0 ? { onAccountPaisa: onAccount } : {}),
         // Identity as it was at the moment of sale: reprints never change it.
         pharmacy: receiptPharmacySnapshot(this.db),
       };
@@ -295,7 +357,12 @@ export class SalesService {
           discountPaisa: 0,
           taxPaisa: 0,
           totalPaisa: total,
-          payment: { method: 'cash', tenderedPaisa: tendered, changePaisa: change },
+          payment: {
+            method: 'cash',
+            tenderedPaisa: tendered,
+            changePaisa: change,
+            onAccountPaisa: onAccount,
+          },
           lines: lines.map((l) => ({
             lineNo: l.lineNo,
             productId: l.product.id,
@@ -592,6 +659,21 @@ export class SalesService {
       'SELECT sale_item_id, batch_no, expiry_date, quantity_base FROM sale_allocations WHERE sale_id = ? ORDER BY expiry_date, batch_no',
       id,
     );
+    const pay = one<{ cash: number; account: number; tendered: number }>(
+      this.db,
+      `SELECT coalesce(sum(CASE WHEN method = 'cash' THEN amount_paisa END), 0) AS cash,
+              coalesce(sum(CASE WHEN method = 'account' THEN amount_paisa END), 0) AS account,
+              coalesce(sum(CASE WHEN method = 'cash' THEN tendered_paisa END), 0) AS tendered
+         FROM payments WHERE sale_id = ?`,
+      id,
+    )!;
+    const buyer = !this.hasCustomers()
+      ? undefined
+      : one<{ id: string; name: string }>(
+          this.db,
+          'SELECT c.id, c.name FROM sale_customers sc JOIN customers c ON c.id = sc.customer_id WHERE sc.sale_id = ?',
+          id,
+        );
     const codes = all<{ sale_item_id: string; serial: string }>(
       this.db,
       'SELECT sale_item_id, serial FROM sale_item_codes WHERE sale_id = ? ORDER BY serial',
@@ -660,8 +742,11 @@ export class SalesService {
       taxPaisa: s.tax_paisa,
       totalPaisa: s.total_paisa,
       paymentMethod: 'cash',
-      tenderedPaisa: s.tendered_paisa,
+      tenderedPaisa: pay.tendered,
       changePaisa: s.change_paisa,
+      cashPaisa: pay.cash,
+      onAccountPaisa: pay.account,
+      customer: buyer ? { id: buyer.id, name: buyer.name } : null,
       printJob: {
         id: job.id,
         status: job.status,
