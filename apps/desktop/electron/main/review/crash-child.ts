@@ -13,11 +13,16 @@ const [dbPath, inputJson, actorJson, mode] = process.argv.slice(2);
 const db = openLocalDatabase(dbPath!);
 const prepare = db.prepare.bind(db);
 let movementInserts = 0;
+// Failpoints count statement EXECUTIONS (statements are prepared once and cached).
 db.prepare = ((sql: string) => {
-  if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2) {
-    killSelf();
-  }
-  return prepare(sql);
+  const st = prepare(sql);
+  if (mode !== 'mid' || !sql.includes('INSERT INTO stock_movements')) return st;
+  const run = st.run.bind(st);
+  st.run = ((...a: Parameters<typeof run>) => {
+    if (++movementInserts === 2) killSelf();
+    return run(...a);
+  }) as typeof st.run;
+  return st;
 }) as typeof db.prepare;
 
 const service = new PurchasingService(db, () => '2026-10-21');

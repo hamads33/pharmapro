@@ -6,13 +6,35 @@ export type Param = SQLInputValue | boolean;
 const norm = (params: Param[]): SQLInputValue[] =>
   params.map((p) => (typeof p === 'boolean' ? (p ? 1 : 0) : p));
 
+/**
+ * Prepared-statement cache per connection. Preparing is the expensive step in SQLite (an INSERT
+ * into a table with sync triggers compiles those triggers too); the same SQL text is reused for
+ * every sale, lookup and import row. Bounded (least recently used) so dynamic SQL cannot grow
+ * it without limit. SQLite re-prepares a cached statement by itself after a schema change.
+ */
+const CACHE_LIMIT = 500;
+const caches = new WeakMap<LocalDatabase, Map<string, ReturnType<LocalDatabase['prepare']>>>();
+function prepared(db: LocalDatabase, sql: string) {
+  let cache = caches.get(db);
+  if (!cache) caches.set(db, (cache = new Map()));
+  let st = cache.get(sql);
+  if (st) {
+    cache.delete(sql); // move to the most recently used end
+  } else {
+    st = db.prepare(sql);
+    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  }
+  cache.set(sql, st);
+  return st;
+}
+
 /** Thin typed helpers over node:sqlite. Callers declare the row shape they select. */
 export function one<T>(db: LocalDatabase, sql: string, ...params: Param[]): T | undefined {
-  return db.prepare(sql).get(...norm(params)) as T | undefined;
+  return prepared(db, sql).get(...norm(params)) as T | undefined;
 }
 
 export function all<T>(db: LocalDatabase, sql: string, ...params: Param[]): T[] {
-  return db.prepare(sql).all(...norm(params)) as T[];
+  return prepared(db, sql).all(...norm(params)) as T[];
 }
 
 export function run(
@@ -20,7 +42,7 @@ export function run(
   sql: string,
   ...params: Param[]
 ): { changes: number; lastInsertRowid: number } {
-  const r = db.prepare(sql).run(...norm(params));
+  const r = prepared(db, sql).run(...norm(params));
   return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) };
 }
 

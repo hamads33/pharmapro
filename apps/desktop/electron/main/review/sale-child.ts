@@ -31,13 +31,22 @@ const db = openLocalDatabase(dbPath!);
 const prepare = db.prepare.bind(db);
 let movementInserts = 0;
 let lotInserts = 0;
+// Failpoints count statement EXECUTIONS (statements are prepared once and cached).
 db.prepare = ((sql: string) => {
-  if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2)
-    killSelf();
-  if (mode === 'mid' && sql.includes('INSERT INTO quarantine_lots') && ++lotInserts === 2)
-    killSelf();
-  if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events')) killSelf();
-  return prepare(sql);
+  const st = prepare(sql);
+  const failpoint = () => {
+    if (mode === 'mid' && sql.includes('INSERT INTO stock_movements') && ++movementInserts === 2)
+      killSelf();
+    if (mode === 'mid' && sql.includes('INSERT INTO quarantine_lots') && ++lotInserts === 2)
+      killSelf();
+    if (mode === 'before-commit' && sql.includes('INSERT INTO outbox_events')) killSelf();
+  };
+  const run = st.run.bind(st);
+  st.run = ((...a: Parameters<typeof run>) => {
+    failpoint();
+    return run(...a);
+  }) as typeof st.run;
+  return st;
 }) as typeof db.prepare;
 
 const ctx = { actor: JSON.parse(actorJson!), now: new Date('2026-10-21T05:00:00Z') };
