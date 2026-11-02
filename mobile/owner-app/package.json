@@ -1,0 +1,35 @@
+{
+  "name": "pharmapro-owner",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "PharmaPro Owner: read-only Android companion for pharmacy owners (sales, stock, expiry, sync).",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
+    "@expo/metro-runtime": "5.0.5",
+    "expo": "53.0.26",
+    "expo-asset": "11.1.7",
+    "expo-font": "13.3.2",
+    "expo-linear-gradient": "14.1.5",
+    "expo-secure-store": "14.2.4",
+    "expo-splash-screen": "0.30.10",
+    "expo-status-bar": "2.2.3",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-web": "0.20.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.14",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}

@@ -1,0 +1,88 @@
+# Builds the PharmaPro Owner Android app (read-only companion) and tests it against a LOCAL
+# demo owner API (real API, throw-away PostgreSQL, generated data) inside the runner.
+# Output: an installable APK as a workflow artifact. Nothing is deployed or published to any store.
+# The APK is signed with the Android debug key (sideload / testing only; not for Play Store).
+name: Owner app (Android)
+
+on:
+  push:
+    branches: [claude/pensive-maxwell-kq62v1-owner-app]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pharmapro
+          POSTGRES_PASSWORD: pharmapro
+          POSTGRES_DB: pharmapro_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U pharmapro" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://pharmapro:pharmapro@127.0.0.1:5432/pharmapro_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install app dependencies
+        working-directory: mobile/owner-app
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        working-directory: mobile/owner-app
+        run: npm run typecheck
+      - name: Start the local demo owner API
+        run: |
+          pnpm --filter @pharmapro/api demo:owner > demo.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/health && break; sleep 2; done
+          cat demo.log
+      - name: Unit and integration tests (against the local demo API)
+        working-directory: mobile/owner-app
+        env:
+          OWNER_API_URL: http://127.0.0.1:8787
+        run: npm test
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install app dependencies
+        working-directory: mobile/owner-app
+        run: npm ci --no-audit --no-fund
+      - name: Generate the Android project
+        working-directory: mobile/owner-app
+        run: npx expo prebuild --platform android --no-install
+      - name: Build release APK
+        working-directory: mobile/owner-app/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Checksum
+        working-directory: mobile/owner-app/android/app/build/outputs/apk/release
+        run: sha256sum app-release.apk | tee app-release.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmapro-owner-apk-${{ github.sha }}
+          path: |
+            mobile/owner-app/android/app/build/outputs/apk/release/app-release.apk
+            mobile/owner-app/android/app/build/outputs/apk/release/app-release.apk.sha256
+          retention-days: 30
