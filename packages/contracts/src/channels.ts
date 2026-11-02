@@ -118,6 +118,10 @@ export const IPC_METHODS = {
   requestLicenseTransfer: { channel: 'license:request-transfer', access: 'public' },
   refreshLicense: { channel: 'license:refresh', access: 'signed_in' },
 
+  // Appearance: read by anyone (sign-in screen uses it); only an administrator saves it.
+  getAppearance: { channel: 'appearance:get', access: 'public' },
+  saveAppearance: { channel: 'appearance:save', access: 'admin' },
+
   // Updates (Phase 3). Administrator only; customer builds report 'disabled' and never install.
   getUpdateStatus: { channel: 'updates:status', access: 'admin' },
   checkForUpdates: { channel: 'updates:check', access: 'admin' },

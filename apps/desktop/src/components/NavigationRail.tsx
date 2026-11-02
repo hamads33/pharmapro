@@ -92,16 +92,18 @@ export function NavigationRail({
           aria-label={item.label}
           className={cx(
             'group relative mx-auto flex size-11 items-center justify-center rounded-[14px] transition-colors duration-150 ease-out',
-            active ? 'bg-white text-night' : 'text-white/60 hover:bg-white/10 hover:text-white',
+            active
+              ? 'bg-on-night text-night'
+              : 'text-on-night/60 hover:bg-on-night/10 hover:text-on-night',
           )}
         >
           <Icon aria-hidden className="size-[20px]" strokeWidth={1.6} />
           <span
             aria-hidden
-            className="pointer-events-none absolute left-full z-30 ml-3 hidden items-center gap-1.5 rounded-[10px] bg-night px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg group-hover:flex group-focus-visible:flex"
+            className="pointer-events-none absolute left-full z-30 ml-3 hidden items-center gap-1.5 rounded-[10px] bg-night px-2.5 py-1.5 text-xs whitespace-nowrap text-on-night shadow-lg group-hover:flex group-focus-visible:flex"
           >
             {item.label}
-            {item.shortcut ? <span className="text-white/50">{item.shortcut}</span> : null}
+            {item.shortcut ? <span className="text-on-night/50">{item.shortcut}</span> : null}
           </span>
         </button>
       </li>
@@ -112,7 +114,7 @@ export function NavigationRail({
     <nav aria-label="Main" className="flex shrink-0 flex-col gap-3 pt-4 pb-4 pl-4">
       <div className="flex min-h-0 w-16 flex-1 flex-col justify-between overflow-y-auto rounded-[24px] bg-night py-2.5 [scrollbar-width:none]">
         <div>
-          <div className="mx-auto mb-1.5 flex size-9 items-center justify-center overflow-hidden text-white">
+          <div className="mx-auto mb-1.5 flex size-9 items-center justify-center overflow-hidden text-on-night">
             {logo ? (
               <img src={logo} alt="" className="size-full rounded-[14px] object-cover" />
             ) : (
@@ -131,14 +133,14 @@ export function NavigationRail({
           </div>
           {GROUPS.map((g, i) => (
             <div key={g.label}>
-              {i > 0 && <div aria-hidden className="mx-auto my-1.5 h-px w-8 bg-white/10" />}
+              {i > 0 && <div aria-hidden className="mx-auto my-1.5 h-px w-8 bg-on-night/10" />}
               <ul aria-label={g.label} className="space-y-1">
                 {g.items.map((id) => renderItem(byId.get(id)!))}
               </ul>
             </div>
           ))}
         </div>
-        <ul aria-label="System" className="space-y-1 border-t border-white/10 pt-1.5">
+        <ul aria-label="System" className="space-y-1 border-t border-on-night/10 pt-1.5">
           {SECONDARY_NAV.map(renderItem)}
         </ul>
       </div>
@@ -147,7 +149,7 @@ export function NavigationRail({
         onClick={onLock}
         aria-label="Lock"
         title="Lock the screen and sign out"
-        className="flex h-14 w-16 shrink-0 items-center justify-center rounded-[20px] bg-night text-white transition-colors duration-150 hover:bg-night-soft"
+        className="flex h-14 w-16 shrink-0 items-center justify-center rounded-[20px] bg-night text-on-night transition-colors duration-150 hover:bg-night-soft"
       >
         <LogOut aria-hidden className="size-5" strokeWidth={1.6} />
       </button>

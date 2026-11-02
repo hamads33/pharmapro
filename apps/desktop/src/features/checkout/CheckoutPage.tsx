@@ -736,7 +736,7 @@ function HomeWorkspace({
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value as PickOrder)}
-              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(28_25_23/0.12)]"
+              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
             >
               <option value="top">Top sellers</option>
               <option value="az">A–Z</option>
@@ -771,7 +771,7 @@ function HomeWorkspace({
                   onClick={() => onAdd(p)}
                   aria-label={`Add ${productTitle(p)}, 1 ${unitLabel(p)}`}
                   title={`${full}${hot < 9 ? ` · Alt+${hot + 1}` : ''}`}
-                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(28_25_23/0.12)]"
+                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
                 >
                   <span className="flex size-10 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors duration-150 group-hover:bg-line group-hover:text-ink">
                     <FormIcon aria-hidden className="size-[18px]" strokeWidth={1.6} />

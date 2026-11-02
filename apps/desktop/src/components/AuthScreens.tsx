@@ -31,7 +31,7 @@ export function AuthFrame({
   return (
     <main className="h-full overflow-y-auto bg-canvas">
       <div className="flex min-h-full gap-4 p-4">
-        <aside className="relative hidden w-[38%] max-w-xl shrink-0 overflow-hidden rounded-[28px] bg-night p-10 text-white lg:flex lg:flex-col lg:justify-between">
+        <aside className="relative hidden w-[38%] max-w-xl shrink-0 overflow-hidden rounded-[28px] bg-night p-10 text-on-night lg:flex lg:flex-col lg:justify-between">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-accent-500 opacity-40 blur-3xl"
@@ -41,7 +41,7 @@ export function AuthFrame({
             className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-accent-500 opacity-10 blur-3xl"
           />
           <div className="relative flex items-center gap-3">
-            <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-xl">
+            <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-on-night/10 text-xl">
               {branding.logo ? (
                 <img src={branding.logo} alt="" className="size-full object-cover" />
               ) : (
@@ -50,7 +50,7 @@ export function AuthFrame({
             </div>
             <div className="leading-tight">
               <p className="text-lg font-semibold">{branding.appName ?? 'PharmaPro POS'}</p>
-              <p className="text-sm text-white/60">
+              <p className="text-sm text-on-night/60">
                 {branding.tagline ?? 'Pharmacy point of sale'}
               </p>
             </div>
@@ -61,20 +61,20 @@ export function AuthFrame({
               <br />
               Every batch and expiry in check.
             </p>
-            <ul className="mt-6 space-y-2 text-sm text-white/70">
+            <ul className="mt-6 space-y-2 text-sm text-on-night/70">
               <li>• Works offline: sales never wait for the internet</li>
               <li>• FEFO stock, expiry alerts and returns built in</li>
               <li>• Encrypted backups and cloud sync when you choose</li>
             </ul>
           </div>
-          <p className="relative text-xs text-white/40">Your records stay on this computer.</p>
+          <p className="relative text-xs text-on-night/40">Your records stay on this computer.</p>
         </aside>
         <div className="flex flex-1 items-center justify-center py-6">
           <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
             <div className="mb-5 flex items-center gap-2.5 lg:hidden">
               <div
                 aria-hidden
-                className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-night text-white"
+                className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-night text-on-night"
               >
                 {branding.logo ? (
                   <img src={branding.logo} alt="" className="size-full object-cover" />

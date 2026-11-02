@@ -39,7 +39,7 @@ export function QuickStart({
             onClick={() => setTab(id)}
             className={cx(
               'inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium',
-              tab === id ? 'bg-night text-white' : 'text-ink-muted hover:bg-white',
+              tab === id ? 'bg-night text-on-night' : 'text-ink-muted hover:bg-surface',
             )}
           >
             <Icon aria-hidden className="size-4" />

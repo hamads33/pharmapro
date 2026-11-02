@@ -36,6 +36,7 @@ import { attribution, localPlace, ShiftService } from './services/shifts';
 import { CustomerService } from './services/customers';
 import { ReportsService } from './services/reports';
 import { readBranding, saveBranding } from './services/branding';
+import { readAppearance, saveAppearance } from './services/appearance';
 import { DrapReference } from './services/drap-reference';
 import { writeAudit } from './services/audit';
 import {
@@ -401,6 +402,8 @@ export function createBackend(deps: HandlerDeps): Backend {
     getReportsOverview: (input) => need(reports).overview(input.period),
     getReorderList: () => need(reports).reorder(),
     getBranding: () => readBranding(db),
+    getAppearance: () => readAppearance(db),
+    saveAppearance: (input, ctx) => saveAppearance(db ?? unavailable(), act(ctx), input),
     searchDrapList: (input) => (deps.drap ?? new DrapReference(null)).search(input.query),
     exportDocument: async (input, ctx) => {
       const d = db ?? unavailable();

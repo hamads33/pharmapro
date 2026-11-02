@@ -14,7 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-night text-white hover:bg-night-soft active:translate-y-px disabled:translate-y-0 disabled:bg-surface-sunken disabled:text-ink-disabled',
+    'bg-night text-on-night hover:bg-night-soft active:translate-y-px disabled:translate-y-0 disabled:bg-surface-sunken disabled:text-ink-disabled',
   secondary:
     'bg-surface text-ink border border-line-strong hover:bg-surface-muted active:bg-surface-sunken disabled:text-ink-disabled disabled:bg-surface-muted',
   ghost:

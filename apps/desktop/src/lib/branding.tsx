@@ -65,7 +65,6 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     void call('getBranding').then((r) => {
       if (!r.ok) return;
       setBranding(r.data);
-      applyAccent(r.data.accentHex);
       if (r.data.appName) document.title = r.data.appName;
     });
   }, []);

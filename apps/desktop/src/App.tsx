@@ -1,3 +1,4 @@
+import { useAppearance } from './lib/appearance';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionUser } from '@pharmapro/contracts';
 import { FirstRunSetup, SignInScreen } from './components/AuthScreens';
@@ -116,6 +117,11 @@ export function App() {
 
 /** AppShell: top status bar, labelled navigation rail, page area and status footer. */
 function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) {
+  const { setUserId } = useAppearance();
+  useEffect(() => {
+    setUserId(user.id);
+    return () => setUserId(null);
+  }, [user.id, setUserId]);
   const status = useSystemStatus();
   const license = useLicenseStatus();
   const [page, setPage] = useState<PageId>('checkout');

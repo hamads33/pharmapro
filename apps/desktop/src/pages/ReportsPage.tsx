@@ -88,7 +88,7 @@ function SalesChart({ data }: { data: ReportsOverview }) {
               {active && (
                 <div
                   className={cx(
-                    'absolute z-10 rounded-xl bg-night px-3 py-2 text-[11px] whitespace-nowrap text-white shadow-lg',
+                    'absolute z-10 rounded-xl bg-night px-3 py-2 text-[11px] whitespace-nowrap text-on-night shadow-lg',
                     i > data.series.length * 0.6
                       ? 'right-0'
                       : i < data.series.length * 0.3
@@ -98,11 +98,11 @@ function SalesChart({ data }: { data: ReportsOverview }) {
                   style={{ bottom: `${h + 6}%` }}
                 >
                   <p className="font-medium">{s.label}</p>
-                  <p className="text-white/70">
+                  <p className="text-on-night/70">
                     {money(s.revenuePaisa)} · {s.salesCount} sales
                   </p>
                   {s.refundsPaisa > 0 && (
-                    <p className="text-white/70">Refunds {money(s.refundsPaisa)}</p>
+                    <p className="text-on-night/70">Refunds {money(s.refundsPaisa)}</p>
                   )}
                 </div>
               )}
@@ -140,13 +140,16 @@ function StatCards({ data }: { data: ReportsOverview }) {
   const maxBar = Math.max(1, ...data.series.slice(-10).map((s) => s.salesCount));
   return (
     <div className="flex flex-col gap-4">
-      <section className="lift rounded-[24px] bg-night p-5 text-white shadow-lg" aria-label="Bills">
-        <p className="text-[15px] text-white/80">Bills</p>
+      <section
+        className="lift rounded-[24px] bg-night p-5 text-on-night shadow-lg"
+        aria-label="Bills"
+      >
+        <p className="text-[15px] text-on-night/80">Bills</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {data.salesCount.toLocaleString('en-US')}
           <Change now={data.salesCount} before={data.previousSalesCount} />
         </p>
-        <p className="mt-1 text-xs text-white/60">
+        <p className="mt-1 text-xs text-on-night/60">
           {data.previousSalesCount.toLocaleString('en-US')} in the previous period · average{' '}
           {money(data.averageBillPaisa)}
         </p>
@@ -154,27 +157,27 @@ function StatCards({ data }: { data: ReportsOverview }) {
           <div className="stripes flex flex-1 items-center rounded-xl border border-white/30 px-2 text-xs">
             {data.returnsCount} returns
           </div>
-          <div className="flex flex-[2] items-center justify-end rounded-xl bg-white px-3 text-sm font-medium text-night">
+          <div className="flex flex-[2] items-center justify-end rounded-xl bg-surface px-3 text-sm font-medium text-night">
             {money(data.refundsPaisa)} refunded
           </div>
         </div>
       </section>
-      <section className="lift rounded-[24px] bg-night p-6 text-white" aria-label="Revenue">
-        <p className="text-[15px] text-white/90">Revenue</p>
+      <section className="lift rounded-[24px] bg-night p-6 text-on-night" aria-label="Revenue">
+        <p className="text-[15px] text-on-night/90">Revenue</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {compact(data.revenuePaisa)}
-          <span className="rounded-full bg-white/80 px-1.5">
+          <span className="rounded-full bg-on-night/80 px-1.5">
             <Change now={data.revenuePaisa} before={data.previousRevenuePaisa} />
           </span>
         </p>
-        <p className="mt-1 text-xs text-white/80">
+        <p className="mt-1 text-xs text-on-night/80">
           {money(data.previousRevenuePaisa)} in the previous period
         </p>
         <div className="mt-4 flex h-14 items-end gap-1.5" aria-hidden>
           {data.series.slice(-10).map((s) => (
             <div
               key={s.date}
-              className="flex-1 rounded-md bg-white/90"
+              className="flex-1 rounded-md bg-on-night/90"
               style={{ height: `${Math.max(8, (s.salesCount / maxBar) * 100)}%` }}
             />
           ))}
@@ -293,7 +296,7 @@ export function ReportsPage() {
                 onClick={() => setPeriod(p.id)}
                 className={cx(
                   'h-9 rounded-full px-4 text-sm transition-colors',
-                  period === p.id ? 'bg-night text-white' : 'text-ink-muted hover:text-ink',
+                  period === p.id ? 'bg-night text-on-night' : 'text-ink-muted hover:text-ink',
                 )}
               >
                 {p.label}
@@ -445,7 +448,7 @@ function ReorderCard() {
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-night text-white">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-night text-on-night">
             <ShoppingCart aria-hidden className="size-5" />
           </span>
           <div>

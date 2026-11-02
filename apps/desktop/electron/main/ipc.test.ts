@@ -58,6 +58,28 @@ describe('IPC registration', () => {
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   openMaintenanceWindow: { minutes: 60 },
+  saveAppearance: {
+    theme: {
+      id: 'sand',
+      name: 'Sand',
+      mode: 'light',
+      canvas: '#f2f1ee',
+      surface: '#ffffff',
+      text: '#1c1917',
+      muted: '#78716c',
+      hairline: '#eeece8',
+      accent: '#4d7c5f',
+      primary: '#1c1917',
+      totalsFrom: '#f5ede4',
+      totalsTo: '#ede6da',
+      totalsStyle: 'gradient',
+      radius: 24,
+      density: 'comfortable',
+      font: 'outfit',
+    },
+    custom: [],
+    allowPersonal: false,
+  },
   getReportsOverview: { period: 'month' },
   exportDocument: { kind: 'sales' },
   searchDrapList: { query: 'panadol' },

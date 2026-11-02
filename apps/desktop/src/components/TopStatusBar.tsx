@@ -213,7 +213,7 @@ export function TopStatusBar({
           ]}
         />
         <span
-          className="flex size-11 items-center justify-center rounded-full bg-night text-sm font-medium text-white"
+          className="flex size-11 items-center justify-center rounded-full bg-night text-sm font-medium text-on-night"
           title={`${user.displayName} · ${user.role === 'admin' ? 'Administrator' : 'Cashier'}`}
           aria-label={`Signed in as ${user.displayName}, ${user.role === 'admin' ? 'Administrator' : 'Cashier'}`}
         >

@@ -68,7 +68,7 @@ export function FilterTabs({ tabs }: { tabs: string[] }) {
           disabled={i !== 0}
           className={
             i === 0
-              ? 'h-8 rounded-full bg-night px-4 text-[13px] font-medium text-white'
+              ? 'h-8 rounded-full bg-night px-4 text-[13px] font-medium text-on-night'
               : 'h-8 rounded-full px-4 text-[13px] font-medium text-ink-subtle disabled:cursor-not-allowed'
           }
         >

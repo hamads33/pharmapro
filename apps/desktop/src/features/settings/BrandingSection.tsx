@@ -7,17 +7,6 @@ import { useToast } from '../../components/Toast';
 import { call } from '../../lib/bridge';
 import { accentScale, applyAccent, useBranding } from '../../lib/branding';
 
-const PRESETS = [
-  '#4d7c5f',
-  '#0f766e',
-  '#1d4ed8',
-  '#be185d',
-  '#c2410c',
-  '#15803d',
-  '#0f172a',
-  '#78716c',
-];
-
 /** Reads an image file and scales it to at most 256 px (PNG), so the logo stays small. */
 function readLogo(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -100,44 +89,9 @@ function BrandingForm() {
               hint="Optional, printed under the name on reports."
             />
           </div>
-          <div>
-            <p className="mb-2 font-medium">Brand colour</p>
-            <div className="flex flex-wrap items-center gap-2">
-              {PRESETS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Colour ${c}`}
-                  aria-pressed={form.accentHex === c}
-                  onClick={() => setForm((f) => ({ ...f, accentHex: c }))}
-                  className="size-9 rounded-full ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-ink"
-                  style={{ background: c }}
-                />
-              ))}
-              <label className="ml-2 inline-flex items-center gap-2">
-                <input
-                  type="color"
-                  value={form.accentHex ?? '#4d7c5f'}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, accentHex: e.target.value.toLowerCase() }))
-                  }
-                  className="size-9 cursor-pointer rounded-full border-0 bg-transparent"
-                  aria-label="Custom colour"
-                />
-                <span className="text-ink-subtle">Custom</span>
-              </label>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setForm((f) => ({ ...f, accentHex: null }))}
-              >
-                Default
-              </Button>
-            </div>
-            {errors.get('accentHex') && (
-              <p className="mt-1 text-danger-700">{errors.get('accentHex')}</p>
-            )}
-          </div>
+          <p className="text-ink-subtle">
+            Colours, corners, text size and font are chosen in the Appearance section above.
+          </p>
           <div>
             <p className="mb-2 font-medium">Logo</p>
             <div className="flex items-center gap-3">
@@ -185,9 +139,9 @@ function BrandingForm() {
             {busy ? 'Saving…' : 'Save branding'}
           </Button>
         </div>
-        <div aria-label="Preview" className="rounded-[24px] bg-night p-4 text-white">
+        <div aria-label="Preview" className="rounded-[24px] bg-night p-4 text-on-night">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center overflow-hidden rounded-[14px] bg-white/10">
+            <div className="flex size-11 items-center justify-center overflow-hidden rounded-[14px] bg-on-night/10">
               {form.logo ? (
                 <img src={form.logo} alt="" className="size-full object-cover" />
               ) : (
@@ -196,7 +150,7 @@ function BrandingForm() {
             </div>
             <div>
               <p className="font-semibold">{form.appName ?? 'PharmaPro'}</p>
-              <p className="text-xs text-white/60">{form.tagline ?? 'Pharmacy POS'}</p>
+              <p className="text-xs text-on-night/60">{form.tagline ?? 'Pharmacy POS'}</p>
             </div>
           </div>
           {scale && (
@@ -206,10 +160,10 @@ function BrandingForm() {
               ))}
             </div>
           )}
-          <div className="mt-4 rounded-xl bg-white p-3 text-ink">
+          <div className="mt-4 rounded-xl bg-surface p-3 text-ink">
             <p className="text-xs text-ink-subtle">Preview</p>
             <p className="mt-1 font-medium text-accent-700">Paramol 500 mg</p>
-            <span className="mt-2 inline-block rounded-full bg-accent-600 px-3 py-1 text-xs text-white">
+            <span className="mt-2 inline-block rounded-full bg-accent-600 px-3 py-1 text-xs text-surface">
               Selected
             </span>
           </div>

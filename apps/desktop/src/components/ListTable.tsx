@@ -159,7 +159,7 @@ export function SearchBox({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-9 w-80 max-w-full min-w-0 rounded-full border border-line bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-ink focus:ring-2 focus:ring-[rgb(28_25_23/0.12)] focus:outline-none"
+      className="h-9 w-80 max-w-full min-w-0 rounded-full border border-line bg-surface px-3 text-sm placeholder:text-ink-disabled focus:border-ink focus:ring-2 focus:ring-ink/15 focus:outline-none"
     />
   );
 }
@@ -190,7 +190,7 @@ export function Segmented<V extends string>({
           onClick={() => onChange(o.value)}
           className={cx(
             'h-8 rounded-full px-4 text-[13px] font-medium whitespace-nowrap transition-colors',
-            value === o.value ? 'bg-night text-white' : 'text-ink-subtle hover:text-ink',
+            value === o.value ? 'bg-night text-on-night' : 'text-ink-subtle hover:text-ink',
           )}
         >
           {o.label}

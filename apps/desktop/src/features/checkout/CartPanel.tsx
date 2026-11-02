@@ -131,7 +131,7 @@ export function CartPanel({
                 <div className="flex h-full flex-col justify-center px-6 pb-6">
                   <div
                     aria-hidden
-                    className="h-24 shrink-0 rounded-[18px] bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.09)_0_2px,transparent_2px_9px)] bg-surface-sunken"
+                    className="h-24 shrink-0 rounded-[18px] bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-ink)_9%,transparent)_0_2px,transparent_2px_9px)] bg-surface-sunken"
                   />
                   <p className="mt-5 text-lg font-normal text-ink">
                     Scan or search to start a sale
@@ -155,7 +155,7 @@ export function CartPanel({
                     />
                   ))}
                   <li aria-hidden className="mx-6 mt-3 mb-4 flex items-center gap-4">
-                    <span className="h-12 flex-1 rounded-[14px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.08)_0_2px,transparent_2px_9px)]" />
+                    <span className="h-12 flex-1 rounded-[14px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-ink)_8%,transparent)_0_2px,transparent_2px_9px)]" />
                     <span className="shrink-0 text-[13px] text-ink-subtle">
                       Scan or search to add more · <Kbd>F2</Kbd>
                     </span>
@@ -217,28 +217,32 @@ function BillTotals({
     <>
       <section
         aria-label="Bill total"
-        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-night"
+        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-on-sand"
       >
-        <p className="text-sm text-night/70">Total</p>
+        <p className="text-sm text-on-sand/70">Total</p>
         <div className="flex">
           <MoneyAmount
             value={total}
-            className="text-[44px] leading-[52px] font-normal tracking-tight text-night"
-            symbolClassName="text-2xl font-normal text-night/60"
+            className="text-[44px] leading-[52px] font-normal tracking-tight text-on-sand"
+            symbolClassName="text-2xl font-normal text-on-sand/60"
           />
         </div>
-        <p className="flex justify-between text-sm text-night/70 tabular">
+        <p className="flex justify-between text-sm text-on-sand/70 tabular">
           <span>
             Subtotal
             {unitCount > 0 &&
               ` · ${unitCount.toLocaleString('en-US')} ${unitCount === 1 ? 'unit' : 'units'}`}
           </span>
-          <MoneyAmount value={subtotal} className="text-night/80" symbolClassName="text-night/60" />
+          <MoneyAmount
+            value={subtotal}
+            className="text-on-sand/80"
+            symbolClassName="text-on-sand/60"
+          />
         </p>
       </section>
       <Button
         variant="primary"
-        className="h-14 w-full shrink-0 rounded-[16px] text-base font-medium disabled:!bg-night disabled:!text-white disabled:opacity-40"
+        className="h-14 w-full shrink-0 rounded-[16px] text-base font-medium disabled:!bg-night disabled:!text-on-night disabled:opacity-40"
         disabled={empty}
         onClick={onPay}
         icon={<Banknote aria-hidden className="!size-[18px]" strokeWidth={1.6} />}

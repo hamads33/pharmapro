@@ -92,6 +92,7 @@ import {
 } from './returns';
 import { IntegrationState } from './status';
 import { QuickPicks } from './catalog';
+import { Appearance, AppearanceState } from './appearance';
 import {
   InstallUpdateResult,
   MaintenanceWindowInput,
@@ -368,6 +369,9 @@ export const IPC_SCHEMAS = {
   importLicense: { input: ImportLicenseInput, output: LicenseStatus },
   requestLicenseTransfer: { input: RequestTransferInput, output: TransferRequestResult },
   refreshLicense: { input: NoInput, output: LicenseStatus },
+
+  getAppearance: { input: NoInput, output: AppearanceState },
+  saveAppearance: { input: Appearance, output: AppearanceState },
 
   getUpdateStatus: { input: NoInput, output: UpdatesView },
   checkForUpdates: { input: NoInput, output: UpdatesView },

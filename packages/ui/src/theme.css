@@ -24,6 +24,9 @@
   --color-ink-disabled: #a8a29e;
   --color-night: #1c1917;
   --color-night-soft: #292524;
+  /* Text on the primary colour and on the totals card (theme engine picks these by contrast). */
+  --color-on-night: #ffffff;
+  --color-on-sand: #1c1917;
 
   /* Sage accent, used sparingly: selected row, new-line flash, notification dot. Overridden at run time
      by the pharmacy's own brand colour (Settings › Branding). */

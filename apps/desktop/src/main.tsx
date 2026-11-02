@@ -3,19 +3,20 @@ import { createRoot } from 'react-dom/client';
 import { BrandingProvider } from './lib/branding';
 import { App } from './App';
 import './styles.css';
-import { applyTheme } from './lib/theme';
+import { applyCachedTheme } from './lib/themes';
+import { AppearanceProvider } from './lib/appearance';
 
-applyTheme();
-window
-  .matchMedia?.('(prefers-color-scheme: dark)')
-  .addEventListener?.('change', () => applyTheme());
+// Before first paint: the last theme this computer showed (no flash on start).
+applyCachedTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element missing');
 createRoot(root).render(
   <StrictMode>
-    <BrandingProvider>
-      <App />
-    </BrandingProvider>
+    <AppearanceProvider>
+      <BrandingProvider>
+        <App />
+      </BrandingProvider>
+    </AppearanceProvider>
   </StrictMode>,
 );

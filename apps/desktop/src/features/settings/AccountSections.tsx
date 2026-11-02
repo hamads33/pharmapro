@@ -485,7 +485,7 @@ export function RecoveryPhraseCard() {
         <div className="space-y-3">
           <p
             data-testid="recovery-phrase"
-            className="rounded-2xl bg-night px-5 py-4 font-mono text-lg tracking-[0.2em] text-white select-all"
+            className="rounded-2xl bg-night px-5 py-4 font-mono text-lg tracking-[0.2em] text-on-night select-all"
           >
             {shown}
           </p>

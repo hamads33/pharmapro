@@ -23,7 +23,7 @@ export function EmptyState({
       <div
         aria-hidden
         className={cx(
-          'mb-4 flex h-20 w-56 max-w-full items-center justify-center rounded-[18px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,rgb(28_25_23/0.07)_0_2px,transparent_2px_9px)] [&>svg]:size-6 [&>svg]:stroke-[1.6]',
+          'mb-4 flex h-20 w-56 max-w-full items-center justify-center rounded-[18px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-ink)_7%,transparent)_0_2px,transparent_2px_9px)] [&>svg]:size-6 [&>svg]:stroke-[1.6]',
           tone === 'warning' ? 'text-warn-700' : 'text-ink-subtle',
         )}
       >

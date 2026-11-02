@@ -63,7 +63,7 @@ export const MedicineSearch = forwardRef<
       <div
         className={cx(
           'flex h-[60px] items-center gap-3 rounded-[20px] border bg-surface px-5 transition-[border-color,box-shadow] duration-150 ease-out',
-          focused ? 'border-ink ring-2 ring-[rgb(28_25_23/0.12)]' : 'border-transparent',
+          focused ? 'border-ink ring-2 ring-ink/15' : 'border-transparent',
         )}
       >
         <ScanBarcode

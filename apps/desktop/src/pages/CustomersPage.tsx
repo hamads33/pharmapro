@@ -50,8 +50,8 @@ export function CustomersPage() {
       />
       <div className="grid min-h-0 flex-1 gap-4 px-6 pb-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <section className="flex min-h-0 flex-col rounded-3xl bg-surface p-4 shadow-sm">
-          <div className="rounded-2xl bg-night p-4 text-white">
-            <p className="text-xs text-white/60">Total owed to the pharmacy</p>
+          <div className="rounded-2xl bg-night p-4 text-on-night">
+            <p className="text-xs text-on-night/60">Total owed to the pharmacy</p>
             <p className="text-3xl font-semibold tracking-tight tabular" data-testid="total-owed">
               {rs(list.data?.totalOwedPaisa ?? 0)}
             </p>
@@ -81,7 +81,7 @@ export function CustomersPage() {
                 onClick={() => setFilter(k)}
                 className={cx(
                   'rounded-full px-3 py-1.5 text-[13px] font-medium',
-                  filter === k ? 'bg-night text-white' : 'text-ink-muted hover:bg-surface-muted',
+                  filter === k ? 'bg-night text-on-night' : 'text-ink-muted hover:bg-surface-muted',
                 )}
               >
                 {label}
@@ -291,8 +291,8 @@ function Tile({
   testId?: string;
 }) {
   return (
-    <div className={cx('rounded-2xl p-3', dark ? 'bg-night text-white' : 'bg-surface-muted')}>
-      <p className={cx('text-xs', dark ? 'text-white/60' : 'text-ink-subtle')}>{label}</p>
+    <div className={cx('rounded-2xl p-3', dark ? 'bg-night text-on-night' : 'bg-surface-muted')}>
+      <p className={cx('text-xs', dark ? 'text-on-night/60' : 'text-ink-subtle')}>{label}</p>
       <p className="mt-0.5 text-lg font-semibold tabular" data-testid={testId}>
         {value}
       </p>
