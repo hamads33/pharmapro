@@ -7,7 +7,7 @@ import { Button, Card, Field, Message, Pill, Select } from '../ui';
 
 export function CustomersPage({ canWrite }: { canWrite: boolean }) {
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<'' | 'active' | 'archived'>('active');
+  const [status, setStatus] = useState<'' | 'active' | 'suspended' | 'archived'>('active');
   const [expiring, setExpiring] = useState<'' | '30'>('');
   const [rows, setRows] = useState<Customer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +58,7 @@ export function CustomersPage({ canWrite }: { canWrite: boolean }) {
           onChange={setStatus}
           options={[
             ['active', 'Active'],
+            ['suspended', 'Suspended'],
             ['archived', 'Archived'],
             ['', 'All'],
           ]}

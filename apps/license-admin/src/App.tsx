@@ -1,9 +1,20 @@
-import { KeyRound, LogOut, Repeat, ScrollText, ShieldCheck, Users } from 'lucide-react';
+import {
+  KeyRound,
+  LogOut,
+  MonitorSmartphone,
+  Repeat,
+  ScrollText,
+  ShieldCheck,
+  UserCog,
+  Users,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ApiError, get, onUnauthenticated, post, setCsrf } from './lib/api';
-import type { Admin } from './lib/api';
+import type { Admin, Me, Permission } from './lib/api';
+import { DeploymentsPage } from './pages/Deployments';
+import { StaffPage } from './pages/Staff';
 import { AuditPage } from './pages/Audit';
 import { CustomerPage } from './pages/Customer';
 import { CustomersPage } from './pages/Customers';
@@ -15,7 +26,7 @@ type Session =
   | { state: 'loading' }
   | { state: 'signed_out' }
   | { state: 'mfa_setup' }
-  | { state: 'ready'; admin: Admin };
+  | { state: 'ready'; admin: Admin; roleLabel: string; permissions: Permission[] };
 
 export function useHashRoute() {
   const [hash, setHash] = useState(() => window.location.hash.replace(/^#/, '') || '/customers');
@@ -36,12 +47,17 @@ export function App() {
   const route = useHashRoute();
   const refresh = useCallback(async () => {
     try {
-      const me = await get<{ admin: Admin; scope: 'full' | 'mfa_setup'; csrfToken: string }>(
-        '/vendor/v1/auth/me',
-      );
+      const me = await get<Me>('/vendor/v1/auth/me');
       setCsrf(me.csrfToken);
       setSession(
-        me.scope === 'full' ? { state: 'ready', admin: me.admin } : { state: 'mfa_setup' },
+        me.scope === 'full'
+          ? {
+              state: 'ready',
+              admin: me.admin,
+              roleLabel: me.roleLabel,
+              permissions: me.permissions,
+            }
+          : { state: 'mfa_setup' },
       );
     } catch {
       setSession({ state: 'signed_out' });
@@ -50,14 +66,19 @@ export function App() {
   useEffect(() => {
     onUnauthenticated(() => setSession({ state: 'signed_out' }));
     let alive = true;
-    void get<{ admin: Admin; scope: 'full' | 'mfa_setup'; csrfToken: string }>(
-      '/vendor/v1/auth/me',
-    ).then(
+    void get<Me>('/vendor/v1/auth/me').then(
       (me) => {
         if (!alive) return;
         setCsrf(me.csrfToken);
         setSession(
-          me.scope === 'full' ? { state: 'ready', admin: me.admin } : { state: 'mfa_setup' },
+          me.scope === 'full'
+            ? {
+                state: 'ready',
+                admin: me.admin,
+                roleLabel: me.roleLabel,
+                permissions: me.permissions,
+              }
+            : { state: 'mfa_setup' },
         );
       },
       () => alive && setSession({ state: 'signed_out' }),
@@ -76,6 +97,8 @@ export function App() {
   return (
     <Shell
       admin={session.admin}
+      roleLabel={session.roleLabel}
+      permissions={session.permissions}
       route={route}
       onSignedOut={() => setSession({ state: 'signed_out' })}
     />
@@ -327,22 +350,30 @@ function SetupPassword({ token }: { token: string }) {
 }
 
 const NAV = [
-  { path: '/customers', label: 'Customers', icon: Users },
-  { path: '/transfers', label: 'Transfer requests', icon: Repeat },
-  { path: '/offline', label: 'Offline activation', icon: KeyRound },
-  { path: '/audit', label: 'Audit log', icon: ScrollText },
+  { path: '/customers', label: 'Customers', icon: Users, need: 'platform.read' },
+  { path: '/deployments', label: 'Deployments', icon: MonitorSmartphone, need: 'platform.read' },
+  { path: '/transfers', label: 'Transfer requests', icon: Repeat, need: 'platform.read' },
+  { path: '/offline', label: 'Offline activation', icon: KeyRound, need: 'licenses.manage' },
+  { path: '/audit', label: 'Audit log', icon: ScrollText, need: 'audit.read' },
+  { path: '/staff', label: 'Vendor staff', icon: UserCog, need: 'platform.read' },
 ];
 
 function Shell({
   admin,
+  roleLabel,
+  permissions,
   route,
   onSignedOut,
 }: {
   admin: Admin;
+  roleLabel: string;
+  permissions: Permission[];
   route: string;
   onSignedOut: () => void;
 }) {
-  const canWrite = admin.role !== 'support';
+  // What this person may do comes from the server (which also enforces it on every request).
+  const has = (p: Permission) => permissions.includes(p);
+  const canWrite = has('licenses.manage');
   return (
     <div className="flex min-h-screen bg-canvas">
       <nav
@@ -353,7 +384,7 @@ function Shell({
           <ShieldCheck aria-hidden className="size-5 text-accent-600" /> Licensing
         </p>
         <ul className="space-y-0.5">
-          {NAV.map((n) => (
+          {NAV.filter((n) => has(n.need as Permission)).map((n) => (
             <li key={n.path}>
               <a
                 href={`#${n.path}`}
@@ -381,8 +412,8 @@ function Shell({
           <p className="px-2">
             <span className="font-medium">{admin.displayName}</span>
             <span className="block text-xs text-ink-subtle">
-              {admin.role}
-              {!canWrite && ' · read-only'}
+              {roleLabel}
+              {permissions.length <= 2 && ' · read-only'}
             </span>
           </p>
           <Button
@@ -399,15 +430,19 @@ function Shell({
       </nav>
       <main className="min-w-0 flex-1 px-8 py-6">
         {route.startsWith('/customer/') ? (
-          <CustomerPage id={route.slice('/customer/'.length)} canWrite={canWrite} />
+          <CustomerPage id={route.slice('/customer/'.length)} has={has} />
+        ) : route.startsWith('/deployments') ? (
+          <DeploymentsPage canManage={has('deployments.manage')} />
+        ) : route.startsWith('/staff') ? (
+          <StaffPage canManage={has('staff.manage')} selfId={admin.id} />
         ) : route.startsWith('/transfers') ? (
-          <TransfersPage canWrite={canWrite} />
+          <TransfersPage canWrite={has('devices.manage')} />
         ) : route.startsWith('/offline') ? (
           <OfflinePage canWrite={canWrite} />
         ) : route.startsWith('/audit') ? (
           <AuditPage />
         ) : (
-          <CustomersPage canWrite={canWrite} />
+          <CustomersPage canWrite={has('customers.manage')} />
         )}
       </main>
     </div>

@@ -4,10 +4,13 @@ import { z } from 'zod';
 import { LicenseType } from '@pharmapro/licensing';
 import type { Pool } from '../db/pool';
 import { VendorAuthError, csrfFor, SESSION_ABSOLUTE_MS } from '../auth/vendor-auth';
-import type { VendorAdmin, VendorAuth, VendorRole } from '../auth/vendor-auth';
+import type { VendorAdmin, VendorAuth } from '../auth/vendor-auth';
+import { can, permissionsOf, ROLE_LABELS, VENDOR_ROLES } from '../auth/permissions';
+import type { Permission } from '../auth/permissions';
 import { LicenseError } from '../licensing/service';
 import type { Actor, LicensingService } from '../licensing/service';
 import { AttemptLimiter } from './attempt-limiter';
+import type { PlatformService } from '../platform/service';
 
 export const VENDOR_COOKIE = 'pp_vendor';
 export const ephemeralSecret = () => randomBytes(48).toString('base64url');
@@ -21,15 +24,6 @@ class HttpError extends Error {
     super(message);
   }
 }
-
-/** What each vendor role may do. Pharmacy owners and cashiers have no account here at all. */
-const CAN: Record<string, VendorRole[]> = {
-  read: ['owner', 'admin', 'support'],
-  note: ['owner', 'admin', 'support'],
-  customers: ['owner', 'admin'],
-  licenses: ['owner', 'admin'],
-  admins: ['owner'],
-};
 
 const text = (max: number) => z.string().trim().max(max);
 const CustomerBody = z
@@ -70,6 +64,7 @@ export interface VendorRouteDeps {
   pool: Pool | null;
   auth: VendorAuth | null;
   service: LicensingService | null;
+  platform?: PlatformService | null;
   secret: string;
   secureCookie: boolean;
   allowedOrigins: string[];
@@ -111,8 +106,8 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     return { ...s, value: value! };
   }
 
-  function allow(admin: VendorAdmin, what: keyof typeof CAN) {
-    if (!CAN[what]!.includes(admin.role))
+  function allow(admin: VendorAdmin, what: Permission) {
+    if (!can(admin.role, what))
       throw new HttpError(403, 'forbidden', 'Your role does not allow this.');
   }
   const actor = (a: VendorAdmin): Actor & { kind: 'vendor' } => ({
@@ -151,6 +146,8 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
   const me = (admin: VendorAdmin, value: string, scope: string) => ({
     admin,
     scope,
+    roleLabel: ROLE_LABELS[admin.role],
+    permissions: scope === 'full' ? permissionsOf(admin.role) : [],
     csrfToken: csrfFor(value, deps.secret),
   });
 
@@ -285,11 +282,11 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/customers',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'platform.read');
       const q = parse(
         z.object({
           q: z.string().max(100).optional(),
-          status: z.enum(['active', 'archived']).optional(),
+          status: z.enum(['active', 'suspended', 'archived']).optional(),
           expiring: z.coerce.number().int().min(0).max(365).optional(),
         }),
         request.query,
@@ -309,7 +306,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'customers');
+      allow(s.admin, 'customers.manage');
       return service().createCustomer(actor(s.admin), parse(CustomerBody, request.body));
     }),
   );
@@ -317,7 +314,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/customers/:id',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'platform.read');
       return service().getCustomer((request.params as { id: string }).id);
     }),
   );
@@ -327,11 +324,8 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'customers');
-      const b = parse(
-        CustomerBody.extend({ status: z.enum(['active', 'archived']) }),
-        request.body,
-      );
+      allow(s.admin, 'customers.manage');
+      const b = parse(CustomerBody, request.body);
       return service().updateCustomer(actor(s.admin), (request.params as { id: string }).id, b);
     }),
   );
@@ -341,7 +335,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'note');
+      allow(s.admin, 'notes.write');
       const b = parse(
         z.object({ body: z.string().trim().min(1).max(4000) }).strict(),
         request.body,
@@ -358,7 +352,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       return service().issueLicense(actor(s.admin), parse(IssueBody, request.body));
     }),
   );
@@ -366,7 +360,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/licenses/:id',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'platform.read');
       return service().getLicense((request.params as { id: string }).id);
     }),
   );
@@ -376,7 +370,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       const b = parse(
         z
           .object({
@@ -398,7 +392,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       const b = parse(
         z
           .object({
@@ -419,7 +413,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       const b = parse(
         z.object({ status: z.enum(['active', 'suspended', 'revoked']), reason: Reason }).strict(),
         request.body,
@@ -438,7 +432,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       const b = parse(
         z
           .object({
@@ -460,7 +454,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'devices.manage');
       const b = parse(z.object({ reason: Reason, identityCheck: Reason }).strict(), request.body);
       await service().releaseInstallation(
         actor(s.admin),
@@ -476,7 +470,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'devices.manage');
       return {
         license: await service().entitlementFor(
           actor(s.admin),
@@ -491,7 +485,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request, reply) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'licenses.manage');
       const b = parse(
         z
           .object({ request: z.string().max(6000), licenseId: z.string().max(64).optional() })
@@ -507,7 +501,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/transfers',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'platform.read');
       const q = parse(
         z.object({ status: z.enum(['requested', 'approved', 'rejected']).optional() }),
         request.query,
@@ -521,7 +515,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     handle(async (request) => {
       const s = await sessionOf(request);
       checkPost(request, s.value);
-      allow(s.admin, 'licenses');
+      allow(s.admin, 'devices.manage');
       const b = parse(
         z
           .object({
@@ -541,7 +535,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/audit',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'audit.read');
       const q = parse(
         z.object({
           customerId: z.string().max(64).optional(),
@@ -561,7 +555,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/admins',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'admins');
+      allow(s.admin, 'staff.manage');
       return { admins: await deps.auth!.listAdmins() };
     }),
   );
@@ -569,7 +563,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     '/vendor/v1/signing-keys',
     handle(async (request) => {
       const s = await sessionOf(request);
-      allow(s.admin, 'read');
+      allow(s.admin, 'platform.read');
       // Public halves and status only; the private key never leaves its file.
       const { rows } = await deps.pool!.query(
         'SELECT kid, algorithm, public_key, status, created_at, activated_at, retired_at FROM signing_keys ORDER BY created_at',
@@ -577,4 +571,142 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       return { keys: rows };
     }),
   );
+
+  // --- Phase 2: vendor platform (staff, customer lifecycle, deployment registry) ------------------
+  const platform = () => {
+    if (!deps.platform)
+      throw new HttpError(503, 'unavailable', 'The licensing database is not configured.');
+    return deps.platform;
+  };
+  const vactor = (a: VendorAdmin) => ({ adminId: a.id, role: a.role });
+  const id = (request: FastifyRequest) => (request.params as { id: string }).id.slice(0, 80);
+  const post = (
+    path: string,
+    permission: Permission,
+    fn: (request: FastifyRequest, admin: VendorAdmin) => Promise<unknown>,
+  ) =>
+    app.post(
+      path,
+      { bodyLimit: 4096 },
+      handle(async (request) => {
+        const s = await sessionOf(request);
+        checkPost(request, s.value);
+        allow(s.admin, permission);
+        return (await fn(request, s.admin)) ?? { ok: true };
+      }),
+    );
+
+  app.get(
+    '/vendor/v1/staff',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      // Everyone may see who is on the team (support rep picker); only super admins change it.
+      allow(s.admin, 'platform.read');
+      const staff = await platform().listStaff();
+      return {
+        staff: can(s.admin.role, 'staff.manage')
+          ? staff
+          : staff.map((m) => ({
+              id: m.id,
+              displayName: m.displayName,
+              role: m.role,
+              status: m.status,
+            })),
+        roles: VENDOR_ROLES.map((r) => ({
+          id: r,
+          label: ROLE_LABELS[r],
+          permissions: permissionsOf(r),
+        })),
+      };
+    }),
+  );
+  post('/vendor/v1/staff', 'staff.manage', async (request, admin) => {
+    const b = parse(
+      z
+        .object({
+          email: z.string().trim().email().max(200),
+          displayName: z.string().trim().min(1).max(120),
+          role: z.enum(VENDOR_ROLES),
+          reason: Reason,
+        })
+        .strict(),
+      request.body,
+    );
+    const staffId = await platform().createStaff(vactor(admin), b);
+    // One-time set-up link (30 minutes). MFA enrolment is forced at the first sign-in.
+    return { id: staffId, setupToken: await deps.auth!.issueToken(staffId, 'setup') };
+  });
+  post('/vendor/v1/staff/:id/role', 'staff.manage', async (request, admin) => {
+    const b = parse(
+      z.object({ role: z.enum(VENDOR_ROLES), reason: Reason }).strict(),
+      request.body,
+    );
+    await platform().changeRole(vactor(admin), id(request), b.role, b.reason);
+  });
+  post('/vendor/v1/staff/:id/status', 'staff.manage', async (request, admin) => {
+    const b = parse(
+      z.object({ status: z.enum(['active', 'disabled']), reason: Reason }).strict(),
+      request.body,
+    );
+    await platform().setStaffStatus(vactor(admin), id(request), b.status, b.reason);
+  });
+
+  post('/vendor/v1/customers/:id/status', 'customers.lifecycle', async (request, admin) => {
+    const b = parse(
+      z.object({ status: z.enum(['active', 'suspended', 'archived']), reason: Reason }).strict(),
+      request.body,
+    );
+    await platform().setCustomerStatus(vactor(admin), id(request), b.status, b.reason);
+    return service().getCustomer(id(request));
+  });
+  post('/vendor/v1/customers/:id/account', 'customers.manage', async (request, admin) => {
+    const b = parse(
+      z
+        .object({
+          supportRepId: z.uuid().nullable(),
+          onboardingStatus: z.enum(['not_started', 'installing', 'training', 'live']),
+          renewalStatus: z.enum(['none', 'due_soon', 'contacted', 'renewed', 'lapsed']),
+        })
+        .strict(),
+      request.body,
+    );
+    await platform().setCustomerAccount(vactor(admin), id(request), b);
+    return service().getCustomer(id(request));
+  });
+
+  app.get(
+    '/vendor/v1/deployments',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'platform.read');
+      const q = parse(
+        z.object({
+          customerId: z.string().max(64).optional(),
+          channel: z.enum(['development', 'qa', 'pilot', 'stable']).optional(),
+          status: z.enum(['online', 'offline', 'outdated']).optional(),
+        }),
+        request.query,
+      );
+      return platform().listDeployments({
+        ...(q.customerId ? { customerId: q.customerId } : {}),
+        ...(q.channel ? { channel: q.channel } : {}),
+        ...(q.status ? { status: q.status } : {}),
+      });
+    }),
+  );
+  post('/vendor/v1/deployments/:id', 'deployments.manage', async (request, admin) => {
+    const b = parse(
+      z
+        .object({
+          releaseChannel: z.enum(['development', 'qa', 'pilot', 'stable']),
+          role: z.enum(['main', 'client', 'unknown']),
+          branchCode: z.string().trim().max(16),
+          counterCode: z.string().trim().max(16),
+          reason: Reason,
+        })
+        .strict(),
+      request.body,
+    );
+    await platform().setDeployment(vactor(admin), id(request), b);
+  });
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError, downloadLicense, fmt, fmtDate, get, post } from '../lib/api';
-import type { AuditEvent, Customer, License } from '../lib/api';
+import type { AuditEvent, Customer, License, Permission } from '../lib/api';
 import { Button, Card, Field, Message, Pill, Select } from '../ui';
 import { AuditTable } from './Audit';
 
@@ -20,7 +20,8 @@ const TYPE_LABEL = {
   lifetime: 'Lifetime',
 } as const;
 
-export function CustomerPage({ id, canWrite }: { id: string; canWrite: boolean }) {
+export function CustomerPage({ id, has }: { id: string; has: (p: Permission) => boolean }) {
+  const canWrite = has('licenses.manage');
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
@@ -52,15 +53,35 @@ export function CustomerPage({ id, canWrite }: { id: string; canWrite: boolean }
         <h1 className="text-xl font-semibold">{d.customer.businessName}</h1>
         <p className="text-sm text-ink-subtle">
           {d.customer.id} · <Pill value={d.customer.status} />
+          {d.customer.statusReason && d.customer.status !== 'active' && (
+            <span className="ml-2 text-ink-muted">{d.customer.statusReason}</span>
+          )}
         </p>
       </div>
       {canWrite && <IssueLicense customerId={d.customer.id} onIssued={reload} />}
       {d.licenses.map((l) => (
-        <LicenseCard key={l.id} license={l} canWrite={canWrite} onChanged={reload} />
+        <LicenseCard
+          key={l.id}
+          license={l}
+          canWrite={canWrite}
+          canRelease={has('devices.manage')}
+          onChanged={reload}
+        />
       ))}
       {d.licenses.length === 0 && <p className="text-sm text-ink-subtle">No licences yet.</p>}
-      <CustomerDetails customer={d.customer} canWrite={canWrite} onSaved={reload} />
-      <Notes customerId={d.customer.id} notes={d.notes} onAdded={reload} />
+      <Organisation
+        customer={d.customer}
+        canLifecycle={has('customers.lifecycle')}
+        canManage={has('customers.manage')}
+        onSaved={reload}
+      />
+      <CustomerDetails customer={d.customer} canWrite={has('customers.manage')} onSaved={reload} />
+      <Notes
+        customerId={d.customer.id}
+        notes={d.notes}
+        onAdded={reload}
+        canWrite={has('notes.write')}
+      />
       <Card title="History">
         <AuditTable events={d.history} />
       </Card>
@@ -156,10 +177,12 @@ function Row({ k, v }: { k: string; v: ReactNode }) {
 function LicenseCard({
   license: l,
   canWrite,
+  canRelease,
   onChanged,
 }: {
   license: License;
   canWrite: boolean;
+  canRelease: boolean;
   onChanged: () => void;
 }) {
   const [m, setM] = useState<Msg>(null);
@@ -249,7 +272,7 @@ function LicenseCard({
                       Licence file
                     </Button>
                   )}
-                  {canWrite && i.status === 'active' && (
+                  {canRelease && i.status === 'active' && (
                     <ReleaseButton installationId={i.id} onDone={onChanged} setM={setM} />
                   )}
                 </td>
@@ -473,7 +496,7 @@ function CustomerDetails({
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            const { businessName, contactName, phone, email, city, address, status } = f;
+            const { businessName, contactName, phone, email, city, address } = f;
             await post(`/vendor/v1/customers/${customer.id}`, {
               businessName,
               contactName,
@@ -481,7 +504,6 @@ function CustomerDetails({
               email,
               city,
               address,
-              status,
             });
             setM({ ok: true, text: 'Saved.' });
             onSaved();
@@ -500,15 +522,6 @@ function CustomerDetails({
         <Field label="E-mail" value={f.email} onChange={set('email')} />
         <Field label="City" value={f.city} onChange={set('city')} />
         <Field label="Address" value={f.address} onChange={set('address')} />
-        <Select
-          label="Status"
-          value={f.status}
-          onChange={(v) => setF({ ...f, status: v })}
-          options={[
-            ['active', 'Active'],
-            ['archived', 'Archived'],
-          ]}
-        />
         {canWrite && (
           <div className="flex items-end">
             <Button type="submit" variant="primary">
@@ -526,10 +539,12 @@ function Notes({
   customerId,
   notes,
   onAdded,
+  canWrite,
 }: {
   customerId: string;
   notes: Detail['notes'];
   onAdded: () => void;
+  canWrite: boolean;
 }) {
   const [body, setBody] = useState('');
   const [m, setM] = useState<Msg>(null);
@@ -545,34 +560,181 @@ function Notes({
           </li>
         ))}
       </ul>
-      <form
-        className="flex items-end gap-2"
-        noValidate
-        onSubmit={async (e) => {
-          e.preventDefault();
-          try {
-            await post(`/vendor/v1/customers/${customerId}/notes`, { body });
-            setBody('');
-            onAdded();
-          } catch (err) {
-            setM({
-              ok: false,
-              text: err instanceof ApiError ? err.message : 'Could not add the note.',
-            });
+      {canWrite && (
+        <form
+          className="flex items-end gap-2"
+          noValidate
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              await post(`/vendor/v1/customers/${customerId}/notes`, { body });
+              setBody('');
+              onAdded();
+            } catch (err) {
+              setM({
+                ok: false,
+                text: err instanceof ApiError ? err.message : 'Could not add the note.',
+              });
+            }
+          }}
+        >
+          <div className="flex-1">
+            <Field
+              label="Add a note (vendor staff only; never shown to the pharmacy)"
+              value={body}
+              onChange={setBody}
+            />
+          </div>
+          <Button type="submit" disabled={!body.trim()}>
+            Add note
+          </Button>
+        </form>
+      )}
+      <Message m={m} />
+    </Card>
+  );
+}
+
+type Staff = { id: string; displayName: string; role: string; status: string };
+
+/** Organisation lifecycle (suspend / reinstate / archive, with a reason) and account management. */
+function Organisation({
+  customer,
+  canLifecycle,
+  canManage,
+  onSaved,
+}: {
+  customer: Customer;
+  canLifecycle: boolean;
+  canManage: boolean;
+  onSaved: () => void;
+}) {
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const [acct, setAcct] = useState({
+    supportRepId: customer.supportRepId ?? '',
+    onboardingStatus: customer.onboardingStatus,
+    renewalStatus: customer.renewalStatus,
+  });
+  const [reason, setReason] = useState('');
+  const [m, setM] = useState<Msg>(null);
+  useEffect(() => {
+    get<{ staff: Staff[] }>('/vendor/v1/staff').then(
+      (r) => setStaff(r.staff.filter((x) => x.status === 'active')),
+      () => undefined,
+    );
+  }, []);
+  const lifecycle = async (status: Customer['status']) => {
+    try {
+      await post(`/vendor/v1/customers/${customer.id}/status`, { status, reason });
+      setReason('');
+      setM({ ok: true, text: `Organisation is now ${status}.` });
+      onSaved();
+    } catch (err) {
+      setM({
+        ok: false,
+        text: err instanceof ApiError ? err.message : 'Could not change the status.',
+      });
+    }
+  };
+  return (
+    <Card title="Organisation and account">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Select
+          label="Support representative"
+          value={acct.supportRepId}
+          onChange={(v) => setAcct({ ...acct, supportRepId: v })}
+          options={[
+            ['', 'Not assigned'],
+            ...staff.map((x) => [x.id, x.displayName] as [string, string]),
+          ]}
+        />
+        <Select
+          label="Onboarding"
+          value={acct.onboardingStatus}
+          onChange={(v) =>
+            setAcct({ ...acct, onboardingStatus: v as Customer['onboardingStatus'] })
           }
-        }}
-      >
-        <div className="flex-1">
-          <Field
-            label="Add a note (vendor staff only; never shown to the pharmacy)"
-            value={body}
-            onChange={setBody}
-          />
+          options={[
+            ['not_started', 'Not started'],
+            ['installing', 'Installing'],
+            ['training', 'Training'],
+            ['live', 'Live'],
+          ]}
+        />
+        <Select
+          label="Renewal"
+          value={acct.renewalStatus}
+          onChange={(v) => setAcct({ ...acct, renewalStatus: v as Customer['renewalStatus'] })}
+          options={[
+            ['none', 'No action'],
+            ['due_soon', 'Due soon'],
+            ['contacted', 'Contacted'],
+            ['renewed', 'Renewed'],
+            ['lapsed', 'Lapsed'],
+          ]}
+        />
+      </div>
+      {canManage && (
+        <div className="mt-3">
+          <Button
+            onClick={async () => {
+              try {
+                await post(`/vendor/v1/customers/${customer.id}/account`, {
+                  ...acct,
+                  supportRepId: acct.supportRepId || null,
+                });
+                setM({ ok: true, text: 'Account details saved.' });
+                onSaved();
+              } catch (err) {
+                setM({
+                  ok: false,
+                  text: err instanceof ApiError ? err.message : 'Could not save.',
+                });
+              }
+            }}
+          >
+            Save account details
+          </Button>
         </div>
-        <Button type="submit" disabled={!body.trim()}>
-          Add note
-        </Button>
-      </form>
+      )}
+      {canLifecycle && (
+        <div className="mt-4 space-y-2 border-t border-line pt-3">
+          <Field
+            label="Reason (required, recorded in the audit)"
+            value={reason}
+            onChange={setReason}
+          />
+          <div className="flex flex-wrap gap-2">
+            {customer.status !== 'suspended' && (
+              <Button
+                variant="danger"
+                disabled={reason.trim().length < 3}
+                onClick={() => void lifecycle('suspended')}
+              >
+                Suspend organisation
+              </Button>
+            )}
+            {customer.status !== 'active' && (
+              <Button disabled={reason.trim().length < 3} onClick={() => void lifecycle('active')}>
+                Reinstate
+              </Button>
+            )}
+            {customer.status !== 'archived' && (
+              <Button
+                variant="ghost"
+                disabled={reason.trim().length < 3}
+                onClick={() => void lifecycle('archived')}
+              >
+                Archive
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-ink-subtle">
+            Suspending an organisation is an account status for our team. It does not change any
+            licence or reach the pharmacy's computers; licence actions are separate and signed.
+          </p>
+        </div>
+      )}
       <Message m={m} />
     </Card>
   );

@@ -14,6 +14,7 @@ import {
 import { buildLicenseApp } from '../../license-server/src/app';
 import { base32Decode, mfaKey, stepOf, totpAt } from '../../license-server/src/auth/totp';
 import { VendorAuth } from '../../license-server/src/auth/vendor-auth';
+import type { VendorRole } from '../../license-server/src/auth/permissions';
 import { loadConfig } from '../../license-server/src/config';
 import { freshLicenseDatabase } from '../../license-server/src/test-db';
 
@@ -69,13 +70,17 @@ test.afterAll(async () => {
   await db?.drop();
 });
 
+const NAMES: Record<VendorRole, string> = {
+  super_admin: 'Founder',
+  operations_admin: 'Operations Lead',
+  support_engineer: 'Support Agent',
+  license_manager: 'Licensing Admin',
+  auditor: 'Auditor',
+};
+
 /** Set-up link → password → mandatory authenticator enrolment → portal. */
-async function enrol(page: Page, email: string, role: 'admin' | 'support') {
-  const { token } = await auth.createAdmin(
-    email,
-    role === 'admin' ? 'Licensing Admin' : 'Support Agent',
-    role,
-  );
+async function enrol(page: Page, email: string, role: VendorRole) {
+  const { token } = await auth.createAdmin(email, NAMES[role], role);
   await page.goto(`/#/setup/${token}`);
   await page.getByLabel('New password').fill(PASSWORD);
   await page.getByLabel('Confirm password').fill(PASSWORD);
@@ -97,7 +102,7 @@ test('a vendor admin enrols two-step verification, creates a customer, issues a 
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
-  await enrol(page, 'admin@vendor.example', 'admin');
+  await enrol(page, 'admin@vendor.example', 'license_manager');
   await page.getByRole('button', { name: 'New customer' }).click();
   await page.getByLabel('Pharmacy (business) name').fill('Shifa Pharmacy');
   await page.getByLabel('Contact person').fill('Ali Raza');
@@ -197,7 +202,7 @@ test('support staff are read-only: they can add notes but cannot issue or change
   page,
 }) => {
   clock += 31_000;
-  await enrol(page, 'support@vendor.example', 'support');
+  await enrol(page, 'support@vendor.example', 'support_engineer');
   await expect(page.getByRole('button', { name: 'New customer' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Shifa Pharmacy' }).click();
   await expect(page.getByRole('heading', { name: 'Issue a licence or trial' })).toHaveCount(0);
@@ -205,4 +210,43 @@ test('support staff are read-only: they can add notes but cannot issue or change
   await page.getByLabel(/Add a note/).fill('Called about renewal');
   await page.getByRole('button', { name: 'Add note' }).click();
   await expect(page.getByText('Called about renewal')).toBeVisible();
+});
+
+test('a super admin manages staff and sees every deployment; an auditor can only read', async ({
+  page,
+}) => {
+  clock += 31_000;
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await enrol(page, 'founder@vendor.example', 'super_admin');
+  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await page.getByLabel('E-mail', { exact: true }).fill('auditor@vendor.example');
+  await page.getByLabel('Name', { exact: true }).fill('External Auditor');
+  await page.getByLabel('Role', { exact: true }).selectOption('auditor');
+  await page.getByLabel('Reason (recorded in the audit)').fill('Annual compliance review');
+  await page.getByRole('button', { name: 'Create account and set-up link' }).click();
+  await expect(page.getByTestId('setup-link')).toContainText('#/setup/');
+  await expect(page.getByRole('table', { name: 'Vendor staff' })).toContainText('External Auditor');
+  await page.getByRole('link', { name: 'Deployments' }).click();
+  await expect(page.getByRole('heading', { name: 'Deployments' })).toBeVisible();
+  await expect(page.getByTestId('deployment-stats')).toContainText('Computers');
+  await page.screenshot({ path: `${SHOTS}/1366x768-05-deployments.png` });
+  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await expect(page.getByRole('heading', { name: 'Vendor staff' })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/1366x768-06-staff.png` });
+  // An auditor: read and audit only. No staff changes, no deployment edits, no notes, no licences.
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  clock += 31_000;
+  await enrol(page, 'auditor2@vendor.example', 'auditor');
+  await expect(page.getByRole('button', { name: 'New customer' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Offline activation' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await expect(page.getByRole('heading', { name: 'Add a staff member' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Deployments' }).click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Customers' }).click();
+  await page.getByRole('link', { name: 'Shifa Pharmacy' }).first().click();
+  await expect(page.getByLabel(/Add a note/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Suspend/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Audit log' }).click();
+  await expect(page.getByText('vendor.staff.created').first()).toBeVisible();
 });

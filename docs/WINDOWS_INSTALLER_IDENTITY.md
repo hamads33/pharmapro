@@ -46,3 +46,10 @@ The app never deletes any data folder automatically.
 - Install 0.1.N, then 0.1.N+1: a single Apps & Features entry, the version updated, shortcuts still working, data kept.
 - Reinstall the same version; uninstall then reinstall (data kept); an installation interrupted midway.
 - Installing over a PC that already has both editions.
+
+## Re-check (Phase 2)
+
+- Re-read against `electron-builder.yml` and electron-builder 26.16.1 `NsisTarget`: the uninstall registry key is `options.guid || UUID.v5(appId, 50e065bc-…)`. Our pinned `guid` equals the derived value (computed with electron-builder's own `UUID.v5`), so builds made before and after the pin share one uninstall key.
+- `perMachine: false` and `allowElevation: false`: the key is under HKCU, so per-user installs upgrade per-user installs.
+- `allowToChangeInstallationDirectory: true` does not change the key (the NSIS uninstaller of the previous version runs first).
+- **Unverified (needs a Windows PC):** all items in IMPLEMENTATION_STATUS.md › Windows checks. Linux CI cannot run the NSIS installer.

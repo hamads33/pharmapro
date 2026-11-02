@@ -4,6 +4,7 @@ import { b64u, publicKeyOf, rawPublicKey } from '@pharmapro/licensing';
 import { mfaKey } from './auth/totp';
 import { VendorAuth } from './auth/vendor-auth';
 import type { VendorRole } from './auth/vendor-auth';
+import { VENDOR_ROLES } from './auth/permissions';
 import { loadConfig } from './config';
 import { defaultMigrationsDir, loadPgMigrations, migratePostgres } from './db/migrate';
 import { createPool } from './db/pool';
@@ -19,7 +20,8 @@ import { LicensingService } from './licensing/service';
  *   retire-key <kid>             stop trusting it in new desktop builds (after re-issuing)
  *   trusted-keys                 print the desktop trusted-keys map (non-retired keys)
  *   migrate                      apply database/license/migrations
- *   create-admin <email> "<name>" <owner|admin|support>   prints a one-time set-up link token
+ *   bootstrap-super-admin <email> "<name>"   FIRST super admin only (refused once one exists)
+ *   create-admin <email> "<name>" <role>   role: super_admin|operations_admin|support_engineer|license_manager|auditor
  *   reset-password <email>       prints a one-time reset link token
  *   reset-mfa <email> "<reason>" lost phone: enrol again at next sign-in
  *   disable-admin <email>
@@ -28,7 +30,7 @@ import { LicensingService } from './licensing/service';
 const [cmd, ...args] = process.argv.slice(2);
 const usage = () => {
   console.error(
-    'Usage: license:admin <keygen|register-key|activate-key|retire-key|trusted-keys|migrate|create-admin|reset-password|reset-mfa|disable-admin|purge> ...',
+    'Usage: license:admin <keygen|register-key|activate-key|retire-key|trusted-keys|migrate|bootstrap-super-admin|create-admin|reset-password|reset-mfa|disable-admin|purge> ...',
   );
   process.exit(2);
 };
@@ -146,9 +148,21 @@ try {
       );
       break;
     }
+    case 'bootstrap-super-admin': {
+      const [email, name] = args;
+      if (!email || !name) usage();
+      const r = await auth.bootstrapSuperAdmin(email!, name!);
+      console.info(
+        `Super Admin created. Set-up link (valid 30 minutes, once): ${origin}/#/setup/${r.token}`,
+      );
+      console.info(
+        'Two-step verification is enrolled at the first sign-in (mandatory). No default password exists.',
+      );
+      break;
+    }
     case 'create-admin': {
       const [email, name, role] = args;
-      if (!email || !name || !['owner', 'admin', 'support'].includes(role ?? '')) usage();
+      if (!email || !name || !(VENDOR_ROLES as readonly string[]).includes(role ?? '')) usage();
       const r = await auth.createAdmin(email!, name!, role as VendorRole);
       console.info(`Created. Set-up link (valid 30 minutes, once): ${origin}/#/setup/${r.token}`);
       console.info('Two-step verification is enrolled at the first sign-in (mandatory).');

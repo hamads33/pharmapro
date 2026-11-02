@@ -17,7 +17,8 @@ import {
  * MANDATORY for every vendor admin: after the password, an account without an authenticator gets
  * a session that can only enrol one; an enrolled account must enter a code before any access.
  */
-export type VendorRole = 'owner' | 'admin' | 'support';
+import type { VendorRole } from './permissions';
+export type { VendorRole } from './permissions';
 export interface VendorAdmin {
   id: string;
   email: string;
@@ -381,6 +382,24 @@ export class VendorAuth {
   }
 
   // --- CLI (server shell access only) --------------------------------------------------------
+
+  /**
+   * One-time bootstrap of the FIRST Vendor Super Admin (server shell only). Refuses once any
+   * super admin exists, so it can never be used to add or take over an account later. Prints a
+   * 30-minute set-up link; two-step verification is enrolled at first sign-in (mandatory).
+   */
+  async bootstrapSuperAdmin(email: string, displayName: string) {
+    const exists = await this.pool.query("SELECT 1 FROM vendor_admins WHERE role = 'super_admin'");
+    if (exists.rowCount)
+      throw new VendorAuthError(
+        409,
+        'already_bootstrapped',
+        'A Vendor Super Admin already exists. Add staff from the vendor portal (Staff).',
+      );
+    const r = await this.createAdmin(email, displayName, 'super_admin');
+    await this.audit(r.id, 'vendor.bootstrap', { email: email.trim().toLowerCase() });
+    return r;
+  }
 
   async createAdmin(email: string, displayName: string, role: VendorRole) {
     const { rows } = await this.pool.query<{ id: string }>(

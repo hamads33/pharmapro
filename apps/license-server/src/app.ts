@@ -13,6 +13,7 @@ import { assertActiveSigner, loadSignerFile, SignerError } from './licensing/sig
 import type { Signer } from './licensing/signer';
 import { registerPublicRoutes } from './routes/public';
 import { ephemeralSecret, registerVendorRoutes } from './routes/vendor';
+import { PlatformService } from './platform/service';
 
 export const LICENSE_SERVER_VERSION = '0.1.0';
 
@@ -134,6 +135,7 @@ export async function buildLicenseApp({
   });
   registerPublicRoutes(app, { pool: dbPool, service });
   registerVendorRoutes(app, {
+    platform: dbPool ? new PlatformService(dbPool, now) : null,
     pool: dbPool,
     auth,
     service,

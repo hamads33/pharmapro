@@ -29,7 +29,7 @@ let baseUrl = '';
 let licenseKey = '';
 let licenseId = '';
 let customerId = '';
-const vendor = { kind: 'vendor' as const, adminId: '', role: 'admin' as const };
+const vendor = { kind: 'vendor' as const, adminId: '', role: 'license_manager' as const };
 const signer = (() => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   return {
@@ -47,7 +47,7 @@ test.beforeAll(async () => {
   );
   vendor.adminId = (
     await db.pool.query(
-      "INSERT INTO vendor_admins (email, display_name, role) VALUES ('ops@vendor.example', 'Ops', 'admin') RETURNING id",
+      "INSERT INTO vendor_admins (email, display_name, role) VALUES ('ops@vendor.example', 'Ops', 'license_manager') RETURNING id",
     )
   ).rows[0].id;
   server = await buildLicenseApp({

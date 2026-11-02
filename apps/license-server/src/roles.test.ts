@@ -61,13 +61,17 @@ describe.skipIf(!testDb || !appRoleUrl || !hasPsql)(
       );
       const admin = (
         await db.pool.query(
-          "INSERT INTO vendor_admins (email, display_name, role) VALUES ('a@v.example', 'A', 'admin') RETURNING id",
+          "INSERT INTO vendor_admins (email, display_name, role) VALUES ('a@v.example', 'A', 'license_manager') RETURNING id",
         )
       ).rows[0].id;
       const svc = new LicensingService(restricted, async () => signer, {
         ipKey: Buffer.alloc(32, 1),
       });
-      const actor = { kind: 'vendor' as const, adminId: admin as string, role: 'admin' as const };
+      const actor = {
+        kind: 'vendor' as const,
+        adminId: admin as string,
+        role: 'license_manager' as const,
+      };
       const c = await svc.createCustomer(actor, {
         businessName: 'Shifa',
         contactName: '',

@@ -65,7 +65,25 @@ export const get = <T>(path: string, params: Record<string, string | number | un
 export const post = <T>(path: string, body: unknown = {}) => request<T>('POST', path, body);
 
 // --- shapes returned by the server ------------------------------------------------------------
-export type Role = 'owner' | 'admin' | 'support';
+export type Role =
+  'super_admin' | 'operations_admin' | 'support_engineer' | 'license_manager' | 'auditor';
+export type Permission =
+  | 'platform.read'
+  | 'audit.read'
+  | 'notes.write'
+  | 'customers.manage'
+  | 'customers.lifecycle'
+  | 'licenses.manage'
+  | 'devices.manage'
+  | 'deployments.manage'
+  | 'staff.manage';
+export interface Me {
+  admin: Admin;
+  scope: 'full' | 'mfa_setup';
+  csrfToken: string;
+  roleLabel: string;
+  permissions: Permission[];
+}
 export interface Admin {
   id: string;
   email: string;
@@ -80,7 +98,11 @@ export interface Customer {
   email: string;
   city: string;
   address: string;
-  status: 'active' | 'archived';
+  status: 'active' | 'suspended' | 'archived';
+  statusReason: string | null;
+  supportRepId: string | null;
+  onboardingStatus: 'not_started' | 'installing' | 'training' | 'live';
+  renewalStatus: 'none' | 'due_soon' | 'contacted' | 'renewed' | 'lapsed';
   createdAt: string;
   updatedAt: string;
   licenseCount?: number;

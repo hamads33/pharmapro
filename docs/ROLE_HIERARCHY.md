@@ -10,13 +10,15 @@ Vendor platform (our company) ── licensing database + vendor portal (apps/li
 
 They live **only** in the licensing database (`vendor_admins`). There is no vendor account in any pharmacy database, and the licensing runtime role has no access to pharmacy data (`database/license/roles.sql`).
 
-| Target role (brief)            | Today (M5)                 | Phase 2                                                           |
-| ------------------------------ | -------------------------- | ----------------------------------------------------------------- |
-| VENDOR_SUPER_ADMIN             | `owner`                    | rename/map; sole holder of signing-key and release-publish rights |
-| Vendor Operations Admin        | `admin`                    | split from owner                                                  |
-| Vendor Support Engineer        | `support` (read and notes) | keep; no licence issue or revoke                                  |
-| Vendor Billing/License Manager | (part of `admin`)          | new role: issue, renew, revoke licences                           |
-| Vendor Read-Only Auditor       | none                       | new role: read and audit only                                     |
+Implemented in Phase 2 (migration `0002_vendor_platform.sql`; matrix in VENDOR_SUPER_ADMIN.md):
+
+| Role                                               | Migrated from |
+| -------------------------------------------------- | ------------- |
+| Vendor Super Admin (`super_admin`)                 | `owner`       |
+| Vendor Operations Admin (`operations_admin`)       | new           |
+| Vendor Support Engineer (`support_engineer`)       | `support`     |
+| Vendor Billing/License Manager (`license_manager`) | `admin`       |
+| Vendor Read-Only Auditor (`auditor`)               | new           |
 
 MFA is required for vendor sign-in (M5). Every licensing action is written to the append-only `license_audit`.
 

@@ -19,6 +19,7 @@ import type {
   SignedLicense,
 } from '@pharmapro/licensing';
 import type { Pool } from '../db/pool';
+import type { VendorRole } from '../auth/permissions';
 import { inTransaction } from '../db/tx';
 import type { Signer } from './signer';
 
@@ -52,9 +53,7 @@ export const DEFAULT_TERMS: Record<LicenseType, { days: number | null; policy: G
 };
 
 export type Actor =
-  | { kind: 'vendor'; adminId: string; role: 'owner' | 'admin' | 'support' }
-  | { kind: 'device' }
-  | { kind: 'system' };
+  { kind: 'vendor'; adminId: string; role: VendorRole } | { kind: 'device' } | { kind: 'system' };
 
 interface LicenseRow {
   id: string;
@@ -540,11 +539,7 @@ export class LicensingService {
     });
   }
 
-  async updateCustomer(
-    actor: Actor & { kind: 'vendor' },
-    id: string,
-    input: CustomerInput & { status: 'active' | 'archived' },
-  ) {
+  async updateCustomer(actor: Actor & { kind: 'vendor' }, id: string, input: CustomerInput) {
     return inTransaction(this.pool, async (c) => {
       const before = (
         await c.query('SELECT * FROM license_customers WHERE id = $1 FOR UPDATE', [id])
@@ -552,7 +547,7 @@ export class LicensingService {
       if (!before) throw new LicenseError(404, 'not_found', 'Customer not found.');
       const { rows } = await c.query(
         `UPDATE license_customers SET business_name = $2, contact_name = $3, phone = $4, email = $5, city = $6,
-           address = $7, status = $8, updated_at = now() WHERE id = $1 RETURNING *`,
+           address = $7, updated_at = now() WHERE id = $1 RETURNING *`,
         [
           id,
           input.businessName,
@@ -561,7 +556,6 @@ export class LicensingService {
           input.email,
           input.city,
           input.address,
-          input.status,
         ],
       );
       const changed = Object.keys(input).filter(
@@ -1197,7 +1191,11 @@ function customerOut(r: Record<string, unknown>) {
     email: r.email as string,
     city: r.city as string,
     address: r.address as string,
-    status: r.status as 'active' | 'archived',
+    status: r.status as 'active' | 'suspended' | 'archived',
+    statusReason: (r.status_reason as string | null) ?? null,
+    supportRepId: (r.support_rep_id as string | null) ?? null,
+    onboardingStatus: (r.onboarding_status as string) ?? 'not_started',
+    renewalStatus: (r.renewal_status as string) ?? 'none',
     createdAt: (r.created_at as Date).toISOString(),
     updatedAt: (r.updated_at as Date).toISOString(),
   };

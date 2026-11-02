@@ -428,6 +428,118 @@ describe('restoring a backup (staged, applied at the next start)', () => {
     expect(existsSync(dbPath)).toBe(true);
   });
 
+  it('khata survives backup and restore: balances, partial payments, return credits, immutable ledger', async () => {
+    const env = pharmacy();
+    const { t, backup, db, userData, dataDir } = env;
+    const p = await stock(t);
+    const customer = await t.ok('saveCustomer', {
+      id: randomUUID(),
+      name: 'Bashir Ahmed',
+      phone: null,
+      notes: null,
+      creditLimitPaisa: 50_000,
+    });
+    // 2 strips (6,400): 1,000 cash now + 5,400 on khata.
+    const sale = await t.ok('completeSale', {
+      saleId: randomUUID(),
+      lines: [{ productId: p.id, unitId: p.unitIds.strip, quantity: 2, unitPricePaisa: 3_200 }],
+      payment: {
+        method: 'cash',
+        tenderedPaisa: 1_000,
+        customerId: customer.id,
+        onAccountPaisa: 5_400,
+      },
+      expectedTotalPaisa: 6_400,
+    });
+    await t.ok('receiveCustomerPayment', {
+      requestId: randomUUID(),
+      customerId: customer.id,
+      amountPaisa: 2_000,
+      note: null,
+    });
+    const item = (await t.ok('getSaleForReturn', { saleId: sale.id })).lines[0]!.saleItemId;
+    await t.ok('completeReturn', {
+      returnId: randomUUID(),
+      saleId: sale.id,
+      kind: 'refund',
+      reason: 'changed_mind',
+      reasonNote: 'One strip not needed',
+      lines: [
+        {
+          saleItemId: item,
+          quantity: 1,
+          condition: 'sealed_intact',
+          stockAction: 'quarantine',
+          serialCodeIds: [],
+        },
+      ],
+      expectedRefundPaisa: 3_200,
+      authorization: { mode: 'self' },
+      confirmed: true,
+    });
+    // 5,400 - 2,000 - 3,200 = 200 owed.
+    expect(
+      (await t.ok('getCustomerStatement', { customerId: customer.id })).customer.balancePaisa,
+    ).toBe(200);
+    const entry = await backup.backupNow('manual', null);
+    // Later activity that the backup does not contain.
+    await t.ok('receiveCustomerPayment', {
+      requestId: randomUUID(),
+      customerId: customer.id,
+      amountPaisa: 200,
+      note: null,
+    });
+    await backup.stageRestore({
+      file: entry.file,
+      username: 'owner',
+      password: 'correct horse',
+      confirm: 'RESTORE',
+    });
+    db.close();
+    expect(
+      applyPendingRestore({ stateDir: userData, dataDir, dbFileName: DATABASE_FILE_NAME }).state,
+    ).toBe('applied');
+    const handle = initLocalDatabase(dataDir, SQLITE_MIGRATIONS);
+    const r = handle.db!;
+    // The balance is exactly as at backup time, derived from the ledger.
+    expect(
+      count(
+        r,
+        `SELECT sum(amount_paisa) FROM customer_ledger WHERE customer_id = '${customer.id}'`,
+      ),
+    ).toBe(200);
+    expect(count(r, 'SELECT count(*) FROM customer_ledger')).toBe(3); // sale, payment, return
+    // Accounting invariants: payments equal each sale total; cash vs account split; refund to account.
+    expect(
+      count(
+        r,
+        `SELECT count(*) FROM sales s WHERE s.total_paisa <> (SELECT sum(amount_paisa) FROM payments p WHERE p.sale_id = s.id)`,
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        r,
+        `SELECT amount_paisa FROM payments WHERE sale_id = '${sale.id}' AND method = 'account'`,
+      ),
+    ).toBe(5_400);
+    expect(
+      count(
+        r,
+        `SELECT amount_paisa FROM payments WHERE sale_id = '${sale.id}' AND method = 'cash'`,
+      ),
+    ).toBe(1_000);
+    expect(
+      count(r, "SELECT count(*) FROM refunds WHERE method = 'account' AND amount_paisa = 3200"),
+    ).toBe(1);
+    // Ledger, payments and refunds stay immutable after a restore.
+    expect(() => r.prepare('UPDATE customer_ledger SET amount_paisa = 1').run()).toThrow(
+      /immutable/,
+    );
+    expect(() => r.prepare('DELETE FROM payments').run()).toThrow(/immutable/);
+    expect(() => r.prepare('DELETE FROM refunds').run()).toThrow(/immutable/);
+    handle.close();
+  });
+
   it.each<RestorePhase>(['verify', 'move', 'copy', 'finish'])(
     'an interruption at "%s" resumes at the next start and loses nothing',
     async (phase) => {
