@@ -1,4 +1,5 @@
 import {
+  BookUser,
   Boxes,
   ChartColumn,
   PackagePlus,
@@ -21,6 +22,7 @@ export type PageId =
   | 'purchases'
   | 'suppliers'
   | 'returns'
+  | 'customers'
   | 'reports'
   | 'sync'
   | 'settings';
@@ -40,6 +42,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { id: 'purchases', label: 'Purchases', icon: PackagePlus },
   { id: 'suppliers', label: 'Suppliers', icon: Truck },
   { id: 'returns', label: 'Returns', icon: Undo2 },
+  { id: 'customers', label: 'Customers', icon: BookUser },
   { id: 'reports', label: 'Reports', icon: ChartColumn },
 ];
 

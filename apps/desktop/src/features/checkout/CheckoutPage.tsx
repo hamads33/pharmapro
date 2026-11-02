@@ -8,6 +8,7 @@ import {
   Search,
   TriangleAlert,
 } from 'lucide-react';
+import type { Khata } from './CartPanel';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import type { CheckoutLookupResult, CheckoutProduct } from '@pharmapro/contracts';
@@ -61,6 +62,8 @@ export function CheckoutPage({
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [lookup, setLookup] = useState<Lookup>(null);
+  /** True while a scan's 'not found' answer is shown in the empty search box. */
+  const showingScanAnswer = useRef(false);
   const [highlight, setHighlight] = useState(0);
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -95,7 +98,8 @@ export function CheckoutPage({
   // Debounced lookup while typing; Enter (scanner or keyboard) looks up immediately instead.
   useEffect(() => {
     const timer = window.setTimeout(
-      () => void runLookup(query),
+      // While a scan's "not found / cannot be sold" answer is shown in the empty box, keep it.
+      () => (query === '' && showingScanAnswer.current ? undefined : void runLookup(query)),
       query.trim() ? TYPING_DEBOUNCE_MS : 0,
     );
     return () => window.clearTimeout(timer);
@@ -118,9 +122,9 @@ export function CheckoutPage({
 
   const focusSearch = () => searchRef.current?.focus();
 
-  const completeSale = async (tenderedPaisa: Paisa) => {
+  const completeSale = async (tenderedPaisa: Paisa, khata?: Khata) => {
     const lines = cart.lines;
-    const r = await session.complete(tenderedPaisa);
+    const r = await session.complete(tenderedPaisa, khata);
     if (r.ok) {
       setProblem(null);
       setMode('bill');
@@ -239,6 +243,7 @@ export function CheckoutPage({
       typedSince.current === submittedAt.current
     ) {
       seq.current += 1; // a background lookup still in flight must not replace this
+      showingScanAnswer.current = true;
       setLookup({ query: '', result: current });
     }
     switch (current.kind) {
@@ -329,6 +334,7 @@ export function CheckoutPage({
             value={query}
             onChange={(v) => {
               typedSince.current += 1;
+              showingScanAnswer.current = false;
               setQuery(v);
               setHighlight(0);
             }}
@@ -491,7 +497,9 @@ export function CheckoutPage({
                     variant="secondary"
                     icon={<Search aria-hidden className="size-4" />}
                     onClick={() => {
+                      showingScanAnswer.current = false;
                       setQuery('');
+                      setLookup(null);
                       setFeedback(null);
                       searchRef.current?.focus();
                     }}

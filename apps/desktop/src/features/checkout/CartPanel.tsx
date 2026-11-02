@@ -1,18 +1,19 @@
 import {
+  BookUser,
   ArrowLeft,
   Banknote,
   CircleAlert,
   CircleCheck,
   Clock3,
   CloudOff,
-  CreditCard,
   Printer,
   RefreshCw,
   ScanBarcode,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { IpcError, SaleDetail } from '@pharmapro/contracts';
+import type { Customer, IpcError, SaleDetail } from '@pharmapro/contracts';
+import { useIpcQuery } from '../../lib/useIpcQuery';
 import { cashChange, formatPaisa, paisa, parseRupees, subtractPaisa } from '@pharmapro/domain';
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
@@ -70,7 +71,7 @@ export function CartPanel({
   onRemove: (lineId: string) => void;
   onClear: () => void;
   onReturnFocus: () => void;
-  onComplete: (tenderedPaisa: Paisa) => Promise<CompleteOutcome>;
+  onComplete: (tenderedPaisa: Paisa, khata?: Khata) => Promise<CompleteOutcome>;
   onRefreshPrices: () => void;
   onNewSale: () => void;
 }) {
@@ -259,18 +260,31 @@ function PaymentPanel({
   completing: boolean;
   salesBlocked: string | null;
   problem: CompletionProblem | null;
-  onComplete: (tenderedPaisa: Paisa) => Promise<CompleteOutcome>;
+  onComplete: (tenderedPaisa: Paisa, khata?: Khata) => Promise<CompleteOutcome>;
   onRefreshPrices: () => void;
   onBackToBill: () => void;
 }) {
   const [cashInput, setCashInput] = useState('');
+  const [khataOn, setKhataOn] = useState(false);
+  const [buyer, setBuyer] = useState<Customer | null>(null);
+  const [accountInput, setAccountInput] = useState('');
   const cashRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const reasonId = useId();
-  const tendered = parseRupees(cashInput);
-  const change = tendered === null ? null : cashChange(total, tendered);
-  const invalid = cashInput.trim() !== '' && (tendered === null || tendered < 0);
-  const canComplete = !completing && !salesBlocked && change !== null && !invalid;
+  const accountParsed = parseRupees(accountInput);
+  // On account: the whole bill unless the cashier enters a smaller part.
+  const onAccount = (
+    khataOn && buyer ? Math.min(total, accountInput.trim() ? (accountParsed ?? -1) : total) : 0
+  ) as Paisa;
+  const due = (total - Math.max(0, onAccount)) as Paisa;
+  const tenderedRaw = parseRupees(cashInput);
+  const tendered = (due === 0 && cashInput.trim() === '' ? 0 : tenderedRaw) as Paisa | null;
+  const change = tendered === null ? null : cashChange(due, tendered);
+  const invalid =
+    (cashInput.trim() !== '' && (tenderedRaw === null || tenderedRaw < 0)) || onAccount < 0;
+  const khataIncomplete = khataOn && !buyer;
+  const canComplete =
+    !completing && !salesBlocked && change !== null && !invalid && !khataIncomplete;
   const lineCount = cart.lines.length;
 
   useEffect(() => {
@@ -284,7 +298,10 @@ function PaymentPanel({
 
   const submit = () => {
     if (!canComplete || tendered === null) return;
-    void onComplete(tendered).then((r) => {
+    void onComplete(
+      tendered,
+      khataOn && buyer ? { customerId: buyer.id, onAccountPaisa: onAccount } : undefined,
+    ).then((r) => {
       if (!r.ok) cashRef.current?.focus();
     });
   };
@@ -368,24 +385,43 @@ function PaymentPanel({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              aria-pressed="true"
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border-2 border-accent-600 bg-accent-50 text-sm font-semibold text-accent-800"
+              aria-pressed={!khataOn}
+              onClick={() => setKhataOn(false)}
+              className={cx(
+                'flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold',
+                !khataOn
+                  ? 'border-2 border-accent-600 bg-accent-50 text-accent-800'
+                  : 'border border-line bg-surface text-ink-muted',
+              )}
             >
               <Banknote aria-hidden className="size-4" /> Cash
             </button>
             <button
               type="button"
-              disabled
-              title="Card, wallet and credit are pending decision D-08"
-              className="flex h-11 flex-col items-center justify-center rounded-lg border border-line bg-surface-muted text-ink-disabled"
+              aria-pressed={khataOn}
+              onClick={() => setKhataOn(true)}
+              className={cx(
+                'flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold',
+                khataOn
+                  ? 'border-2 border-accent-600 bg-accent-50 text-accent-800'
+                  : 'border border-line bg-surface text-ink-muted',
+              )}
             >
-              <span className="flex items-center gap-2 text-sm font-medium">
-                <CreditCard aria-hidden className="size-4" /> Card / wallet
-              </span>
-              <span className="text-[11px] leading-none">Not decided (D-08)</span>
+              <BookUser aria-hidden className="size-4" /> Khata (account)
             </button>
           </div>
         </fieldset>
+
+        {khataOn && (
+          <KhataPicker
+            buyer={buyer}
+            onBuyer={setBuyer}
+            total={total}
+            accountInput={accountInput}
+            onAccountInput={setAccountInput}
+            onAccount={onAccount}
+          />
+        )}
 
         <div>
           <label
@@ -429,7 +465,7 @@ function PaymentPanel({
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {quickTenders(total).map((amount, i) => (
+            {quickTenders(due).map((amount, i) => (
               <button
                 key={amount}
                 type="button"
@@ -599,6 +635,115 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
           className={strong ? 'font-semibold text-ink' : 'text-ink'}
         />
       </dd>
+    </div>
+  );
+}
+
+export interface Khata {
+  customerId: string | null;
+  onAccountPaisa: number;
+}
+
+/** Choose the customer and how much of the bill goes on their account (khata). */
+function KhataPicker({
+  buyer,
+  onBuyer,
+  total,
+  accountInput,
+  onAccountInput,
+  onAccount,
+}: {
+  buyer: Customer | null;
+  onBuyer: (c: Customer | null) => void;
+  total: Paisa;
+  accountInput: string;
+  onAccountInput: (v: string) => void;
+  onAccount: number;
+}) {
+  const [query, setQuery] = useState('');
+  const found = useIpcQuery('listCustomers', { query, limit: 6 }, { debounceMs: 150 });
+  if (buyer) {
+    const room = buyer.creditLimitPaisa - buyer.balancePaisa;
+    const over = onAccount > room;
+    return (
+      <div
+        className="space-y-2 rounded-xl border border-line bg-surface-muted p-3"
+        data-testid="khata"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{buyer.name}</p>
+            <p className="text-xs text-ink-subtle">
+              Owes {formatPaisa(paisa(buyer.balancePaisa))} · limit{' '}
+              {formatPaisa(paisa(buyer.creditLimitPaisa))}
+            </p>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => onBuyer(null)}>
+            Change
+          </Button>
+        </div>
+        <label className="block text-[13px] font-semibold text-ink-muted" htmlFor="on-account">
+          On account (pay later)
+        </label>
+        <div className="flex h-10 items-center rounded-lg border border-line-strong bg-surface px-3">
+          <span className="mr-2 text-sm font-semibold text-ink-subtle">Rs</span>
+          <input
+            id="on-account"
+            inputMode="decimal"
+            autoComplete="off"
+            value={accountInput}
+            placeholder={formatPaisa(total, { symbol: null })}
+            onChange={(e) => onAccountInput(e.target.value)}
+            className="h-full min-w-0 flex-1 bg-transparent text-right font-semibold tabular focus:outline-none"
+          />
+        </div>
+        <p className={cx('text-xs', over ? 'text-danger-700' : 'text-ink-subtle')}>
+          {over
+            ? `Over the credit limit: only ${formatPaisa(paisa(Math.max(0, room)))} can go on account.`
+            : `Empty = the whole bill on account. Cash due now: ${formatPaisa(paisa(total - onAccount))}.`}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="space-y-2 rounded-xl border border-line bg-surface-muted p-3"
+      data-testid="khata"
+    >
+      <label className="block text-[13px] font-semibold text-ink-muted" htmlFor="khata-search">
+        Customer
+      </label>
+      <input
+        id="khata-search"
+        autoComplete="off"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Name or phone"
+        className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm focus:outline-none"
+      />
+      <ul className="max-h-48 overflow-y-auto" aria-label="Customers">
+        {(found.data?.items ?? []).map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              onClick={() => onBuyer(c)}
+              className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface"
+            >
+              <span className="truncate font-medium">{c.name}</span>
+              <span className="shrink-0 text-xs text-ink-subtle tabular">
+                {c.creditLimitPaisa === 0
+                  ? 'no credit'
+                  : `owes ${formatPaisa(paisa(c.balancePaisa))}`}
+              </span>
+            </button>
+          </li>
+        ))}
+        {found.data && found.data.items.length === 0 && (
+          <li className="px-2 py-1.5 text-xs text-ink-subtle">
+            No customer found. Add customers in Customers.
+          </li>
+        )}
+      </ul>
     </div>
   );
 }

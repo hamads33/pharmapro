@@ -31,7 +31,10 @@ export interface CheckoutSession {
   clock: ClockStatus | null;
   refreshClock: () => Promise<void>;
   completing: boolean;
-  complete: (tenderedPaisa: number) => Promise<CompleteOutcome>;
+  complete: (
+    tenderedPaisa: number,
+    khata?: { customerId: string | null; onAccountPaisa: number },
+  ) => Promise<CompleteOutcome>;
   /** The sale just completed, shown until the next item is scanned (survives page changes). */
   lastSale: SaleDetail | null;
   dismissLastSale: () => void;
@@ -157,7 +160,10 @@ export function useCheckoutSession(onSaleCompleted: () => void): CheckoutSession
   }, []);
 
   const complete = useCallback(
-    async (tenderedPaisa: number): Promise<CompleteOutcome> => {
+    async (
+      tenderedPaisa: number,
+      khata?: { customerId: string | null; onAccountPaisa: number },
+    ): Promise<CompleteOutcome> => {
       if (completingRef.current)
         return { ok: false, error: { code: 'CONFLICT', message: 'Already completing this sale.' } };
       const c = cartRef.current;
@@ -168,7 +174,12 @@ export function useCheckoutSession(onSaleCompleted: () => void): CheckoutSession
         const r = await call('completeSale', {
           saleId: c.saleId,
           lines: toSaleLines(c.lines),
-          payment: { method: 'cash', tenderedPaisa },
+          payment: {
+            method: 'cash',
+            tenderedPaisa,
+            customerId: khata?.customerId ?? null,
+            onAccountPaisa: khata?.onAccountPaisa ?? 0,
+          },
           expectedTotalPaisa: cartTotals(c.lines).subtotal,
         });
         if (!r.ok) {

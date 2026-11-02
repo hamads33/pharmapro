@@ -23,6 +23,7 @@ import { useIpcQuery } from './lib/useIpcQuery';
 import { useSystemStatus } from './lib/useSystemStatus';
 import { ReturnsPage } from './features/returns/ReturnsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { CustomersPage } from './pages/CustomersPage';
 import type { SettingsSection } from './pages/SettingsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SyncCenterPage } from './pages/SyncCenterPage';
@@ -238,6 +239,7 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
           {page === 'purchases' && <PurchasesPage />}
           {page === 'suppliers' && <SuppliersPage />}
           {page === 'returns' && <ReturnsPage />}
+          {page === 'customers' && <CustomersPage />}
           {page === 'reports' && <ReportsPage />}
           {page === 'sync' && <SyncCenterPage sync={status.sync} onRefresh={status.refresh} />}
           {page === 'settings' && (
