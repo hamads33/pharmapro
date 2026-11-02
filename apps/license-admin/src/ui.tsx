@@ -196,6 +196,10 @@ const STATUS_TONE: Record<string, string> = {
   rejected: 'bg-danger-50 text-danger-700',
   released: 'bg-surface-sunken text-ink-muted',
   archived: 'bg-surface-sunken text-ink-muted',
+  published: 'bg-ok-50 text-ok-700',
+  paused: 'bg-warn-50 text-warn-700',
+  withdrawn: 'bg-danger-50 text-danger-700',
+  draft: 'bg-surface-sunken text-ink-muted',
 };
 export function Pill({ value }: { value: string }) {
   return (

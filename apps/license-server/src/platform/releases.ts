@@ -14,6 +14,28 @@ import type { VendorActor } from './service';
  * change re-signs the manifest with the RELEASE key (sequence + 1). Production remote updates
  * stay disabled on the desktop: this service only produces signed metadata.
  */
+/**
+ * Reads the stored installer back from artifact storage (R2/CDN) and reports what is really
+ * there. Publishing and re-verification compare it with the size and SHA-512 the release was
+ * created with: what customers would download must be byte-for-byte the release that was signed.
+ */
+export type ArtifactProbe = (url: string) => Promise<{ size: number; sha512: string } | null>;
+
+/** Production probe: streams the object over https and hashes it (never trusts headers). */
+export const httpArtifactProbe: ArtifactProbe = async (url) => {
+  if (!url.startsWith('https://')) return null;
+  const { createHash } = await import('node:crypto');
+  const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(900_000) });
+  if (!res.ok || !res.body) return null;
+  const h = createHash('sha512');
+  let size = 0;
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+    h.update(chunk);
+    size += chunk.length;
+  }
+  return { size, sha512: h.digest('base64') };
+};
+
 export interface ReleaseInput {
   channel: ReleaseChannel;
   version: string;
@@ -78,7 +100,53 @@ export class ReleaseService {
     /** The RELEASE signing key (separate from licence keys); null = cannot publish. */
     private readonly signer: Signer | null,
     private readonly now: () => Date = () => new Date(),
+    /** null = storage verification not configured (development only; logged in audit). */
+    private readonly probe: ArtifactProbe | null = null,
   ) {}
+
+  private async probeMatches(r: Row): Promise<{ ok: boolean; detail: string }> {
+    if (!this.probe) return { ok: true, detail: 'storage verification not configured' };
+    let got: { size: number; sha512: string } | null = null;
+    try {
+      got = await this.probe(r.artifact_url);
+    } catch {
+      got = null;
+    }
+    if (!got) return { ok: false, detail: 'artifact unreachable' };
+    if (got.size !== Number(r.artifact_size) || got.sha512 !== r.artifact_sha512)
+      return { ok: false, detail: 'stored artifact differs from the release' };
+    return { ok: true, detail: 'stored artifact matches' };
+  }
+
+  private async row(id: string): Promise<Row> {
+    const r = (await this.pool.query<Row>('SELECT * FROM releases WHERE id = $1', [id])).rows[0];
+    if (!r) throw new LicenseError(404, 'not_found', 'Release not found.');
+    return r;
+  }
+
+  /**
+   * Re-read the stored artifact. A mismatch on a live release pauses it immediately (no new
+   * offers) and is audited; the release stays paused until a person investigates.
+   */
+  async verifyArtifact(actor: VendorActor, id: string) {
+    const r = await this.row(id);
+    const v = await this.probeMatches(r);
+    if (!v.ok && r.status === 'published') {
+      await this.change(actor, id, 'release.artifact_mismatch_paused', () => ({
+        status: 'paused' as const,
+        rollout: r.rollout_percent,
+        reason: v.detail,
+      }));
+    } else {
+      await inTransaction(this.pool, (c) =>
+        this.audit(c, actor, v.ok ? 'release.artifact_verified' : 'release.artifact_mismatch', {
+          releaseId: id,
+          detail: v.detail,
+        }),
+      );
+    }
+    return { ok: v.ok, detail: v.detail, verified: !!this.probe };
+  }
 
   private async audit(
     c: pg.PoolClient,
@@ -152,6 +220,17 @@ export class ReleaseService {
 
   /** Publish a draft with an initial rollout. Stable: Super Admin, not the release's author. */
   async publish(actor: VendorActor, id: string, rolloutPercent: number) {
+    const v = await this.probeMatches(await this.row(id));
+    if (!v.ok) {
+      await inTransaction(this.pool, (c) =>
+        this.audit(c, actor, 'release.publish_refused', { releaseId: id, detail: v.detail }),
+      );
+      throw new LicenseError(
+        409,
+        'artifact_mismatch',
+        `The stored installer cannot be published: ${v.detail}.`,
+      );
+    }
     return this.change(actor, id, 'release.published', (r) => {
       if (r.status !== 'draft')
         throw new LicenseError(409, 'conflict', 'Only a draft can be published.');

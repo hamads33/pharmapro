@@ -1,5 +1,5 @@
 /*
- * PharmaPro design tokens. Soft grey canvas, floating white cards, dark chrome and a lavender accent (2026 redesign);
+ * PharmaPro design tokens. White canvas (as the Dribbble reference), hairline-outlined white cards, dark chrome and a lavender accent (2026 redesign);
  * the accent follows the pharmacy's brand colour.
  * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
  * Plus Jakarta Sans (display and text) and Inter (fallback) are bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
@@ -12,8 +12,8 @@
     'Plus Jakarta Sans Variable', 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  /* Neutrals: soft grey canvas, white floating cards, near-black ink (2026 redesign). */
-  --color-canvas: #ececef;
+  /* Neutrals: white canvas, hairline-outlined white cards, near-black ink (2026 redesign). */
+  --color-canvas: #ffffff;
   --color-surface: #ffffff;
   --color-surface-muted: #f6f6f8;
   --color-surface-sunken: #efeff3;
@@ -67,7 +67,7 @@
 
   --shadow-xs: 0 1px 0 rgb(20 20 24 / 0.03);
   --shadow-sm: 0 1px 2px rgb(20 20 24 / 0.05);
-  --shadow-md: 0 6px 20px rgb(20 20 24 / 0.06), 0 1px 3px rgb(20 20 24 / 0.04);
+  --shadow-md: 0 0 0 1px rgb(20 20 24 / 0.07), 0 4px 16px rgb(20 20 24 / 0.04);
   --shadow-lg: 0 24px 60px rgb(20 20 24 / 0.16), 0 4px 12px rgb(20 20 24 / 0.06);
 
   --text-2xs: 0.75rem;

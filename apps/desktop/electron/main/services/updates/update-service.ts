@@ -62,9 +62,7 @@ export interface UpdateDeps {
   db: LocalDatabase;
   config: UpdateConfig;
   installed: () => InstalledState;
-  fetch: (
-    url: string,
-  ) => Promise<{
+  fetch: (url: string) => Promise<{
     ok: boolean;
     status: number;
     json: () => Promise<unknown>;
@@ -113,6 +111,8 @@ const sha512 = (b: Uint8Array) => createHash('sha512').update(b).digest('base64'
 
 export class UpdateService {
   private status: UpdateStatus;
+  /** End of the maintenance window an administrator opened (null = none). */
+  private windowUntil: Date | null = null;
   constructor(private readonly d: UpdateDeps) {
     this.status = this.disabledReason() ?? { state: 'idle' };
   }
@@ -128,6 +128,41 @@ export class UpdateService {
 
   current(): UpdateStatus {
     return this.status;
+  }
+
+  get mode(): UpdateMode {
+    return this.disabledReason() ? 'disabled' : this.d.config.mode;
+  }
+
+  windowEnd(): Date | null {
+    return this.windowUntil;
+  }
+
+  windowOpen(): boolean {
+    return !!this.windowUntil && this.windowUntil > this.d.now();
+  }
+
+  /**
+   * An administrator opens a maintenance window (pharmacy closed or quiet; counters warned).
+   * Inside it the main counter may restart with counters connected, and a protocol-breaking
+   * release may be offered to the whole branch. Recorded in the update history.
+   */
+  openMaintenanceWindow(minutes: number, by: string): Date {
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 240)
+      throw new UpdateError('invalid', 'A maintenance window is 5 to 240 minutes.');
+    this.windowUntil = new Date(this.d.now().getTime() + minutes * 60_000);
+    this.record('window_opened', null, `${minutes} min by ${by}`);
+    return this.windowUntil;
+  }
+
+  closeMaintenanceWindow(by: string) {
+    if (!this.windowOpen()) return;
+    this.windowUntil = null;
+    this.record('window_closed', null, `by ${by}`);
+  }
+
+  private installedNow(): InstalledState {
+    return { ...this.d.installed(), coordinatedWindowApproved: this.windowOpen() };
   }
 
   history(limit = 50) {
@@ -177,7 +212,9 @@ export class UpdateService {
   async check(): Promise<UpdateStatus> {
     const off = this.disabledReason();
     if (off) return (this.status = off);
-    const s = this.d.installed();
+    if (this.status.state === 'downloading')
+      throw new UpdateError('busy', 'A download is in progress.');
+    const s = this.installedNow();
     let res;
     try {
       res = await this.d.fetch(`${this.d.config.feedUrl}/updates/v1/manifest/${s.channel}`);
@@ -236,6 +273,12 @@ export class UpdateService {
         const res = await this.d.fetch(m.artifact.url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const bytes = await res.bytes();
+        this.status = {
+          state: 'downloading',
+          manifest: m,
+          received: bytes.length,
+          total: m.artifact.size,
+        };
         onProgress?.(bytes.length, m.artifact.size);
         if (bytes.length !== m.artifact.size)
           throw new Error(`size ${bytes.length} ≠ ${m.artifact.size}`);
@@ -284,7 +327,8 @@ export class UpdateService {
 
   /** Reasons the installer must NOT run now (empty = safe). */
   installBlockers(): string[] {
-    const s = this.d.maintenance();
+    const probe = this.d.maintenance();
+    const s = { ...probe, maintenanceApproved: probe.maintenanceApproved || this.windowOpen() };
     const reasons: string[] = [];
     if (s.paymentInProgress) reasons.push('A sale is being completed.');
     if (s.printsInProgress > 0) reasons.push('A receipt is printing.');
@@ -337,7 +381,7 @@ export class UpdateService {
       return { ok: false, detail: `The update package is not genuine (${v.reason}).` };
     }
     const m = v.manifest;
-    const s = this.d.installed();
+    const s = this.installedNow();
     const decision = decideOffer(
       {
         ...m,

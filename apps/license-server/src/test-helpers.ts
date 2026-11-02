@@ -1,3 +1,4 @@
+import type { ArtifactProbe } from './platform/releases';
 import { generateKeyPairSync } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { expect } from 'vitest';
@@ -29,7 +30,12 @@ export function newSigner(kid: string): Signer {
 export const FAST = { N: 1024, r: 8, p: 1 };
 
 export async function setup(
-  opts: { registerKey?: boolean; signer?: Signer; releaseSigner?: Signer | null } = {},
+  opts: {
+    registerKey?: boolean;
+    signer?: Signer;
+    releaseSigner?: Signer | null;
+    artifactProbe?: ArtifactProbe | null;
+  } = {},
 ) {
   const releaseSigner =
     opts.releaseSigner === undefined ? newSigner('rel_dev_test') : opts.releaseSigner;
@@ -55,6 +61,7 @@ export async function setup(
       pool: db.pool,
       signer,
       releaseSigner,
+      artifactProbe: opts.artifactProbe ?? null,
       scrypt: FAST,
       now,
     });

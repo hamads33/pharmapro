@@ -1,5 +1,6 @@
 import { useAuth } from '../lib/auth';
 import {
+  RefreshCw,
   Building2,
   DatabaseBackup,
   Info,
@@ -36,6 +37,7 @@ import {
   PrinterSection,
   ReceiptLayoutSection,
 } from '../features/settings/PrintingSections';
+import { UpdatesSection } from '../features/settings/UpdatesSection';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
 import { OrganizationSection } from '../features/settings/OrganizationSection';
 import { BrandingSection } from '../features/settings/BrandingSection';
@@ -56,6 +58,7 @@ export type SettingsSection =
   | 'printer'
   | 'backup'
   | 'license'
+  | 'updates'
   | 'about';
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> = [
@@ -71,6 +74,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'printer', label: 'Receipt printer', icon: Printer },
   { id: 'backup', label: 'Backup', icon: DatabaseBackup },
   { id: 'license', label: 'Licence', icon: KeyRound },
+  { id: 'updates', label: 'Updates', icon: RefreshCw },
   { id: 'about', label: 'Diagnostics', icon: Info },
 ];
 
@@ -144,6 +148,7 @@ export function SettingsPage({
             {section === 'shift' && <ShiftSection />}
             {section === 'organization' && <OrganizationSection />}
             {section === 'branding' && <BrandingSection />}
+            {section === 'updates' && <UpdatesSection />}
             {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (
               <>

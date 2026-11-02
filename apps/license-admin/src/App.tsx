@@ -3,6 +3,7 @@ import {
   LogOut,
   MonitorSmartphone,
   Repeat,
+  Rocket,
   ScrollText,
   ShieldCheck,
   UserCog,
@@ -14,6 +15,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { ApiError, get, onUnauthenticated, post, setCsrf } from './lib/api';
 import type { Admin, Me, Permission } from './lib/api';
 import { DeploymentsPage } from './pages/Deployments';
+import { ReleasesPage } from './pages/Releases';
 import { StaffPage } from './pages/Staff';
 import { AuditPage } from './pages/Audit';
 import { CustomerPage } from './pages/Customer';
@@ -352,6 +354,7 @@ function SetupPassword({ token }: { token: string }) {
 const NAV = [
   { path: '/customers', label: 'Customers', icon: Users, need: 'platform.read' },
   { path: '/deployments', label: 'Deployments', icon: MonitorSmartphone, need: 'platform.read' },
+  { path: '/releases', label: 'Releases', icon: Rocket, need: 'platform.read' },
   { path: '/transfers', label: 'Transfer requests', icon: Repeat, need: 'platform.read' },
   { path: '/offline', label: 'Offline activation', icon: KeyRound, need: 'licenses.manage' },
   { path: '/audit', label: 'Audit log', icon: ScrollText, need: 'audit.read' },
@@ -433,6 +436,11 @@ function Shell({
           <CustomerPage id={route.slice('/customer/'.length)} has={has} />
         ) : route.startsWith('/deployments') ? (
           <DeploymentsPage canManage={has('deployments.manage')} />
+        ) : route.startsWith('/releases') ? (
+          <ReleasesPage
+            canManage={has('releases.manage')}
+            canPublishStable={has('releases.publish_stable')}
+          />
         ) : route.startsWith('/staff') ? (
           <StaffPage canManage={has('staff.manage')} selfId={admin.id} />
         ) : route.startsWith('/transfers') ? (

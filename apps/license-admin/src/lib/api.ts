@@ -76,6 +76,8 @@ export type Permission =
   | 'licenses.manage'
   | 'devices.manage'
   | 'deployments.manage'
+  | 'releases.manage'
+  | 'releases.publish_stable'
   | 'staff.manage';
 export interface Me {
   admin: Admin;

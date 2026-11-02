@@ -7,7 +7,7 @@ CREATE TABLE update_history (
   at         TEXT NOT NULL,
   event      TEXT NOT NULL CHECK (event IN ('checked', 'offered', 'not_offered', 'downloaded',
                'verify_failed', 'install_refused', 'install_started', 'installed', 'install_failed',
-               'offline_verified', 'offline_rejected')),
+               'offline_verified', 'offline_rejected', 'window_opened', 'window_closed')),
   version    TEXT,
   channel    TEXT,
   release_id TEXT,

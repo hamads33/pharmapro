@@ -164,6 +164,14 @@ export class LanManager implements LanControl {
     }
   }
 
+  /** Update maintenance probe: does this PC host counters, and how many are connected now. */
+  topology(): { isMainCounter: boolean; connectedCounters: number } {
+    return {
+      isMainCounter: !!this.server?.listening,
+      connectedCounters: this.server?.connectedCounters ?? 0,
+    };
+  }
+
   async stop(): Promise<void> {
     await this.server?.stop();
     this.server = null;

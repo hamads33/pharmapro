@@ -14,7 +14,8 @@ import type { Signer } from './licensing/signer';
 import { registerPublicRoutes } from './routes/public';
 import { ephemeralSecret, registerVendorRoutes } from './routes/vendor';
 import { PlatformService } from './platform/service';
-import { ReleaseService } from './platform/releases';
+import { ReleaseService, httpArtifactProbe } from './platform/releases';
+import type { ArtifactProbe } from './platform/releases';
 
 export const LICENSE_SERVER_VERSION = '0.1.0';
 
@@ -25,6 +26,8 @@ export interface BuildOptions {
   signer?: Signer | null;
   /** Inject the RELEASE signing key (tests). Otherwise LICENSE_RELEASE_KEY_FILE. */
   releaseSigner?: Signer | null;
+  /** Artifact storage check (tests inject a fake; null disables it). Default: https probe. */
+  artifactProbe?: ArtifactProbe | null;
   scrypt?: ScryptParams;
   now?: () => Date;
 }
@@ -34,6 +37,7 @@ export async function buildLicenseApp({
   pool,
   signer,
   releaseSigner,
+  artifactProbe,
   scrypt,
   now,
 }: BuildOptions): Promise<FastifyInstance> {
@@ -149,7 +153,14 @@ export async function buildLicenseApp({
       signingKey: !!fileSigner,
     });
   });
-  const releases = dbPool ? new ReleaseService(dbPool, relSigner, now) : null;
+  const releases = dbPool
+    ? new ReleaseService(
+        dbPool,
+        relSigner,
+        now,
+        artifactProbe === undefined ? httpArtifactProbe : artifactProbe,
+      )
+    : null;
   registerPublicRoutes(app, { pool: dbPool, service, releases });
   registerVendorRoutes(app, {
     platform: dbPool ? new PlatformService(dbPool, now) : null,

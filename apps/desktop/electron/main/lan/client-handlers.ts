@@ -37,6 +37,15 @@ const LOCAL: IpcMethod[] = [
   'importLicense',
   'requestLicenseTransfer',
   'refreshLicense',
+  // Updates are per computer: never forwarded to the main counter. Not yet available on a
+  // counter PC (answers "unavailable"); see docs/UPDATE_MAINTENANCE_WINDOW.md.
+  'getUpdateStatus',
+  'checkForUpdates',
+  'downloadUpdate',
+  'installUpdate',
+  'verifyOfflineUpdate',
+  'openMaintenanceWindow',
+  'closeMaintenanceWindow',
 ];
 
 const FORMAT = {

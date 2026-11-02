@@ -218,6 +218,22 @@ describe('secure desktop updates (development trust; production disabled)', () =
     expect((await ok.svc.install()).started).toBe(true);
   });
 
+  it('maintenance window: lets the main counter restart and offers a protocol-breaking release', async () => {
+    const breaking = signReleaseManifest(manifest({ protocol: { min: 2, max: 2 } }), DEV);
+    const h = harness({
+      signed: breaking,
+      installed: { role: 'main', counterProtocols: [{ min: 1, max: 1 }] },
+      maintenance: { isMainCounter: true, connectedCounters: 1 },
+    });
+    expect(await h.svc.check()).toMatchObject({ reason: 'needs_coordinated_window' });
+    expect(() => h.svc.openMaintenanceWindow(1, 'admin')).toThrow();
+    h.svc.openMaintenanceWindow(60, 'admin');
+    expect((await h.svc.check()).state).toBe('available');
+    await h.svc.download();
+    expect((await h.svc.install()).started).toBe(true);
+    expect(h.events()).toContain('window_opened');
+  });
+
   it('a file modified on disk after verification is not run', async () => {
     const h = harness();
     await h.svc.check();

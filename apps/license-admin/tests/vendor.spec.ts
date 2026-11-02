@@ -58,6 +58,8 @@ test.beforeAll(async () => {
     config,
     pool: db.pool,
     signer,
+    // Artifact storage stand-in: nothing uploaded, so publishing must be refused.
+    artifactProbe: async () => null,
     scrypt: { N: 1024, r: 8, p: 1 },
     now: () => new Date(clock),
   });
@@ -230,6 +232,23 @@ test('a super admin manages staff and sees every deployment; an auditor can only
   await expect(page.getByRole('heading', { name: 'Deployments' })).toBeVisible();
   await expect(page.getByTestId('deployment-stats')).toContainText('Computers');
   await page.screenshot({ path: `${SHOTS}/1366x768-05-deployments.png` });
+  // Releases: a super admin creates an Internal draft; publishing is refused until the stored
+  // installer is verified (the fake URL is unreachable from the test server).
+  await page.getByRole('link', { name: 'Releases' }).click();
+  await expect(page.getByRole('heading', { name: 'Releases', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'New release' }).click();
+  await page.getByPlaceholder('0.1.40').fill('0.1.40');
+  await page
+    .getByLabel('Installer URL (https, immutable)')
+    .fill('https://updates.invalid/internal/0.1.40/PharmaPro-POS-Setup-0.1.40-x64.exe');
+  await page.getByLabel('Size (bytes)').fill('1000');
+  await page.getByLabel('SHA-512 (base64, from latest.yml)').fill('A'.repeat(86) + '==');
+  await page.getByRole('button', { name: 'Create draft' }).click();
+  await expect(page.getByRole('status')).toContainText('Draft 0.1.40 created');
+  await expect(page.getByRole('cell', { name: /0\.1\.40/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish 10 %' }).click();
+  await expect(page.getByRole('alert')).toContainText('cannot be published');
+  await page.screenshot({ path: `${SHOTS}/1366x768-07-releases.png` });
   await page.getByRole('link', { name: 'Vendor staff' }).click();
   await expect(page.getByRole('heading', { name: 'Vendor staff' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1366x768-06-staff.png` });

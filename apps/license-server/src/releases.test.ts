@@ -155,3 +155,57 @@ describe.skipIf(!testDb)('releases (Phase 3, real PostgreSQL)', () => {
     ).toBe(400);
   });
 });
+
+describe.skipIf(!testDb)('release artifacts are verified at the storage layer', () => {
+  it('refuses to publish a stored object that differs; a later swap pauses the live release', async () => {
+    const stored = new Map<string, Buffer>();
+    const env = await setup({
+      artifactProbe: async (url) => {
+        const b = stored.get(url);
+        return b ? { size: b.length, sha512: sha512Base64(b) } : null;
+      },
+    });
+    const ops = await vendor(env, 'operations_admin');
+    const bytes = Buffer.from('installer 0.1.40 real bytes');
+    const b = body('0.1.40');
+    const rel = {
+      ...b,
+      artifact: { ...b.artifact, sha512: sha512Base64(bytes), size: bytes.length },
+    };
+    const id = (await ops.post('/vendor/v1/releases', rel)).json().id as string;
+    // Not uploaded yet → unreachable → refused.
+    const missing = await ops.post(`/vendor/v1/releases/${id}/publish`, { rolloutPercent: 10 });
+    expect(missing.statusCode).toBe(409);
+    expect(missing.json().error).toBe('artifact_mismatch');
+    // Wrong object at the key → refused.
+    stored.set(rel.artifact.url, Buffer.from('installer 0.1.40 EVIL bytes'));
+    expect(
+      (await ops.post(`/vendor/v1/releases/${id}/publish`, { rolloutPercent: 10 })).statusCode,
+    ).toBe(409);
+    stored.set(rel.artifact.url, bytes);
+    expect(
+      (await ops.post(`/vendor/v1/releases/${id}/publish`, { rolloutPercent: 10 })).statusCode,
+    ).toBe(200);
+    expect((await ops.post(`/vendor/v1/releases/${id}/verify`)).json()).toMatchObject({ ok: true });
+    // Someone overwrites the object in storage → re-verification pauses the release.
+    stored.set(rel.artifact.url, Buffer.from('installer 0.1.40 swapped!!!'));
+    expect((await ops.post(`/vendor/v1/releases/${id}/verify`)).json()).toMatchObject({
+      ok: false,
+    });
+    const m = verifyReleaseManifest((await manifestOf(env, 'pilot')).json(), trusted(env));
+    expect(m.ok && m.manifest.rollout.paused).toBe(true);
+    const actions = (
+      await env.db.pool.query<{ action: string }>(
+        "SELECT action FROM license_audit WHERE action LIKE 'release.%' ORDER BY id",
+      )
+    ).rows.map((r) => r.action);
+    expect(actions).toEqual([
+      'release.created',
+      'release.publish_refused',
+      'release.publish_refused',
+      'release.published',
+      'release.artifact_verified',
+      'release.artifact_mismatch_paused',
+    ]);
+  });
+});

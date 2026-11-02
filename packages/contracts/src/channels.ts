@@ -117,6 +117,15 @@ export const IPC_METHODS = {
   requestLicenseTransfer: { channel: 'license:request-transfer', access: 'public' },
   refreshLicense: { channel: 'license:refresh', access: 'signed_in' },
 
+  // Updates (Phase 3). Administrator only; customer builds report 'disabled' and never install.
+  getUpdateStatus: { channel: 'updates:status', access: 'admin' },
+  checkForUpdates: { channel: 'updates:check', access: 'admin' },
+  downloadUpdate: { channel: 'updates:download', access: 'admin' },
+  installUpdate: { channel: 'updates:install', access: 'admin' },
+  verifyOfflineUpdate: { channel: 'updates:verify-offline', access: 'admin' },
+  openMaintenanceWindow: { channel: 'updates:open-window', access: 'admin' },
+  closeMaintenanceWindow: { channel: 'updates:close-window', access: 'admin' },
+
   // Organization, branches and counters (M6A). Signed-in; the main process checks the
   // branch-scoped permission of every change (organization admin / branch manager).
   getOrganization: { channel: 'org:get', access: 'signed_in' },

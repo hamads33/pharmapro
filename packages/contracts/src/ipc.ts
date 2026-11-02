@@ -91,6 +91,12 @@ import {
   SaveReturnsPolicyInput,
 } from './returns';
 import { IntegrationState } from './status';
+import {
+  InstallUpdateResult,
+  MaintenanceWindowInput,
+  OfflineUpdateResult,
+  UpdatesView,
+} from './updates';
 import { Id } from './common';
 import {
   AdjustCustomerBalanceInput,
@@ -360,6 +366,14 @@ export const IPC_SCHEMAS = {
   importLicense: { input: ImportLicenseInput, output: LicenseStatus },
   requestLicenseTransfer: { input: RequestTransferInput, output: TransferRequestResult },
   refreshLicense: { input: NoInput, output: LicenseStatus },
+
+  getUpdateStatus: { input: NoInput, output: UpdatesView },
+  checkForUpdates: { input: NoInput, output: UpdatesView },
+  downloadUpdate: { input: NoInput, output: UpdatesView },
+  installUpdate: { input: NoInput, output: InstallUpdateResult },
+  verifyOfflineUpdate: { input: NoInput, output: OfflineUpdateResult },
+  openMaintenanceWindow: { input: MaintenanceWindowInput, output: UpdatesView },
+  closeMaintenanceWindow: { input: NoInput, output: UpdatesView },
 
   getOrganization: { input: NoInput, output: OrganizationStructure },
   renameOrganization: { input: RenameOrganizationInput, output: OrganizationStructure },

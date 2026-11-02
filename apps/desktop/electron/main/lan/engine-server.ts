@@ -146,6 +146,11 @@ export class BranchEngineServer {
     await new Promise<void>((resolve) => s.close(() => resolve()));
   }
 
+  /** Counters with a live session right now (update maintenance probe). */
+  get connectedCounters(): number {
+    return new Set([...this.sessions.values()].map((x) => x.counterId)).size;
+  }
+
   get listening() {
     return this.server !== null;
   }

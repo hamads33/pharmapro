@@ -247,6 +247,11 @@ export class LicenseService {
     };
   }
 
+  /** This computer's stable device id (also used for staged-rollout buckets). */
+  deviceId(): string {
+    return this.ensureDevice().deviceId;
+  }
+
   status(): LicenseStatus {
     const { evaluation, payload, rollback, state, trustedAt } = this.evaluate();
     return {

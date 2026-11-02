@@ -35,6 +35,12 @@ import { ElectronPrinterDriver } from './services/printing/electron-driver';
 import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
+import { UpdateService } from './services/updates/update-service';
+import { UpdatesController } from './services/updates/updates-controller';
+import { loadUpdateConfig } from './services/updates/update-config';
+import { checkAuthenticode } from './services/updates/authenticode';
+import { PROTOCOL_VERSION } from './lan/protocol';
+import { spawn } from 'node:child_process';
 import { loadTestCatalog } from './services/test-catalog';
 import { readBranding } from './services/branding';
 import { DrapReference } from './services/drap-reference';
@@ -296,6 +302,7 @@ void app.whenReady().then(() => {
   });
 
   let lan: LanManager | null = null;
+  let updates: UpdatesController | null = null;
   const lanOff = () => {
     throw new Error('LAN not started');
   };
@@ -307,6 +314,7 @@ void app.whenReady().then(() => {
       pairingCode: (ctx, counterId) => (lan ?? lanOff()).pairingCode(ctx, counterId),
     },
     join: (input) => (lan ?? lanOff()).join(input),
+    updates: () => updates,
     onBrandingChanged: (b) => applyBranding(b),
     savePdf: (html, name) => savePdf(html, name),
     // Every installer ships the DRAP list as a reference (development reads the repository copy).
@@ -363,6 +371,107 @@ void app.whenReady().then(() => {
   });
   lanManager = lan;
   void lan.init();
+
+  // Secure updates (Phase 3). Customer builds: disabled (no production release key). Development
+  // trust only with PHARMAPRO_UPDATE_TRUST=development + a public trust file (update-config.ts).
+  {
+    const db = database.db;
+    const lanRef = lan;
+    const lic = licenseService;
+    const { config, warning } = loadUpdateConfig(process.env, join(userData, 'updates'));
+    if (warning) console.warn(`[updates] ${warning}`);
+    const installed = () => {
+      const topo = lanRef.topology();
+      const counters = db
+        ? Number(
+            (
+              db
+                .prepare(
+                  "SELECT COUNT(*) AS n FROM counters WHERE status = 'active' AND kind = 'client'",
+                )
+                .get() as { n: number } | undefined
+            )?.n ?? 0,
+          )
+        : 0;
+      return {
+        version: app.getVersion(),
+        schemaVersion: (() => {
+          const st = database?.status();
+          return st && 'schemaVersion' in st ? st.schemaVersion : 0;
+        })(),
+        deviceId: lic.deviceId(),
+        channel: (['internal', 'pilot', 'stable'].includes(
+          process.env['PHARMAPRO_UPDATE_CHANNEL'] ?? '',
+        )
+          ? process.env['PHARMAPRO_UPDATE_CHANNEL']
+          : 'internal') as 'internal' | 'pilot' | 'stable',
+        role: (topo.isMainCounter ? 'main' : 'standalone') as 'main' | 'standalone',
+        // Every counter speaks exactly this build's LAN protocol (client.ts enforces equality).
+        counterProtocols: Array.from({ length: topo.isMainCounter ? counters : 0 }, () => ({
+          min: PROTOCOL_VERSION,
+          max: PROTOCOL_VERSION,
+        })),
+      };
+    };
+    const svc = new UpdateService({
+      db: db!,
+      config,
+      installed,
+      fetch: async (url) => {
+        const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(600_000) });
+        return {
+          ok: r.ok,
+          status: r.status,
+          json: () => r.json() as Promise<unknown>,
+          bytes: async () => new Uint8Array(await r.arrayBuffer()),
+        };
+      },
+      checkPublisher: checkAuthenticode,
+      maintenance: () => ({
+        // Sale completion is one synchronous SQLite transaction in this process, so it can never
+        // interleave with this call; unfinished bills are drafts and survive the restart.
+        paymentInProgress: false,
+        printsInProgress: db
+          ? Number(
+              (
+                db
+                  .prepare("SELECT COUNT(*) AS n FROM print_jobs WHERE status = 'processing'")
+                  .get() as { n: number } | undefined
+              )?.n ?? 0,
+            )
+          : 0,
+        ...lanRef.topology(),
+        maintenanceApproved: false,
+      }),
+      backup: async () => {
+        try {
+          const b = await backupService!.backupNow('pre-upgrade', null);
+          return { ok: true, detail: `backup ${b.file}` };
+        } catch (e) {
+          return { ok: false, detail: e instanceof Error ? e.message : String(e) };
+        }
+      },
+      // Same NSIS installer (same appId and upgrade GUID); it closes this app and upgrades in place.
+      launchInstaller: (file) => {
+        spawn(file, ['--updated'], { detached: true, stdio: 'ignore' }).unref();
+        setTimeout(() => app.quit(), 500);
+      },
+      now: () => new Date(),
+    });
+    if (db) svc.confirmAfterRestart(app.getVersion());
+    updates = new UpdatesController(svc, {
+      installed,
+      warning,
+      chooseInstaller: async () => {
+        const r = await dialog.showOpenDialog({
+          title: 'Choose the PharmaPro update installer',
+          filters: [{ name: 'PharmaPro installer', extensions: ['exe'] }],
+          properties: ['openFile'],
+        });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      },
+    });
+  }
   // Background upload; never blocks checkout. Starts only if this computer is paired.
   syncEngine?.start();
   // Scheduled local backups (first check two minutes after start, then every five minutes).

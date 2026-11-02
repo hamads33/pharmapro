@@ -120,17 +120,49 @@ describe('offer decision', () => {
       reason: 'database_newer_than_release',
     });
   });
-  it('a LAN counter waits until its main counter speaks the new protocol', () => {
-    const m = manifest({ protocol: { min: 2, max: 2 } });
+  it('multi-counter sequencing follows protocol compatibility, not a fixed order', () => {
+    // Compatible (protocol 1–2 overlaps a main speaking 1): a counter may update BEFORE the main.
+    const compatible = manifest({ protocol: { min: 1, max: 2 } });
     expect(
-      decideOffer(m, state({ role: 'client', mainProtocol: { min: 1, max: 1 } })),
-    ).toMatchObject({ reason: 'main_counter_first' });
-    expect(decideOffer(m, state({ role: 'client' }))).toMatchObject({
-      reason: 'main_counter_first',
+      decideOffer(compatible, state({ role: 'client', mainProtocol: { min: 1, max: 1 } })).offer,
+    ).toBe(true);
+    expect(
+      decideOffer(compatible, state({ role: 'main', counterProtocols: [{ min: 1, max: 1 }] }))
+        .offer,
+    ).toBe(true);
+    // Breaking (protocol 2 only): neither side alone; only in a coordinated window.
+    const breaking = manifest({ protocol: { min: 2, max: 2 } });
+    expect(
+      decideOffer(breaking, state({ role: 'client', mainProtocol: { min: 1, max: 1 } })),
+    ).toMatchObject({ reason: 'incompatible_with_main_counter' });
+    expect(decideOffer(breaking, state({ role: 'client' }))).toMatchObject({
+      reason: 'incompatible_with_main_counter',
     });
-    expect(decideOffer(m, state({ role: 'client', mainProtocol: { min: 1, max: 2 } })).offer).toBe(
-      true,
-    );
+    expect(
+      decideOffer(breaking, state({ role: 'main', counterProtocols: [{ min: 1, max: 1 }] })),
+    ).toMatchObject({ reason: 'needs_coordinated_window' });
+    expect(
+      decideOffer(
+        breaking,
+        state({
+          role: 'main',
+          counterProtocols: [{ min: 1, max: 1 }],
+          coordinatedWindowApproved: true,
+        }),
+      ).offer,
+    ).toBe(true);
+    expect(
+      decideOffer(
+        breaking,
+        state({
+          role: 'client',
+          mainProtocol: { min: 1, max: 1 },
+          coordinatedWindowApproved: true,
+        }),
+      ).offer,
+    ).toBe(true);
+    // A main counter with no counters is not held back.
+    expect(decideOffer(breaking, state({ role: 'main', counterProtocols: [] })).offer).toBe(true);
   });
   it('staged rollout: stable per device, roughly the configured share', () => {
     const ids = Array.from({ length: 2000 }, (_, i) => `dev_${String(i).padStart(26, '0')}`);

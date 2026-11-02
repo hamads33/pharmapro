@@ -49,6 +49,7 @@ import type { LanControl } from './lan/control';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
 import type { LicenseService } from './services/licensing/license-service';
+import type { UpdatesController } from './services/updates/updates-controller';
 
 export interface HandlerDeps {
   db: LocalDatabase | null;
@@ -68,6 +69,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** Secure updates (Phase 3); created after the backend (needs backup and LAN). */
+  updates?: () => UpdatesController | null;
   /** Built-in DRAP price list (read-only reference for product entry). */
   drap?: DrapReference;
   /** Renders HTML to an A4 PDF and saves it where the user chooses; null if cancelled. */
@@ -482,6 +485,16 @@ export function createBackend(deps: HandlerDeps): Backend {
     requestLicenseTransfer: (input, ctx) =>
       licenseManager(ctx).requestTransfer(input.licenseKey, input.reason, input.label),
     refreshLicense: (_input, ctx) => licenseManager(ctx).refresh(),
+
+    getUpdateStatus: () => need(deps.updates?.() ?? null).view(),
+    checkForUpdates: () => need(deps.updates?.() ?? null).check(),
+    downloadUpdate: () => need(deps.updates?.() ?? null).download(),
+    installUpdate: () => need(deps.updates?.() ?? null).install(),
+    verifyOfflineUpdate: () => need(deps.updates?.() ?? null).verifyOffline(),
+    openMaintenanceWindow: (input, ctx) =>
+      need(deps.updates?.() ?? null).openWindow(input.minutes, actorOf(ctx).username),
+    closeMaintenanceWindow: (_input, ctx) =>
+      need(deps.updates?.() ?? null).closeWindow(actorOf(ctx).username),
   };
 
   return {

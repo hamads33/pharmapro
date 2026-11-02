@@ -17,3 +17,4 @@ export * from './organization';
 export * from './shifts';
 export * from './reports';
 export * from './customers';
+export * from './updates';

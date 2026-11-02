@@ -777,6 +777,9 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     await releaseAllow(admin, id(request));
     return releases().resume(vactor(admin), id(request));
   });
+  post('/vendor/v1/releases/:id/verify', 'releases.manage', async (request, admin) =>
+    releases().verifyArtifact(vactor(admin), id(request)),
+  );
   post('/vendor/v1/releases/:id/withdraw', 'releases.manage', async (request, admin) => {
     const b = parse(z.object({ reason: Reason }).strict(), request.body);
     return releases().withdraw(vactor(admin), id(request), b.reason);

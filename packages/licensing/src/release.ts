@@ -158,7 +158,20 @@ export interface InstalledState {
   role: 'main' | 'client' | 'standalone';
   /** For a LAN counter: the protocol range its main counter speaks now. */
   mainProtocol?: { min: number; max: number };
+  /** For a main counter: protocol ranges of the counters registered to it. */
+  counterProtocols?: Array<{ min: number; max: number }>;
+  /**
+   * An administrator approved a coordinated maintenance window for the whole branch (main and
+   * every counter update together, while the pharmacy is closed).
+   */
+  coordinatedWindowApproved?: boolean;
 }
+
+/** Two LAN protocol ranges can talk to each other when they overlap. */
+export const protocolsCompatible = (
+  a: { min: number; max: number },
+  b: { min: number; max: number },
+) => a.min <= b.max && b.min <= a.max;
 
 export type OfferDecision =
   | { offer: true; manifest: ReleaseManifest }
@@ -172,13 +185,18 @@ export type OfferDecision =
         | 'not_in_rollout'
         | 'too_old_to_upgrade'
         | 'database_newer_than_release'
-        | 'main_counter_first';
+        | 'incompatible_with_main_counter'
+        | 'needs_coordinated_window';
     };
 
 /**
  * Whether this computer should be offered a (verified) release. Conservative: any doubt means
- * "not now". A counter (LAN client) is only offered a version whose protocol its main counter
- * already speaks, so the main counter is always updated first.
+ * "not now". Multi-counter sequencing is by protocol COMPATIBILITY, not a fixed order:
+ *  - a release whose protocol overlaps what the rest of the branch speaks may be installed on
+ *    any computer in any order (counters and main counter stay able to talk);
+ *  - a release that would break the protocol with the main counter (on a counter) or with any
+ *    registered counter (on the main counter) is only offered inside an approved coordinated
+ *    maintenance window, when the whole branch is updated together.
  */
 export function decideOffer(m: ReleaseManifest, s: InstalledState): OfferDecision {
   if (m.channel !== s.channel) return { offer: false, reason: 'wrong_channel' };
@@ -191,8 +209,14 @@ export function decideOffer(m: ReleaseManifest, s: InstalledState): OfferDecisio
     return { offer: false, reason: 'database_newer_than_release' };
   if (s.role === 'client') {
     const main = s.mainProtocol;
-    if (!main || m.protocol.min > main.max || m.protocol.max < main.min)
-      return { offer: false, reason: 'main_counter_first' };
+    // Unknown main protocol = doubt = not now (unless the whole branch is in a window).
+    if ((!main || !protocolsCompatible(m.protocol, main)) && !s.coordinatedWindowApproved)
+      return { offer: false, reason: 'incompatible_with_main_counter' };
+  }
+  if (s.role === 'main') {
+    const breaks = (s.counterProtocols ?? []).some((c) => !protocolsCompatible(m.protocol, c));
+    if (breaks && !s.coordinatedWindowApproved)
+      return { offer: false, reason: 'needs_coordinated_window' };
   }
   if (rolloutBucket(s.deviceId, m.releaseId) >= m.rollout.percent)
     return { offer: false, reason: 'not_in_rollout' };
