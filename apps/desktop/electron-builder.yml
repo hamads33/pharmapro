@@ -1,5 +1,8 @@
 # Windows installer (M4B). Reproducible build: `pnpm --filter @pharmapro/desktop dist:win`.
 # The app is fully bundled by electron-vite (main, preload, renderer); no runtime node_modules.
+# PERMANENT WINDOWS IDENTITY (docs/WINDOWS_INSTALLER_IDENTITY.md). Never change appId, nsis.guid,
+# productName, perMachine or the %APPDATA% folder name: Windows would treat the next build as a
+# different program (second Apps & Features entry, second shortcut, empty data folder).
 appId: pk.pharmapro.pos
 productName: PharmaPro POS
 copyright: PharmaPro
@@ -28,6 +31,9 @@ win:
   signAndEditExecutable: false
   verifyUpdateCodeSignature: false
 nsis:
+  # Upgrade identity = uninstall registry key. Equal to electron-builder's default for this appId
+  # (UUID v5 of the appId), pinned so a later appId edit cannot silently create a second app.
+  guid: 5eb4de3b-9a3c-5a8d-9166-d66654701095
   oneClick: false
   perMachine: false # installs for the Windows user; data stays in %APPDATA%\PharmaPro POS
   allowElevation: false

@@ -10,6 +10,8 @@ extraResources:
   - from: test-data/drap-catalog.json
     to: test-data/drap-catalog.json
 nsis:
+  # Its own permanent identity (never upgrades or replaces a real PharmaPro POS installation).
+  guid: 897de84c-1292-5d01-9801-7a9e58a305a1
   oneClick: false
   perMachine: false
   allowElevation: false

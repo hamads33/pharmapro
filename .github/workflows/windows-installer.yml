@@ -43,7 +43,7 @@ jobs:
       - name: Build shared packages
         run: pnpm --filter "./packages/**" --if-present run build
       - name: Build installer
-        run: pnpm --filter @pharmapro/desktop dist:win
+        run: pnpm --filter @pharmapro/desktop dist:win -- -c.extraMetadata.version=0.1.${{ github.run_number }}
       - name: Checksum
         shell: pwsh
         run: |
@@ -76,7 +76,7 @@ jobs:
       - name: Build shared packages
         run: pnpm --filter "./packages/**" --if-present run build
       - name: Build test-data installer
-        run: pnpm --filter @pharmapro/desktop dist:win:test-data
+        run: pnpm --filter @pharmapro/desktop dist:win:test-data -- -c.extraMetadata.version=0.1.${{ github.run_number }}
       - name: Checksum
         shell: pwsh
         run: |
