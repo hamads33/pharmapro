@@ -19,6 +19,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { Kbd } from '../../components/Kbd';
 import { useAuth } from '../../lib/auth';
+import { useIpcQuery } from '../../lib/useIpcQuery';
 import { call } from '../../lib/bridge';
 import { cx } from '../../lib/cx';
 import { productTitle } from './cart';
@@ -67,6 +68,13 @@ export function CheckoutPage({
   const [highlight, setHighlight] = useState(0);
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Feedback>(null);
+  // Confirmations fade after ~2.5 s so they never sit beside an unrelated search answer;
+  // warnings stay until the next action.
+  useEffect(() => {
+    if (feedback?.tone !== 'ok') return;
+    const t = window.setTimeout(() => setFeedback((f) => (f === feedback ? null : f)), 2500);
+    return () => window.clearTimeout(t);
+  }, [feedback]);
   const [requestedMode, setMode] = useState<PanelMode>('bill');
   const [flashLineId, setFlashLineId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -347,8 +355,9 @@ export function CheckoutPage({
           <div aria-live="polite" className="mt-2 min-h-8">
             {feedback && (
               <p
+                key={feedback.message}
                 className={cx(
-                  'inline-flex max-w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium',
+                  'inline-flex max-w-full animate-toast-in items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium',
                   feedback.tone === 'ok' ? 'bg-ok-50 text-ok-700' : 'bg-warn-50 text-warn-700',
                 )}
               >
@@ -363,7 +372,12 @@ export function CheckoutPage({
           </div>
         </div>
 
-        <div className="mx-5 mb-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md">
+        <div
+          className={cx(
+            'mx-5 mb-5 flex min-h-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md',
+            outcome?.kind !== 'no_results' && 'flex-1',
+          )}
+        >
           {outcome?.kind === 'results' && (
             <>
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-muted px-4 text-xs text-ink-subtle">
@@ -407,18 +421,43 @@ export function CheckoutPage({
               catalogSize={outcome?.kind === 'idle' ? outcome.catalogSize : null}
               isAdmin={isAdmin}
               onManageProducts={onManageProducts}
+              onPick={(name) => {
+                typedSince.current += 1;
+                showingScanAnswer.current = false;
+                setQuery(name);
+                setHighlight(0);
+                searchRef.current?.focus();
+              }}
             />
           )}
 
           {outcome?.kind === 'no_results' && (
-            <EmptyState
-              icon={<Search aria-hidden />}
-              title={`No medicine matches “${outcome.query}”`}
-              className="flex-1"
-            >
-              Check the spelling, or search by generic name or strength. Unknown items are never
-              added automatically.
-            </EmptyState>
+            <div className="flex items-start gap-3 px-5 py-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-ink-subtle">
+                <Search aria-hidden className="size-4" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-ink">
+                  No medicine matches “{outcome.query}”
+                </p>
+                <p className="mt-0.5 text-[13px] text-ink-muted">
+                  Check the spelling or try the generic name. Unknown items are never added.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  showingScanAnswer.current = false;
+                  setQuery('');
+                  setLookup(null);
+                  setFeedback({ tone: 'warn', message: 'Type the generic name, e.g. paracetamol' });
+                  searchRef.current?.focus();
+                }}
+              >
+                Search by generic name
+              </Button>
+            </div>
           )}
 
           {outcome?.kind === 'barcode_match' && (
@@ -598,11 +637,15 @@ function IdleState({
   catalogSize,
   isAdmin,
   onManageProducts,
+  onPick,
 }: {
   catalogSize: number | null;
   isAdmin: boolean;
   onManageProducts: () => void;
+  onPick: (name: string) => void;
 }) {
+  // Read-only: this month's best sellers and stock alerts from the existing reports overview.
+  const overview = useIpcQuery('getReportsOverview', { period: 'month' });
   if (catalogSize === 0) {
     return (
       <EmptyState
@@ -623,20 +666,103 @@ function IdleState({
       </EmptyState>
     );
   }
+  const picks = overview.data?.topProducts.slice(0, 8) ?? [];
+  const stock = overview.data?.stock;
+  const alerts = stock
+    ? [
+        {
+          n: stock.expiredBatches,
+          label: ['expired batch', 'expired batches'],
+          tone: 'danger' as const,
+        },
+        {
+          n: stock.nearExpiryBatches,
+          label: ['batch near expiry', 'batches near expiry'],
+          tone: 'warn' as const,
+        },
+        {
+          n: stock.lowStock,
+          label: ['product low on stock', 'products low on stock'],
+          tone: 'warn' as const,
+        },
+      ].filter((a) => a.n > 0)
+    : [];
+  const plural = (n: number, w: string[]) =>
+    `${n.toLocaleString('en-US')} ${n === 1 ? w[0] : w[1]}`;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 text-center">
-      <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-accent-50 text-accent-700">
-        <PackageSearch aria-hidden className="size-6" />
+    <div className="flex flex-1 flex-col overflow-y-auto p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 items-center justify-center rounded-lg bg-accent-50 text-accent-700">
+          <PackageSearch aria-hidden className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-ink">Ready for the next item</p>
+          <p className="text-[13px] text-ink-muted">
+            Scan a pack or type a brand or generic name
+            {catalogSize !== null && (
+              <span className="tabular">
+                {' '}
+                · {catalogSize.toLocaleString('en-US')} active{' '}
+                {catalogSize === 1 ? 'product' : 'products'}
+              </span>
+            )}
+          </p>
+        </div>
       </div>
-      <p className="text-base font-semibold text-ink">Ready for the next item</p>
-      <p className="mt-1 max-w-md text-sm text-ink-subtle">
-        Scan the pack barcode, or type part of a brand or generic name. Results show strength, form,
-        selling unit, price and stock warnings.
-      </p>
-      {catalogSize !== null && (
-        <p className="mt-3 text-xs text-ink-subtle tabular">
-          {catalogSize.toLocaleString('en-US')} active {catalogSize === 1 ? 'product' : 'products'}{' '}
-          in the catalog
+
+      {alerts.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-xs font-medium tracking-wide text-ink-subtle uppercase">
+            Stock alerts
+          </h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {alerts.map((a) => (
+              <li
+                key={a.label[0]}
+                className={cx(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium',
+                  a.tone === 'danger' ? 'bg-danger-50 text-danger-700' : 'bg-warn-50 text-warn-700',
+                )}
+              >
+                <TriangleAlert aria-hidden className="size-3.5" strokeWidth={1.75} />
+                <span className="tabular">{plural(a.n, a.label)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {picks.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-xs font-medium tracking-wide text-ink-subtle uppercase">
+            Quick picks · best sellers this month
+          </h3>
+          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
+            {picks.map((p) => (
+              <li key={p.productId}>
+                <button
+                  type="button"
+                  onClick={() => onPick(p.name)}
+                  className="flex w-full flex-col items-start rounded-lg border border-line px-3 py-2.5 text-left transition-[border-color,background-color] duration-150 ease-out hover:border-accent-200 hover:bg-accent-50"
+                >
+                  <span className="w-full truncate text-sm font-medium text-ink">{p.name}</span>
+                  <span className="w-full truncate text-xs text-ink-subtle">
+                    {p.genericName ?? '—'} ·{' '}
+                    <span className="tabular">
+                      {p.onHandBase.toLocaleString('en-US')} {p.basePlural}
+                    </span>{' '}
+                    in stock
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {picks.length === 0 && alerts.length === 0 && (
+        <p className="mt-5 text-[13px] text-ink-subtle">
+          Best sellers and stock alerts appear here once sales are recorded.
         </p>
       )}
     </div>

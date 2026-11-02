@@ -33,11 +33,11 @@ for (const size of SIZES) {
       document.getAnimations().every((a) => a.playState !== 'running'),
     );
 
-    // Shell proportions (2026 redesign): 64px top bar, 80px floating icon rail (68px + 12px
-    // inset) with named buttons, 28px footer.
-    expect((await box(page, 'header')).height).toBe(64);
-    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(80);
-    expect((await box(page, 'footer >> nth=-1')).height).toBe(28);
+    // Shell proportions (premium redesign, Nov 2026): 56px top bar, 64px light icon rail with
+    // named buttons, 32px footer.
+    expect((await box(page, 'header')).height).toBe(56);
+    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(64);
+    expect((await box(page, 'footer >> nth=-1')).height).toBe(32);
     for (const label of [
       'Checkout',
       'Sales',
@@ -57,9 +57,9 @@ for (const size of SIZES) {
       ).toBeVisible();
     }
 
-    // Scan field is the dominant control (56px), cart panel keeps its clamp(22rem, 36%, 32rem) width.
+    // Scan field is the dominant control (52px), cart panel keeps its clamp(22rem, 36%, 32rem) width.
     const field = await box(page, 'div:has(> #medicine-search)');
-    expect(field.height).toBe(56);
+    expect(field.height).toBe(52);
     const cart = await box(page, 'aside[aria-label="Current bill"]');
     const main = await box(page, 'main');
     expect(cart.width).toBeGreaterThanOrEqual(352);
@@ -100,7 +100,7 @@ for (const size of SIZES) {
       10,
     );
     const pay = await box(page, 'button:has-text("Review payment")');
-    expect(pay.y + pay.height).toBeLessThanOrEqual(size.height - 28);
+    expect(pay.y + pay.height).toBeLessThanOrEqual(size.height - 32);
     await expect(page.getByText('Total', { exact: true })).toBeInViewport();
     expect(
       await page.evaluate(

@@ -53,9 +53,17 @@ export const SECONDARY_NAV: NavItem[] = [
 
 export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
 
+/** Sidebar groups (Sales / Inventory / Reports / System), separated by dividers. */
+const GROUPS: Array<{ label: string; items: PageId[] }> = [
+  { label: 'Sales', items: ['checkout', 'sales', 'returns', 'customers'] },
+  { label: 'Inventory', items: ['products', 'inventory', 'purchases', 'suppliers'] },
+  { label: 'Reports', items: ['reports'] },
+];
+const byId = new Map(ALL_NAV.map((n) => [n.id, n]));
+
 /**
- * Floating dark icon rail (2026 redesign). Labels stay readable: each button carries its name for
- * screen readers and a hover tooltip, and the active page is a white tile.
+ * Light icon rail. Every button has its name for screen readers and a hover/focus tooltip; the
+ * active page is an accent pill with an accent icon and a leading indicator bar.
  */
 export function NavigationRail({
   current,
@@ -71,7 +79,13 @@ export function NavigationRail({
     const active = item.id === current;
     const Icon = item.icon;
     return (
-      <li key={item.id}>
+      <li key={item.id} className="relative">
+        {active && (
+          <span
+            aria-hidden
+            className="absolute top-2 bottom-2 -left-2 w-[3px] rounded-r-full bg-accent-600"
+          />
+        )}
         <button
           type="button"
           onClick={() => onNavigate(item.id)}
@@ -79,19 +93,19 @@ export function NavigationRail({
           aria-label={item.label}
           title={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
           className={cx(
-            'group relative mx-auto flex size-11 items-center justify-center rounded-[14px] transition-all',
+            'group relative mx-auto flex size-10 items-center justify-center rounded-lg transition-colors duration-150 ease-out',
             active
-              ? 'bg-white text-night shadow-md'
-              : 'text-white/60 hover:bg-white/10 hover:text-white',
+              ? 'bg-accent-50 text-accent-700'
+              : 'text-ink-subtle hover:bg-surface-sunken hover:text-ink',
           )}
         >
-          <Icon aria-hidden className="size-[1.2rem]" strokeWidth={active ? 2.25 : 1.75} />
+          <Icon aria-hidden className="size-5" strokeWidth={1.5} />
           <span
             aria-hidden
-            className="pointer-events-none absolute left-full z-20 ml-3 hidden rounded-lg bg-night px-2.5 py-1 text-xs font-medium whitespace-nowrap text-white shadow-lg group-hover:block"
+            className="pointer-events-none absolute left-full z-30 ml-3 hidden items-center gap-1.5 rounded-md bg-ink px-2.5 py-1 text-xs font-medium whitespace-nowrap text-surface shadow-lg group-hover:flex group-focus-visible:flex"
           >
             {item.label}
-            {item.shortcut ? <span className="ml-1.5 text-white/50">{item.shortcut}</span> : null}
+            {item.shortcut ? <span className="opacity-60">{item.shortcut}</span> : null}
           </span>
         </button>
       </li>
@@ -99,21 +113,38 @@ export function NavigationRail({
   };
 
   return (
-    <nav aria-label="Main" className="flex shrink-0 flex-col py-3 pl-3">
-      <div className="flex w-[4.25rem] flex-1 flex-col justify-between rounded-[22px] bg-night py-3 shadow-lg">
+    <nav aria-label="Main" className="flex shrink-0 flex-col">
+      <div className="flex w-16 flex-1 flex-col justify-between border-r border-line bg-surface py-3">
         <div>
-          <div className="mx-auto mb-4 flex size-11 items-center justify-center overflow-hidden rounded-[14px] bg-white/10">
+          <div className="mx-auto mb-3 flex size-10 items-center justify-center overflow-hidden rounded-lg bg-accent-600 text-white">
             {logo ? (
               <img src={logo} alt="" className="size-full object-cover" />
             ) : (
-              <span aria-hidden className="text-lg font-semibold text-white">
-                ✳
-              </span>
+              <svg
+                aria-hidden
+                viewBox="0 0 20 20"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              >
+                <path d="M10 4v12M4 10h12" />
+              </svg>
             )}
           </div>
-          <ul className="space-y-1.5">{PRIMARY_NAV.map(renderItem)}</ul>
+          {GROUPS.map((g, i) => (
+            <div key={g.label}>
+              {i > 0 && <div aria-hidden className="mx-auto my-2.5 h-px w-8 bg-line" />}
+              <ul aria-label={g.label} className="space-y-1">
+                {g.items.map((id) => renderItem(byId.get(id)!))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <ul className="space-y-1.5 pt-3">{SECONDARY_NAV.map(renderItem)}</ul>
+        <ul aria-label="System" className="space-y-1 border-t border-line pt-3">
+          {SECONDARY_NAV.map(renderItem)}
+        </ul>
       </div>
     </nav>
   );

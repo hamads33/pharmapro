@@ -1,82 +1,151 @@
 /*
- * PharmaPro design tokens. White canvas (as the Dribbble reference), hairline-outlined white cards, dark chrome and a lavender accent (2026 redesign);
- * the accent follows the pharmacy's brand colour.
+ * PharmaPro design tokens (premium redesign): near-white canvas, white surfaces with hairline
+ * depth, slate neutrals, one pharmacy-teal accent (follows the pharmacy's brand colour), dark mode.
  * Consumed by apps through Tailwind v4 (`@import '@pharmapro/ui/theme.css'`).
- * Plus Jakarta Sans (display and text) and Inter (fallback) are bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
+ * Inter is bundled locally (SIL OFL 1.1) so the offline desktop never fetches fonts.
  */
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/plus-jakarta-sans';
 
 @theme {
-  --font-sans:
-    'Plus Jakarta Sans Variable', 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  /* Neutrals: white canvas, hairline-outlined white cards, near-black ink (2026 redesign). */
-  --color-canvas: #ffffff;
+  /* Neutrals (slate). Body text ink-muted on surface = 10.4:1, ink-subtle = 7.6:1 (WCAG AA+). */
+  --color-canvas: #f7f8fa;
   --color-surface: #ffffff;
-  --color-surface-muted: #f6f6f8;
-  --color-surface-sunken: #efeff3;
-  --color-line: #ebebf0;
-  --color-line-strong: #d6d6de;
-  --color-ink: #141418;
-  --color-ink-muted: #4a4a55;
-  --color-ink-subtle: #6b6b78;
-  --color-ink-disabled: #9a9aa6;
-  /* The dark chrome (sidebar, primary actions, dark stat cards). */
-  --color-night: #18181c;
-  --color-night-soft: #26262c;
+  --color-surface-muted: #f8fafc;
+  --color-surface-sunken: #f1f4f8;
+  --color-line: #e8ebf0;
+  --color-line-strong: #d5dae2;
+  --color-ink: #0f172a;
+  --color-ink-muted: #334155;
+  --color-ink-subtle: #475569;
+  --color-ink-disabled: #94a3b8;
+  /* Dark chrome for dark stat cards; softened slate rather than black. */
+  --color-night: #1e293b;
+  --color-night-soft: #334155;
 
-  /* Accent: lavender-violet. 600 on white = 5.3:1, 700 = 7.0:1 (WCAG AA). Overridden at run time
-     by the pharmacy's own brand colour (Settings › Branding). */
-  --color-accent-50: #f4f2fd;
-  --color-accent-100: #e8e4fb;
-  --color-accent-200: #d0c9f5;
-  --color-accent-500: #8b7fd6;
-  --color-accent-600: #6a5bc4;
-  --color-accent-700: #5546a8;
-  --color-accent-800: #43378a;
+  /* Brand accent: pharmacy teal. 600 on white = 5.5:1, 700 = 7.6:1 (WCAG AA). Overridden at run
+     time by the pharmacy's own brand colour (Settings › Branding). */
+  --color-accent-50: #effcf9;
+  --color-accent-100: #ccf5ec;
+  --color-accent-200: #99e9da;
+  --color-accent-500: #14b8a6;
+  --color-accent-600: #0f766e;
+  --color-accent-700: #115e59;
+  --color-accent-800: #134e4a;
 
   /* Semantic status colours. Always paired with text/icon, never colour alone. */
-  --color-ok-50: #edf9f1;
-  --color-ok-200: #b5e3c6;
+  --color-ok-50: #ecfdf3;
+  --color-ok-200: #abefc6;
   --color-ok-600: #15803d;
-  --color-ok-700: #126b34;
-  --color-warn-50: #fff7ea;
-  --color-warn-200: #f8dca6;
-  --color-warn-600: #b45309;
-  --color-warn-700: #92400e;
-  --color-danger-50: #fef2f2;
-  --color-danger-200: #f5c2c2;
-  --color-danger-600: #c0262d;
-  --color-danger-700: #991b1b;
-  --color-info-50: #eef4ff;
+  --color-ok-700: #166534;
+  --color-warn-50: #fffaeb;
+  --color-warn-200: #fedf89;
+  --color-warn-600: #b54708;
+  --color-warn-700: #93370d;
+  --color-danger-50: #fef3f2;
+  --color-danger-200: #fecdca;
+  --color-danger-600: #c4320a;
+  --color-danger-700: #9a2a0c;
+  --color-info-50: #eff6ff;
   --color-info-600: #1d4ed8;
 
-  /* Preview marker: amber-violet so it is never mistaken for an error or success state. */
   --color-preview-50: #f5f3ff;
   --color-preview-200: #ddd6fe;
   --color-preview-600: #6d28d9;
   --color-preview-700: #5b21b6;
 
+  /* 8px inputs/buttons, 12px cards, 14px panels. */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-2xl: 24px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
 
-  --shadow-xs: 0 1px 0 rgb(20 20 24 / 0.03);
-  --shadow-sm: 0 1px 2px rgb(20 20 24 / 0.05);
-  --shadow-md: 0 0 0 1px rgb(20 20 24 / 0.07), 0 4px 16px rgb(20 20 24 / 0.04);
-  --shadow-lg: 0 24px 60px rgb(20 20 24 / 0.16), 0 4px 12px rgb(20 20 24 / 0.06);
+  /* Soft layered depth with a 1px hairline, never heavy borders. */
+  --shadow-xs: 0 1px 0 rgb(15 23 42 / 0.03);
+  --shadow-sm: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-md:
+    0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
+  --shadow-lg:
+    0 0 0 1px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.12), 0 4px 8px rgb(15 23 42 / 0.04);
 
+  /* Type scale 12/13/14/16/20/28/40. */
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-toast-in: toast-in 180ms var(--ease-out);
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Dark mode: same token names, own values (Settings › Appearance; 'system' follows Windows). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #0b1220;
+  --color-surface: #111a2b;
+  --color-surface-muted: #152034;
+  --color-surface-sunken: #1a263c;
+  --color-line: #233047;
+  --color-line-strong: #31405b;
+  --color-ink: #e8edf5;
+  --color-ink-muted: #c4cedc;
+  --color-ink-subtle: #9aa8bc;
+  --color-ink-disabled: #64748b;
+  --color-night: #0f172a;
+  --color-night-soft: #1e293b;
+  --color-accent-50: #0b2b29;
+  --color-accent-100: #11403c;
+  --color-accent-200: #1a5c56;
+  --color-accent-500: #2dd4bf;
+  --color-accent-600: #2dd4bf;
+  --color-accent-700: #5eead4;
+  --color-accent-800: #99f6e4;
+  --color-ok-50: #0c2a1a;
+  --color-ok-200: #1f5a39;
+  --color-ok-600: #4ade80;
+  --color-ok-700: #86efac;
+  --color-warn-50: #2e2109;
+  --color-warn-200: #6b4a12;
+  --color-warn-600: #fbbf24;
+  --color-warn-700: #fcd34d;
+  --color-danger-50: #321313;
+  --color-danger-200: #6e2525;
+  --color-danger-600: #f87171;
+  --color-danger-700: #fca5a5;
+  --color-info-50: #0f1d3a;
+  --color-info-600: #93b4ff;
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-md: 0 0 0 1px rgb(255 255 255 / 0.07), 0 4px 12px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
   html {
     color-scheme: light;
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     font-feature-settings: 'cv11', 'ss01';

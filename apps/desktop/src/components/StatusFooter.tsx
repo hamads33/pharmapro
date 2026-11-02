@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format';
-import { Database } from 'lucide-react';
+import { Kbd } from './Kbd';
 import type { AppInfo, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contracts';
 import type { Loadable } from '../lib/useSystemStatus';
 import { StatusDot } from './StatusIndicator';
@@ -24,7 +24,7 @@ export function StatusFooter({
         : database.value.state === 'ready'
           ? {
               state: 'ready' as const,
-              text: `Local database ready · schema v${database.value.schemaVersion}`,
+              text: `Offline ready · schema v${database.value.schemaVersion}`,
             }
           : database.value.state === 'remote'
             ? {
@@ -33,37 +33,32 @@ export function StatusFooter({
               }
             : { state: 'error' as const, text: database.value.message };
 
-  const lastSync =
-    sync.state === 'loaded'
-      ? sync.value.lastSuccessAt
-        ? `Last sync ${formatDateTime(sync.value.lastSuccessAt)} · ${(sync.value.pendingEvents ?? 0).toLocaleString('en-US')} waiting`
-        : sync.value.connection
-          ? 'Cloud sync paired · not synced yet'
-          : 'Cloud sync not set up · never synced'
-      : 'Cloud sync status unavailable';
-
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-4 text-xs text-ink-subtle">
-      <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
-        <span aria-hidden className="size-2 rounded-full bg-ok-600" />
-        Offline cash sales on · receipts print after each sale is saved
-      </span>
-      <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="db-status">
-        <Database aria-hidden className="size-3.5" />
+    <footer className="flex h-8 shrink-0 items-center gap-5 border-t border-line bg-surface px-4 text-xs text-ink-muted">
+      <span
+        className="inline-flex min-w-0 items-center gap-1.5"
+        data-testid="db-status"
+        title={
+          sync.state === 'loaded'
+            ? sync.value.lastSuccessAt
+              ? `Last cloud sync ${formatDateTime(sync.value.lastSuccessAt)}`
+              : 'Cloud sync not set up. Sales work fully offline.'
+            : undefined
+        }
+      >
         <StatusDot state={db.state} className="size-2" />
         <span className="truncate">{db.text}</span>
       </span>
       <BranchConnectionChip />
-      <span className="ml-auto hidden truncate lg:inline">{lastSync}</span>
-      <span className="hidden tabular xl:inline">
+      <span className="ml-auto tabular">
         {app.state === 'loaded' ? `v${app.value.appVersion}` : ''}
       </span>
       <button
         type="button"
         onClick={onShowShortcuts}
-        className="rounded px-1 font-medium text-ink-muted hover:text-ink"
+        className="inline-flex items-center gap-1 rounded px-1 font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
       >
-        F1 Shortcuts
+        <Kbd>F1</Kbd> Shortcuts
       </button>
     </footer>
   );

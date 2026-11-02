@@ -28,7 +28,7 @@ export const MedicineSearch = forwardRef<
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <label htmlFor="medicine-search" className="text-[13px] font-semibold text-ink-muted">
+        <label htmlFor="medicine-search" className="text-[13px] font-medium text-ink-muted">
           Scan barcode or search medicine
         </label>
         <span
@@ -62,13 +62,16 @@ export const MedicineSearch = forwardRef<
       </div>
       <div
         className={cx(
-          'flex h-14 items-center gap-3 rounded-xl border bg-surface px-4 shadow-sm transition-shadow',
-          focused ? 'border-accent-600 ring-4 ring-accent-100' : 'border-line-strong',
+          'flex h-[52px] items-center gap-3 rounded-lg border bg-surface px-4 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out',
+          focused
+            ? 'border-accent-600 ring-[3px] ring-accent-100'
+            : 'border-line-strong hover:border-ink-disabled',
         )}
       >
         <ScanBarcode
           aria-hidden
-          className={cx('size-6 shrink-0', focused ? 'text-accent-600' : 'text-ink-subtle')}
+          strokeWidth={1.5}
+          className={cx('size-5 shrink-0', focused ? 'text-accent-600' : 'text-ink-subtle')}
         />
         <input
           ref={ref}
@@ -88,7 +91,7 @@ export const MedicineSearch = forwardRef<
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="h-full min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-disabled focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-ink placeholder:font-normal placeholder:text-ink-subtle focus:outline-none"
         />
         {value ? (
           <button
@@ -104,7 +107,7 @@ export const MedicineSearch = forwardRef<
       </div>
       <p
         id="medicine-search-hint"
-        className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle"
+        className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-subtle"
       >
         <span className="inline-flex items-center gap-1">
           <Kbd>↑</Kbd>

@@ -57,6 +57,7 @@ describe('IPC registration', () => {
 /** Minimal valid-looking inputs so the access check (not validation) decides the outcome. */
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
+  openMaintenanceWindow: { minutes: 60 },
   getReportsOverview: { period: 'month' },
   exportDocument: { kind: 'sales' },
   searchDrapList: { query: 'panadol' },

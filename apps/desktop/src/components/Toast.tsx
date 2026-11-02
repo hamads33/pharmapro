@@ -37,14 +37,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastItem({ toast, onDone }: { toast: Toast; onDone: () => void }) {
   useEffect(() => {
-    const id = window.setTimeout(onDone, 5000);
+    const id = window.setTimeout(onDone, toast.tone === 'ok' ? 2000 : 5000);
     return () => window.clearTimeout(id);
-  }, [onDone]);
+  }, [onDone, toast.tone]);
   return (
     <div
       role="status"
       className={cx(
-        'pointer-events-auto flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-md',
+        'pointer-events-auto flex animate-toast-in items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-lg',
         toast.tone === 'ok'
           ? 'border-ok-600/30 bg-surface text-ink'
           : 'border-warn-200 bg-warn-50 text-warn-700',

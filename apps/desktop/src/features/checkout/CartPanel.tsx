@@ -84,7 +84,7 @@ export function CartPanel({
   return (
     <aside
       aria-label="Current bill"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md @container"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md @container"
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
         {mode === 'bill' ? (
@@ -204,33 +204,35 @@ function BillTotals({
   onPay: () => void;
 }) {
   return (
-    <footer className="shrink-0 border-t border-line bg-surface-muted px-4 pt-3 pb-4">
-      <dl className="space-y-1 text-[13px]">
+    <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
+      <dl className="space-y-1 text-sm">
         <div className="flex items-center justify-between">
           <dt className="text-ink-muted">
-            Subtotal{unitCount > 0 && <span className="text-ink-subtle"> · {unitCount} units</span>}
+            Subtotal
+            {unitCount > 0 && (
+              <span className="text-ink-subtle tabular">
+                {' '}
+                · {unitCount.toLocaleString('en-US')} {unitCount === 1 ? 'unit' : 'units'}
+              </span>
+            )}
           </dt>
           <dd>
             <MoneyAmount value={subtotal} className="font-medium text-ink" />
           </dd>
         </div>
-        <div className="flex items-center justify-between">
-          <dt className="text-ink-muted">Discount / tax</dt>
-          <dd className="text-ink-subtle">Not configured</dd>
-        </div>
       </dl>
-      <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2">
-        <span className="text-[15px] font-semibold text-ink">Total</span>
+      <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
+        <span className="text-base font-semibold text-ink">Total</span>
         <MoneyAmount
           value={total}
-          className="text-[28px] leading-9 font-bold tracking-tight text-ink"
-          symbolClassName="text-base text-ink-muted"
+          className="text-[2.5rem] leading-none font-semibold tracking-tight text-ink"
+          symbolClassName="text-xl text-ink-subtle"
         />
       </div>
       <Button
         variant="primary"
         size="xl"
-        className="mt-3 w-full"
+        className="mt-4 w-full"
         disabled={empty}
         onClick={onPay}
         icon={<Banknote aria-hidden className="size-5" />}
@@ -483,7 +485,7 @@ function PaymentPanel({
         </div>
       </div>
 
-      <footer className="shrink-0 border-t border-line bg-surface-muted px-4 pt-3 pb-4">
+      <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
         <div
           className={cx(
             'mb-3 flex items-baseline justify-between rounded-lg px-4 py-2.5',
@@ -563,7 +565,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
   return (
     <aside
       aria-label="Sale completed"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[22px] bg-surface shadow-md"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-md"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
         <CircleCheck aria-hidden className="size-5 text-ok-600" />
@@ -606,7 +608,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
           )}
         </div>
       </div>
-      <footer className="shrink-0 border-t border-line bg-surface-muted px-4 pt-3 pb-4">
+      <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-4">
         <Button
           variant="primary"
           size="xl"

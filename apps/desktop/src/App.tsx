@@ -213,6 +213,10 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         onOpenSync={() => setPage('sync')}
         onShowShortcuts={() => setShortcutsOpen(true)}
         onLock={() => void lock()}
+        onOpenProfile={() => {
+          setSettingsSection('profile');
+          setPage('settings');
+        }}
       />
       {license.status && (
         <LicenseBanner

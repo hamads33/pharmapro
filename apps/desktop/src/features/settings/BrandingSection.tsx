@@ -8,8 +8,8 @@ import { call } from '../../lib/bridge';
 import { accentScale, applyAccent, useBranding } from '../../lib/branding';
 
 const PRESETS = [
+  '#0f766e',
   '#6a5bc4',
-  '#0e766b',
   '#1d4ed8',
   '#be185d',
   '#c2410c',
@@ -117,7 +117,7 @@ function BrandingForm() {
               <label className="ml-2 inline-flex items-center gap-2">
                 <input
                   type="color"
-                  value={form.accentHex ?? '#6a5bc4'}
+                  value={form.accentHex ?? '#0f766e'}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, accentHex: e.target.value.toLowerCase() }))
                   }

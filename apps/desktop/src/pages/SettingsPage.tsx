@@ -37,6 +37,7 @@ import {
   PrinterSection,
   ReceiptLayoutSection,
 } from '../features/settings/PrintingSections';
+import { AppearanceSection } from '../features/settings/AppearanceSection';
 import { UpdatesSection } from '../features/settings/UpdatesSection';
 import { BackupSection, ReadinessChecklist } from '../features/settings/BackupSections';
 import { OrganizationSection } from '../features/settings/OrganizationSection';
@@ -68,7 +69,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'shift', label: 'Shift & cash drawer', icon: Wallet },
   { id: 'organization', label: 'Organization & branch', icon: Network },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
-  { id: 'branding', label: 'Branding', icon: Palette },
+  { id: 'branding', label: 'Appearance & branding', icon: Palette },
   { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
@@ -147,7 +148,12 @@ export function SettingsPage({
             {section === 'backup' && <BackupSection />}
             {section === 'shift' && <ShiftSection />}
             {section === 'organization' && <OrganizationSection />}
-            {section === 'branding' && <BrandingSection />}
+            {section === 'branding' && (
+              <>
+                <AppearanceSection />
+                <BrandingSection />
+              </>
+            )}
             {section === 'updates' && <UpdatesSection />}
             {section === 'license' && <LicenseSection onChanged={onLicenseChanged} />}
             {section === 'about' && (
