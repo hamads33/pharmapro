@@ -1,0 +1,9 @@
+{
+  "freshRows": 20920,
+  "duplicateFreshRows": 0,
+  "unchanged": 20770,
+  "newPriceObservations": 74,
+  "newRecords": 7,
+  "ambiguous": 69,
+  "bundlePacksNotSeenInFreshPass": 937
+}
