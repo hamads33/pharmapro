@@ -8,18 +8,20 @@
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "node scripts/build-reference.mjs && electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
-    "test:e2e": "electron-vite build && playwright test",
-    "dist:win": "electron-vite build && electron-builder --win nsis --x64 --publish never",
-    "dist:win:test-data": "electron-vite build && electron-builder --config electron-builder.test-data.yml --win nsis --x64 --publish never"
+    "test:e2e": "node scripts/build-reference.mjs && electron-vite build && playwright test",
+    "dist:win": "node scripts/build-reference.mjs && electron-vite build && electron-builder --win nsis --x64 --publish never",
+    "dist:win:test-data": "node scripts/build-reference.mjs && electron-vite build && electron-builder --config electron-builder.test-data.yml --win nsis --x64 --publish never",
+    "reference:bundle": "node scripts/build-reference.mjs"
   },
   "devDependencies": {
     "@pharmapro/contracts": "workspace:*",
     "@pharmapro/domain": "workspace:*",
     "@pharmapro/licensing": "workspace:*",
+    "@pharmapro/reference-catalogue": "workspace:*",
     "@pharmapro/ui": "workspace:*",
     "@playwright/test": "1.56.1",
     "@tailwindcss/vite": "4.1.18",

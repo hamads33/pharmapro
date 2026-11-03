@@ -94,6 +94,14 @@ import { IntegrationState } from './status';
 import { QuickPicks } from './catalog';
 import { Appearance, AppearanceState } from './appearance';
 import {
+  LinkReferencePackInput,
+  ReferenceMedicine,
+  ReferenceMedicineInput,
+  ReferenceSearchInput,
+  ReferenceSearchResult,
+  ReferenceStatus,
+} from './reference';
+import {
   InstallUpdateResult,
   MaintenanceWindowInput,
   OfflineUpdateResult,
@@ -370,6 +378,10 @@ export const IPC_SCHEMAS = {
   requestLicenseTransfer: { input: RequestTransferInput, output: TransferRequestResult },
   refreshLicense: { input: NoInput, output: LicenseStatus },
 
+  getReferenceStatus: { input: NoInput, output: ReferenceStatus },
+  searchReference: { input: ReferenceSearchInput, output: ReferenceSearchResult },
+  getReferenceMedicine: { input: ReferenceMedicineInput, output: ReferenceMedicine },
+  linkReferencePack: { input: LinkReferencePackInput, output: Ok },
   getAppearance: { input: NoInput, output: AppearanceState },
   saveAppearance: { input: Appearance, output: AppearanceState },
 

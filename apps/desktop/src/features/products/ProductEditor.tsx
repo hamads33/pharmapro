@@ -23,13 +23,15 @@ import {
   autoPlural,
   emptyForm,
   formFromDetail,
-  formFromDrap,
+  formFromReference,
   suggestPrice,
   toInput,
   withUnits,
 } from './productForm';
 import type { ProductForm, UnitRow } from './productForm';
 import { QuickStart } from './QuickStart';
+import type { ReferencePick } from './ReferencePicker';
+import { useToast } from '../../components/Toast';
 
 export function ProductEditor({
   open,
@@ -51,6 +53,8 @@ export function ProductEditor({
   );
   const [baseline, setBaseline] = useState(() => JSON.stringify(form));
   const [busy, setBusy] = useState(false);
+  const [refPick, setRefPick] = useState<ReferencePick | null>(null);
+  const toast = useToast();
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const errors = useFieldErrors();
@@ -80,6 +84,16 @@ export function ProductEditor({
       return;
     }
     errors.set({});
+    if (refPick) {
+      // Record which exact reference pack this product is (audited). The product is saved either way.
+      const l = await call('linkReferencePack', {
+        productId: r.data.id,
+        medicineId: refPick.medicineId,
+        packId: refPick.packId,
+      });
+      setRefPick(null);
+      if (!l.ok) toast('warn', `Saved, but not linked to the reference: ${l.error.message}`);
+    }
     onSaved(r.data, addAnother);
     if (addAnother) {
       const next = emptyForm();
@@ -159,7 +173,10 @@ export function ProductEditor({
           {!product && !readOnly && (
             <QuickStart
               baseUnit={form.units.find((u) => u.factor === '1')?.label || 'Tablet'}
-              onPick={(m) => setForm((f) => formFromDrap(f, m))}
+              onReference={(p) => {
+                setRefPick(p);
+                setForm((f) => formFromReference(f, p.medicine, p.pack));
+              }}
               onTemplate={(units) =>
                 setForm((f) => withUnits(f, units, f.baseUnitPlural || 'tablets'))
               }

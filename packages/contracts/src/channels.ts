@@ -118,6 +118,12 @@ export const IPC_METHODS = {
   requestLicenseTransfer: { channel: 'license:request-transfer', access: 'public' },
   refreshLicense: { channel: 'license:refresh', access: 'signed_in' },
 
+  // Built-in medicine reference catalogue: browse while signed in; linking needs product rights.
+  getReferenceStatus: { channel: 'reference:status', access: 'signed_in' },
+  searchReference: { channel: 'reference:search', access: 'signed_in' },
+  getReferenceMedicine: { channel: 'reference:medicine', access: 'signed_in' },
+  linkReferencePack: { channel: 'reference:link', access: 'admin' },
+
   // Appearance: read by anyone (sign-in screen uses it); only an administrator saves it.
   getAppearance: { channel: 'appearance:get', access: 'public' },
   saveAppearance: { channel: 'appearance:save', access: 'admin' },

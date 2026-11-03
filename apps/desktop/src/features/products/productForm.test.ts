@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { autoPlural, emptyForm, formFromDrap, suggestPrice, toInput } from './productForm';
+import {
+  autoPlural,
+  emptyForm,
+  formFromDrap,
+  formFromReference,
+  referenceUnits,
+  suggestPrice,
+  toInput,
+} from './productForm';
 
 describe('product form', () => {
   it('derives plural base-unit names', () => {
@@ -79,5 +87,60 @@ describe('quick start from DRAP and the tablet / strip / box template', () => {
       effectiveFrom: '2026-07-01',
     });
     expect(f.units.map((u) => [u.label, u.factor, u.price])).toEqual([['Bottle', '1', '95.00']]);
+  });
+});
+
+describe('reference catalogue → product form (documented facts only)', () => {
+  const facts = {
+    unitKind: 'tablet',
+    innerPackaging: null,
+    unitsPerInner: null,
+    totalUnits: '200',
+    hierarchyConfirmed: 'false',
+  };
+  it('a 200-tablet pack becomes Tablet + Pack(200); no strips are invented, no prices filled', () => {
+    const { units } = referenceUnits(facts);
+    expect(units).toEqual([
+      { label: 'Tablet', baseUnitsPerUnit: 1, pricePaisa: null },
+      { label: 'Pack', baseUnitsPerUnit: 200, pricePaisa: null },
+    ]);
+  });
+  it('an inner blister only when the hierarchy is confirmed with a count', () => {
+    expect(
+      referenceUnits({ ...facts, innerPackaging: 'blister', unitsPerInner: '8', totalUnits: '16' })
+        .units,
+    ).toHaveLength(2);
+    expect(
+      referenceUnits({
+        ...facts,
+        innerPackaging: 'blister',
+        unitsPerInner: '8',
+        totalUnits: '16',
+        hierarchyConfirmed: 'true',
+      }).units.map((u) => u.label),
+    ).toEqual(['Tablet', 'Blister', 'Pack']);
+  });
+  it('liquid: strength stays the strength; container volume never becomes strength', () => {
+    const f = formFromReference(
+      emptyForm(),
+      {
+        brandName: null,
+        productName: 'Calpol Suspension',
+        strength: '120mg/5ml',
+        dosageForm: 'suspension',
+        genericName: 'Paracetamol',
+        manufacturer: 'GSK',
+      },
+      {
+        unitKind: null,
+        innerPackaging: null,
+        unitsPerInner: null,
+        totalUnits: null,
+        hierarchyConfirmed: null,
+      },
+    );
+    expect(f.strength).toBe('120mg/5ml');
+    expect(f.dosageForm).toBe('Suspension');
+    expect(f.units.map((u) => [u.label, u.factor, u.price])).toEqual([['Unit', '1', '']]);
   });
 });

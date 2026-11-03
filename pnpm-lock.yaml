@@ -127,6 +127,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@pharmapro/reference-catalogue':
+        specifier: workspace:*
+        version: link:../../packages/reference-catalogue
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -297,6 +300,8 @@ importers:
       zod:
         specifier: 4.1.13
         version: 4.1.13
+
+  packages/reference-catalogue: {}
 
   packages/ui:
     dependencies:

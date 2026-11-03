@@ -1,24 +1,24 @@
 import { BookOpen, Layers } from 'lucide-react';
+import { ReferencePicker } from './ReferencePicker';
+import type { ReferencePick } from './ReferencePicker';
 import { useState } from 'react';
 import { formatPaisa, packUnits, paisa, parseRupees } from '@pharmapro/domain';
-import type { DrapMedicine } from '@pharmapro/contracts';
 import type { TemplateUnit } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/form';
 import { cx } from '../../lib/cx';
-import { useIpcQuery } from '../../lib/useIpcQuery';
 
 /**
- * Quick start for a NEW product: fill it from DRAP's price list, or set up tablet / strip / box
+ * Quick start for a NEW product: fill it from the built-in medicine reference (exact pack), or set up tablet / strip / box
  * units in one step. Everything lands in the form below for the person to check before saving.
  */
 export function QuickStart({
   baseUnit,
-  onPick,
+  onReference,
   onTemplate,
 }: {
   baseUnit: string;
-  onPick: (m: DrapMedicine) => void;
+  onReference: (p: ReferencePick) => void;
   onTemplate: (units: TemplateUnit[]) => void;
 }) {
   const [tab, setTab] = useState<'drap' | 'pack'>('drap');
@@ -27,7 +27,7 @@ export function QuickStart({
       <div role="tablist" className="mb-3 flex gap-1">
         {(
           [
-            ['drap', 'Find in DRAP list', BookOpen],
+            ['drap', 'Medicine reference', BookOpen],
             ['pack', 'Tablet · Strip · Box', Layers],
           ] as const
         ).map(([id, label, Icon]) => (
@@ -48,69 +48,11 @@ export function QuickStart({
         ))}
       </div>
       {tab === 'drap' ? (
-        <DrapPicker onPick={onPick} />
+        <ReferencePicker onPick={onReference} />
       ) : (
         <PackTemplate baseUnit={baseUnit} onApply={onTemplate} />
       )}
     </section>
-  );
-}
-
-function DrapPicker({ onPick }: { onPick: (m: DrapMedicine) => void }) {
-  const [q, setQ] = useState('');
-  const term = q.trim();
-  const res = useIpcQuery(
-    'searchDrapList',
-    { query: term.length >= 2 ? term : 'zz' },
-    { debounceMs: 200 },
-  );
-  const items = term.length >= 2 ? (res.data?.items ?? []) : [];
-  return (
-    <div>
-      <TextField
-        label="Medicine name, generic or registration number"
-        value={q}
-        onChange={setQ}
-        hint={
-          res.data && !res.data.available
-            ? 'The DRAP list is not included in this installation.'
-            : `DRAP published retail prices${res.data?.retrievedAt ? ` (list of ${res.data.retrievedAt})` : ''}. Check prices before saving.`
-        }
-        autoComplete="off"
-      />
-      {items.length > 0 && (
-        <ul
-          className="mt-2 max-h-64 overflow-y-auto rounded-xl bg-surface shadow-md"
-          aria-label="DRAP matches"
-        >
-          {items.map((m) => (
-            <li key={`${m.registrationNo}-${m.packSize}-${m.name}`}>
-              <button
-                type="button"
-                onClick={() => {
-                  onPick(m);
-                  setQ('');
-                }}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent-50"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{m.name}</span>
-                  <span className="block truncate text-xs text-ink-subtle">
-                    {m.genericName} · {m.manufacturer} · Reg. {m.registrationNo}
-                  </span>
-                </span>
-                <span className="text-right text-xs">
-                  <span className="block font-semibold tabular">
-                    {formatPaisa(paisa(m.pricePaisa))}
-                  </span>
-                  <span className="text-ink-subtle">{m.packSize}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

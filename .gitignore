@@ -18,3 +18,4 @@ playwright-report/
 dist-installer/
 dist-linux-smoke/
 dist-linux-testdata/
+apps/desktop/build-resources/

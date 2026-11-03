@@ -1,3 +1,4 @@
+import type { ReferenceService } from '../services/reference/reference-service';
 import { randomUUID } from 'node:crypto';
 import type {
   IpcInput,
@@ -50,6 +51,8 @@ export function makeBackend(
     /** M5 licensing service (omitted: licensing gates nothing, as in tests of other features). */
     licensing?: LicenseService;
     testCatalog?: () => TestCatalogFile | null;
+    /** Built-in reference catalogue service (tests create one over a fixture bundle). */
+    reference?: ReferenceService;
     /** File-backed databases only: locations for a real BackupService. */
     backup?: Pick<BackupServiceOptions, 'dbPath' | 'stateDir' | 'backupDir'> &
       Partial<Pick<BackupServiceOptions, 'runSnapshot' | 'runPortable' | 'secrets' | 'freeBytes'>>;
@@ -76,6 +79,7 @@ export function makeBackend(
     ...(backup ? { backup } : {}),
     ...(options.licensing ? { licensing: options.licensing } : {}),
     ...(options.testCatalog ? { testCatalog: options.testCatalog } : {}),
+    ...(options.reference ? { reference: options.reference } : {}),
     db,
     appInfo: () => ({
       appName: 'T',

@@ -19,6 +19,11 @@ asar: true
 extraResources:
   - from: test-data/drap-catalog.json
     to: reference/drap-medicines.json
+  # Built-in medicine reference catalogue (compiled by scripts/build-reference.mjs).
+  - from: build-resources/reference/catalogue.sqlite
+    to: reference/catalogue.sqlite
+  - from: build-resources/reference/catalogue.sqlite.manifest.json
+    to: reference/catalogue.sqlite.manifest.json
 npmRebuild: false
 nodeGypRebuild: false
 electronLanguages: [en-GB, en-US]

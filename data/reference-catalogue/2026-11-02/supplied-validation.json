@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "rows": 22297,
+  "columns": 77,
+  "medicine_variants": 17468,
+  "pack_variants": 21709,
+  "price_observations": 22297,
+  "encoding": "UTF-8 with BOM",
+  "null_literal": "\\N",
+  "structured_columns": "JSON strings",
+  "sha256": "a3e3a45c09f55ff9a06a14ba29f6d9b9b9a227353673061b49518f6d29de36a9",
+  "size_bytes": 105869964
+}

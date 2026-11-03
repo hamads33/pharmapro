@@ -58,6 +58,13 @@ describe('IPC registration', () => {
 const id = '00000000-0000-4000-8000-000000000001';
 const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   openMaintenanceWindow: { minutes: 60 },
+  searchReference: { query: 'para', form: null, offset: 0 },
+  getReferenceMedicine: { medicineId: 'med_x' },
+  linkReferencePack: {
+    productId: '00000000-0000-4000-8000-000000000001',
+    medicineId: 'med_x',
+    packId: 'pack_x',
+  },
   saveAppearance: {
     theme: {
       id: 'sand',

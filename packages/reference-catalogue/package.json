@@ -1,0 +1,16 @@
+{
+  "name": "@pharmapro/reference-catalogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Built-in Pakistan medicine reference catalogue: streaming CSV reader, entity reconstruction with conflict quarantine, deterministic SQLite bundle compiler, read-only query API.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./src/build.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "compile": "node --experimental-strip-types --no-warnings src/cli.ts"
+  }
+}

@@ -36,6 +36,7 @@ import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
 import { UpdateService } from './services/updates/update-service';
+import { ReferenceService } from './services/reference/reference-service';
 import { UpdatesController } from './services/updates/updates-controller';
 import { loadUpdateConfig } from './services/updates/update-config';
 import { checkAuthenticode } from './services/updates/authenticode';
@@ -306,7 +307,18 @@ void app.whenReady().then(() => {
   const lanOff = () => {
     throw new Error('LAN not started');
   };
+  // Built-in medicine reference (normal installers ship it under resources/reference).
+  const referenceBundle = app.isPackaged
+    ? join(process.resourcesPath, 'reference', 'catalogue.sqlite')
+    : (process.env['PHARMAPRO_REFERENCE_BUNDLE'] ??
+      join(here, '../../build-resources/reference/catalogue.sqlite'));
+  const reference = new ReferenceService({
+    bundled: existsSync(referenceBundle) ? referenceBundle : null,
+    dir: join(userData, 'reference'),
+    db: () => database?.db ?? null,
+  });
   const backend = createBackend({
+    reference,
     licensing: licenseService,
     lan: {
       status: (ctx) => (lan ?? lanOff()).status(ctx),
@@ -485,6 +497,8 @@ void app.whenReady().then(() => {
 
   mainWindow = createMainWindow();
   applyBranding(readBranding(database.db));
+  // Prepared in the background after the window is up; checkout never waits for it.
+  void reference.start();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
   });

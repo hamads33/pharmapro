@@ -261,3 +261,70 @@ export function formFromDrap(f: ProductForm, m: DrapMedicine): ProductForm {
     name.basePlural,
   );
 }
+
+/** Reference pack fields used to fill the form (from the built-in catalogue). */
+export interface ReferencePackFacts {
+  unitKind: string | null;
+  innerPackaging: string | null;
+  unitsPerInner: string | null;
+  totalUnits: string | null;
+  hierarchyConfirmed: string | null;
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+const posInt = (v: string | null) => (v && /^\d+$/.test(v) && Number(v) >= 1 ? Number(v) : null);
+
+/**
+ * Units from a reference pack, using ONLY documented facts:
+ * - the base unit is the documented unit kind (e.g. tablet); unknown → "Unit";
+ * - an inner unit (e.g. blister) only when the pack hierarchy is CONFIRMED with a count;
+ * - a "Pack" unit only when the pack's total unit count is documented.
+ * No strip is ever inferred from a total ("200 tablets" is not 10 strips of 20) and no price is
+ * filled in: the pharmacy enters its own selling prices.
+ */
+export function referenceUnits(p: ReferencePackFacts): {
+  units: TemplateUnit[];
+  basePlural: string;
+} {
+  const base = p.unitKind ? cap(p.unitKind) : 'Unit';
+  const units: TemplateUnit[] = [{ label: base, baseUnitsPerUnit: 1, pricePaisa: null }];
+  const total = posInt(p.totalUnits);
+  const inner = posInt(p.unitsPerInner);
+  if (p.hierarchyConfirmed === 'true' && p.innerPackaging && inner && inner > 1 && inner !== total)
+    units.push({ label: cap(p.innerPackaging), baseUnitsPerUnit: inner, pricePaisa: null });
+  if (total && total > 1) units.push({ label: 'Pack', baseUnitsPerUnit: total, pricePaisa: null });
+  return { units, basePlural: autoPlural(base) };
+}
+
+/** A product form filled from one exact reference pack (still to be checked, priced and saved). */
+export function formFromReference(
+  f: ProductForm,
+  m: {
+    brandName: string | null;
+    productName: string | null;
+    strength: string | null;
+    dosageForm: string | null;
+    genericName: string | null;
+    manufacturer: string | null;
+  },
+  pack: ReferencePackFacts,
+): ProductForm {
+  const { units, basePlural } = referenceUnits(pack);
+  const form = m.dosageForm
+    ? (DOSAGE_FORMS.find((d) => d.toLowerCase() === m.dosageForm!.toLowerCase()) ??
+      cap(m.dosageForm))
+    : '';
+  return withUnits(
+    {
+      ...f,
+      // Unknown facts stay empty (the form's text fields need strings); never pack text as strength.
+      brandName: m.brandName ?? m.productName ?? '',
+      strength: m.strength ?? '',
+      dosageForm: form,
+      genericName: m.genericName ?? '',
+      manufacturer: m.manufacturer ?? '',
+    },
+    units,
+    basePlural,
+  );
+}

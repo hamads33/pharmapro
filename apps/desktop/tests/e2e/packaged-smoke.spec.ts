@@ -71,7 +71,7 @@ test('packaged build: installed-mode data location, development overrides ignore
     await page.getByLabel('Confirm password').fill('owner-pass-1');
     await page.getByRole('button', { name: 'Create administrator and sign in' }).click();
     await page.waitForSelector('#medicine-search');
-    await expect(page.getByTestId('db-status')).toContainText('schema v17');
+    await expect(page.getByTestId('db-status')).toContainText('schema v18');
     // No simulated printer in an installed build.
     await expect(page.getByText('PharmaPro Simulated Receipt Printer')).toHaveCount(0);
   } finally {

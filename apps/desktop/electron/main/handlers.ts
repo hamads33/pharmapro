@@ -51,6 +51,7 @@ import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
 import type { LicenseService } from './services/licensing/license-service';
 import type { UpdatesController } from './services/updates/updates-controller';
+import type { ReferenceService } from './services/reference/reference-service';
 
 export interface HandlerDeps {
   db: LocalDatabase | null;
@@ -70,6 +71,8 @@ export interface HandlerDeps {
   licensing?: LicenseService;
   /** Main counter's LAN server control (M6B); omitted in tests that do not need it. */
   lan?: LanControl;
+  /** Built-in medicine reference catalogue (read-only bundle + pharmacy link table). */
+  reference?: ReferenceService;
   /** Secure updates (Phase 3); created after the backend (needs backup and LAN). */
   updates?: () => UpdatesController | null;
   /** Built-in DRAP price list (read-only reference for product entry). */
@@ -402,6 +405,10 @@ export function createBackend(deps: HandlerDeps): Backend {
     getReportsOverview: (input) => need(reports).overview(input.period),
     getReorderList: () => need(reports).reorder(),
     getBranding: () => readBranding(db),
+    getReferenceStatus: () => need(deps.reference ?? null).status(),
+    searchReference: (input) => need(deps.reference ?? null).search(input),
+    getReferenceMedicine: (input) => need(deps.reference ?? null).medicine(input.medicineId),
+    linkReferencePack: (input, ctx) => need(deps.reference ?? null).link(act(ctx), input),
     getAppearance: () => readAppearance(db),
     saveAppearance: (input, ctx) => saveAppearance(db ?? unavailable(), act(ctx), input),
     searchDrapList: (input) => (deps.drap ?? new DrapReference(null)).search(input.query),

@@ -38,6 +38,12 @@ const LOCAL: IpcMethod[] = [
   'importLicense',
   'requestLicenseTransfer',
   'refreshLicense',
+  // The reference catalogue is shipped with every installer: browsed locally (linking needs the
+  // main counter's records and is refused here).
+  'getReferenceStatus',
+  'searchReference',
+  'getReferenceMedicine',
+  'linkReferencePack',
   // Updates are per computer: never forwarded to the main counter. Not yet available on a
   // counter PC (answers "unavailable"); see docs/UPDATE_MAINTENANCE_WINDOW.md.
   'getUpdateStatus',
