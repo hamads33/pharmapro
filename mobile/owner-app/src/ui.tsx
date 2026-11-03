@@ -208,7 +208,7 @@ export function Bars({
               style={{
                 width: '70%',
                 borderRadius: 6,
-                backgroundColor: i === values.length - 1 ? C.accent : '#D9D4FF',
+                backgroundColor: i === values.length - 1 ? C.accent : C.accentSoft,
                 height: grow.interpolate({
                   inputRange: [0, 1],
                   outputRange: [2, Math.max(2, (v / max) * height)],

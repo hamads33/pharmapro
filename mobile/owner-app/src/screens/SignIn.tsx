@@ -78,7 +78,7 @@ export function SignIn({ onDone }: { onDone: (api: OwnerApi, me: OwnerMe) => voi
               <T w="semibold" size={34} color={C.accent}>
                 in your pocket.
               </T>
-              <T size={13} color="#B9B9CC" style={{ marginTop: 8 }}>
+              <T size={13} color="#A8A29E" style={{ marginTop: 8 }}>
                 Sales, stock and expiry — read only. Nothing can be changed from this phone.
               </T>
             </View>

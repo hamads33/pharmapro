@@ -67,7 +67,7 @@ export function Home({ api, me, onOpenStock }: { api: OwnerApi; me: OwnerMe; onO
           )}
           <FadeIn delay={80}>
             <GradientCard kind="night" style={{ borderRadius: R.xl, padding: 22 }}>
-              <T size={13} color="#B9B9CC">
+              <T size={13} color="#A8A29E">
                 Net sales
               </T>
               <T w="semibold" size={38} color={C.white} style={{ marginTop: 4 }}>
@@ -75,13 +75,13 @@ export function Home({ api, me, onOpenStock }: { api: OwnerApi; me: OwnerMe; onO
               </T>
               <View style={st.row}>
                 {delta !== null && (
-                  <View style={[st.delta, { backgroundColor: delta >= 0 ? '#1F3D2C' : '#47201D' }]}>
+                  <View style={[st.delta, { backgroundColor: delta >= 0 ? '#1E3326' : '#3F1D1A' }]}>
                     <T w="semibold" size={12} color={delta >= 0 ? '#7FE0A6' : '#FF9C8F'}>
                       {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}%
                     </T>
                   </View>
                 )}
-                <T size={12} color="#B9B9CC">
+                <T size={12} color="#A8A29E">
                   vs previous {range === 'today' ? 'day' : range === '7d' ? '7 days' : '30 days'}
                 </T>
               </View>
@@ -95,24 +95,24 @@ export function Home({ api, me, onOpenStock }: { api: OwnerApi; me: OwnerMe; onO
           </FadeIn>
           <FadeIn delay={140} style={st.grid}>
             <GradientCard kind="lavender" style={st.tile}>
-              <T size={12} color="#2E2463">
+              <T size={12} color="#44403C">
                 Bills
               </T>
               <T w="semibold" size={26} color={C.night}>
                 {d.cur.sales.count.toLocaleString('en-US')}
               </T>
-              <T size={12} color="#2E2463">
+              <T size={12} color="#44403C">
                 Avg {d.cur.sales.count ? compactMoney(Math.round(d.cur.sales.grossPaisa / d.cur.sales.count)) : 'Rs 0'}
               </T>
             </GradientCard>
             <GradientCard kind="mint" style={st.tile}>
-              <T size={12} color="#0F4A33">
+              <T size={12} color="#3E664D">
                 Cash in drawer
               </T>
               <T w="semibold" size={26} color={C.night}>
                 {compactMoney(d.cur.cash.netPaisa)}
               </T>
-              <T size={12} color="#0F4A33">
+              <T size={12} color="#3E664D">
                 after refunds
               </T>
             </GradientCard>

@@ -1,22 +1,22 @@
-/** Same look as the desktop redesign: night ink, lavender accent, soft grey canvas. */
+/** Same look as the desktop: warm neutral canvas, white cards, near-black, one sage accent. */
 export const C = {
-  canvas: '#F2F2F5',
+  canvas: '#F2F1EE',
   surface: '#FFFFFF',
-  night: '#14141F',
-  night2: '#24243A',
-  ink: '#16161D',
-  muted: '#5C5C6E',
-  subtle: '#8A8A9C',
-  line: '#E6E6EC',
-  accent: '#8B7CF6',
-  accentSoft: '#EEEBFF',
-  accentInk: '#5B4BD1',
+  night: '#1C1917',
+  night2: '#292524',
+  ink: '#1C1917',
+  muted: '#44403C',
+  subtle: '#78716C',
+  line: '#EEECE8',
+  accent: '#4D7C5F',
+  accentSoft: '#E8F0EA',
+  accentInk: '#3E664D',
   ok: '#15803D',
-  okSoft: '#E8F7EE',
+  okSoft: '#ECFDF3',
   warn: '#B45309',
-  warnSoft: '#FDF3E3',
-  bad: '#B42318',
-  badSoft: '#FDECEA',
+  warnSoft: '#FFFAEB',
+  bad: '#DC2626',
+  badSoft: '#FEF2F2',
   white: '#FFFFFF',
 } as const;
 
@@ -28,20 +28,20 @@ export const F = {
   light: 'PlusJakartaSans_300Light',
 } as const;
 
-export const R = { sm: 12, md: 18, lg: 24, xl: 30, pill: 999 } as const;
+export const R = { sm: 12, md: 16, lg: 24, xl: 24, pill: 999 } as const;
 
 export const shadow = {
-  shadowColor: '#14141F',
-  shadowOpacity: 0.07,
-  shadowRadius: 18,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 3,
+  shadowColor: '#1C1917',
+  shadowOpacity: 0.03,
+  shadowRadius: 2,
+  shadowOffset: { width: 0, height: 1 },
+  elevation: 0,
 } as const;
 
-/** Card gradients (lavender, mint, peach) used for the headline tiles. */
+/** Headline tiles: the desktop's sand totals gradient, a soft sage and near-black. */
 export const GRADIENTS = {
-  lavender: ['#B7ACFF', '#8B7CF6'],
-  mint: ['#BDF0DC', '#7FD8B4'],
-  peach: ['#FFD9C2', '#FFB38A'],
-  night: ['#2A2A44', '#14141F'],
+  lavender: ['#F5EDE4', '#EDE6DA'],
+  mint: ['#EEF4EF', '#E1ECE4'],
+  peach: ['#F5EDE4', '#EDE6DA'],
+  night: ['#292524', '#1C1917'],
 } as const;

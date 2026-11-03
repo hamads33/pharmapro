@@ -25,7 +25,7 @@ export function Account({ api, me, onSignOut }: { api: OwnerApi; me: OwnerMe; on
           <T w="semibold" size={22} color={C.night}>
             {me.account.displayName}
           </T>
-          <T color="#2E2463">{me.account.email}</T>
+          <T color="#44403C">{me.account.email}</T>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             <Badge tone={me.mfa.enabled ? 'ok' : 'warn'}>
               {me.mfa.enabled ? 'Two-step verification on' : 'Two-step verification off'}
