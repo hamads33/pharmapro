@@ -127,9 +127,6 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@pharmapro/reference-catalogue':
-        specifier: workspace:*
-        version: link:../../packages/reference-catalogue
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -143,6 +140,9 @@ importers:
       '@pharmapro/licensing':
         specifier: workspace:*
         version: link:../../packages/licensing
+      '@pharmapro/reference-catalogue':
+        specifier: workspace:*
+        version: link:../../packages/reference-catalogue
       '@pharmapro/ui':
         specifier: workspace:*
         version: link:../../packages/ui
