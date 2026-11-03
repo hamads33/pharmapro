@@ -51,6 +51,23 @@ async function sha256(file: string) {
   for await (const c of createReadStream(file)) h.update(c as Buffer);
   return h.digest('hex');
 }
+/**
+ * Windows briefly locks a freshly written file (antivirus scan, search indexer), so a rename
+ * right after writing can fail with EPERM/EBUSY/EACCES. Retry for a few seconds, as
+ * graceful-fs does, before giving up.
+ */
+async function renameRetry(from: string, to: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (attempt >= 40 || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) throw e;
+      await new Promise((r) => setTimeout(r, 100 + attempt * 25));
+    }
+  }
+}
 const readJson = <T>(f: string): T | null => {
   try {
     return JSON.parse(readFileSync(f, 'utf8')) as T;
@@ -83,6 +100,7 @@ export class ReferenceService {
   /** Starts activation in the background; never blocks start-up or checkout. */
   start(): Promise<void> {
     this.ready ??= this.activate().catch((e: unknown) => {
+      console.error('[reference] activation failed:', e);
       this.state = {
         ...this.state,
         state: this.cat ? 'ready' : 'unavailable',
@@ -106,7 +124,8 @@ export class ReferenceService {
         message: null,
       };
       return true;
-    } catch {
+    } catch (e) {
+      console.error('[reference] could not open the active catalogue:', e);
       this.cat = null;
       return false;
     }
@@ -154,16 +173,17 @@ export class ReferenceService {
       rmSync(partial, { force: true });
       throw new Error('The new medicine reference is damaged; the previous one stays in use.');
     }
-    renameSync(partial, join(this.o.dir, file));
+    await renameRetry(partial, join(this.o.dir, file));
     const next: Active = {
       file,
       bundleSha256: manifest.bundleSha256,
       datasetVersion: manifest.datasetVersion,
     };
     writeFileSync(join(this.o.dir, 'active.json.tmp'), JSON.stringify(next));
-    renameSync(join(this.o.dir, 'active.json.tmp'), join(this.o.dir, 'active.json'));
+    await renameRetry(join(this.o.dir, 'active.json.tmp'), join(this.o.dir, 'active.json'));
     const previous = active?.file;
-    this.openActive();
+    if (!this.openActive())
+      throw new Error('The medicine reference was installed but could not be opened.');
     if (previous && previous !== file) rmSync(join(this.o.dir, previous), { force: true });
   }
 
