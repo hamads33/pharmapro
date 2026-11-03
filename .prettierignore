@@ -8,3 +8,4 @@ playwright-report
 **/dist-*
 # Generated test data (scripts/drap-to-catalog.py), kept compact
 apps/desktop/test-data/drap-catalog.json
+packages/reference-catalogue/src/research/__fixtures__/

@@ -1,0 +1,18 @@
+{
+  "retrievedAt": "2026-11-03T01:10:56.708Z",
+  "productUrls": 96,
+  "pagesParsed": 96,
+  "blocked": [],
+  "highnoonMedicinesInBundle": 121,
+  "medicinesMatchedToOnePage": 35,
+  "ambiguousBrandMatches": 20,
+  "uniqueMedicinesChecked": 30,
+  "strengthToken": {
+    "corroborated": 28,
+    "conflict": 2
+  },
+  "packTotalUnits": {
+    "corroborated": 0,
+    "unresolved": 0
+  }
+}
