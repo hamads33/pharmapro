@@ -13,6 +13,40 @@ Last consistency pass: 2026-10-21, after the final engineering review (see "Chan
 - **Production:** the pharmacy's live use.
 - **—** means the column does not apply.
 
+## November 2026 refresh (Phase 3 + catalogue + redesign)
+
+Refreshed 2026-11-03. **Production remains PROHIBITED.** Status categories:
+**IT** = implemented and tested (Linux, automated) · **INV** = implemented, not physically verified
+on Windows/devices · **DES** = designed only · **OWN** = blocked by owner decision ·
+**EXT** = blocked by external infrastructure · **PROD** = production approved (none).
+
+| Area                                                                         | Status    | Evidence / what is missing                                                                                                                     |
+| ---------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Khata (customers & credit)                                                   | IT · INV  | customers.test.ts, customers-khata.spec.ts; Windows not run                                                                                    |
+| Vendor role separation (5 roles)                                             | IT        | platform.test.ts, portal E2E 4/4                                                                                                               |
+| Vendor admin actions audited                                                 | IT        | releases.test.ts, platform.test.ts                                                                                                             |
+| Licence suspension / recovery                                                | IT · INV  | license.test.ts; Windows activation W-07 not run                                                                                               |
+| Update authenticity (signed manifests, SHA-512, publisher, storage re-check) | IT · INV  | release.test.ts, update-service.test.ts, releases.test.ts; real Authenticode on Windows not run; customer updates DISABLED (no production key) |
+| Installer upgrade identity                                                   | IT · INV  | installer-identity.test.ts; W-13 not run                                                                                                       |
+| Multi-counter update safety                                                  | IT        | decideOffer compatibility/maintenance-window tests                                                                                             |
+| Multi-counter returns from a counter                                         | IT · INV  | engine.test.ts (real TLS + SQLite); W-10 not run                                                                                               |
+| Multi-branch limits / plans (V-6)                                            | DES · OWN | advisory only; not implemented                                                                                                                 |
+| Built-in medicine reference (17,468 medicines)                               | IT · INV  | reference-catalogue tests, service tests, E2E; Windows installer not built here                                                                |
+| Reference research (fresh DRAP pass)                                         | INV       | maintainer tool run; proposals only, not applied                                                                                               |
+| Theming / appearance                                                         | IT        | E2E, restart persistence verified                                                                                                              |
+| Old-PC performance                                                           | INV       | code-split 1.46 MB → 859 KB; old Windows PC not measured                                                                                       |
+| Android owner app                                                            | INV       | APK built in CI earlier; palette updated; not run on a phone                                                                                   |
+| Code signing (OV)                                                            | OWN · EXT | not purchased (owner instruction)                                                                                                              |
+| R2 hosting                                                                   | DES · EXT | not provisioned                                                                                                                                |
+| Support access (V-7), khata sync (V-8)                                       | DES       | not implemented                                                                                                                                |
+
+**Automated tests on 2026-11-03 (all passed):** desktop unit 324 (+5 opt-in benchmarks skipped),
+desktop E2E 55 (Electron, xvfb), domain 66, licensing 23, reference-catalogue 10, licence server 30
+(PostgreSQL 16), API 63 (+1 opt-in benchmark skipped), contracts 11, owner web unit 3,
+owner web E2E 12, vendor portal E2E 4, architecture 16.
+
+## Original gate (2026-10-21)
+
 | #   | Gate                                                        | Critical | Code            | Automated tests             | Windows            | Scanner    | Printer    | Staging    | Server PITR | Production                      |
 | --- | ----------------------------------------------------------- | -------- | --------------- | --------------------------- | ------------------ | ---------- | ---------- | ---------- | ----------- | ------------------------------- |
 | 1   | Offline sales, stock, FEFO, returns, ledgers                | Yes      | PASS            | PASS                        | NOT TESTED         | —          | —          | —          | —           | BLOCKED                         |
