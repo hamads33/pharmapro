@@ -195,7 +195,7 @@ function Shell({
               onClick={() => setMenu(false)}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none',
+                'flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none',
                 active
                   ? 'bg-accent-50 text-accent-700'
                   : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
@@ -229,14 +229,17 @@ function Shell({
     );
 
   return (
-    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <aside className="hidden border-r border-line bg-surface lg:flex lg:h-dvh lg:flex-col lg:sticky lg:top-0">
+      <aside
+        data-theme="dark"
+        className="hidden lg:sticky lg:top-4 lg:m-4 lg:mr-0 lg:flex lg:h-[calc(100dvh-2rem)] lg:flex-col lg:overflow-hidden lg:rounded-[24px] lg:bg-night lg:text-ink"
+      >
         <Brand />
         <nav aria-label="Dashboard sections" className="flex-1 overflow-y-auto px-3 py-2">
           {nav}
@@ -261,7 +264,10 @@ function Shell({
           <Account me={me} onSignOut={signOut} />
         </div>
       )}
-      <main id="main" className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-5 sm:px-6 lg:px-6 lg:py-6"
+      >
         <DataHealth status={status} />
         {page}
       </main>
@@ -274,7 +280,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
     <a href={href('/')} className={cx('flex items-center gap-2.5', !compact && 'px-5 py-4')}>
       <span
         aria-hidden
-        className="flex size-8 items-center justify-center rounded-lg bg-accent-600 text-white"
+        className="flex size-9 items-center justify-center rounded-[12px] bg-ink text-surface"
       >
         <svg
           viewBox="0 0 20 20"
@@ -288,7 +294,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
         </svg>
       </span>
       <span className="leading-tight">
-        <span className="block text-[15px] font-semibold text-ink">PharmaPro</span>
+        <span className="block text-[17px] font-medium text-ink">PharmaPro</span>
         <span className="block text-xs text-ink-subtle">Owner dashboard · read-only</span>
       </span>
     </a>
@@ -297,7 +303,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function Account({ me, onSignOut }: { me: owner.OwnerMe; onSignOut: () => void }) {
   return (
-    <div className="mt-2 flex items-center gap-2 border-t border-line px-3 pt-3 lg:px-4 lg:py-3">
+    <div className="mt-2 flex items-center gap-2 border-t border-line px-3 pt-3 lg:px-4 lg:py-4">
       <a
         href={href('/account')}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 hover:bg-surface-sunken"

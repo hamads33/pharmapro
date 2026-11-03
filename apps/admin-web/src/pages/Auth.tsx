@@ -23,7 +23,7 @@ function Shell({
         <div className="mb-6 flex items-center gap-2.5">
           <div
             aria-hidden
-            className="flex size-9 items-center justify-center rounded-lg bg-accent-600 text-white"
+            className="flex size-9 items-center justify-center rounded-[12px] bg-night text-on-night"
           >
             <svg
               viewBox="0 0 20 20"

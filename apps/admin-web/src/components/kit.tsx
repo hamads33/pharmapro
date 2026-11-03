@@ -31,7 +31,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-[32px] leading-10 font-normal tracking-tight text-ink">{title}</h1>
         {description && <p className="mt-0.5 max-w-3xl text-sm text-ink-subtle">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -55,19 +55,17 @@ export function Card({
   padded?: boolean;
 }) {
   return (
-    <section
-      className={cx('min-w-0 rounded-xl border border-line bg-surface shadow-xs', className)}
-    >
+    <section className={cx('min-w-0 rounded-[24px] bg-surface', className)}>
       {title && (
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
+        <header className="flex flex-wrap items-start justify-between gap-2 px-6 pt-5 pb-2">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+            <h2 className="text-lg font-normal text-ink">{title}</h2>
             {subtitle && <p className="text-xs text-ink-subtle">{subtitle}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className={cx(padded && 'p-4')}>{children}</div>
+      <div className={cx(padded && 'px-6 pt-2 pb-6')}>{children}</div>
     </section>
   );
 }
@@ -86,14 +84,11 @@ export function Kpi({
   testId?: string;
 }) {
   return (
-    <div
-      className="min-w-0 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs"
-      data-testid={testId}
-    >
+    <div className="min-w-0 rounded-[24px] bg-surface px-6 py-5" data-testid={testId}>
       <p className="truncate text-[13px] font-medium text-ink-subtle">{label}</p>
       <p
         className={cx(
-          'mt-0.5 truncate text-[22px] leading-8 font-semibold tracking-tight tabular-nums sm:text-2xl',
+          'mt-1 truncate text-[28px] leading-9 font-normal tracking-tight tabular-nums sm:text-[32px] sm:leading-10',
           tone === 'danger'
             ? 'text-danger-700'
             : tone === 'warn'
@@ -190,8 +185,8 @@ export function Button({
       type="button"
       {...rest}
       className={cx(
-        'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'primary' && 'bg-accent-600 text-white shadow-sm hover:bg-accent-700',
+        'inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+        variant === 'primary' && 'bg-night text-on-night hover:bg-night-soft',
         variant === 'secondary' &&
           'border border-line-strong bg-surface text-ink hover:bg-surface-muted',
         variant === 'ghost' && 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
@@ -260,7 +255,7 @@ export function DateRange({
   return (
     <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Date range">
       <div
-        className="flex flex-wrap gap-1 rounded-lg bg-surface-sunken p-0.5"
+        className="flex flex-wrap gap-1 rounded-full border border-line-strong bg-surface p-1"
         role="radiogroup"
         aria-label="Period"
       >
@@ -275,8 +270,8 @@ export function DateRange({
               onChange({ from: a, to: b });
             }}
             className={cx(
-              'h-8 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none',
-              active === p.id ? 'bg-surface text-ink shadow-sm' : 'text-ink-subtle hover:text-ink',
+              'h-8 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:outline-none',
+              active === p.id ? 'bg-night text-on-night' : 'text-ink-subtle hover:text-ink',
             )}
           >
             {p.label}
