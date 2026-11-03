@@ -1,3 +1,4 @@
+import { displayNameText } from './display-name';
 import { formatPaisa, paisa } from './money';
 import { DISPLAY_TIME_ZONE } from './time';
 
@@ -285,7 +286,7 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
   parts.push('<ol class="items">');
   data.items.forEach((item, i) => {
     parts.push(`<li class="item">
-<p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(item.description)}</p>
+<p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(displayNameText(item.description))}</p>
 <div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.lineTotalPaisa)}</span></div>
 </li>`);
   });
@@ -444,7 +445,7 @@ export function returnReceiptHtml(
   parts.push('<ol class="items">');
   data.items.forEach((item, i) => {
     parts.push(`<li class="item">
-<p class="item-name">${i + 1}. ${e(item.description)}</p>
+<p class="item-name">${i + 1}. ${e(displayNameText(item.description))}</p>
 <div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.refundPaisa)}</span></div>
 </li>`);
   });

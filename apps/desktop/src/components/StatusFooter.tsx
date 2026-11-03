@@ -3,12 +3,18 @@ import type { AppInfo, LocalDatabaseStatus, SyncStatus } from '@pharmapro/contra
 import type { Loadable } from '../lib/useSystemStatus';
 import { StatusDot } from './StatusIndicator';
 import { BranchConnectionChip } from '../features/lan/LanPanels';
+import { LicenseChip } from '../features/licensing/LicensePanels';
+import type { LicenseStatus } from '@pharmapro/contracts';
 
 export function StatusFooter({
   app,
   database,
   sync,
+  license,
+  onOpenLicense,
 }: {
+  license?: LicenseStatus | null;
+  onOpenLicense?: () => void;
   app: Loadable<AppInfo>;
   database: Loadable<LocalDatabaseStatus>;
   sync: Loadable<SyncStatus>;
@@ -32,7 +38,7 @@ export function StatusFooter({
             : { state: 'error' as const, text: database.value.message };
 
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-5 px-6 pl-24 text-xs text-ink-subtle">
+    <footer className="flex h-7 shrink-0 items-center gap-5 px-6 pl-[84px] text-xs text-ink-subtle">
       <span
         className="inline-flex min-w-0 items-center gap-1.5"
         data-testid="db-status"
@@ -48,7 +54,8 @@ export function StatusFooter({
         <span className="truncate">{db.text}</span>
       </span>
       <BranchConnectionChip />
-      <span className="ml-auto tabular">
+      <span className="ml-auto inline-flex items-center gap-2 tabular">
+        {license && onOpenLicense && <LicenseChip status={license} onOpen={onOpenLicense} />}
         {app.state === 'loaded' ? `v${app.value.appVersion}` : ''}
       </span>
     </footer>

@@ -86,7 +86,7 @@ const base = (i: number, over: Record<string, string> = {}) => ({
 
 async function build(lines: string[], gz = false) {
   const d = tmp();
-  const text = `﻿${[HEADER.join(','), ...lines].join('\r\n')}\r\n`;
+  const text = `\uFEFF${[HEADER.join(','), ...lines].join('\r\n')}\r\n`;
   const input = join(d, gz ? 'in.csv.gz' : 'in.csv');
   writeFileSync(input, gz ? gzipSync(Buffer.from(text, 'utf8')) : text, 'utf8');
   const out = join(d, 'out.sqlite');

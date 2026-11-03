@@ -65,7 +65,7 @@ export function Dialog({
         'border-0 bg-surface p-0 text-ink shadow-lg',
         sheet
           ? `my-0 mr-0 ml-auto h-dvh max-h-dvh w-[min(100%,calc(100vw-5.25rem))] ${width} rounded-l-[24px]`
-          : `m-auto w-[calc(100%-2rem)] ${width} rounded-[24px]`,
+          : `m-auto w-[calc(100%-2rem)] ${width} rounded-[16px]`,
       )}
     >
       {open && (

@@ -1,4 +1,5 @@
 import { CalendarClock, CircleSlash, PackageX, TriangleAlert } from 'lucide-react';
+import { ProductName } from '../../components/ProductName';
 import { cx } from '../../lib/cx';
 import type { Availability, CheckoutProduct } from '@pharmapro/contracts';
 import { formatExpiry, formatPaisa, paisa } from '@pharmapro/domain';
@@ -68,7 +69,7 @@ export function SearchResultRow({
       onMouseMove={onHover}
       onClick={onAdd}
       className={cx(
-        'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] min-h-16 items-center gap-x-4 border-b border-line px-5 py-3 transition-colors duration-100 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
+        'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] min-h-14 items-center gap-x-4 border-b border-line px-5 py-2 transition-colors duration-100 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
         highlighted ? 'bg-accent-100' : 'hover:bg-surface-muted',
       )}
     >
@@ -82,9 +83,11 @@ export function SearchResultRow({
             sellable ? 'text-ink' : 'text-ink-subtle',
           )}
         >
-          <span className="font-semibold">{medicine.brandName}</span>{' '}
-          <span className="font-semibold">{medicine.strength}</span>
-          <span className="text-ink-subtle"> · {medicine.dosageForm}</span>
+          <ProductName
+            raw={`${medicine.brandName} ${medicine.strength}`.trim()}
+            extra={medicine.dosageForm}
+            className="font-medium"
+          />
         </p>
         <p className="flex min-w-0 items-center gap-2 text-sm leading-5 text-ink-subtle">
           <span className="truncate">{medicine.genericName ?? 'Generic not recorded'}</span>

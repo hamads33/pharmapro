@@ -38,7 +38,9 @@ function audit(userDataDir: string) {
 }
 
 test('power loss during Complete sale: never half a sale, stock always consistent', async () => {
-  let { app, page, userDataDir } = await launchDesktop({ width: 1366, height: 768 });
+  const launched = await launchDesktop({ width: 1366, height: 768 });
+  const { userDataDir } = launched;
+  let { app, page } = launched;
   await setupAdmin(page);
   await seedCatalog(page);
   const results: Array<ReturnType<typeof audit> & { delayMs: number }> = [];

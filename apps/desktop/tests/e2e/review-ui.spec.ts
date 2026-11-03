@@ -33,10 +33,11 @@ for (const size of SIZES) {
       document.getAnimations().every((a) => a.playState !== 'running'),
     );
 
-    // Shell proportions (reference redesign, Nov 2026): 88px title header on the canvas, 64px
-    // floating black rail inset 16px (80px column), 28px footer.
-    expect((await box(page, 'header')).height).toBe(88);
-    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(80);
+    // Shell proportions (density pass, Nov 2026): 72px title header, 72px rail column (60px
+    // floating rail inset 12px), 28px footer. Fixed sizes: wide screens get more rows, not
+    // bigger components.
+    expect((await box(page, 'header')).height).toBe(72);
+    expect((await box(page, 'nav[aria-label="Main"]')).width).toBe(72);
     expect((await box(page, 'footer >> nth=-1')).height).toBe(28);
     for (const label of [
       'Checkout',
@@ -57,16 +58,16 @@ for (const size of SIZES) {
       ).toBeVisible();
     }
 
-    // Scan field is the dominant control (60px), cart panel keeps its clamp(22rem, 36%, 32rem) width.
+    // Scan field 52px; the bill panel is clamp(21rem, 32%, 420px): never wider than 420px.
     const field = await box(page, 'div:has(> #medicine-search)');
-    expect(field.height).toBe(60);
+    expect(field.height).toBe(52);
     const cart = await box(page, 'aside[aria-label="Current bill"]');
     const main = await box(page, 'main');
-    expect(cart.width).toBeGreaterThanOrEqual(352);
-    expect(cart.width).toBeLessThanOrEqual(512);
-    // 36% of the checkout area inside its 20px left and 24px right gutters.
+    expect(cart.width).toBeGreaterThanOrEqual(336);
+    expect(cart.width).toBeLessThanOrEqual(420);
+    // 32% of the checkout area (max 1840px) inside its 20px left and 24px right gutters.
     expect(
-      Math.abs(cart.width - Math.min(512, Math.max(352, (main.width - 44) * 0.36))),
+      Math.abs(cart.width - Math.min(420, Math.max(336, (Math.min(main.width, 1840) - 44) * 0.32))),
     ).toBeLessThan(2);
 
     // A long bill: total and the dominant action stay inside the window (list scrolls instead).

@@ -8,3 +8,4 @@ export * from './scan';
 export * from './receipt';
 export * from './returns';
 export * from './packs';
+export * from './display-name';

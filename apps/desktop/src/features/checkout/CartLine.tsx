@@ -2,6 +2,7 @@ import { CircleAlert, Minus, Plus, QrCode, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatExpiry, formatPaisa, paisa } from '@pharmapro/domain';
 import { MoneyAmount } from '../../components/MoneyAmount';
+import { ProductName } from '../../components/ProductName';
 import { lineTotal, MAX_LINE_QUANTITY, productTitle } from './cart';
 import type { CartLine as CartLineModel } from './cart';
 
@@ -49,7 +50,7 @@ export function CartLine({
   return (
     <li
       ref={ref}
-      className="relative border-b border-line px-6 py-3 transition-colors duration-150 ease-out @container"
+      className="relative border-b border-line px-5 py-2.5 transition-colors duration-150 ease-out @container"
       aria-label={`Line ${index + 1}: ${name}, ${line.quantity} ${line.unit.label}`}
     >
       {flashKey !== null && (
@@ -65,7 +66,10 @@ export function CartLine({
             className="line-clamp-2 text-[15px] leading-6 font-medium text-ink"
             title={`${name} ${line.product.dosageForm}`}
           >
-            {name} <span className="font-normal text-ink-subtle">{line.product.dosageForm}</span>
+            <ProductName
+              raw={line.product.brandName}
+              extra={[line.product.strength, line.product.dosageForm].filter(Boolean).join(' ')}
+            />
           </p>
         </div>
         <MoneyAmount
@@ -75,7 +79,7 @@ export function CartLine({
         />
       </div>
       <div className="relative mt-2 flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 @[26rem]:flex-row @[26rem]:items-center @[26rem]:gap-2">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 @[20rem]:flex-row @[20rem]:items-center @[20rem]:gap-2">
           <span className="max-w-full truncate text-[13px] text-ink-subtle">{unitNote}</span>
           <span className="max-w-full truncate text-[13px] text-ink-subtle tabular">
             @ {formatPaisa(paisa(line.unit.pricePaisa))}

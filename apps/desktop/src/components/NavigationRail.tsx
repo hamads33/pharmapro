@@ -111,8 +111,8 @@ export function NavigationRail({
   };
 
   return (
-    <nav aria-label="Main" className="flex shrink-0 flex-col gap-3 pt-4 pb-4 pl-4">
-      <div className="flex min-h-0 w-16 flex-1 flex-col justify-between overflow-y-auto rounded-[24px] bg-night py-2.5 [scrollbar-width:none]">
+    <nav aria-label="Main" className="flex w-[72px] shrink-0 flex-col gap-3 pt-3 pb-3 pl-3">
+      <div className="flex min-h-0 w-[60px] flex-1 flex-col justify-between overflow-y-auto rounded-[16px] bg-night py-2.5 [scrollbar-width:none]">
         <div>
           <div className="mx-auto mb-1.5 flex size-9 items-center justify-center overflow-hidden text-on-night">
             {logo ? (
@@ -149,7 +149,7 @@ export function NavigationRail({
         onClick={onLock}
         aria-label="Lock"
         title="Lock the screen and sign out"
-        className="flex h-14 w-16 shrink-0 items-center justify-center rounded-[20px] bg-night text-on-night transition-colors duration-150 hover:bg-night-soft"
+        className="flex h-12 w-[60px] shrink-0 items-center justify-center rounded-[16px] bg-night text-on-night transition-colors duration-150 hover:bg-night-soft"
       >
         <LogOut aria-hidden className="size-5" strokeWidth={1.6} />
       </button>

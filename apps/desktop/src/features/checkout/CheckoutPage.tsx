@@ -7,23 +7,26 @@ import {
   Search,
   TriangleAlert,
   ChevronDown,
-  FlaskConical,
-  SprayCan,
-  Syringe,
-  Tablets,
-  TestTube,
-  ReceiptText,
 } from 'lucide-react';
 import type { Khata } from './CartPanel';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import type { CheckoutLookupResult, CheckoutProduct, QuickPicks } from '@pharmapro/contracts';
-import { formatExpiry, formatPaisa, GS, looksLikeBarcode, paisa } from '@pharmapro/domain';
+import {
+  displayName,
+  formatExpiry,
+  formatPaisa,
+  GS,
+  looksLikeBarcode,
+  paisa,
+} from '@pharmapro/domain';
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
+import { FormIcon } from '../../components/FormIcon';
 import { Kbd } from '../../components/Kbd';
+import { ProductName } from '../../components/ProductName';
 import { useAuth } from '../../lib/auth';
 import { useIpcQuery } from '../../lib/useIpcQuery';
 import { call } from '../../lib/bridge';
@@ -318,7 +321,7 @@ export function CheckoutPage({
   const quickAdd = useRef<(n: number) => void>(() => {});
   useEffect(() => {
     quickAdd.current = (n: number) => {
-      const p = home.data?.picks[n];
+      const p = orderedPicks(home.data?.picks ?? []).filter((x) => x.eligibleBaseQuantity > 0)[n];
       if (p) add(p, quickUnit(p), 'search');
       else if ((home.data?.picks.length ?? 0) === 0) reloadHome(); // picks not loaded yet
     };
@@ -386,8 +389,8 @@ export function CheckoutPage({
   };
 
   return (
-    <div className="flex h-full min-h-0 gap-4 pr-6 pb-4 pl-5">
-      <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col">
+    <div className="flex h-full min-h-0 max-w-[1840px] gap-4 pr-6 pb-3 pl-5">
+      <section aria-label="Find medicine" className="flex min-w-0 flex-1 flex-col @container">
         <CheckoutNoticeStrip session={session} isAdmin={isAdmin} />
 
         <div className="shrink-0 pb-4">
@@ -431,7 +434,7 @@ export function CheckoutPage({
             'flex min-h-0 flex-1 flex-col',
             homeView
               ? 'overflow-y-auto [scrollbar-width:none]'
-              : 'overflow-hidden rounded-[24px] bg-surface',
+              : 'overflow-hidden rounded-[16px] bg-surface',
           )}
         >
           {outcome?.kind === 'results' && (
@@ -473,7 +476,7 @@ export function CheckoutPage({
           )}
 
           {outcome?.kind === 'no_results' && (
-            <div className="mb-4 flex shrink-0 items-center gap-3 rounded-[20px] bg-surface px-5 py-3">
+            <div className="mb-4 flex shrink-0 items-center gap-3 rounded-[16px] bg-surface px-5 py-3">
               <Search aria-hidden className="size-5 shrink-0 text-ink-subtle" strokeWidth={1.75} />
               <p className="min-w-0 flex-1 text-[15px] text-ink">
                 <span className="font-medium">No medicine matches “{outcome.query}”.</span>{' '}
@@ -682,6 +685,20 @@ export function CheckoutPage({
 
 type PickOrder = 'top' | 'az' | 'stock';
 
+/** On-shelf picks first (server order kept); out of stock last. Alt+1…9 uses this order. */
+export function orderedPicks(picks: readonly CheckoutProduct[]): CheckoutProduct[] {
+  return [
+    ...picks.filter((p) => p.eligibleBaseQuantity > 0),
+    ...picks.filter((p) => p.eligibleBaseQuantity <= 0),
+  ];
+}
+
+/** "451F-005609" → "#5609" (full number in the tooltip). */
+export function shortReceipt(no: string): string {
+  const tail = no.split('-').pop() ?? no;
+  return `#${tail.replace(/^0+(?=\d)/, '')}`;
+}
+
 function HomeWorkspace({
   data,
   showStrips,
@@ -703,7 +720,7 @@ function HomeWorkspace({
   const [order, setOrder] = useState<PickOrder>('top');
   if (catalogEmpty) {
     return (
-      <div className="flex flex-1 items-center justify-center rounded-[24px] bg-surface">
+      <div className="flex flex-1 items-center justify-center rounded-[16px] bg-surface">
         <EmptyState
           icon={<Pill aria-hidden />}
           title="No products in the catalog yet"
@@ -722,38 +739,48 @@ function HomeWorkspace({
       </div>
     );
   }
-  const base = data?.picks ?? [];
-  // Display order only; Alt+1…9 always follows the server's best-seller order.
-  const picks =
+  const base = orderedPicks(data?.picks ?? []);
+  const inStock = base.filter((p) => p.eligibleBaseQuantity > 0);
+  const out = base.filter((p) => p.eligibleBaseQuantity <= 0);
+  // Display order only; out-of-stock items always stay last and dimmed.
+  const sorted =
     order === 'az'
-      ? [...base].sort((a, b) => a.brandName.localeCompare(b.brandName))
+      ? [...inStock].sort((a, b) =>
+          displayName(a.brandName).name.localeCompare(displayName(b.brandName).name),
+        )
       : order === 'stock'
-        ? [...base].sort((a, b) => a.eligibleBaseQuantity - b.eligibleBaseQuantity)
-        : base;
+        ? [...inStock].sort((a, b) => a.eligibleBaseQuantity - b.eligibleBaseQuantity)
+        : inStock;
+  const picks = [...sorted, ...out];
   const priceOf = (p: CheckoutProduct) =>
     p.units.find((u) => u.label === unitLabel(p)) ?? p.units[0]!;
+  const cols = 'grid-cols-[32px_minmax(0,1fr)_72px_104px]';
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div
+      className={cx(
+        'grid min-h-0 flex-1 gap-4',
+        showStrips && data
+          ? 'grid-rows-[minmax(0,1fr)_auto] @[68rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @[68rem]:grid-rows-1'
+          : 'grid-rows-1',
+      )}
+    >
       <section
         aria-label="Quick picks"
-        className="flex min-h-0 flex-1 flex-col rounded-[24px] bg-surface pt-5 pb-2"
+        className="flex min-h-0 flex-col rounded-[16px] bg-surface pt-3 pb-1.5"
       >
-        <div className="mb-3 flex shrink-0 items-center justify-between gap-4 px-6">
-          <div className="min-w-0">
-            <h2 className="text-lg font-normal text-ink">Quick picks</h2>
-            <p className="truncate text-[13px] text-ink-subtle">
-              {data?.source === 'sales'
-                ? 'Best sellers, last 30 days'
-                : 'Alphabetical until sales are recorded'}{' '}
-              · Alt+1–9 adds
-            </p>
-          </div>
+        <div className="mb-1 flex h-10 shrink-0 items-center justify-between gap-4 px-5">
+          <h2 className="flex min-w-0 items-baseline gap-2 truncate">
+            <span className="text-[15px] font-medium text-ink">Quick picks</span>
+            <span className="truncate text-[13px] text-ink-subtle">
+              {data?.source === 'sales' ? 'Best sellers, 30 days' : 'In stock, A–Z'} · Alt+1–9
+            </span>
+          </h2>
           <label className="relative shrink-0">
             <span className="sr-only">Order quick picks</span>
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value as PickOrder)}
-              className="h-10 appearance-none rounded-full border border-line-strong bg-surface pr-9 pl-4 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
+              className="h-8 appearance-none rounded-full border border-line-strong bg-surface pr-8 pl-3.5 text-[13px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
             >
               <option value="top">Top sellers</option>
               <option value="az">A–Z</option>
@@ -761,51 +788,53 @@ function HomeWorkspace({
             </select>
             <ChevronDown
               aria-hidden
-              className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-subtle"
+              className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-ink-subtle"
             />
           </label>
         </div>
         <div
           aria-hidden
-          className="grid shrink-0 grid-cols-[40px_minmax(0,1fr)_90px_110px] gap-x-3 px-6 pb-1 text-[13px] text-ink-subtle"
+          className={cx('grid shrink-0 gap-x-3 px-5 pb-1 text-xs text-ink-subtle', cols)}
         >
           <span className="col-span-2">Item</span>
           <span className="text-right">Stock</span>
           <span className="text-right">Price</span>
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto px-3 [scrollbar-width:thin]">
+        <ul className="min-h-0 flex-1 overflow-y-auto px-2 [scrollbar-width:thin]">
           {picks.map((p) => {
             const unit = priceOf(p);
-            const out = p.eligibleBaseQuantity <= 0;
-            const low = !out && p.availability === 'low_stock';
-            const hot = base.indexOf(p);
-            const FormIcon = formIcon(p.dosageForm);
-            const full = `${p.brandName} ${[p.strength, p.dosageForm].filter(Boolean).join(' ')}`;
+            const isOut = p.eligibleBaseQuantity <= 0;
+            const low = !isOut && p.availability === 'low_stock';
+            const hot = isOut ? -1 : inStock.indexOf(p);
+            const detail = [p.strength, p.dosageForm].filter(Boolean).join(' ');
             return (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => onAdd(p)}
                   aria-label={`Add ${productTitle(p)}, 1 ${unitLabel(p)}`}
-                  title={`${full}${hot < 9 ? ` · Alt+${hot + 1}` : ''}`}
-                  className="group grid w-full grid-cols-[40px_minmax(0,1fr)_90px_110px] items-center gap-x-3 rounded-[14px] px-3 py-1.5 text-left transition-colors duration-150 hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
+                  title={`${p.brandName} ${detail}${hot >= 0 && hot < 9 ? ` · Alt+${hot + 1}` : ''}`}
+                  className={cx(
+                    'group grid h-12 w-full items-center gap-x-3 rounded-[10px] px-3 text-left transition-colors duration-150 hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15',
+                    cols,
+                    isOut && 'opacity-45',
+                  )}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-full bg-surface-sunken text-ink-muted transition-colors duration-150 group-hover:bg-line group-hover:text-ink">
-                    <FormIcon aria-hidden className="size-[18px]" strokeWidth={1.6} />
+                  <span className="flex size-8 items-center justify-center rounded-[8px] bg-surface-sunken text-ink-muted transition-colors duration-150 group-hover:bg-line group-hover:text-ink">
+                    <FormIcon form={p.dosageForm} name={p.brandName} className="size-[18px]" />
                   </span>
-                  <span className="min-w-0 truncate text-[15px] text-ink">
-                    {p.brandName}{' '}
-                    <span className="text-ink-subtle">
-                      {[p.strength, p.dosageForm].filter(Boolean).join(' ')}
-                    </span>
-                  </span>
+                  <ProductName
+                    raw={p.brandName}
+                    extra={[p.strength, p.dosageForm].filter(Boolean).join(' ')}
+                    className="min-w-0 truncate text-[15px] text-ink"
+                  />
                   <span
                     className={cx(
-                      'text-right text-[15px] whitespace-nowrap tabular',
-                      out ? 'text-danger-600' : low ? 'text-warn-600' : 'text-ink',
+                      'text-right text-sm whitespace-nowrap tabular',
+                      isOut ? 'text-ink-subtle' : low ? 'text-warn-600' : 'text-ink-muted',
                     )}
                   >
-                    {out
+                    {isOut
                       ? 'Out'
                       : `${low ? '▲ ' : ''}${p.eligibleBaseQuantity.toLocaleString('en-US')}`}
                   </span>
@@ -820,27 +849,63 @@ function HomeWorkspace({
       </section>
 
       {showStrips && data && (
-        <div className="grid h-[120px] shrink-0 grid-cols-2 gap-4">
+        <div className="flex h-11 items-center gap-5 rounded-[16px] bg-surface px-5 text-[13px] text-ink-subtle @[68rem]:hidden">
           <section
             aria-label="Recent sales"
-            className="flex min-h-0 flex-col rounded-[24px] bg-surface px-6 pt-4 pb-2"
+            className="flex min-w-0 flex-1 items-center gap-2 truncate tabular"
           >
-            <h2 className="mb-1 shrink-0 text-base font-normal text-ink">Recent sales</h2>
+            <span className="font-medium text-ink">Recent</span>
+            {data.recentSales.length === 0
+              ? 'No sales yet today'
+              : data.recentSales.slice(0, 3).map((r) => (
+                  <span key={r.saleId} title={r.receiptNo} className="whitespace-nowrap">
+                    {shortReceipt(r.receiptNo)}{' '}
+                    <span className="text-ink">{formatPaisa(paisa(r.totalPaisa))}</span>
+                  </span>
+                ))}
+          </section>
+          <section
+            aria-label="Low stock"
+            className="flex shrink-0 items-center gap-1.5"
+            title={data.lowStock
+              .map((l) => `${displayName(l.name).name}: ${l.onHandBase} ${l.basePlural}`)
+              .join('\n')}
+          >
+            <span className="font-medium text-ink">Low stock</span>
+            {data.lowStock.length === 0 ? (
+              'none'
+            ) : (
+              <span className="text-warn-700">
+                {data.lowStock.length} {data.lowStock.length === 1 ? 'item' : 'items'}
+              </span>
+            )}
+          </section>
+        </div>
+      )}
+      {showStrips && data && (
+        <div className="hidden min-h-0 gap-4 @[68rem]:grid @[68rem]:grid-rows-[minmax(0,1fr)_auto]">
+          <section
+            aria-label="Recent sales"
+            className="flex min-h-0 flex-col rounded-[16px] bg-surface px-5 pt-3 pb-2"
+          >
+            <h2 className="mb-1 shrink-0 text-[15px] font-medium text-ink">Recent sales</h2>
             {data.recentSales.length === 0 ? (
-              <p className="py-2 text-sm text-ink-subtle">No sales yet.</p>
+              <p className="py-1 text-[13px] text-ink-subtle">No sales yet today.</p>
             ) : (
               <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
                 {data.recentSales.map((r) => (
-                  <li key={r.saleId} className="flex items-center gap-3 py-1.5 tabular">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-ink-muted">
-                      <ReceiptText aria-hidden className="size-4" strokeWidth={1.6} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] text-ink">{r.receiptNo}</span>
-                      <span className="block text-[13px] text-ok-700">Paid</span>
+                  <li
+                    key={r.saleId}
+                    className="grid h-9 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 border-b border-line text-sm tabular last:border-0"
+                  >
+                    <span className="truncate text-ink" title={r.receiptNo}>
+                      {shortReceipt(r.receiptNo)}{' '}
+                      <span className="text-[13px] text-ink-subtle">
+                        · {r.lineCount} {r.lineCount === 1 ? 'item' : 'items'}
+                      </span>
                     </span>
                     <span className="text-[13px] text-ink-subtle">{formatTime(r.completedAt)}</span>
-                    <span className="w-24 text-right text-[15px] text-ink">
+                    <span className="w-24 text-right text-ink">
                       {formatPaisa(paisa(r.totalPaisa))}
                     </span>
                   </li>
@@ -850,40 +915,48 @@ function HomeWorkspace({
           </section>
           <section
             aria-label="Low stock"
-            className="flex min-h-0 flex-col rounded-[24px] bg-surface px-6 pt-4 pb-2"
+            className="flex max-h-[40vh] min-h-0 flex-col rounded-[16px] bg-surface px-5 pt-3 pb-2"
           >
-            <h2 className="mb-1 shrink-0 text-base font-normal text-ink">Low stock</h2>
             {data.lowStock.length === 0 ? (
-              <p className="py-2 text-sm text-ink-subtle">Nothing below its reorder level.</p>
+              <p className="flex h-7 items-center justify-between text-[13px] text-ink-subtle">
+                <span className="text-[15px] font-medium text-ink">Low stock</span>
+                Nothing below its reorder level
+              </p>
             ) : (
-              <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-                {data.lowStock.map((l) => (
-                  <li key={l.productId} className="flex items-center justify-between gap-3 py-2">
-                    <span className="truncate text-[15px] text-ink">{l.name}</span>
-                    <span className="shrink-0 text-[13px] text-warn-700 tabular">
-                      ▲ {l.onHandBase.toLocaleString('en-US')} {l.basePlural} left
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <h2 className="mb-1 shrink-0 text-[15px] font-medium text-ink">
+                  Low stock{' '}
+                  <span className="text-[13px] font-normal text-ink-subtle">
+                    · {data.lowStock.length}
+                  </span>
+                </h2>
+                <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+                  {data.lowStock.map((l) => (
+                    <li
+                      key={l.productId}
+                      className="grid h-9 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line text-sm last:border-0"
+                    >
+                      <ProductName raw={l.name} className="min-w-0 truncate text-ink" />
+                      <span
+                        className={cx(
+                          'text-[13px] tabular',
+                          l.onHandBase <= 0 ? 'text-danger-600' : 'text-warn-700',
+                        )}
+                      >
+                        {l.onHandBase <= 0
+                          ? 'Out of stock'
+                          : `${l.onHandBase.toLocaleString('en-US')} ${l.basePlural} left`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </section>
         </div>
       )}
     </div>
   );
-}
-
-/** Row icon from the dosage form (default: pill). */
-function formIcon(form: string) {
-  const f = form.toLowerCase();
-  if (/syringe|injection|vial|ampoule/.test(f)) return Syringe;
-  if (/syrup|suspension|solution|drops|liquid|elixir/.test(f)) return FlaskConical;
-  if (/inhaler|aerosol|spray/.test(f)) return SprayCan;
-  if (/cream|ointment|gel|tube|lotion/.test(f)) return TestTube;
-  if (/capsule/.test(f)) return Pill;
-  if (/tablet/.test(f)) return Tablets;
-  return Pill;
 }
 
 const formatTime = (iso: string) =>

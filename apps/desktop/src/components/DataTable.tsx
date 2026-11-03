@@ -21,7 +21,7 @@ export function DataTable({
   caption: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-[24px] bg-surface">
+    <div className="overflow-hidden rounded-[16px] bg-surface">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-line">

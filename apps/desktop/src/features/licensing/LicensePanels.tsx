@@ -110,25 +110,59 @@ export function LicenseBadge({ status }: { status: LicenseStatus }) {
 }
 
 /** Banner across the workspace whenever the licence needs attention. Never a modal. */
+/** True only when licensing actually stops something (enforced, and sales are paused). */
+export function licenseBlocks(s: LicenseStatus): boolean {
+  return (
+    s.mode === 'enforce' &&
+    ['expired', 'suspended', 'revoked', 'activation_required'].includes(s.state)
+  );
+}
+
+const CHIP_TEXT: Partial<Record<LicenseStatus['state'], string>> = {
+  activation_required: 'Unlicensed',
+  renewal_due: 'Renewal due',
+  grace: 'Licence ended',
+  emergency_continuity: 'Licence: final days',
+  expired: 'Licence expired',
+  suspended: 'Licence suspended',
+  revoked: 'Licence cancelled',
+};
+
+/**
+ * Small neutral footer chip for every licence state that needs attention but blocks nothing
+ * (for example "Unlicensed" while licensing is advisory). Opens Settings › Licence.
+ */
+export function LicenseChip({ status, onOpen }: { status: LicenseStatus; onOpen: () => void }) {
+  const message = licenseMessage(status);
+  if (!message || licenseBlocks(status)) return null;
+  const text =
+    status.state === 'renewal_due' && status.daysLeft !== null
+      ? `Renew in ${status.daysLeft} day${status.daysLeft === 1 ? '' : 's'}`
+      : (CHIP_TEXT[status.state] ?? 'Licence');
+  return (
+    <button
+      type="button"
+      data-testid="license-chip"
+      onClick={onOpen}
+      title={`${message}${status.mode === 'advisory' ? ' (Licensing is not enforced in this version.)' : ''} Click for licence details.`}
+      className="inline-flex h-5 items-center gap-1 rounded-full border border-line-strong px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+    >
+      <ShieldAlert aria-hidden className="size-3" />
+      {text}
+    </button>
+  );
+}
+
+/** Full-width bar, shown only when licensing blocks something (then in red). */
 export function LicenseBanner({ status, onOpen }: { status: LicenseStatus; onOpen: () => void }) {
   const message = licenseMessage(status);
-  if (!message) return null;
-  const urgent = [
-    'expired',
-    'suspended',
-    'revoked',
-    'activation_required',
-    'emergency_continuity',
-  ].includes(status.state);
+  if (!message || !licenseBlocks(status)) return null;
   return (
     <div
       role="status"
       data-testid="license-banner"
       className={cx(
-        'flex items-center gap-3 border-b px-4 py-2 text-[13px]',
-        urgent
-          ? 'border-transparent bg-surface-sunken text-danger-700'
-          : 'border-transparent bg-surface-sunken text-warn-700',
+        'flex items-center gap-3 border-b border-transparent bg-surface-sunken px-4 py-2 text-[13px] text-danger-700',
       )}
     >
       <ShieldAlert aria-hidden className="size-4 shrink-0" />

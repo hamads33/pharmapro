@@ -47,7 +47,7 @@ export function ListTable<T>({
   rowClassName?: (row: T) => string | undefined;
 }) {
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface">
+    <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-surface">
       <div className="min-h-0 flex-1 overflow-auto" aria-busy={loading || undefined}>
         <table className="w-full table-fixed border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>

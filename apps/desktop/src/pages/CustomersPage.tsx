@@ -49,7 +49,7 @@ export function CustomersPage() {
         }
       />
       <div className="grid min-h-0 flex-1 gap-4 px-6 pb-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <section className="flex min-h-0 flex-col rounded-3xl bg-surface p-4 shadow-sm">
+        <section className="flex min-h-0 flex-col rounded-[16px] bg-surface p-4 shadow-sm">
           <div className="rounded-2xl bg-night p-4 text-on-night">
             <p className="text-xs text-on-night/60">Total owed to the pharmacy</p>
             <p className="text-3xl font-semibold tracking-tight tabular" data-testid="total-owed">
@@ -134,7 +134,7 @@ export function CustomersPage() {
             onChanged={list.reload}
           />
         ) : (
-          <section className="flex items-center justify-center rounded-3xl bg-surface p-6 text-ink-subtle shadow-sm">
+          <section className="flex items-center justify-center rounded-[16px] bg-surface p-6 text-ink-subtle shadow-sm">
             <BookUser aria-hidden className="mr-2 size-5" /> Choose a customer to see their khata.
           </section>
         )}
@@ -168,12 +168,12 @@ function Statement({
   const q = useIpcQuery('getCustomerStatement', { customerId });
   const [paying, setPaying] = useState<'payment' | 'adjust' | null>(null);
   const s = q.data;
-  if (!s) return <section className="rounded-3xl bg-surface p-6 shadow-sm">Loading…</section>;
+  if (!s) return <section className="rounded-[16px] bg-surface p-6 shadow-sm">Loading…</section>;
   const c = s.customer;
   const room = c.creditLimitPaisa - c.balancePaisa;
   return (
     <section
-      className="flex min-h-0 flex-col rounded-3xl bg-surface p-5 shadow-sm"
+      className="flex min-h-0 flex-col rounded-[16px] bg-surface p-5 shadow-sm"
       data-testid="statement"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

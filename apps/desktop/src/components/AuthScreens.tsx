@@ -31,7 +31,7 @@ export function AuthFrame({
   return (
     <main className="h-full overflow-y-auto bg-canvas">
       <div className="flex min-h-full gap-4 p-4">
-        <aside className="relative hidden w-[38%] max-w-xl shrink-0 overflow-hidden rounded-[28px] bg-night p-10 text-on-night lg:flex lg:flex-col lg:justify-between">
+        <aside className="relative hidden w-[38%] max-w-xl shrink-0 overflow-hidden rounded-[16px] bg-night p-10 text-on-night lg:flex lg:flex-col lg:justify-between">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-accent-500 opacity-40 blur-3xl"
@@ -89,7 +89,7 @@ export function AuthFrame({
                 <p className="text-xs text-ink-subtle">Works offline · this computer only</p>
               </div>
             </div>
-            <section className="rounded-[28px] bg-surface p-8 shadow-lg">
+            <section className="rounded-[16px] bg-surface p-8 shadow-lg">
               <div className="mb-6 flex items-start gap-3">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-accent-700 [&>svg]:size-5">
                   {icon}

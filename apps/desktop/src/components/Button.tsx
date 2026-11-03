@@ -24,10 +24,10 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3.5 text-[13px] gap-1.5 rounded-full',
-  md: 'h-10 px-4 text-sm gap-2 rounded-full',
-  lg: 'h-12 px-5 text-base gap-2 rounded-md',
-  xl: 'h-14 px-6 text-base gap-2.5 rounded-lg',
+  sm: 'h-8 px-3.5 text-[13px] gap-1.5 rounded-[10px]',
+  md: 'h-10 px-4 text-sm gap-2 rounded-[10px]',
+  lg: 'h-12 px-5 text-base gap-2 rounded-[10px]',
+  xl: 'h-14 px-6 text-base gap-2.5 rounded-[10px]',
 };
 
 /** Action hierarchy is communicated by variant; disabled buttons must sit next to a reason. */

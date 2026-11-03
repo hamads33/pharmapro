@@ -217,7 +217,7 @@ export async function compileCatalogue(
       const parsed: Record<string, unknown> = {};
       for (const c of JSON_COLS) {
         const v = r[c];
-        if (v == null) continue;
+        if (v === null || v === undefined) continue;
         try {
           parsed[c] = JSON.parse(v);
         } catch {
@@ -226,7 +226,8 @@ export async function compileCatalogue(
         }
       }
       for (const c of ['price_amount_paisa', 'documented_buying_price_paisa'])
-        if (!bad && r[c] != null && !INT.test(r[c]!)) bad = `${c} is not integer paisa`;
+        if (!bad && r[c] !== null && r[c] !== undefined && !INT.test(r[c]!))
+          bad = `${c} is not integer paisa`;
       if (!bad && (!r['medicine_id'] || !r['pack_id'] || !r['price_observation_id']))
         bad = 'missing a stable id';
       if (bad) {
@@ -335,7 +336,9 @@ export async function compileCatalogue(
       medicine,
       ...PRICE_COLS.map((c) => {
         const v = rec[c] ?? null;
-        return v != null && (c === 'price_amount_paisa' || c === 'documented_buying_price_paisa')
+        return v !== null &&
+          v !== undefined &&
+          (c === 'price_amount_paisa' || c === 'documented_buying_price_paisa')
           ? Number(v)
           : v;
       }),
@@ -355,7 +358,8 @@ export async function compileCatalogue(
     'supporting_text',
     'payload',
   ]);
-  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? null : JSON.stringify(v));
+  const str = (v: unknown) =>
+    typeof v === 'string' ? v : v === null || v === undefined ? null : JSON.stringify(v);
   for (const [id, { obj }] of sorted(sources)) {
     let host: string | null = null;
     try {

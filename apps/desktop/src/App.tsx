@@ -158,6 +158,13 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   const profile = useIpcQuery('getPharmacyProfile', undefined);
   const { branding } = useBranding();
 
+  // Window title: "PharmaPro POS — Misbah Pharmacy" (Windows taskbar and Alt+Tab).
+  const pharmacyName = profile.data?.name?.trim();
+  useEffect(() => {
+    const app = branding.appName || 'PharmaPro POS';
+    document.title = pharmacyName ? `${app} — ${pharmacyName}` : app;
+  }, [branding.appName, pharmacyName]);
+
   const lock = useCallback(async () => {
     if (await session.flush()) onLock();
     else
@@ -301,6 +308,11 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         app={status.app}
         database={status.database}
         sync={status.sync}
+        license={license.status}
+        onOpenLicense={() => {
+          setSettingsSection('license');
+          setPage('settings');
+        }}
         onShowShortcuts={() => setShortcutsOpen(true)}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

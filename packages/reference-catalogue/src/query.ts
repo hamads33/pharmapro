@@ -136,7 +136,8 @@ export class ReferenceCatalogue {
         registrationNumber: r['registration_number'] as string | null,
         manufacturer: r['manufacturer'] as string | null,
         packCount: Number(r['packs']),
-        latestRetailPaisa: r['retail'] == null ? null : Number(r['retail']),
+        latestRetailPaisa:
+          r['retail'] === null || r['retail'] === undefined ? null : Number(r['retail']),
       })),
     };
   }

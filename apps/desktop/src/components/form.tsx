@@ -15,7 +15,7 @@ import { cx } from '../lib/cx';
  */
 export const inputClass = (invalid?: boolean, extra?: string) =>
   cx(
-    'h-10 min-w-0 rounded-xl border bg-surface-muted px-3.5 text-sm text-ink placeholder:text-ink-disabled transition-colors focus:bg-surface',
+    'h-10 min-w-0 rounded-[10px] border bg-surface-muted px-3.5 text-sm text-ink placeholder:text-ink-disabled transition-colors focus:bg-surface',
     // Full width unless the caller sets a width (two width utilities would conflict).
     !/(^|\s)w-/.test(extra ?? '') && 'w-full',
     'focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-disabled',

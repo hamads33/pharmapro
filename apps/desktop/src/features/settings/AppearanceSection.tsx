@@ -154,7 +154,7 @@ export function AppearanceSection() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_17rem] gap-4">
       <div className="space-y-4">
-        <section className="rounded-[24px] bg-surface p-6">
+        <section className="rounded-[16px] bg-surface p-6">
           <h2 className="text-lg font-normal text-ink">Theme</h2>
           <p className="text-sm text-ink-subtle">
             {isAdmin
@@ -197,7 +197,7 @@ export function AppearanceSection() {
         </section>
 
         {canEdit && (
-          <section className="space-y-5 rounded-[24px] bg-surface p-6">
+          <section className="space-y-5 rounded-[16px] bg-surface p-6">
             <h2 className="text-lg font-normal text-ink">Customise</h2>
             <div>
               <p className="mb-1.5 text-sm text-ink-subtle">Accent colour</p>
@@ -339,7 +339,7 @@ export function AppearanceSection() {
         )}
 
         {isAdmin && (
-          <section className="space-y-3 rounded-[24px] bg-surface p-6">
+          <section className="space-y-3 rounded-[16px] bg-surface p-6">
             <label className="flex items-center gap-3 text-sm text-ink">
               <input
                 type="checkbox"
@@ -376,7 +376,7 @@ export function AppearanceSection() {
 
       <aside
         aria-label="Live preview"
-        className="sticky top-0 self-start rounded-[24px] bg-surface p-4"
+        className="sticky top-0 self-start rounded-[16px] bg-surface p-4"
       >
         <p className="mb-2 text-sm text-ink-subtle">Live preview</p>
         <MiniSale t={draft} large />

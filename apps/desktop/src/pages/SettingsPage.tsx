@@ -108,7 +108,7 @@ export function SettingsPage({
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Settings sections"
-          className="m-3 mr-0 w-60 shrink-0 overflow-y-auto rounded-[24px] bg-surface p-3 shadow-md"
+          className="m-3 mr-0 w-60 shrink-0 overflow-y-auto rounded-[16px] bg-surface p-3 shadow-md"
         >
           <ul className="space-y-0.5">
             {SECTIONS.map((s) => (

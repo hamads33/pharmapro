@@ -17,6 +17,9 @@ asar: true
 # DRAP public price list as a READ-ONLY reference for product entry (never imported automatically;
 # only the test-data edition ships test-data/drap-catalog.json, its auto-import marker).
 extraResources:
+  # Window/taskbar icon (the installer and shortcuts use assets/icon.ico below).
+  - from: assets/icon.png
+    to: icon.png
   - from: test-data/drap-catalog.json
     to: reference/drap-medicines.json
   # Built-in medicine reference catalogue (compiled by scripts/build-reference.mjs).
@@ -28,6 +31,7 @@ npmRebuild: false
 nodeGypRebuild: false
 electronLanguages: [en-GB, en-US]
 win:
+  icon: assets/icon.ico
   target:
     - target: nsis
       arch: [x64]
@@ -36,6 +40,9 @@ win:
   signAndEditExecutable: false
   verifyUpdateCodeSignature: false
 nsis:
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
   # Upgrade identity = uninstall registry key. Equal to electron-builder's default for this appId
   # (UUID v5 of the appId), pinned so a later appId edit cannot silently create a second app.
   guid: 5eb4de3b-9a3c-5a8d-9166-d66654701095

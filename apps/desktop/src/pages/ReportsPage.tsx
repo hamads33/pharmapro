@@ -57,7 +57,7 @@ function SalesChart({ data }: { data: ReportsOverview }) {
   const focus = hover ?? data.series.length - 1;
   const showEvery = data.series.length > 16 ? 3 : 1;
   return (
-    <section className="rounded-[24px] bg-surface p-5 shadow-md" aria-label="Sales analytics">
+    <section className="rounded-[16px] bg-surface p-5 shadow-md" aria-label="Sales analytics">
       <div className="flex items-start justify-between">
         <div>
           <h2 className="text-[15px] font-medium">Sales analytics</h2>
@@ -141,7 +141,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
   return (
     <div className="flex flex-col gap-4">
       <section
-        className="lift rounded-[24px] bg-night p-5 text-on-night shadow-lg"
+        className="lift rounded-[16px] bg-night p-5 text-on-night shadow-lg"
         aria-label="Bills"
       >
         <p className="text-[15px] text-on-night/80">Bills</p>
@@ -162,7 +162,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
           </div>
         </div>
       </section>
-      <section className="lift rounded-[24px] bg-night p-6 text-on-night" aria-label="Revenue">
+      <section className="lift rounded-[16px] bg-night p-6 text-on-night" aria-label="Revenue">
         <p className="text-[15px] text-on-night/90">Revenue</p>
         <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
           {compact(data.revenuePaisa)}
@@ -184,7 +184,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
         </div>
       </section>
       <section
-        className="lift rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
+        className="lift rounded-[16px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
         aria-label="Stock alerts"
       >
         <p className="text-[15px]">Stock alerts</p>
@@ -313,7 +313,7 @@ export function ReportsPage() {
             <SalesChart data={d} />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <section
-                className="rounded-[24px] bg-surface p-5 shadow-md"
+                className="rounded-[16px] bg-surface p-5 shadow-md"
                 aria-label="Sales by cashier"
               >
                 <h2 className="text-[15px] font-medium">Sales by cashier</h2>
@@ -340,7 +340,7 @@ export function ReportsPage() {
                 </ul>
               </section>
               <section
-                className="rounded-[24px] bg-surface p-5 shadow-md"
+                className="rounded-[16px] bg-surface p-5 shadow-md"
                 aria-label="Last activity"
               >
                 <h2 className="text-[15px] font-medium">Last activity</h2>
@@ -374,7 +374,7 @@ export function ReportsPage() {
                 </ul>
               </section>
             </div>
-            <section className="rounded-[24px] bg-surface p-5 shadow-md" aria-label="Product sales">
+            <section className="rounded-[16px] bg-surface p-5 shadow-md" aria-label="Product sales">
               <h2 className="text-[15px] font-medium">Product sales</h2>
               <table className="mt-3 w-full text-sm">
                 <thead>
@@ -442,7 +442,7 @@ function ReorderCard() {
   const items = q.data?.items ?? [];
   return (
     <section
-      className="lift rounded-3xl bg-surface p-5 shadow-sm"
+      className="lift rounded-[16px] bg-surface p-5 shadow-sm"
       data-testid="reorder-list"
       aria-labelledby="reorder-title"
     >

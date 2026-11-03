@@ -610,22 +610,26 @@ export class CatalogService {
    * at or below their low-stock threshold. Nothing is hard-coded.
    */
   quickPicks(): QuickPicks {
+    /** Enough rows to fill a 1920x1080 screen; the list scrolls below that. */
+    const PICKS = 24;
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const sold = all<{ id: string }>(
       this.db,
       `SELECT i.product_id AS id FROM sale_items i JOIN sales s ON s.id = i.sale_id
          JOIN products p ON p.id = i.product_id AND p.is_active = 1
-        WHERE s.completed_at >= ? GROUP BY i.product_id ORDER BY sum(i.base_quantity) DESC LIMIT 12`,
+        WHERE s.completed_at >= ? GROUP BY i.product_id ORDER BY sum(i.base_quantity) DESC LIMIT ${PICKS}`,
       since,
     ).map((r) => r.id);
     const fill =
-      sold.length < 12
+      sold.length < PICKS
         ? all<{ id: string }>(
             this.db,
-            `SELECT id FROM products WHERE is_active = 1 AND id NOT IN (SELECT value FROM json_each(?))
-              ORDER BY brand_name COLLATE NOCASE, strength LIMIT ?`,
+            // Fill with products that are on the shelf first (A–Z), then the rest.
+            `SELECT p.id FROM products p WHERE p.is_active = 1 AND p.id NOT IN (SELECT value FROM json_each(?))
+              ORDER BY (SELECT coalesce(sum(b.quantity_base), 0) FROM stock_balances b WHERE b.product_id = p.id) <= 0,
+                       p.brand_name COLLATE NOCASE, p.strength LIMIT ?`,
             JSON.stringify(sold),
-            12 - sold.length,
+            PICKS - sold.length,
           ).map((r) => r.id)
         : [];
     const ids = [...sold, ...fill];
@@ -638,7 +642,7 @@ export class CatalogService {
       line_count: number;
     }>(
       this.db,
-      'SELECT id, receipt_no, completed_at, total_paisa, line_count FROM sales ORDER BY completed_at DESC LIMIT 5',
+      'SELECT id, receipt_no, completed_at, total_paisa, line_count FROM sales ORDER BY completed_at DESC LIMIT 8',
     ).map((r) => ({
       saleId: r.id,
       receiptNo: r.receipt_no,
@@ -653,7 +657,7 @@ export class CatalogService {
                 p.low_stock_threshold_base AS threshold,
                 (SELECT coalesce(sum(b.quantity_base), 0) FROM stock_balances b WHERE b.product_id = p.id) AS on_hand
            FROM products p WHERE p.is_active = 1 AND p.low_stock_threshold_base IS NOT NULL)
-        WHERE on_hand <= threshold ORDER BY on_hand, name LIMIT 6`,
+        WHERE on_hand <= threshold ORDER BY on_hand, name LIMIT 8`,
     ).map((r) => ({ productId: r.id, name: r.name, onHandBase: r.on_hand, basePlural: r.plural }));
     const activeProducts =
       one<{ n: number }>(this.db, 'SELECT count(*) AS n FROM products WHERE is_active = 1')?.n ?? 0;

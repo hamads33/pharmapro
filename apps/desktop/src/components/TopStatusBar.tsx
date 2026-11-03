@@ -162,11 +162,11 @@ export function TopStatusBar({
 
   return (
     <header
-      className={`flex shrink-0 items-center gap-4 pt-2 pr-6 pl-5 ${title ? 'h-[88px]' : 'h-16'}`}
+      className={`flex shrink-0 items-center gap-4 pt-2 pr-6 pl-5 ${title ? 'h-[72px]' : 'h-16'}`}
     >
       <div className="min-w-0">
         {title ? (
-          <h1 className="text-[32px] leading-10 font-normal tracking-tight text-ink">{title}</h1>
+          <h1 className="text-[28px] leading-9 font-normal tracking-tight text-ink">{title}</h1>
         ) : null}
         <p
           className={

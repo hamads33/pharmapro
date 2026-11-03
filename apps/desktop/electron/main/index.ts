@@ -143,6 +143,14 @@ let counterHeartbeat: NodeJS.Timeout | null = null;
 let database: LocalDatabaseHandle | null = null;
 let mainWindow: BrowserWindow | null = null;
 
+/** The app icon for the window title bar and taskbar (packaged: resources/icon.png). */
+function windowIcon(): string | null {
+  const file = app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(here, '../../assets/icon.png');
+  return existsSync(file) ? file : null;
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1366,
@@ -151,6 +159,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     title: APP_NAME,
+    ...(windowIcon() ? { icon: windowIcon()! } : {}),
     backgroundColor: '#f3f4f6',
     autoHideMenuBar: true,
     webPreferences: secureWebPreferences(join(here, '../preload/index.cjs')),

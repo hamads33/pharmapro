@@ -14,16 +14,25 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Customer, IpcError, SaleDetail } from '@pharmapro/contracts';
 import { useIpcQuery } from '../../lib/useIpcQuery';
-import { cashChange, formatPaisa, paisa, parseRupees, subtractPaisa } from '@pharmapro/domain';
+import {
+  cashChange,
+  formatExpiry,
+  formatPaisa,
+  paisa,
+  parseRupees,
+  subtractPaisa,
+} from '@pharmapro/domain';
 import type { Paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
+import { FormIcon } from '../../components/FormIcon';
 import { Kbd } from '../../components/Kbd';
 import { MoneyAmount } from '../../components/MoneyAmount';
+import { ProductName } from '../../components/ProductName';
 import { cx } from '../../lib/cx';
 import { formatDateTime } from '../../lib/format';
 import { cartTotals, productTitle, quickTenders } from './cart';
-import type { CartState } from './cart';
+import type { CartLine as CartLineModel, CartState } from './cart';
 import { PrintStatusPanel } from '../printing/PrintStatusPanel';
 import { CartLine } from './CartLine';
 import type { CompleteOutcome, DraftSaveState } from './useCheckoutSession';
@@ -83,14 +92,20 @@ export function CartPanel({
   return (
     <aside
       aria-label="Current bill"
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col gap-4 @container"
+      className="flex h-full min-h-0 w-[clamp(21rem,32%,26.25rem)] shrink-0 flex-col gap-3 @container"
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface text-ink">
-        <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 px-6 pt-1">
+      <div
+        className={cx(
+          'flex min-h-0 flex-col overflow-hidden rounded-[16px] bg-surface text-ink',
+          // With items, the card hugs its lines and "Last scanned" uses the space below.
+          mode === 'bill' && !empty ? 'flex-[0_1_auto]' : 'flex-1',
+        )}
+      >
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-5">
           {mode === 'bill' ? (
             <>
               <div className="min-w-0">
-                <h2 className="text-lg font-normal text-ink">Current bill</h2>
+                <h2 className="text-[15px] font-medium text-ink">Current bill</h2>
                 <p className="text-[13px] text-ink-subtle tabular" aria-live="polite">
                   {empty
                     ? 'No items'
@@ -141,7 +156,7 @@ export function CartPanel({
                   </p>
                 </div>
               ) : (
-                <ul aria-label="Bill lines" className="py-2">
+                <ul aria-label="Bill lines" className="pb-1">
                   {cart.lines.map((line, index) => (
                     <CartLine
                       key={line.id}
@@ -154,7 +169,7 @@ export function CartPanel({
                       onDoneEditing={onReturnFocus}
                     />
                   ))}
-                  <li aria-hidden className="px-6 py-4 text-center text-[13px] text-ink-subtle">
+                  <li aria-hidden className="px-5 py-2.5 text-center text-[13px] text-ink-subtle">
                     Scan or search to add more · <Kbd>F2</Kbd>
                   </li>
                 </ul>
@@ -174,6 +189,11 @@ export function CartPanel({
           />
         )}
       </div>
+      {mode === 'bill' && !empty && (
+        <LastScanned
+          line={cart.lines.find((l) => l.id === flashLineId) ?? cart.lines[cart.lines.length - 1]!}
+        />
+      )}
       {mode === 'bill' && (
         <BillTotals
           subtotal={subtotal}
@@ -184,6 +204,82 @@ export function CartPanel({
         />
       )}
     </aside>
+  );
+}
+
+/**
+ * Fills the space between a short bill and the totals with the details of the line just
+ * scanned or added (so the cashier can confirm the right medicine, pack and stock).
+ */
+function LastScanned({ line }: { line: CartLineModel }) {
+  const ref = useRef<HTMLElement>(null);
+  const [roomy, setRoomy] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // Border-box height, and the border never changes, so showing the details cannot change
+    // the measurement (no resize loop).
+    const ro = new ResizeObserver(([e]) =>
+      setRoomy((e?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight) >= 140),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const p = line.product;
+  const left = p.eligibleBaseQuantity - line.quantity * line.unit.baseUnitsPerUnit;
+  const perBase =
+    line.unit.baseUnitsPerUnit > 1
+      ? Math.round(line.unit.pricePaisa / line.unit.baseUnitsPerUnit)
+      : null;
+  return (
+    <section
+      ref={ref}
+      aria-label="Last scanned"
+      aria-hidden={!roomy}
+      className={cx(
+        'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] border border-dashed px-5 py-3 text-sm',
+        // Without room for the details it is just space, never a clipped sliver.
+        roomy ? 'border-line-strong' : 'invisible border-transparent',
+      )}
+    >
+      <p className="text-xs text-ink-subtle">Last scanned</p>
+      <div className="mt-1.5 flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-sunken text-ink-muted">
+          <FormIcon form={p.dosageForm} name={p.brandName} className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <ProductName
+            raw={p.brandName}
+            extra={[p.strength, p.dosageForm].filter(Boolean).join(' ')}
+            className="line-clamp-2 text-[15px] font-medium text-ink"
+          />
+          {p.genericName && <p className="truncate text-[13px] text-ink-subtle">{p.genericName}</p>}
+        </div>
+      </div>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px] tabular">
+        <dt className="text-ink-subtle">Price</dt>
+        <dd className="text-right text-ink">
+          {formatPaisa(paisa(line.unit.pricePaisa))} / {line.unit.label.toLowerCase()}
+          {perBase !== null && (
+            <span className="text-ink-subtle">
+              {' '}
+              · {formatPaisa(paisa(perBase))} / {p.baseUnitPlural.replace(/s$/, '')}
+            </span>
+          )}
+        </dd>
+        <dt className="text-ink-subtle">Left after sale</dt>
+        <dd className={cx('text-right', left <= 0 ? 'text-danger-600' : 'text-ink')}>
+          {Math.max(0, left).toLocaleString('en-US')}{' '}
+          {Math.max(0, left) === 1 ? p.baseUnitPlural.replace(/s$/, '') : p.baseUnitPlural}
+        </dd>
+        {p.nearestEligibleExpiry && (
+          <>
+            <dt className="text-ink-subtle">Nearest expiry</dt>
+            <dd className="text-right text-ink">{formatExpiry(p.nearestEligibleExpiry)}</dd>
+          </>
+        )}
+      </dl>
+    </section>
   );
 }
 
@@ -214,14 +310,14 @@ function BillTotals({
     <>
       <section
         aria-label="Bill total"
-        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
+        className="max-h-[132px] shrink-0 rounded-[16px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-5 py-3 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
       >
         <p className="text-sm text-on-sand/70">Total</p>
         <div className="flex">
           <MoneyAmount
             value={total}
-            className="text-[44px] leading-[52px] font-normal tracking-tight text-on-sand"
-            symbolClassName="text-2xl font-normal text-on-sand/60"
+            className="text-[40px] leading-[48px] font-normal tracking-tight text-on-sand"
+            symbolClassName="text-xl font-normal text-on-sand/60"
           />
         </div>
         <p className="flex justify-between text-sm text-on-sand/70 tabular">
@@ -239,7 +335,7 @@ function BillTotals({
       </section>
       <Button
         variant="primary"
-        className="h-14 w-full shrink-0 rounded-[16px] text-base font-medium disabled:!bg-night disabled:!text-on-night disabled:opacity-40"
+        className="h-13 w-full shrink-0 rounded-[10px] text-base font-medium disabled:!bg-night disabled:!text-on-night disabled:opacity-40"
         disabled={empty}
         onClick={onPay}
         icon={<Banknote aria-hidden className="!size-[18px]" strokeWidth={1.6} />}
@@ -570,7 +666,7 @@ function CompletedPanel({ sale, onNewSale }: { sale: SaleDetail; onNewSale: () =
     <aside
       aria-label="Sale completed"
 
-      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[24px] bg-surface text-ink"
+      className="flex h-full min-h-0 w-[clamp(22rem,36%,32rem)] shrink-0 flex-col overflow-hidden rounded-[16px] bg-surface text-ink"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
         <CircleCheck aria-hidden className="size-5 text-ok-600" />
