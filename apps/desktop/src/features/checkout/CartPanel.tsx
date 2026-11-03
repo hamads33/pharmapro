@@ -775,7 +775,9 @@ function KhataPicker({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{buyer.name}</p>
+            <p className="truncate text-sm font-semibold" title={buyer.name}>
+              {buyer.name}
+            </p>
             <p className="text-xs text-ink-subtle">
               Owes {formatPaisa(paisa(buyer.balancePaisa))} · limit{' '}
               {formatPaisa(paisa(buyer.creditLimitPaisa))}
@@ -832,7 +834,9 @@ function KhataPicker({
               onClick={() => onBuyer(c)}
               className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface"
             >
-              <span className="truncate font-medium">{c.name}</span>
+              <span className="min-w-0 truncate font-medium" title={c.name}>
+                {c.name}
+              </span>
               <span className="shrink-0 text-xs text-ink-subtle tabular">
                 {c.creditLimitPaisa === 0
                   ? 'no credit'

@@ -67,7 +67,7 @@ describe('checkout bill', () => {
     });
     expect(
       applyCartAction(EMPTY_CART, { type: 'add', product: expired, unitId: id(11) }).message,
-    ).toMatch(/^No eligible stock — only expired/);
+    ).toMatch(/has only expired stock$/);
     const out = product({ eligibleBaseQuantity: 0, availability: 'out_of_stock' });
     expect(
       applyCartAction(EMPTY_CART, { type: 'add', product: out, unitId: id(11) }).message,
@@ -79,7 +79,7 @@ describe('checkout bill', () => {
     const s = run(EMPTY_CART, { type: 'add', product: p, unitId: id(11) });
     const r = applyCartAction(s, { type: 'add', product: p, unitId: id(11) });
     expect(r.ok).toBe(false);
-    expect(r.message).toMatch(/5 tablets left/);
+    expect(r.message).toMatch(/^Only 5 tablets of .+ left/);
     expect(applyCartAction(s, { type: 'add', product: p, unitId: id(12), quantity: 5 }).ok).toBe(
       true,
     );
@@ -166,7 +166,7 @@ describe('2D scans, drafts and price refresh (M2A)', () => {
         pinnedBatch: batch,
         pack: pack('S3'),
       }).message,
-    ).toBe('Not enough stock in batch ABC123 — 0 tablets left');
+    ).toBe('Only 0 tablets left in batch ABC123');
   });
 
   it('restores a saved draft under its sale id and refreshes prices without changing quantities', () => {

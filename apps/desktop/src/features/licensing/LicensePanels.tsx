@@ -145,7 +145,7 @@ export function LicenseChip({ status, onOpen }: { status: LicenseStatus; onOpen:
       data-testid="license-chip"
       onClick={onOpen}
       title={`${message}${status.mode === 'advisory' ? ' (Licensing is not enforced in this version.)' : ''} Click for licence details.`}
-      className="inline-flex h-5 items-center gap-1 rounded-full border border-line-strong px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+      className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border whitespace-nowrap border-line-strong px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink"
     >
       <ShieldAlert aria-hidden className="size-3" />
       {text}

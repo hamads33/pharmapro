@@ -5,7 +5,7 @@
  *
  *  - a leading "*" (a common "favourite"/import marker) is removed;
  *  - an ALL CAPS name becomes Title Case, keeping units and strengths correct
- *    (625mg, 120mg/5ml, 100mcg, 10ml, 100IU, DS, SR, HCl, Vitamin D3);
+ *    (625 mg, 120 mg/5 ml, 100 mcg, 10 ml, 100 IU, DS, SR, HCl, Vitamin D3);
  *  - a pack size inside the name ("2X6", "3 x 10's", "14S", "(1X50)") is split out as `pack`
  *    ("2×6", "3×10", "14's", "1×50") so it can be shown as muted text.
  * A name that already uses mixed case keeps its own capitalisation.
@@ -33,9 +33,49 @@ const UNITS: Record<string, string> = {
 };
 /** Tokens kept upper case (release types, vitamins, common abbreviations). */
 const UPPER = new Set([
-  'DS', 'IU', 'SR', 'XR', 'CR', 'ER', 'MR', 'XL', 'LA', 'ES', 'EC', 'DR', 'OD', 'BD', 'HC',
-  'D', 'D2', 'D3', 'B', 'B1', 'B2', 'B6', 'B12', 'C', 'E', 'K', 'Z', 'II', 'III', 'IV',
-  'ORS', 'ENT', 'BP', 'USP', 'NS', 'DNS', 'RL', 'IM', 'IV', 'SC', 'PH', 'Q10', 'COQ10',
+  'DS',
+  'IU',
+  'SR',
+  'XR',
+  'CR',
+  'ER',
+  'MR',
+  'XL',
+  'LA',
+  'ES',
+  'EC',
+  'DR',
+  'OD',
+  'BD',
+  'HC',
+  'D',
+  'D2',
+  'D3',
+  'B',
+  'B1',
+  'B2',
+  'B6',
+  'B12',
+  'C',
+  'E',
+  'K',
+  'Z',
+  'II',
+  'III',
+  'IV',
+  'ORS',
+  'ENT',
+  'BP',
+  'USP',
+  'NS',
+  'DNS',
+  'RL',
+  'IM',
+  'IV',
+  'SC',
+  'PH',
+  'Q10',
+  'COQ10',
 ]);
 const SPECIAL: Record<string, string> = { HCL: 'HCl', COQ10: 'CoQ10', PLUS: 'Plus' };
 
@@ -63,7 +103,9 @@ function caseWord(w: string): string {
   const m = /^(\d+(?:[.,]\d+)?)([A-Z%]+)$/i.exec(w);
   if (m) {
     const unit = m[2]!.toUpperCase();
-    return m[1]! + (UNITS[unit] ?? (UPPER.has(unit) ? unit : m[2]!.toLowerCase()));
+    // "625 mg", "120 ml", "100 IU"; "%" stays attached ("0.1%").
+    const u = UNITS[unit] ?? (UPPER.has(unit) ? unit : m[2]!.toLowerCase());
+    return unit === '%' ? m[1]! + u : `${m[1]!} ${u}`;
   }
   if (/\d/.test(w)) return w; // codes such as 30/70 stay as written
   return up.charAt(0) + up.slice(1).toLowerCase();
@@ -78,7 +120,10 @@ function titleCase(s: string): string {
 }
 
 export function displayName(raw: string): DisplayName {
-  let s = (raw ?? '').replace(/\s+/g, ' ').trim().replace(/^[*\s]+/, '');
+  let s = (raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[*\s]+/, '');
   let pack: string | null = null;
   const x = PACK[0]!.exec(s);
   if (x) {
@@ -91,7 +136,11 @@ export function displayName(raw: string): DisplayName {
       s = s.slice(0, n.index) + s.slice(n.index + n[0].length);
     }
   }
-  s = s.replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/\s+([,)])/g, '$1').trim();
+  s = s
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,)])/g, '$1')
+    .trim();
   if (isAllCaps(s)) s = titleCase(s);
   return { name: s || (raw ?? '').trim(), pack };
 }

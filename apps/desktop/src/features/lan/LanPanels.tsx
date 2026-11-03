@@ -399,7 +399,7 @@ export function BranchConnectionChip() {
   if (!c || c.mode !== 'client') return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5"
+      className="inline-flex min-w-0 items-center gap-1.5 truncate"
       data-testid="branch-connection"
       role="status"
     >

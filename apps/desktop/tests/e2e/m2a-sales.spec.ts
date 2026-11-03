@@ -186,7 +186,7 @@ test('2D GS1 DataMatrix: pinned batch, scanner group separator (Ctrl+]), serial 
 
 test('a price changed after scanning is refused with a clear fix, then completed at the new price', async () => {
   await scan('2900000000168'); // Diclo strip (only expired stock) → refused at the scan
-  await expect(page.getByText(/only expired batches/).first()).toBeVisible();
+  await expect(page.getByText(/Diclo 50 mg has only expired stock/).first()).toBeVisible();
   await scan('2900000000076'); // Omepra strip, Rs 252
   const list = await ipc<{ items: Array<{ id: string; brandName: string }> }>('listProducts', {
     query: 'Omepra',

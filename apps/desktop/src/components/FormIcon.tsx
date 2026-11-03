@@ -7,7 +7,13 @@ import type { SVGProps } from 'react';
 type Kind = 'tablet' | 'capsule' | 'bottle' | 'injection' | 'tube' | 'drops' | 'inhaler' | 'sachet';
 
 export function formKind(form: string, name = ''): Kind {
-  const f = `${form} ${name}`.toLowerCase();
+  // The form field decides; the name is only a fallback when the form says nothing.
+  return kindOf(form) ?? kindOf(name) ?? 'capsule';
+}
+
+function kindOf(text: string): Kind | null {
+  const f = text.toLowerCase();
+  if (!f.trim()) return null;
   if (/inhal|aerosol|rotacap|\bmdi\b|\bpuff/.test(f)) return 'inhaler';
   if (/inj|syringe|vial|ampou?le|\bamp\b|insulin|infusion|\biv\b/.test(f)) return 'injection';
   if (/drop|\bgtt|eye|ear|nasal|spray/.test(f)) return 'drops';
@@ -16,7 +22,7 @@ export function formKind(form: string, name = ''): Kind {
   if (/sachet|powder|granul|\bors\b/.test(f)) return 'sachet';
   if (/cap/.test(f)) return 'capsule';
   if (/tab|caplet|lozenge|eff/.test(f)) return 'tablet';
-  return 'capsule';
+  return null;
 }
 
 const paths: Record<Kind, React.ReactNode> = {

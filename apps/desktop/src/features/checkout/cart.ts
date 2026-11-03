@@ -6,7 +6,14 @@ import type {
   SaleLineInput,
   ScannedPack,
 } from '@pharmapro/contracts';
-import { addPaisa, multiplyPaisa, paisa, toBaseUnits, ZERO_PAISA } from '@pharmapro/domain';
+import {
+  addPaisa,
+  displayName,
+  multiplyPaisa,
+  paisa,
+  toBaseUnits,
+  ZERO_PAISA,
+} from '@pharmapro/domain';
 import type { Paisa, SellingUnit } from '@pharmapro/domain';
 
 /**
@@ -106,8 +113,12 @@ function pinnedError(
 ): string | null {
   const b = line.pinnedBatch;
   if (!b || alreadyBase + wantedBase <= b.availableBase) return null;
-  return `Not enough stock in batch ${b.batchNo} — ${Math.max(0, b.availableBase - alreadyBase)} ${line.product.baseUnitPlural} left`;
+  return `Only ${Math.max(0, b.availableBase - alreadyBase)} ${line.product.baseUnitPlural} left in batch ${b.batchNo}`;
 }
+
+/** Display name for messages ("Brufen DS Suspension 120 ml"); stored names are unchanged. */
+const shortName = (p: Pick<CheckoutProduct, 'brandName' | 'strength'>) =>
+  displayName(productTitle(p)).name;
 
 function availabilityError(
   product: CheckoutProduct,
@@ -117,12 +128,12 @@ function availabilityError(
 ): string | null {
   if (!isSellable(product)) {
     return product.availability === 'expired_only'
-      ? `No eligible stock — only expired batches of ${productTitle(product)}`
-      : `No eligible stock — ${productTitle(product)} is out of stock`;
+      ? `${shortName(product)} has only expired stock`
+      : `${shortName(product)} is out of stock`;
   }
   if (alreadyBase + wantedBase > product.eligibleBaseQuantity) {
     const left = Math.max(0, product.eligibleBaseQuantity - alreadyBase);
-    return `Not enough stock — ${left} ${product.baseUnitPlural} left for ${productTitle(product)} (${unit.label.toLowerCase()} = ${unit.baseUnitsPerUnit})`;
+    return `Only ${left} ${product.baseUnitPlural} of ${shortName(product)} left (1 ${unit.label.toLowerCase()} = ${unit.baseUnitsPerUnit})`;
   }
   return null;
 }
@@ -194,7 +205,7 @@ export function applyCartAction(state: CartState, action: CartAction): CartResul
       return {
         ok: true,
         state: { ...state, lines, lastTouchedId: id, touchSeq: state.touchSeq + 1 },
-        message: `${existing ? 'Updated' : 'Added'} ${productTitle(action.product)} · ${unit.label} × ${nextQty}${batchNote}`,
+        message: `${existing ? 'Updated' : 'Added'} ${shortName(action.product)} · ${unit.label} × ${nextQty}${batchNote}`,
       };
     }
     case 'setQuantity': {
@@ -242,7 +253,7 @@ export function applyCartAction(state: CartState, action: CartAction): CartResul
           lastTouchedId: line.id,
           touchSeq: state.touchSeq + 1,
         },
-        message: `${productTitle(line.product)} · ${line.unit.label} × ${action.quantity}`,
+        message: `${shortName(line.product)} · ${line.unit.label} × ${action.quantity}`,
       };
     }
     case 'remove': {
@@ -255,7 +266,7 @@ export function applyCartAction(state: CartState, action: CartAction): CartResul
           lines: state.lines.filter((l) => l.id !== action.lineId),
           lastTouchedId: null,
         },
-        message: `Removed ${productTitle(line.product)} · ${line.unit.label}`,
+        message: `Removed ${shortName(line.product)} · ${line.unit.label}`,
       };
     }
     case 'reset':

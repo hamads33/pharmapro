@@ -74,7 +74,7 @@ export function CartLine({
         </div>
         <MoneyAmount
           value={lineTotal(line)}
-          className="pt-px text-[15px] font-medium text-ink"
+          className="shrink-0 pt-px text-[15px] font-medium whitespace-nowrap text-ink"
           symbolClassName="text-[13px]"
         />
       </div>

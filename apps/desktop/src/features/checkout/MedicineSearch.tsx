@@ -1,4 +1,4 @@
-import { ScanBarcode, X } from 'lucide-react';
+import { CircleCheck, OctagonAlert, ScanBarcode, TriangleAlert, X } from 'lucide-react';
 import { forwardRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Kbd } from '../../components/Kbd';
@@ -8,6 +8,8 @@ import { cx } from '../../lib/cx';
  * The primary checkout control (UX-01). A keyboard-wedge scanner types here followed by Enter;
  * the parent decides whether the input was a barcode or a name search.
  */
+export type SearchMessage = { tone: 'ok' | 'warn' | 'error'; message: string } | null;
+
 export const MedicineSearch = forwardRef<
   HTMLInputElement,
   {
@@ -19,9 +21,11 @@ export const MedicineSearch = forwardRef<
     expanded: boolean;
     /** True while the cashier is deliberately elsewhere (payment); not a warning state. */
     paused: boolean;
+    /** Shown in the hints row (replacing the hints) — never laid over other content. */
+    message?: SearchMessage;
   }
 >(function MedicineSearch(
-  { value, onChange, onKeyDown, activeOptionId, listboxId, expanded, paused },
+  { value, onChange, onKeyDown, activeOptionId, listboxId, expanded, paused, message = null },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -105,25 +109,58 @@ export const MedicineSearch = forwardRef<
           <Kbd>F2</Kbd>
         )}
       </div>
-      <p
-        id="medicine-search-hint"
-        className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-subtle"
-      >
-        <span className="inline-flex items-center gap-1">
-          <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> choose
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Kbd>←</Kbd>
-          <Kbd>→</Kbd> selling unit
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Kbd>Enter</Kbd> add to bill
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Kbd>Esc</Kbd> clear
-        </span>
-      </p>
+      {/* One reserved 28px row: the keyboard hints, or a message instead of them (crossfade). */}
+      <div className="mt-1 grid h-7 min-w-0 items-center [&>*]:col-start-1 [&>*]:row-start-1">
+        <p
+          id="medicine-search-hint"
+          aria-hidden={message ? true : undefined}
+          className={cx(
+            'flex min-w-0 items-center gap-x-4 overflow-hidden text-xs whitespace-nowrap text-ink-subtle transition-opacity duration-150',
+            message ? 'invisible opacity-0' : 'opacity-100',
+          )}
+        >
+          <span className="inline-flex items-center gap-1">
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd> choose
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd>←</Kbd>
+            <Kbd>→</Kbd> selling unit
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Enter</Kbd> add to bill
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Esc</Kbd> clear
+          </span>
+        </p>
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="search-message"
+          data-tone={message?.tone}
+          title={message?.message}
+          className={cx(
+            'flex min-w-0 items-center gap-1.5 text-[13px] transition-opacity duration-150',
+            message ? 'opacity-100' : 'invisible opacity-0',
+            message?.tone === 'error'
+              ? 'text-[#DC2626]'
+              : message?.tone === 'ok'
+                ? 'text-ink-subtle'
+                : 'text-ink',
+          )}
+        >
+          {message &&
+            (message.tone === 'ok' ? (
+              <CircleCheck aria-hidden className="size-4 shrink-0" />
+            ) : message.tone === 'error' ? (
+              <OctagonAlert aria-hidden className="size-4 shrink-0" />
+            ) : (
+              <TriangleAlert aria-hidden className="size-4 shrink-0" />
+            ))}
+          <span className="min-w-0 truncate">{message?.message}</span>
+        </p>
+      </div>
     </div>
   );
 });

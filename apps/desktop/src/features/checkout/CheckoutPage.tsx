@@ -1,13 +1,4 @@
-import {
-  CircleAlert,
-  CircleCheck,
-  Pill,
-  QrCode,
-  ScanBarcode,
-  Search,
-  TriangleAlert,
-  ChevronDown,
-} from 'lucide-react';
+import { CircleAlert, Pill, QrCode, ScanBarcode, Search, ChevronDown } from 'lucide-react';
 import type { Khata } from './CartPanel';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
@@ -36,6 +27,7 @@ import type { CompletionProblem, PanelMode } from './CartPanel';
 import { CartPanel } from './CartPanel';
 import { CheckoutNoticeStrip } from './CheckoutNotices';
 import { MedicineSearch } from './MedicineSearch';
+import type { SearchMessage } from './MedicineSearch';
 import { SearchResultRow } from './SearchResultRow';
 import type { CheckoutSession } from './useCheckoutSession';
 
@@ -44,7 +36,10 @@ export interface CheckoutHandle {
   openPayment: () => void;
 }
 
-type Feedback = { tone: 'ok' | 'warn'; message: string } | null;
+type Feedback = SearchMessage;
+/** Stock refusals are errors (red); other refusals are warnings. */
+const toneFor = (message: string): 'warn' | 'error' =>
+  /out of stock|only expired stock|^Only \d+ /i.test(message) ? 'error' : 'warn';
 type Lookup = { query: string; result: CheckoutLookupResult } | null;
 
 const LISTBOX_ID = 'medicine-results';
@@ -54,8 +49,8 @@ function unavailableMessage(
   r: Extract<CheckoutLookupResult, { kind: 'barcode_unavailable' }>,
 ): string {
   return r.reason === 'product_inactive'
-    ? `${r.productName} is disabled in Products and cannot be sold`
-    : `This barcode's pack size of ${r.productName} is not sold separately`;
+    ? `${displayName(r.productName).name} is disabled in Products`
+    : `This pack of ${displayName(r.productName).name} is not sold separately`;
 }
 
 export function CheckoutPage({
@@ -105,7 +100,7 @@ export function CheckoutPage({
     const r = await call('checkoutLookup', { query: q });
     if (id !== seq.current) return null;
     if (!r.ok) {
-      setFeedback({ tone: 'warn', message: r.error.message });
+      setFeedback({ tone: toneFor(r.error.message), message: r.error.message });
       return null;
     }
     setLookup({ query: q, result: r.data });
@@ -230,8 +225,8 @@ export function CheckoutPage({
       pack: scan?.pack ?? null,
     });
     setFeedback({
-      tone: result.ok ? 'ok' : 'warn',
-      message: via === 'scan' && result.ok ? `Scanned · ${result.message}` : result.message,
+      tone: result.ok ? 'ok' : toneFor(result.message),
+      message: result.message,
     });
     if (result.ok) {
       session.dismissLastSale();
@@ -271,7 +266,7 @@ export function CheckoutPage({
     if (!current) {
       const r = await call('checkoutLookup', { query: q });
       if (!r.ok) {
-        setFeedback({ tone: 'warn', message: r.error.message });
+        setFeedback({ tone: toneFor(r.error.message), message: r.error.message });
         return;
       }
       current = r.data;
@@ -408,25 +403,8 @@ export function CheckoutPage({
             listboxId={LISTBOX_ID}
             expanded={results.length > 0}
             paused={mode === 'payment'}
+            message={feedback}
           />
-          <div aria-live="polite" className="relative h-0">
-            {feedback && (
-              <p
-                key={feedback.message}
-                className={cx(
-                  'absolute -top-[21px] right-0 inline-flex max-w-[55%] animate-toast-in items-center gap-1.5 text-[13px]',
-                  feedback.tone === 'ok' ? 'text-ok-700' : 'text-warn-700',
-                )}
-              >
-                {feedback.tone === 'ok' ? (
-                  <CircleCheck aria-hidden className="size-4 shrink-0" />
-                ) : (
-                  <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                )}
-                <span className="truncate">{feedback.message}</span>
-              </p>
-            )}
-          </div>
         </div>
 
         <div
@@ -635,7 +613,7 @@ export function CheckoutPage({
         onModeChange={setMode}
         onSetQuantity={(lineId, quantity) => {
           const r = dispatch({ type: 'setQuantity', lineId, quantity });
-          if (!r.ok) setFeedback({ tone: 'warn', message: r.message });
+          if (!r.ok) setFeedback({ tone: toneFor(r.message), message: r.message });
         }}
         onRemove={(lineId) => {
           const r = dispatch({ type: 'remove', lineId });

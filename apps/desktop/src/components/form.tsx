@@ -64,7 +64,11 @@ export function Field({
       </div>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-medium text-danger-700">
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs font-medium text-danger-700 [overflow-wrap:anywhere]"
+        >
           {error}
         </p>
       ) : (

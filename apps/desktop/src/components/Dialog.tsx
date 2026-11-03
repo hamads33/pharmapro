@@ -72,11 +72,13 @@ export function Dialog({
         <div className={cx('flex flex-col', sheet ? 'h-full' : 'max-h-[calc(100dvh-2rem)]')}>
           <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3">
             <div className="min-w-0">
-              <h2 id={titleId} className="text-lg font-normal">
+              <h2 id={titleId} className="text-lg font-normal [overflow-wrap:anywhere]">
                 {title}
               </h2>
               {description && (
-                <div className="mt-0.5 text-[13px] text-ink-subtle">{description}</div>
+                <div className="mt-0.5 text-[13px] text-ink-subtle [overflow-wrap:anywhere]">
+                  {description}
+                </div>
               )}
             </div>
             <button
