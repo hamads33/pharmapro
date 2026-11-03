@@ -45,6 +45,15 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
     { debounceMs: 200 },
   );
   const data = res.data;
+  // The first-run copy of the reference can still be running when this opens (slow disks,
+  // antivirus scanning the new file): keep asking until it is ready or reports a problem.
+  const preparing = !data || data.status.state === 'preparing';
+  const { reload } = res;
+  useEffect(() => {
+    if (!preparing) return;
+    const t = setInterval(reload, 1000);
+    return () => clearInterval(t);
+  }, [preparing, reload]);
   if (open)
     return <ReferenceDetail medicineId={open} onBack={() => setOpen(null)} onPick={onPick} />;
   const status = data?.status;
