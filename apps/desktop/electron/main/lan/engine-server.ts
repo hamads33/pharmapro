@@ -82,6 +82,12 @@ const SESSION_METHODS = new Set([
   'openShift',
   'closeShift',
   'printSaleStart',
+  // Returns from a counter (refund recorded against that counter and its open shift).
+  'getSaleForReturn',
+  'completeReturn',
+  'listReturns',
+  'getReturn',
+  'getReturnsPolicy',
   'printJobStart',
   'reprintStart',
   'printFinish',
@@ -89,7 +95,7 @@ const SESSION_METHODS = new Set([
   'resolveUncertainPrint',
 ]);
 /** State-changing calls whose answers are kept, so a retry returns the same outcome. */
-const RECORDED = new Set(['openShift', 'closeShift']);
+const RECORDED = new Set(['openShift', 'closeShift', 'completeReturn']);
 const MAX_BODY = 512 * 1024;
 
 const hashOf = (v: unknown) =>
@@ -527,6 +533,23 @@ export class BranchEngineServer {
       }
       case 'getSale':
         return need(s.sales).get(this.parse('getSale', raw).id);
+      case 'getSaleForReturn':
+        return need(s.returns).saleForReturn(this.parse('getSaleForReturn', raw).saleId, ctx.now);
+      case 'completeReturn': {
+        // The returns service itself checks an administrator's authorisation when policy needs it.
+        // No auto-print here: the counter prints the return receipt on its own printer.
+        return need(s.returns).complete(
+          ctx,
+          this.parse('completeReturn', raw),
+          attribution(this.o.db, place, ctx.actor, 'return_attribution'),
+        );
+      }
+      case 'listReturns':
+        return need(s.returns).list(this.parse('listReturns', raw));
+      case 'getReturn':
+        return need(s.returns).get(this.parse('getReturn', raw).id);
+      case 'getReturnsPolicy':
+        return need(s.returns).policy();
       case 'listSales':
         return need(s.sales).list(this.parse('listSales', raw));
       case 'getPharmacyProfile':
@@ -610,8 +633,18 @@ export class BranchEngineServer {
       'SELECT sale_id, return_id FROM print_jobs WHERE id = ?',
       jobId,
     );
-    if (!job || job.return_id)
-      throw new AppError('FORBIDDEN', 'This receipt belongs to another counter.');
+    if (!job) throw new AppError('FORBIDDEN', 'This receipt belongs to another counter.');
+    if (job.return_id) {
+      // A return receipt may be printed by the counter that recorded the return.
+      const mine = one<{ x: number }>(
+        this.o.db,
+        'SELECT 1 AS x FROM return_attribution WHERE return_id = ? AND counter_id = ?',
+        job.return_id,
+        place.counterId,
+      );
+      if (!mine) throw new AppError('FORBIDDEN', 'This receipt belongs to another counter.');
+      return;
+    }
     this.ownSale(job.sale_id, place);
   }
 

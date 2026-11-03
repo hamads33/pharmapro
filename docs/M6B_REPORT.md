@@ -43,6 +43,6 @@ New:
 ## Known limits
 
 - **Main PC must be running PharmaPro** (the engine runs inside the app; a Windows service is a later option, Q-86). No automatic failover (by design).
-- **Returns and purchases are main-counter only** at this stage.
+- **Returns can be recorded from a counter** (Nov 2026): the administrator authorises at the counter; the refund is attributed to that counter and its shift; a retried request never refunds twice; the return receipt prints on the counter's printer. Returned-stock dispositions, the returns policy and **purchases stay main-counter only**.
 - **Branch-manager delegation of admin screens (Q-83)** arrives with M6C (stock) — still organization-admin only.
 - **Counter licences** are not yet counted (M6E).

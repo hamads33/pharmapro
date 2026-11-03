@@ -216,7 +216,7 @@ describe('pairing and identity (M6B security)', () => {
     expect(count('SELECT count(*) AS n FROM sales')).toBe(1);
   });
 
-  it('only checkout calls are served: purchases, stock, products and users stay on the main counter', async () => {
+  it('only checkout and return calls are served: purchases, stock, products, users and return policy stay on the main counter', async () => {
     await startEngine();
     const { session } = await counterPc(0, 'cash0');
     for (const m of [
@@ -225,7 +225,8 @@ describe('pairing and identity (M6B security)', () => {
       'postAdjustment',
       'createUser',
       'runBackupNow',
-      'completeReturn',
+      'recordDisposition',
+      'saveReturnsPolicy',
     ])
       await expect(session.call(m, {})).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
@@ -283,6 +284,54 @@ describe('sessions', () => {
 });
 
 describe('concurrent checkout through one engine', () => {
+  it('a counter records a refund for its sale: authorised, attributed to that counter, never twice', async () => {
+    await startEngine();
+    const { id, session } = await counterPc(0, 'cash0');
+    const sold = (await session.completeSale(sale(2))) as { id: string };
+    const forReturn = (await session.safe('getSaleForReturn', { saleId: sold.id })) as {
+      lines: Array<{ saleItemId: string }>;
+    };
+    const input = {
+      returnId: randomUUID(),
+      saleId: sold.id,
+      kind: 'refund' as const,
+      reason: 'changed_mind' as const,
+      reasonNote: 'Customer no longer needs it',
+      lines: [
+        {
+          saleItemId: forReturn.lines[0]!.saleItemId,
+          quantity: 1,
+          condition: 'sealed_intact' as const,
+          stockAction: 'quarantine' as const,
+          serialCodeIds: [],
+        },
+      ],
+      expectedRefundPaisa: 350,
+      authorization: {
+        mode: 'administrator' as const,
+        username: 'owner',
+        password: 'correct horse',
+      },
+      confirmed: true,
+    };
+    // A cashier's own word is not enough: the administrator authorises at the counter.
+    await expect(
+      session.safe('completeReturn', { ...input, authorization: { mode: 'self' } }, randomUUID()),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const first = (await session.safe('completeReturn', input, input.returnId)) as {
+      id: string;
+    };
+    const again = (await session.safe('completeReturn', input, input.returnId)) as {
+      id: string;
+    };
+    expect(again.id).toBe(first.id);
+    expect(count('SELECT count(*) AS n FROM returns')).toBe(1);
+    expect(count('SELECT count(*) AS n FROM refunds')).toBe(1);
+    expect(
+      t.db.prepare('SELECT counter_id FROM return_attribution WHERE return_id = ?').get(first.id),
+    ).toEqual({ counter_id: id });
+  });
+
   it('two counters selling the last unit at the same moment: exactly one sale, never negative stock', async () => {
     await startEngine();
     const a = await counterPc(0, 'cash0');

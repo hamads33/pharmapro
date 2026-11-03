@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { IPC_METHODS } from '@pharmapro/contracts';
-import type { IpcMethod, PrintJobView, SaleDetail } from '@pharmapro/contracts';
+import type { IpcMethod, PrintJobView, ReturnDetail, SaleDetail } from '@pharmapro/contracts';
 import { AppError } from '../errors';
 import type { IpcHandlers } from '../ipc';
 import type { DriverResult, PrintRequest, PrinterDriver } from '../services/printing/driver';
@@ -16,6 +16,10 @@ import type { CounterSession } from './counter-session';
  */
 const REMOTE: IpcMethod[] = [
   'checkoutLookup',
+  'getSaleForReturn',
+  'listReturns',
+  'getReturn',
+  'getReturnsPolicy',
   'refreshCheckoutProducts',
   'getQuickPicks',
   'getCheckoutDraft',
@@ -144,6 +148,19 @@ export function createClientHandlers(o: {
           console.error('[lan] receipt print failed:', e),
         );
       return sale as SaleDetail;
+    },
+    completeReturn: async (input) => {
+      // Retried with the same request id, so a lost answer can never refund twice.
+      const detail = (await session.safe(
+        'completeReturn',
+        input,
+        `ret-${input.returnId}`,
+      )) as ReturnDetail;
+      if (!detail.alreadyCompleted)
+        void printHere('printJobStart', { jobId: detail.printJob.id }).catch((e: unknown) =>
+          console.error('[lan] return receipt print failed:', e),
+        );
+      return detail;
     },
     openShift: (input) => session.safe('openShift', input, randomUUID()),
     closeShift: (input) => session.safe('closeShift', input, randomUUID()),

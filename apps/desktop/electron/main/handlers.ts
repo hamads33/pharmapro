@@ -114,6 +114,7 @@ export interface Backend {
     clock: ClockGuard | null;
     org: OrganizationService | null;
     print: PrintService | null;
+    returns: ReturnsService | null;
   };
   /** Test-data builds: the background catalogue import started by first-time setup, if any. */
   testCatalogImport: () => Promise<{ imported: number; skipped: number }> | null;
@@ -512,7 +513,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     handlers,
     testCatalogImport: () => testCatalogImport,
     auth,
-    services: { db, catalog, drafts, sales, shifts, clock, org, print },
+    services: { db, catalog, drafts, sales, shifts, clock, org, print, returns },
     sessions: { current: () => auth?.current() ?? null },
     print,
     cloud,
