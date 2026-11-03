@@ -108,9 +108,7 @@ dialog[open] {
 dialog[open].ml-auto {
   animation-name: sheet-in;
 }
-dialog::backdrop {
-  backdrop-filter: blur(3px);
-}
+/* No backdrop blur: it is expensive on older integrated graphics. */
 button:not(:disabled) {
   transition:
     background-color 150ms,
@@ -136,5 +134,17 @@ button:not(:disabled):active {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Windows "Show animations" off (or a slow PC set to reduce motion): no movement, instant changes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }

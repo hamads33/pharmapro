@@ -1,5 +1,5 @@
 import { useAppearance } from './lib/appearance';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionUser } from '@pharmapro/contracts';
 import { FirstRunSetup, SignInScreen } from './components/AuthScreens';
 import { NavigationRail } from './components/NavigationRail';
@@ -11,29 +11,51 @@ import { TopStatusBar } from './components/TopStatusBar';
 import { CheckoutPage } from './features/checkout/CheckoutPage';
 import type { CheckoutHandle } from './features/checkout/CheckoutPage';
 import { useCheckoutSession } from './features/checkout/useCheckoutSession';
-import { SalesPage } from './features/sales/SalesPage';
-import { InventoryPage } from './features/inventory/InventoryPage';
-import { ProductsPage } from './features/products/ProductsPage';
-import { PurchasesPage } from './features/purchases/PurchasesPage';
-import { SuppliersPage } from './features/suppliers/SuppliersPage';
 import { AuthContext } from './lib/auth';
 import { call } from './lib/bridge';
 import { useBranding } from './lib/branding';
 import { isEditableTarget } from './lib/keyboard';
 import { useIpcQuery } from './lib/useIpcQuery';
 import { useSystemStatus } from './lib/useSystemStatus';
-import { ReturnsPage } from './features/returns/ReturnsPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { CustomersPage } from './pages/CustomersPage';
 import type { SettingsSection } from './pages/SettingsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SyncCenterPage } from './pages/SyncCenterPage';
 import { StartupRestore } from './features/settings/BackupSections';
 import {
   ActivationScreen,
   LicenseBanner,
   useLicenseStatus,
 } from './features/licensing/LicensePanels';
+
+/** Screens other than Sale load on first visit (smaller start-up on old PCs). */
+const SalesPage = lazy(() =>
+  import('./features/sales/SalesPage').then((m) => ({ default: m.SalesPage })),
+);
+const InventoryPage = lazy(() =>
+  import('./features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })),
+);
+const ProductsPage = lazy(() =>
+  import('./features/products/ProductsPage').then((m) => ({ default: m.ProductsPage })),
+);
+const PurchasesPage = lazy(() =>
+  import('./features/purchases/PurchasesPage').then((m) => ({ default: m.PurchasesPage })),
+);
+const SuppliersPage = lazy(() =>
+  import('./features/suppliers/SuppliersPage').then((m) => ({ default: m.SuppliersPage })),
+);
+const ReturnsPage = lazy(() =>
+  import('./features/returns/ReturnsPage').then((m) => ({ default: m.ReturnsPage })),
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const CustomersPage = lazy(() =>
+  import('./pages/CustomersPage').then((m) => ({ default: m.CustomersPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const SyncCenterPage = lazy(() =>
+  import('./pages/SyncCenterPage').then((m) => ({ default: m.SyncCenterPage })),
+);
 
 type AuthView =
   | { state: 'loading' }
@@ -242,34 +264,36 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
             />
           )}
           <main key={page} className="animate-page min-h-0 min-w-0 flex-1" aria-label={page}>
-            {page === 'checkout' && (
-              <CheckoutPage
-                session={session}
-                handleRef={checkout}
-                onManageProducts={() => setPage('products')}
-              />
-            )}
-            {page === 'sales' && <SalesPage />}
-            {page === 'products' && <ProductsPage />}
-            {page === 'inventory' && <InventoryPage />}
-            {page === 'purchases' && <PurchasesPage />}
-            {page === 'suppliers' && <SuppliersPage />}
-            {page === 'returns' && <ReturnsPage />}
-            {page === 'customers' && <CustomersPage />}
-            {page === 'reports' && <ReportsPage />}
-            {page === 'sync' && <SyncCenterPage sync={status.sync} onRefresh={status.refresh} />}
-            {page === 'settings' && (
-              <SettingsPage
-                section={settingsSection}
-                onSection={setSettingsSection}
-                app={status.app}
-                database={status.database}
-                devices={status.devices}
-                onDevicesChanged={status.refresh}
-                onProfileChanged={profile.reload}
-                onLicenseChanged={() => void license.reload()}
-              />
-            )}
+            <Suspense fallback={null}>
+              {page === 'checkout' && (
+                <CheckoutPage
+                  session={session}
+                  handleRef={checkout}
+                  onManageProducts={() => setPage('products')}
+                />
+              )}
+              {page === 'sales' && <SalesPage />}
+              {page === 'products' && <ProductsPage />}
+              {page === 'inventory' && <InventoryPage />}
+              {page === 'purchases' && <PurchasesPage />}
+              {page === 'suppliers' && <SuppliersPage />}
+              {page === 'returns' && <ReturnsPage />}
+              {page === 'customers' && <CustomersPage />}
+              {page === 'reports' && <ReportsPage />}
+              {page === 'sync' && <SyncCenterPage sync={status.sync} onRefresh={status.refresh} />}
+              {page === 'settings' && (
+                <SettingsPage
+                  section={settingsSection}
+                  onSection={setSettingsSection}
+                  app={status.app}
+                  database={status.database}
+                  devices={status.devices}
+                  onDevicesChanged={status.refresh}
+                  onProfileChanged={profile.reload}
+                  onLicenseChanged={() => void license.reload()}
+                />
+              )}
+            </Suspense>
           </main>
         </div>
       </div>
