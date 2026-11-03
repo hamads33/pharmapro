@@ -655,7 +655,10 @@ export class CatalogService {
            FROM products p WHERE p.is_active = 1 AND p.low_stock_threshold_base IS NOT NULL)
         WHERE on_hand <= threshold ORDER BY on_hand, name LIMIT 6`,
     ).map((r) => ({ productId: r.id, name: r.name, onHandBase: r.on_hand, basePlural: r.plural }));
+    const activeProducts =
+      one<{ n: number }>(this.db, 'SELECT count(*) AS n FROM products WHERE is_active = 1')?.n ?? 0;
     return {
+      activeProducts,
       source: sold.length > 0 ? 'sales' : 'alphabetical',
       picks: ids.map((id) => byId.get(id)).filter((p): p is CheckoutProduct => !!p),
       recentSales,

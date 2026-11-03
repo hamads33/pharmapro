@@ -12,43 +12,43 @@
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
   /* Warm neutrals. Muted #78716C on white = 4.8:1 (AA). */
-  --color-canvas: #f2f1ee;
+  --color-canvas: #f5f5f5;
   --color-surface: #ffffff;
-  --color-surface-muted: #f7f7f8;
-  --color-surface-sunken: #f2f1ee;
-  --color-line: #eeece8;
-  --color-line-strong: #e2dfd9;
-  --color-ink: #1c1917;
-  --color-ink-muted: #44403c;
-  --color-ink-subtle: #78716c;
-  --color-ink-disabled: #a8a29e;
-  --color-night: #1c1917;
-  --color-night-soft: #292524;
+  --color-surface-muted: #f5f5f5;
+  --color-surface-sunken: #f0f0f0;
+  --color-line: #e5e5e5;
+  --color-line-strong: #d4d4d4;
+  --color-ink: #0a0a0a;
+  --color-ink-muted: #404040;
+  --color-ink-subtle: #737373;
+  --color-ink-disabled: #a3a3a3;
+  --color-night: #0a0a0a;
+  --color-night-soft: #262626;
   /* Text on the primary colour and on the totals card (theme engine picks these by contrast). */
   --color-on-night: #ffffff;
-  --color-on-sand: #1c1917;
+  --color-on-sand: #0a0a0a;
 
-  /* Sage accent, used sparingly: selected row, new-line flash, notification dot. Overridden at run time
+  /* Default (Black & White): the accent is black; other themes set their own accent at run time. Overridden at run time
      by the pharmacy's own brand colour (Settings › Branding). */
-  --color-accent-50: #f1f6f2;
-  --color-accent-100: #e8f0ea;
-  --color-accent-200: #cfe0d4;
-  --color-accent-500: #4d7c5f;
-  --color-accent-600: #4d7c5f;
-  --color-accent-700: #3e664d;
-  --color-accent-800: #30503c;
-  --color-sand-to: #ede6da;
-  --color-sand-from: #f5ede4;
+  --color-accent-50: #f5f5f5;
+  --color-accent-100: #f0f0f0;
+  --color-accent-200: #e5e5e5;
+  --color-accent-500: #0a0a0a;
+  --color-accent-600: #0a0a0a;
+  --color-accent-700: #0a0a0a;
+  --color-accent-800: #0a0a0a;
+  --color-sand-to: #f5f5f5;
+  --color-sand-from: #f5f5f5;
 
   /* Status: small text only (trends, stock warnings), never fills. */
-  --color-ok-50: #f0fdf4;
-  --color-ok-200: #bbf7d0;
-  --color-ok-600: #16a34a;
-  --color-ok-700: #15803d;
-  --color-warn-50: #fffbeb;
-  --color-warn-200: #fde68a;
-  --color-warn-600: #b45309;
-  --color-warn-700: #b45309;
+  --color-ok-50: #f5f5f5;
+  --color-ok-200: #e5e5e5;
+  --color-ok-600: #0a0a0a;
+  --color-ok-700: #0a0a0a;
+  --color-warn-50: #f5f5f5;
+  --color-warn-200: #e5e5e5;
+  --color-warn-600: #0a0a0a;
+  --color-warn-700: #0a0a0a;
   --color-danger-50: #fef2f2;
   --color-danger-200: #fecaca;
   --color-danger-600: #dc2626;
@@ -162,4 +162,10 @@
     rgb(20 20 24 / 0.1) 0 2px,
     transparent 2px 6px
   );
+}
+
+/* Cards the same colour as the background (default Black & White) get a hairline outline.
+   Themes with a distinct canvas set data-flat="false" on <html>. */
+:root:not([data-flat='false']) .bg-surface:not(input, select, textarea, button, li, tr, td, span) {
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }

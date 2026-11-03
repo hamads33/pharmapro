@@ -184,7 +184,7 @@ function StatCards({ data }: { data: ReportsOverview }) {
         </div>
       </section>
       <section
-        className="lift rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6"
+        className="lift rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
         aria-label="Stock alerts"
       >
         <p className="text-[15px]">Stock alerts</p>

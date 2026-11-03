@@ -66,7 +66,29 @@ describe('upgrade in place: v16 -> current keeps all pharmacy data', () => {
     const ledger = (t.db.prepare('SELECT count(*) n FROM sales').get() as { n: number }).n;
     expect(ledger).toBe(3);
 
+    const counted = [
+      'products',
+      'product_units',
+      'product_barcodes',
+      'stock_batches',
+      'stock_movements',
+      'sales',
+      'sale_items',
+      'customers',
+      'users',
+      'audit_log',
+    ];
+    const counts = () =>
+      Object.fromEntries(
+        counted.map((n) => [
+          n,
+          (t.db.prepare(`SELECT count(*) AS n FROM ${n}`).get() as { n: number }).n,
+        ]),
+      );
+    const countsBefore = counts();
+    expect(countsBefore['products']).toBe(1);
     migrate(t.db, SQLITE_MIGRATIONS); // the new installer starting on the old database
+    expect(counts()).toEqual(countsBefore); // no row dropped or hidden
     const after = dump();
     for (const n of tables) {
       if (n === 'schema_migrations') continue; // records the newly applied versions

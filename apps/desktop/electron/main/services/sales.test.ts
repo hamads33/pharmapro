@@ -98,6 +98,7 @@ describe('completing a cash sale (SAL-01…SAL-04)', () => {
   it('falls back to alphabetical with no history, then ranks last-30-day best sellers first', async () => {
     const before = await t.ok('getQuickPicks');
     expect(before.source).toBe('alphabetical');
+    expect(before.activeProducts).toBeGreaterThan(0);
     expect(before.picks.map((p) => p.id)).toContain(product.id);
     expect(before.recentSales).toEqual([]);
     await stock('QP1', '2030-01-31', 100);

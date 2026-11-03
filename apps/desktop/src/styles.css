@@ -33,7 +33,7 @@
 
 @keyframes flash-line {
   from {
-    background-color: #e8f0ea;
+    background-color: var(--color-accent-100);
   }
   to {
     background-color: transparent;
@@ -41,7 +41,7 @@
 }
 
 @utility animate-flash {
-  animation: flash-line 1s ease-out;
+  animation: flash-line 1.2s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

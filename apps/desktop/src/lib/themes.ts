@@ -54,6 +54,22 @@ const base = {
 export const PRESETS: Theme[] = [
   {
     ...base,
+    id: 'classic',
+    name: 'Black & White',
+    mode: 'light',
+    canvas: '#f5f5f5',
+    surface: '#ffffff',
+    text: '#0a0a0a',
+    muted: '#737373',
+    hairline: '#e5e5e5',
+    accent: '#0a0a0a',
+    primary: '#0a0a0a',
+    totalsFrom: '#f5f5f5',
+    totalsTo: '#f5f5f5',
+    totalsStyle: 'flat',
+  },
+  {
+    ...base,
     id: 'sand',
     name: 'Sand',
     mode: 'light',
@@ -159,7 +175,7 @@ export const PRESETS: Theme[] = [
     totalsTo: '#222628',
   },
 ];
-export const DEFAULT_THEME = PRESETS[0]!;
+export const DEFAULT_THEME = PRESETS[0]!; // Black & White
 
 /** Problems the guardrails could not fully fix (shown as a small warning). */
 export function themeWarnings(t: Theme): string[] {
@@ -172,10 +188,23 @@ export function themeWarnings(t: Theme): string[] {
   return w;
 }
 
+/** Monochrome = accent with no hue (r = g = b): no colour tint anywhere, status in black/grey. */
+const isGrey = (h: string) => {
+  const [r, g, b] = rgb(h);
+  return Math.max(r, g, b) - Math.min(r, g, b) <= 6;
+};
+
 export function themeVars(t: Theme): Record<string, string> {
   const dark = t.mode === 'dark';
+  const mono = !dark && isGrey(t.accent);
   const ink = ensure(t.text, t.surface, 7);
-  const subtle = ensure(t.muted, t.surface, 4.5);
+  // Pure black-and-white themes: secondary text and lines are shades mixed from black and white.
+  // Muted text must pass AA on cards AND on the page background (header, hints, footer).
+  const subtle = ensure(ensure(t.muted, t.surface, 4.5), t.canvas, 4.5);
+  const hairline =
+    t.hairline.toLowerCase() === t.surface.toLowerCase()
+      ? mix(t.text, t.surface, 0.88)
+      : t.hairline;
   const accent = ensure(t.accent, t.surface, 3);
   const fonts = {
     outfit: "'Outfit Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif",
@@ -189,8 +218,8 @@ export function themeVars(t: Theme): Record<string, string> {
     '--color-surface': t.surface,
     '--color-surface-muted': mix(t.surface, ink, dark ? 0.05 : 0.03),
     '--color-surface-sunken': mix(t.surface, ink, dark ? 0.08 : 0.055),
-    '--color-line': t.hairline,
-    '--color-line-strong': mix(t.hairline, ink, 0.1),
+    '--color-line': hairline,
+    '--color-line-strong': mix(hairline, ink, 0.1),
     '--color-ink': ink,
     '--color-ink-muted': mix(ink, subtle, 0.45),
     '--color-ink-subtle': subtle,
@@ -198,9 +227,9 @@ export function themeVars(t: Theme): Record<string, string> {
     '--color-night': t.primary,
     '--color-night-soft': mix(t.primary, t.surface, 0.14),
     '--color-on-night': onColor(t.primary),
-    '--color-accent-50': mix(accent, t.surface, dark ? 0.88 : 0.93),
-    '--color-accent-100': mix(accent, t.surface, dark ? 0.8 : 0.86),
-    '--color-accent-200': mix(accent, t.surface, dark ? 0.65 : 0.7),
+    '--color-accent-50': mono ? '#f5f5f5' : mix(accent, t.surface, dark ? 0.88 : 0.93),
+    '--color-accent-100': mono ? '#f0f0f0' : mix(accent, t.surface, dark ? 0.8 : 0.86),
+    '--color-accent-200': mono ? '#e5e5e5' : mix(accent, t.surface, dark ? 0.65 : 0.7),
     '--color-accent-500': accent,
     '--color-accent-600': accent,
     '--color-accent-700': ensure(mix(accent, ink, 0.2), t.surface, 4.5),
@@ -209,10 +238,12 @@ export function themeVars(t: Theme): Record<string, string> {
     '--color-sand-to': t.totalsStyle === 'flat' ? t.totalsFrom : t.totalsTo,
     '--color-on-sand': ensure(ink, t.totalsFrom, 7),
     // Status colours: fixed, readable in every theme.
-    '--color-ok-600': dark ? '#4ade80' : '#16a34a',
-    '--color-ok-700': dark ? '#86efac' : '#15803d',
-    '--color-warn-600': dark ? '#fbbf24' : '#b45309',
-    '--color-warn-700': dark ? '#fcd34d' : '#b45309',
+    // Monochrome: success and warnings are black/grey text (icons carry the meaning); only
+    // danger (out of stock, errors, destructive actions) stays red.
+    '--color-ok-600': mono ? ink : dark ? '#4ade80' : '#16a34a',
+    '--color-ok-700': mono ? ink : dark ? '#86efac' : '#15803d',
+    '--color-warn-600': mono ? ink : dark ? '#fbbf24' : '#b45309',
+    '--color-warn-700': mono ? ink : dark ? '#fcd34d' : '#b45309',
     '--color-danger-600': dark ? '#f87171' : '#dc2626',
     '--color-danger-700': dark ? '#fca5a5' : '#dc2626',
     '--radius-2xl': `${r}px`,
@@ -224,7 +255,8 @@ export function themeVars(t: Theme): Record<string, string> {
 
 /** Root font size scales the whole rem-based UI (row heights and text). */
 const DENSITY = { compact: '15px', comfortable: '16px', large: '17.5px' } as const;
-const CACHE = 'pharmapro.theme.v1';
+// v2: the default became Black & White; v1 caches (old default) are ignored, never migrated.
+const CACHE = 'pharmapro.theme.v2';
 const PERSONAL = (userId: string) => `pharmapro.theme.user.${userId}`;
 
 export function applyThemeVars(t: Theme) {
@@ -232,6 +264,8 @@ export function applyThemeVars(t: Theme) {
   for (const [k, v] of Object.entries(themeVars(t))) root.style.setProperty(k, v);
   root.style.fontSize = DENSITY[t.density];
   root.dataset['theme'] = t.mode;
+  // Cards the same colour as the background get a hairline outline so they stay visible.
+  root.dataset['flat'] = t.canvas.toLowerCase() === t.surface.toLowerCase() ? 'true' : 'false';
   root.style.colorScheme = t.mode;
 }
 

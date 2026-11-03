@@ -154,11 +154,8 @@ export function CartPanel({
                       onDoneEditing={onReturnFocus}
                     />
                   ))}
-                  <li aria-hidden className="mx-6 mt-3 mb-4 flex items-center gap-4">
-                    <span className="h-12 flex-1 rounded-[14px] bg-surface-sunken bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-ink)_8%,transparent)_0_2px,transparent_2px_9px)]" />
-                    <span className="shrink-0 text-[13px] text-ink-subtle">
-                      Scan or search to add more · <Kbd>F2</Kbd>
-                    </span>
+                  <li aria-hidden className="px-6 py-4 text-center text-[13px] text-ink-subtle">
+                    Scan or search to add more · <Kbd>F2</Kbd>
                   </li>
                 </ul>
               )}
@@ -217,7 +214,7 @@ function BillTotals({
     <>
       <section
         aria-label="Bill total"
-        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-on-sand"
+        className="max-h-[140px] shrink-0 rounded-[24px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] px-6 py-4 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
       >
         <p className="text-sm text-on-sand/70">Total</p>
         <div className="flex">

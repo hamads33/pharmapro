@@ -168,6 +168,21 @@ export function CheckoutPage({
   useEffect(() => {
     if (lastSale) reloadHome();
   }, [lastSale, reloadHome]);
+  // Stay current when products change elsewhere (another screen, import, sync, another counter).
+  useEffect(() => {
+    const onFocus = () => reloadHome();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [reloadHome]);
+  const homeEmpty = home.data?.activeProducts === 0;
+  useEffect(() => {
+    // Typing while the workspace believes the catalogue is empty: check again.
+    if (query && (home.data?.picks.length ?? 0) === 0) reloadHome();
+  }, [query, home.data, reloadHome]);
+  useEffect(() => {
+    // Something reached the bill while the workspace still believed the catalogue was empty.
+    if (cart.lines.length > 0 && (home.data?.picks.length ?? 0) === 0) reloadHome();
+  }, [cart.lines.length, home.data, reloadHome]);
 
   // Leaving payment returns the cashier to scanning (deliberate focus return, UX-04).
   useEffect(() => {
@@ -305,6 +320,7 @@ export function CheckoutPage({
     quickAdd.current = (n: number) => {
       const p = home.data?.picks[n];
       if (p) add(p, quickUnit(p), 'search');
+      else if ((home.data?.picks.length ?? 0) === 0) reloadHome(); // picks not loaded yet
     };
   });
   useEffect(() => {
@@ -482,8 +498,8 @@ export function CheckoutPage({
           {homeView && (
             <HomeWorkspace
               data={home.data}
-              catalogSize={outcome?.kind === 'idle' ? outcome.catalogSize : null}
-              showStrips={outcome?.kind !== 'no_results'}
+              showStrips
+              catalogEmpty={homeEmpty && cart.lines.length === 0}
               isAdmin={isAdmin}
               onManageProducts={onManageProducts}
               unitLabel={(p) => p.units.find((u) => u.id === quickUnit(p))?.label ?? ''}
@@ -668,23 +684,24 @@ type PickOrder = 'top' | 'az' | 'stock';
 
 function HomeWorkspace({
   data,
-  catalogSize,
   showStrips,
+  catalogEmpty,
   isAdmin,
   onManageProducts,
   unitLabel,
   onAdd,
 }: {
   data: QuickPicks | null;
-  catalogSize: number | null;
   showStrips: boolean;
+  /** True only when the products table has no active product and the bill is empty. */
+  catalogEmpty: boolean;
   isAdmin: boolean;
   onManageProducts: () => void;
   unitLabel: (p: CheckoutProduct) => string;
   onAdd: (p: CheckoutProduct) => void;
 }) {
   const [order, setOrder] = useState<PickOrder>('top');
-  if (catalogSize === 0 || (data && data.picks.length === 0)) {
+  if (catalogEmpty) {
     return (
       <div className="flex flex-1 items-center justify-center rounded-[24px] bg-surface">
         <EmptyState
@@ -788,7 +805,9 @@ function HomeWorkspace({
                       out ? 'text-danger-600' : low ? 'text-warn-600' : 'text-ink',
                     )}
                   >
-                    {out ? 'Out' : p.eligibleBaseQuantity.toLocaleString('en-US')}
+                    {out
+                      ? 'Out'
+                      : `${low ? '▲ ' : ''}${p.eligibleBaseQuantity.toLocaleString('en-US')}`}
                   </span>
                   <span className="text-right text-[15px] whitespace-nowrap text-ink tabular">
                     {formatPaisa(paisa(unit.pricePaisa))}
@@ -841,8 +860,8 @@ function HomeWorkspace({
                 {data.lowStock.map((l) => (
                   <li key={l.productId} className="flex items-center justify-between gap-3 py-2">
                     <span className="truncate text-[15px] text-ink">{l.name}</span>
-                    <span className="shrink-0 text-[13px] text-danger-600 tabular">
-                      {l.onHandBase.toLocaleString('en-US')} {l.basePlural} left
+                    <span className="shrink-0 text-[13px] text-warn-700 tabular">
+                      ▲ {l.onHandBase.toLocaleString('en-US')} {l.basePlural} left
                     </span>
                   </li>
                 ))}

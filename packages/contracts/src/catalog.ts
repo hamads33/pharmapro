@@ -223,6 +223,8 @@ export type CheckoutProduct = z.infer<typeof CheckoutProduct>;
 export const QuickPicks = z.object({
   /** 'sales': best sellers of the last 30 days; 'alphabetical': no sales history yet (or mixed). */
   source: z.enum(['sales', 'alphabetical']),
+  /** Live count of active products (the empty state shows only when this is 0). */
+  activeProducts: z.number().int(),
   picks: z.array(CheckoutProduct),
   recentSales: z.array(
     z.object({
