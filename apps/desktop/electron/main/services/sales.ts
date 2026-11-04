@@ -776,6 +776,14 @@ export class SalesService {
       where.push('s.business_date = ?');
       params.push(input.businessDate);
     }
+    if (input.dateFrom) {
+      where.push('s.business_date >= ?');
+      params.push(input.dateFrom);
+    }
+    if (input.dateTo) {
+      where.push('s.business_date <= ?');
+      params.push(input.dateTo);
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const agg = one<{ n: number; t: number | null }>(
       this.db,

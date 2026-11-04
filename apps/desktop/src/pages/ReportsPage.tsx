@@ -8,9 +8,11 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
-import { formatPaisa, paisa } from '@pharmapro/domain';
+import { formatPaisa, karachiToday, paisa } from '@pharmapro/domain';
 import type { ReportPeriod, ReportsOverview } from '@pharmapro/contracts';
 import { Button } from '../components/Button';
+import { PeriodPicker, rangeLabel } from '../components/PeriodPicker';
+import type { PeriodValue } from '../components/PeriodPicker';
 import { cx } from '../lib/cx';
 import { formatDateTime } from '../lib/format';
 import { useIpcQuery } from '../lib/useIpcQuery';
@@ -25,7 +27,9 @@ const compact = (p: number) => {
   if (rs >= 1_000) return `Rs ${(rs / 1_000).toFixed(1)}k`;
   return `Rs ${rs.toFixed(0)}`;
 };
-const PERIODS: Array<{ id: ReportPeriod; label: string }> = [
+type Preset = Exclude<ReportPeriod, 'custom'>;
+type Range = { period: ReportPeriod; from: string | null; to: string | null };
+const PERIODS: Array<{ id: Preset; label: string }> = [
   { id: 'today', label: 'Today' },
   { id: 'week', label: 'This week' },
   { id: 'month', label: 'Last 30 days' },
@@ -218,12 +222,12 @@ const initials = (n: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-function ExportMenu({ period }: { period: ReportPeriod }) {
+function ExportMenu({ range }: { range: Range }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
   const run = async (kind: 'sales' | 'stock' | 'suppliers' | 'reorder') => {
     setOpen(false);
-    const r = await call('exportDocument', { kind, period });
+    const r = await call('exportDocument', { kind, ...range });
     if (!r.ok) toast('warn', r.error.message);
     else if (r.data.path) toast('ok', `Saved ${r.data.path}`);
   };
@@ -268,9 +272,13 @@ function ExportMenu({ period }: { period: ReportPeriod }) {
 }
 
 export function ReportsPage() {
-  const [period, setPeriod] = useState<ReportPeriod>('month');
+  const [pick, setPick] = useState<PeriodValue<Preset>>({ preset: 'month' });
+  const range: Range =
+    pick.preset === 'custom'
+      ? { period: 'custom', from: pick.from, to: pick.to }
+      : { period: pick.preset, from: null, to: null };
   const { isAdmin } = useAuth();
-  const q = useIpcQuery('getReportsOverview', { period });
+  const q = useIpcQuery('getReportsOverview', range);
   const d = q.data;
   return (
     <div className="h-full overflow-y-auto px-6 pt-4 pb-6">
@@ -278,32 +286,20 @@ export function ReportsPage() {
         <div>
           <h1 className="text-[32px] leading-tight font-normal tracking-tight">Overview</h1>
           <p className="text-sm text-ink-subtle">
+            {d && (
+              <span className="font-medium text-ink tabular">{rangeLabel(d.from, d.to)} · </span>
+            )}
             Sales, returns and stock of this branch, from its saved records.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Period"
-            className="flex rounded-full bg-surface p-1 shadow-sm"
-          >
-            {PERIODS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={period === p.id}
-                onClick={() => setPeriod(p.id)}
-                className={cx(
-                  'h-9 rounded-full px-4 text-sm transition-colors',
-                  period === p.id ? 'bg-night text-on-night' : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <ExportMenu period={period} />
+          <PeriodPicker
+            presets={PERIODS}
+            value={pick}
+            onChange={setPick}
+            today={karachiToday(new Date())}
+          />
+          <ExportMenu range={range} />
         </div>
       </header>
       {q.status === 'error' && <p className="text-danger-700">{q.error.message}</p>}

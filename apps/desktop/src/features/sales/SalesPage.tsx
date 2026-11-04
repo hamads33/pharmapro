@@ -7,7 +7,9 @@ import { Chip } from '../../components/Chip';
 import type { ChipTone } from '../../components/Chip';
 import { Dialog } from '../../components/Dialog';
 import { EmptyState } from '../../components/EmptyState';
-import { ListTable, SearchBox, Segmented } from '../../components/ListTable';
+import { ListTable, SearchBox } from '../../components/ListTable';
+import { addDays, PeriodPicker } from '../../components/PeriodPicker';
+import type { PeriodValue } from '../../components/PeriodPicker';
 import { PageHeader } from '../../components/PageHeader';
 import { Notice } from '../../components/Notice';
 import { useToast } from '../../components/Toast';
@@ -16,7 +18,7 @@ import { formatDate, formatDateTime } from '../../lib/format';
 import { useIpcQuery } from '../../lib/useIpcQuery';
 import { PrintStatusPanel } from '../printing/PrintStatusPanel';
 
-type Range = 'today' | 'all';
+type Preset = 'today' | 'yesterday' | 'week' | 'all';
 
 const printLabel: Record<PrintJobStatus, { tone: ChipTone; label: string }> = {
   pending: { tone: 'warn', label: 'Not printed' },
@@ -30,12 +32,22 @@ const printLabel: Record<PrintJobStatus, { tone: ChipTone; label: string }> = {
 /** Completed sales saved on this computer (SAL-06). Sales are read-only records. */
 export function SalesPage() {
   const toast = useToast();
-  const [range, setRange] = useState<Range>('today');
+  const [pick, setPick] = useState<PeriodValue<Preset>>({ preset: 'today' });
   const [query, setQuery] = useState('');
   const today = karachiToday(new Date());
+  const [dateFrom, dateTo] =
+    pick.preset === 'custom'
+      ? [pick.from, pick.to]
+      : pick.preset === 'today'
+        ? [today, today]
+        : pick.preset === 'yesterday'
+          ? [addDays(today, -1), addDays(today, -1)]
+          : pick.preset === 'week'
+            ? [addDays(today, -6), today]
+            : [null, null];
   const list = useIpcQuery(
     'listSales',
-    { query, businessDate: range === 'today' ? today : null, limit: 200 },
+    { query, businessDate: null, dateFrom, dateTo, limit: 200 },
     { debounceMs: query ? 150 : 0 },
   );
   const [detail, setDetail] = useState<SaleDetail | null>(null);
@@ -52,14 +64,16 @@ export function SalesPage() {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented
-            label="Period"
-            value={range}
-            onChange={setRange}
-            options={[
-              { value: 'today', label: `Today · ${formatDate(today)}` },
-              { value: 'all', label: 'All sales' },
+          <PeriodPicker
+            presets={[
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: 'week', label: 'Last 7 days' },
+              { id: 'all', label: 'All sales' },
             ]}
+            value={pick}
+            onChange={setPick}
+            today={today}
           />
           <SearchBox
             label="Search sales"
@@ -151,9 +165,11 @@ export function SalesPage() {
               title={
                 query
                   ? 'No sale matches that receipt number'
-                  : range === 'today'
+                  : pick.preset === 'today'
                     ? 'No sales today yet'
-                    : 'No sales recorded'
+                    : pick.preset === 'all'
+                      ? 'No sales recorded'
+                      : 'No sales on these dates'
               }
             >
               {query

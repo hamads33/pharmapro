@@ -1,10 +1,40 @@
 import { z } from 'zod';
+import { IsoDate } from './common';
 
 /** Local reports (desktop), computed from this branch's saved records only. */
-export const ReportPeriod = z.enum(['today', 'week', 'month', 'year']);
+export const ReportPeriod = z.enum(['today', 'week', 'month', 'year', 'custom']);
 export type ReportPeriod = z.infer<typeof ReportPeriod>;
 
-export const ReportsOverviewInput = z.object({ period: ReportPeriod.default('month') }).strict();
+/** Longest custom range (inclusive days). */
+export const MAX_REPORT_RANGE_DAYS = 366;
+
+/** A preset period, or 'custom' with business dates [from, to] (a single day: from = to). */
+const RangeFields = {
+  period: ReportPeriod.default('month'),
+  from: IsoDate.nullable().default(null),
+  to: IsoDate.nullable().default(null),
+};
+const checkRange = (
+  v: { period: ReportPeriod; from: string | null; to: string | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (v.period !== 'custom') return;
+  if (!v.from || !v.to) {
+    ctx.addIssue({ code: 'custom', path: ['from'], message: 'Choose a start and an end date' });
+    return;
+  }
+  if (v.from > v.to)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['to'],
+      message: 'The end date is before the start date',
+    });
+  else if ((Date.parse(v.to) - Date.parse(v.from)) / 86_400_000 + 1 > MAX_REPORT_RANGE_DAYS)
+    ctx.addIssue({ code: 'custom', path: ['to'], message: 'Choose at most one year' });
+};
+
+export const ReportsOverviewInput = z.object(RangeFields).strict().superRefine(checkRange);
+export type ReportsOverviewInput = z.infer<typeof ReportsOverviewInput>;
 
 export const ReportsOverview = z.object({
   period: ReportPeriod,
@@ -104,10 +134,11 @@ export const SaveBrandingInput = z
 export const ExportDocumentInput = z
   .object({
     kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder']),
-    period: ReportPeriod.default('month'),
+    ...RangeFields,
     saleId: z.uuid().nullable().default(null),
   })
-  .strict();
+  .strict()
+  .superRefine(checkRange);
 export const ExportDocumentResult = z.object({ path: z.string().nullable() });
 
 /** Built-in DRAP price list (read-only reference for data entry). */

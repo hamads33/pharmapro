@@ -23,9 +23,21 @@ export class ReportsService {
     private readonly today: () => string,
   ) {}
 
-  /** Inclusive [from, to] business-date range for a period ending today. */
-  static range(period: ReportPeriod, today: string): { from: string; to: string; days: number } {
+  /**
+   * Inclusive [from, to] business-date range: a preset period ending today, or a custom range
+   * (its end is never later than today).
+   */
+  static range(
+    period: ReportPeriod,
+    today: string,
+    custom?: { from: string | null; to: string | null },
+  ): { from: string; to: string; days: number } {
     switch (period) {
+      case 'custom': {
+        const to = custom?.to && custom.to < today ? custom.to : today;
+        const from = custom?.from && custom.from <= to ? custom.from : to;
+        return { from, to, days: Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1 };
+      }
       case 'today':
         return { from: today, to: today, days: 1 };
       case 'week':
@@ -46,9 +58,16 @@ export class ReportsService {
     )!;
   }
 
-  overview(period: ReportPeriod): ReportsOverview {
+  overview(
+    input: ReportPeriod | { period: ReportPeriod; from?: string | null; to?: string | null },
+  ): ReportsOverview {
+    const q = typeof input === 'string' ? { period: input } : input;
+    const period = q.period;
     const today = this.today();
-    const { from, to } = ReportsService.range(period, today);
+    const { from, to } = ReportsService.range(period, today, {
+      from: q.from ?? null,
+      to: q.to ?? null,
+    });
     const span = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
     const prevTo = addDays(from, -1);
     const prevFrom = addDays(from, -span);
@@ -63,7 +82,8 @@ export class ReportsService {
 
     // Chart: days (last 14 for "today", the period's days otherwise) or months for a year.
     const series: ReportsOverview['series'] = [];
-    if (period === 'year') {
+    // Months for a year or a custom range longer than about two months; days otherwise.
+    if (period === 'year' || (period === 'custom' && span > 62)) {
       const byMonth = new Map(
         all<{ m: string; total: number; n: number }>(
           this.db,
@@ -82,10 +102,25 @@ export class ReportsService {
           to,
         ).map((r) => [r.m, r.total]),
       );
-      for (let i = 0; i < 12; i++) {
-        const m = `${today.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`;
+      const months: string[] = [];
+      if (period === 'year')
+        for (let i = 0; i < 12; i++)
+          months.push(`${today.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`);
+      else
+        for (let y = Number(from.slice(0, 4)), mo = Number(from.slice(5, 7)); ;) {
+          const m = `${y}-${String(mo).padStart(2, '0')}`;
+          months.push(m);
+          if (m >= to.slice(0, 7)) break;
+          mo += 1;
+          if (mo > 12) {
+            mo = 1;
+            y += 1;
+          }
+        }
+      for (const m of months) {
+        const label = MONTHS[Number(m.slice(5, 7)) - 1]!;
         series.push({
-          label: MONTHS[i]!,
+          label: period === 'year' ? label : `${label} ${m.slice(2, 4)}`,
           date: `${m}-01`,
           revenuePaisa: byMonth.get(m)?.total ?? 0,
           refundsPaisa: refundByMonth.get(m) ?? 0,
@@ -93,15 +128,17 @@ export class ReportsService {
         });
       }
     } else {
+      // "Today" shows the last 14 days for context; other ranges show exactly their days.
+      const end = period === 'today' ? today : to;
       const days = period === 'today' ? 14 : span;
-      const start = addDays(today, -(days - 1));
+      const start = addDays(end, -(days - 1));
       const byDay = new Map(
         all<{ d: string; total: number; n: number }>(
           this.db,
           `SELECT business_date AS d, sum(total_paisa) AS total, count(*) AS n FROM sales
             WHERE business_date BETWEEN ? AND ? GROUP BY d`,
           start,
-          today,
+          end,
         ).map((r) => [r.d, r]),
       );
       const refundByDay = new Map(
@@ -110,7 +147,7 @@ export class ReportsService {
           `SELECT business_date AS d, sum(refund_paisa) AS total FROM returns
             WHERE business_date BETWEEN ? AND ? GROUP BY d`,
           start,
-          today,
+          end,
         ).map((r) => [r.d, r.total]),
       );
       for (let i = 0; i < days; i++) {

@@ -118,6 +118,9 @@ export const SaleListInput = z.object({
   /** Receipt number (or part of it). */
   query: z.string().trim().max(40).default(''),
   businessDate: IsoDate.nullable().default(null),
+  /** Inclusive business-date range (either end optional); used with or instead of businessDate. */
+  dateFrom: IsoDate.nullable().default(null),
+  dateTo: IsoDate.nullable().default(null),
   limit: z.number().int().min(1).max(500).default(200),
   offset: z.number().int().min(0).default(0),
 });

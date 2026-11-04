@@ -52,3 +52,69 @@ describe('reorder list', () => {
     expect(list.estimatedTotalPaisa).toBeGreaterThanOrEqual(14_000);
   });
 });
+
+describe('custom report ranges', () => {
+  it('a single day, a range, and refusals for an inverted or too-long range', async () => {
+    const t = makeBackend('2026-10-21T05:00:00Z'); // business date 2026-10-21
+    await signInAdmin(t);
+    const day = await t.ok('getReportsOverview', {
+      period: 'custom',
+      from: '2026-10-15',
+      to: '2026-10-15',
+    });
+    expect(day).toMatchObject({ period: 'custom', from: '2026-10-15', to: '2026-10-15' });
+    expect(day.series.map((s) => s.date)).toEqual(['2026-10-15']);
+
+    const range = await t.ok('getReportsOverview', {
+      period: 'custom',
+      from: '2026-10-01',
+      to: '2026-10-10',
+    });
+    expect(range.series).toHaveLength(10);
+    expect(range.series[0]!.date).toBe('2026-10-01');
+
+    // Longer than about two months: one bar per month.
+    const long = await t.ok('getReportsOverview', {
+      period: 'custom',
+      from: '2026-01-15',
+      to: '2026-10-21',
+    });
+    expect(long.series.map((s) => s.label)).toEqual([
+      'Jan 26',
+      'Feb 26',
+      'Mar 26',
+      'Apr 26',
+      'May 26',
+      'Jun 26',
+      'Jul 26',
+      'Aug 26',
+      'Sep 26',
+      'Oct 26',
+    ]);
+
+    // The end is never later than today.
+    const future = await t.ok('getReportsOverview', {
+      period: 'custom',
+      from: '2026-10-20',
+      to: '2026-12-31',
+    });
+    expect(future.to).toBe('2026-10-21');
+
+    for (const bad of [
+      { period: 'custom' as const, from: '2026-10-10', to: '2026-10-01' },
+      { period: 'custom' as const, from: '2024-01-01', to: '2026-10-21' },
+      { period: 'custom' as const, from: null, to: '2026-10-21' },
+    ]) {
+      const r = await t.call('getReportsOverview', bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe('VALIDATION');
+    }
+  });
+
+  it('sales history filters by a business-date range', async () => {
+    const t = makeBackend('2026-10-21T05:00:00Z');
+    await signInAdmin(t);
+    const r = await t.ok('listSales', { dateFrom: '2026-10-01', dateTo: '2026-10-21' });
+    expect(r.total).toBe(0);
+  });
+});

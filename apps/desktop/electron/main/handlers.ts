@@ -403,7 +403,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     revokeCounter: (input, ctx) => need(org).revokeCounter(act(ctx), input),
     setUserBranchRole: (input, ctx) => need(org).setUserBranchRole(act(ctx), input),
 
-    getReportsOverview: (input) => need(reports).overview(input.period),
+    getReportsOverview: (input) => need(reports).overview(input),
     getReorderList: () => need(reports).reorder(),
     getBranding: () => readBranding(db),
     getReferenceStatus: () => need(deps.reference ?? null).status(),
@@ -435,7 +435,7 @@ export function createBackend(deps: HandlerDeps): Backend {
         html = invoiceHtml(head, sale);
         name = `Invoice ${sale.receiptNo}.pdf`;
       } else if (input.kind === 'sales') {
-        const o = need(reports).overview(input.period);
+        const o = need(reports).overview(input);
         html = salesReportHtml(head, o);
         name = `Sales report ${o.from} to ${o.to}.pdf`;
       } else if (input.kind === 'reorder') {
@@ -445,7 +445,7 @@ export function createBackend(deps: HandlerDeps): Backend {
         html = stockReportHtml(head, d, today());
         name = `Stock and expiry ${today()}.pdf`;
       } else {
-        const { from, to } = ReportsService.range(input.period, today());
+        const { from, to } = ReportsService.range(input.period, today(), input);
         html = supplierReportHtml(head, d, from, to);
         name = `Supplier report ${from} to ${to}.pdf`;
       }
