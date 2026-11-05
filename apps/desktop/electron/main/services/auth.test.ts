@@ -88,6 +88,93 @@ describe('offline authentication (AUTH-01..03)', () => {
     expect(actions).toContain('auth.locked_out');
   });
 
+  it('counts concurrent failed sign-ins towards the same lockout', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    await t.ok('signOut');
+    await Promise.all(
+      Array.from({ length: 8 }, () =>
+        t.call('signIn', { username: 'owner', password: 'wrong-password' }),
+      ),
+    );
+    expect(await t.call('signIn', { username: 'owner', password: 'correct horse' })).toMatchObject({
+      ok: false,
+      error: { code: 'RATE_LIMITED' },
+    });
+    expect((await t.ok('getAuthState')).session).toBeNull();
+  });
+
+  it('refuses a sign-in if the account is deactivated while its password is checked', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const cashier = await t.ok('createUser', {
+      username: 'cash1',
+      displayName: 'Cashier',
+      role: 'cashier',
+      password: 'cashier-pass',
+      confirmPassword: 'cashier-pass',
+    });
+    const pending = t.call('signIn', { username: 'cash1', password: 'cashier-pass' });
+    await t.ok('setUserActive', { userId: cashier.id, isActive: false });
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'UNAUTHENTICATED' } });
+  });
+
+  it('a recovery phrase can succeed only once, including simultaneous submissions', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const { phrase } = await t.ok('createRecoveryPhrase');
+    await t.ok('signOut');
+    const input = {
+      username: 'owner',
+      phrase,
+      password: 'recovered-password',
+      confirmPassword: 'recovered-password',
+    };
+    const results = await Promise.all([
+      t.call('recoverWithPhrase', input),
+      t.call('recoverWithPhrase', input),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toMatchObject([
+      { ok: false, error: { code: 'UNAUTHENTICATED' } },
+    ]);
+    expect(await t.call('signIn', { username: 'owner', password: input.password })).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it('does not accept a password reset while an old-password sign-in is in progress', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const replacement = await hashPassword('replacement-password', { N: 1024, r: 8, p: 1 });
+    await t.ok('signOut');
+    const pending = t.call('signIn', { username: 'owner', password: 'correct horse' });
+    t.db.prepare('UPDATE users SET password_hash = ? WHERE username = ?').run(replacement, 'owner');
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'UNAUTHENTICATED' } });
+    expect((await t.ok('getAuthState')).session).toBeNull();
+    expect(
+      await t.call('signIn', { username: 'owner', password: 'replacement-password' }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it('counts concurrent wrong recovery phrases towards lockout', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const { phrase } = await t.ok('createRecoveryPhrase');
+    await t.ok('signOut');
+    const input = {
+      username: 'owner',
+      phrase: 'WRNG-WRNG-WRNG-WRNG-WRNG-WRNG',
+      password: 'new-password',
+      confirmPassword: 'new-password',
+    };
+    await Promise.all(Array.from({ length: 8 }, () => t.call('recoverWithPhrase', input)));
+    expect(await t.call('recoverWithPhrase', { ...input, phrase })).toMatchObject({
+      ok: false,
+      error: { code: 'RATE_LIMITED' },
+    });
+  });
+
   it('protects the last administrator and refuses self-deactivation', async () => {
     const t = makeBackend();
     await signInAdmin(t);

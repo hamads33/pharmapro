@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test:e2e": "VITE_LICENSE_API_URL=http://localhost:4199 vite build && playwright test"
+    "test:e2e": "node scripts/build-e2e.mjs && playwright test"
   },
   "dependencies": {
     "@pharmapro/ui": "workspace:*",

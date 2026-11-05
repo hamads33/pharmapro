@@ -48,6 +48,11 @@ export const EntitlementPayload = z
     product: z.literal(PRODUCT_ID),
     type: LicenseType,
     status: EntitlementStatus,
+    /** Explicit installation restriction, supported by desktop 0.1.1 and later. */
+    installationRestriction: z
+      .object({ reason: z.string().min(1).max(500) })
+      .strict()
+      .optional(),
     /** Explicit entitlement terms; enforced by the server at activation time. */
     maxDevices: z.number().int().min(1).max(1000),
     maxBranches: z.number().int().min(1).max(1000),

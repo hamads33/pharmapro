@@ -25,7 +25,14 @@ export const LicenseStatus = z.object({
   mode: z.enum(['enforce', 'advisory']),
   state: LicenseStateName,
   reason: z
-    .enum(['no_license', 'device_mismatch', 'transferred', 'not_yet_valid', 'untrusted_or_damaged'])
+    .enum([
+      'no_license',
+      'device_mismatch',
+      'transferred',
+      'not_yet_valid',
+      'untrusted_or_damaged',
+      'installation_restricted',
+    ])
     .nullable(),
   commercialUse: z.boolean(),
   /** True while an already-open shift may finish although the licence stopped allowing new work. */

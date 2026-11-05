@@ -111,6 +111,8 @@ const sha512 = (b: Uint8Array) => createHash('sha512').update(b).digest('base64'
 
 export class UpdateService {
   private status: UpdateStatus;
+  private installing = false;
+  private installerStarted = false;
   /** End of the maintenance window an administrator opened (null = none). */
   private windowUntil: Date | null = null;
   constructor(private readonly d: UpdateDeps) {
@@ -210,6 +212,8 @@ export class UpdateService {
   }
 
   async check(): Promise<UpdateStatus> {
+    if (this.installing || this.installerStarted)
+      throw new UpdateError('busy', 'An update installation is in progress.');
     const off = this.disabledReason();
     if (off) return (this.status = off);
     if (this.status.state === 'downloading')
@@ -343,6 +347,8 @@ export class UpdateService {
   async install(): Promise<{ started: boolean; reasons: string[] }> {
     if (this.d.config.mode !== 'development')
       return { started: false, reasons: ['Automatic installation is disabled in this version.'] };
+    if (this.installing || this.installerStarted)
+      return { started: false, reasons: ['An update installation is already in progress.'] };
     if (this.status.state !== 'ready')
       return { started: false, reasons: ['No verified update is ready.'] };
     const m = this.status.manifest;
@@ -357,14 +363,36 @@ export class UpdateService {
       this.fail(m, 'The installer changed on disk after verification.', 'verify_failed');
       return { started: false, reasons: ['The installer changed on disk after verification.'] };
     }
-    const b = await this.d.backup();
-    if (!b.ok) {
-      this.record('install_refused', m, `backup failed: ${b.detail}`);
-      return { started: false, reasons: [`A verified backup could not be made: ${b.detail}`] };
+    this.installing = true;
+    try {
+      let b;
+      try {
+        b = await this.d.backup();
+      } catch (e) {
+        b = { ok: false, detail: e instanceof Error ? e.message : 'Backup failed.' };
+      }
+      if (!b.ok) {
+        this.record('install_refused', m, `backup failed: ${b.detail}`);
+        return { started: false, reasons: [`A verified backup could not be made: ${b.detail}`] };
+      }
+      // Backup is asynchronous: a payment, print, or LAN connection may have started while
+      // it ran, and a maintenance window may have expired. Check again before restarting.
+      const afterBackup = this.installBlockers();
+      if (afterBackup.length) {
+        this.record('install_refused', m, afterBackup.join(' '));
+        return { started: false, reasons: afterBackup };
+      }
+      if (!existsSync(file) || sha512(readFileSync(file)) !== m.artifact.sha512) {
+        this.fail(m, 'The installer changed on disk after verification.', 'verify_failed');
+        return { started: false, reasons: ['The installer changed on disk after verification.'] };
+      }
+      this.record('install_started', m, b.detail);
+      this.d.launchInstaller(file);
+      this.installerStarted = true;
+      return { started: true, reasons: [] };
+    } finally {
+      this.installing = false;
     }
-    this.record('install_started', m, b.detail);
-    this.d.launchInstaller(file);
-    return { started: true, reasons: [] };
   }
 
   /**

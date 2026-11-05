@@ -12,6 +12,9 @@ import type { Actor, LicensingService } from '../licensing/service';
 import { AttemptLimiter } from './attempt-limiter';
 import type { PlatformService } from '../platform/service';
 import type { ReleaseService } from '../platform/releases';
+import { CompanyInput, companyProfile, saveCompany, platformOverview } from '../platform/company';
+import { ownerSupportRead } from '../platform/owner-support';
+import type { ownerConnections } from '../platform/owner-support';
 
 export const VENDOR_COOKIE = 'pp_vendor';
 export const ephemeralSecret = () => randomBytes(48).toString('base64url');
@@ -62,6 +65,7 @@ function cookieValue(header: string | undefined): string | null {
 }
 
 export interface VendorRouteDeps {
+  ownerConnections?: ReturnType<typeof ownerConnections>;
   pool: Pool | null;
   auth: VendorAuth | null;
   service: LicensingService | null;
@@ -105,6 +109,33 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       (need === 'mfa_setup' && s.scope !== 'mfa_setup')
     )
       throw new HttpError(401, 'unauthenticated', 'Sign in again.');
+    if (s.support) {
+      if (request.method !== 'GET')
+        throw new HttpError(
+          403,
+          'support_read_only',
+          'Impersonation is read-only. End the support session to make changes.',
+        );
+      if (s.support.kind === 'owner' && !request.url.startsWith('/vendor/v1/support/owner'))
+        throw new HttpError(
+          403,
+          'support_scope',
+          'End the owner support session to access vendor records.',
+        );
+    }
+    if (s.support)
+      await deps.pool!.query(
+        "INSERT INTO license_audit(actor,admin_id,action,details) VALUES('vendor',$1,'support.read',$2)",
+        [
+          s.support.operatorId,
+          JSON.stringify({
+            kind: s.support.kind,
+            targetId: s.support.targetId,
+            path: request.url.split('?')[0],
+            readOnly: true,
+          }),
+        ],
+      );
     return { ...s, value: value! };
   }
 
@@ -152,6 +183,77 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     permissions: scope === 'full' ? permissionsOf(admin.role) : [],
     csrfToken: csrfFor(value, deps.secret),
   });
+
+  app.get(
+    '/vendor/v1/company',
+    handle(async () => companyProfile(deps.pool)),
+  );
+  app.post(
+    '/vendor/v1/company',
+    { bodyLimit: 300_000 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      if (!deps.pool) throw new HttpError(503, 'unavailable', 'Not configured.');
+      return saveCompany(deps.pool, s.admin.id, parse(CompanyInput, request.body));
+    }),
+  );
+  app.get(
+    '/vendor/v1/overview',
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      allow(s.admin, 'platform.read');
+      if (!deps.pool) throw new HttpError(503, 'unavailable', 'Not configured.');
+      return platformOverview(deps.pool);
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/staff/:id/security',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      const targetId = parse(z.uuid(), (request.params as { id: string }).id);
+      if (targetId === s.admin.id)
+        throw new HttpError(
+          400,
+          'self_change',
+          'Ask another Super Admin to change your security access.',
+        );
+      const b = parse(
+        z
+          .object({
+            action: z.enum(['revoke_sessions', 'reset_password', 'reset_mfa']),
+            reason: Reason,
+          })
+          .strict(),
+        request.body,
+      );
+      const target = (
+        await deps.pool!.query<{ id: string; email: string }>(
+          'SELECT id,email FROM vendor_admins WHERE id=$1 AND status=$2',
+          [targetId, 'active'],
+        )
+      ).rows[0];
+      if (!target) throw new HttpError(404, 'not_found', 'Active staff account not found.');
+      let setupToken: string | undefined;
+      if (b.action === 'reset_mfa') await deps.auth!.resetMfa(target.email, b.reason);
+      if (b.action === 'reset_password')
+        setupToken = await deps.auth!.issueToken(targetId, 'reset');
+      await deps.pool!.query(
+        'UPDATE vendor_sessions SET revoked_at=now() WHERE admin_id=$1 AND revoked_at IS NULL',
+        [targetId],
+      );
+      await deps.pool!.query(
+        "INSERT INTO license_audit(actor,admin_id,action,details) VALUES('vendor',$1,$2,$3)",
+        [s.admin.id, `vendor.staff.${b.action}`, JSON.stringify({ targetId, reason: b.reason })],
+      );
+      return { ok: true, ...(setupToken ? { setupToken } : {}) };
+    }),
+  );
 
   // --- authentication -------------------------------------------------------------------------
   app.post(
@@ -275,7 +377,113 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       const value = cookieValue(request.headers.cookie);
       const s = await deps.auth.session(value);
       if (!s) throw new HttpError(401, 'unauthenticated', 'Sign in.');
-      return me(s.admin, value!, s.scope);
+      return { ...me(s.admin, value!, s.scope), support: s.support };
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/support/staff/start',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      const b = parse(
+        z.object({ targetId: z.uuid(), reason: z.string().trim().min(5).max(500) }).strict(),
+        request.body,
+      );
+      return deps.auth!.startImpersonation(s.value, b);
+    }),
+  );
+  app.post(
+    '/vendor/v1/support/stop',
+    handle(async (request) => {
+      const value = cookieValue(request.headers.cookie);
+      const s = await deps.auth?.session(value);
+      if (!s || !value) throw new HttpError(401, 'unauthenticated', 'Sign in.');
+      checkPost(request, value);
+      await deps.auth!.stopImpersonation(value);
+      return { ok: true };
+    }),
+  );
+
+  app.post(
+    '/vendor/v1/support/owner/accounts',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      const b = parse(
+        z
+          .object({
+            customerId: z.string().min(1).max(80),
+            reason: z.string().trim().min(5).max(500),
+          })
+          .strict(),
+        request.body,
+      );
+      return ownerSupportRead(deps.ownerConnections ?? {}, b.customerId, {
+        operatorId: s.admin.id,
+        operatorName: s.admin.displayName,
+        reason: b.reason,
+        action: 'accounts',
+      });
+    }),
+  );
+  app.post(
+    '/vendor/v1/support/owner/start',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      const b = parse(
+        z
+          .object({
+            customerId: z.string().min(1).max(80),
+            ownerId: z.uuid(),
+            reason: z.string().trim().min(5).max(500),
+          })
+          .strict(),
+        request.body,
+      );
+      const r = await ownerSupportRead(deps.ownerConnections ?? {}, b.customerId, {
+        operatorId: s.admin.id,
+        operatorName: s.admin.displayName,
+        reason: b.reason,
+        action: 'accounts',
+      });
+      const owner = (r.accounts as Array<{ id: string; displayName: string }>).find(
+        (a) => a.id === b.ownerId,
+      );
+      if (!owner) throw new HttpError(404, 'not_found', 'Owner not found for this customer.');
+      return deps.auth!.startImpersonation(s.value, {
+        owner: { id: owner.id, name: owner.displayName, customerId: b.customerId },
+        reason: b.reason,
+      });
+    }),
+  );
+  app.get(
+    '/vendor/v1/support/owner/view',
+    handle(async (request) => {
+      const value = cookieValue(request.headers.cookie);
+      const s = await deps.auth?.session(value);
+      if (!s || s.support?.kind !== 'owner' || !s.support.customerId)
+        throw new HttpError(403, 'support_scope', 'Start an owner support session first.');
+      const original = (
+        await deps.pool!.query<{ id: string; display_name: string }>(
+          `SELECT a.id,a.display_name FROM vendor_sessions s JOIN vendor_admins a ON a.id=s.admin_id WHERE s.id_hash=$1`,
+          [(await import('node:crypto')).createHash('sha256').update(value!).digest()],
+        )
+      ).rows[0]!;
+      return ownerSupportRead(deps.ownerConnections ?? {}, s.support.customerId, {
+        operatorId: original.id,
+        operatorName: original.display_name,
+        ownerId: s.support.targetId,
+        reason: s.support.reason,
+        action: 'overview',
+      });
     }),
   );
 
@@ -465,6 +673,22 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
         b.identityCheck,
       );
       return { ok: true };
+    }),
+  );
+  app.post(
+    '/vendor/v1/installations/:id/restriction',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'devices.manage');
+      const b = parse(z.object({ restricted: z.boolean(), reason: Reason }).strict(), request.body);
+      return service().restrictInstallation(
+        actor(s.admin),
+        (request.params as { id: string }).id,
+        b.restricted,
+        b.reason,
+      );
     }),
   );
   app.post(

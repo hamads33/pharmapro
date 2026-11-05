@@ -18,7 +18,9 @@ import { setupAdmin } from './seed';
  * server are passed with PHARMAPRO_LICENSE_* variables, which a packaged build ignores.
  */
 const testDb = process.env['TEST_DATABASE_URL'];
-const SHOTS = resolve(import.meta.dirname, '../../../../docs/screenshots/m5-desktop');
+const SHOTS =
+  process.env['LICENSING_SCREENSHOT_DIR'] ??
+  resolve(import.meta.dirname, '../../../../docs/screenshots/m5-desktop');
 test.skip(!testDb, 'needs TEST_DATABASE_URL (real PostgreSQL)');
 test.describe.configure({ mode: 'serial' });
 

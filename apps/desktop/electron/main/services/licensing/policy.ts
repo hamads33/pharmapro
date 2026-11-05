@@ -5,7 +5,8 @@
  * LICENSE_ENFORCEMENT stays 'advisory' until the owner has approved the commercial policy and
  * activation, renewal, recovery and emergency continuity have been verified on Windows
  * (docs/M5_RELEASE_REVIEW.md). In 'advisory' the licence is shown and can be activated, but
- * nothing is blocked. Changing it to 'enforce' is a reviewed code change and a new release.
+ * ordinary commercial licensing does not block. Explicit signed installation restrictions
+ * are enforced separately in desktop 0.1.1+. Changing the general policy to 'enforce' is a new release.
  */
 export const LICENSE_ENFORCEMENT: 'enforce' | 'advisory' = 'advisory';
 
@@ -34,5 +35,5 @@ export const SUPPORT_CONTACT: Readonly<{ phone: string; email: string; hours: st
 /** An already-open shift may finish this long after the licence stopped allowing new work. */
 export const SHIFT_CONTINUITY_MS = 12 * 3600_000;
 
-/** Background status refresh with the licensing server (never blocks anything). */
-export const REFRESH_INTERVAL_MS = 24 * 3600_000;
+/** Background check for signed status/restriction changes. Checkout never waits for the network. */
+export const REFRESH_INTERVAL_MS = 5 * 60_000;

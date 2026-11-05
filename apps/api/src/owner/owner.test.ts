@@ -289,14 +289,14 @@ describe.skipIf(!testDb)('M3B owner authentication and access control (real Post
     expect((await get('/owner/v1/auth/me', a.cookie)).statusCode).toBe(401);
   });
 
-  it('offers no write endpoints beyond sign-in and password changes, and reading never changes data', async () => {
+  it('offers only authentication and signed read-only support POSTs, and reading never changes pharmacy data', async () => {
     const routes = app.printRoutes({ commonPrefix: false });
     const ownerPosts = routes
       .split('\n')
       .filter((l) => l.includes('/owner/') && l.includes('POST'));
     for (const l of ownerPosts)
       expect(l).toMatch(
-        /auth\/(login|logout|password-token|change-password|mfa\/(verify|setup|enable|disable|recovery-codes))/,
+        /auth\/(login|logout|password-token|change-password|mfa\/(verify|setup|enable|disable|recovery-codes))|\/owner\/v1\/support\/read \(POST\)/,
       );
     for (const method of ['PUT', 'PATCH', 'DELETE'] as const)
       expect(

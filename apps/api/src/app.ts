@@ -8,6 +8,7 @@ import { registerHealthRoutes } from './routes/health';
 import { registerSyncRoutes } from './routes/sync';
 import { mfaKey } from './owner/totp';
 import { ephemeralSecret, registerOwnerRoutes } from './routes/owner';
+import { registerSupportRoutes } from './routes/support';
 import type { ScryptParams } from './owner/auth';
 import type { IngestHook } from './sync/service';
 
@@ -102,6 +103,11 @@ export async function buildApp({
   registerSyncRoutes(app, {
     pool: dbPool,
     ...(afterSyncEvent ? { afterEvent: afterSyncEvent } : {}),
+  });
+  registerSupportRoutes(app, {
+    pool: dbPool,
+    secret: config.OWNER_SUPPORT_SECRET,
+    customerId: config.OWNER_SUPPORT_CUSTOMER_ID,
   });
 
   app.addHook('onClose', async () => {

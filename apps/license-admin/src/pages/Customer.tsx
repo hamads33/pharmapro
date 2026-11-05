@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError, downloadLicense, fmt, fmtDate, get, post } from '../lib/api';
-import type { AuditEvent, Customer, License, Permission } from '../lib/api';
+import type { AuditEvent, Customer, Installation, License, Permission } from '../lib/api';
 import { Button, Card, Field, Message, Pill, Select } from '../ui';
 import { AuditTable } from './Audit';
 
@@ -51,6 +51,14 @@ export function CustomerPage({ id, has }: { id: string; has: (p: Permission) => 
           ← Customers
         </a>
         <h1 className="text-xl font-semibold">{d.customer.businessName}</h1>
+        {has('staff.manage') && (
+          <a
+            href={`#/owner-support/${id}`}
+            className="mt-3 inline-flex rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-accent-700"
+          >
+            View as pharmacy owner
+          </a>
+        )}
         <p className="text-sm text-ink-subtle">
           {d.customer.id} · <Pill value={d.customer.status} />
           {d.customer.statusReason && d.customer.status !== 'active' && (
@@ -238,11 +246,21 @@ function LicenseCard({
             {l.installations.map((i) => (
               <tr key={i.id} className="border-t border-line">
                 <td className="py-1 font-mono text-xs">{i.deviceId}</td>
-                <td>{i.label || '—'}</td>
+                <td>
+                  {i.label || '—'}
+                  <span className="block text-xs text-ink-subtle">Desktop {i.appVersion}</span>
+                </td>
                 <td>{fmt(i.activatedAt)}</td>
                 <td>{fmt(i.lastSeenAt)}</td>
                 <td>
                   <Pill value={i.status} />
+                  {i.restricted && (
+                    <div className="mt-2 max-w-48 text-xs text-amber-800">
+                      <strong>Restriction configured</strong>
+                      <p>{i.restrictionReason}</p>
+                      <p>Delivered at the next licence check. Requires desktop 0.1.1+.</p>
+                    </div>
+                  )}
                   {i.releaseReason && (
                     <span className="block text-xs text-ink-subtle">{i.releaseReason}</span>
                   )}
@@ -273,7 +291,10 @@ function LicenseCard({
                     </Button>
                   )}
                   {canRelease && i.status === 'active' && (
-                    <ReleaseButton installationId={i.id} onDone={onChanged} setM={setM} />
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <RestrictionButton installation={i} onDone={onChanged} setM={setM} />
+                      <ReleaseButton installationId={i.id} onDone={onChanged} setM={setM} />
+                    </div>
                   )}
                 </td>
               </tr>
@@ -415,6 +436,89 @@ function LicenseCard({
   );
 }
 
+function RestrictionButton({
+  installation,
+  onDone,
+  setM,
+}: {
+  installation: Installation;
+  onDone: () => void;
+  setM: (m: Msg) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  if (!open)
+    return (
+      <Button
+        className="h-7 text-xs"
+        variant={installation.restricted ? 'secondary' : 'danger'}
+        onClick={() => setOpen(true)}
+      >
+        {installation.restricted ? 'Remove restriction' : 'Restrict PC…'}
+      </Button>
+    );
+  return (
+    <div className="w-full max-w-sm space-y-3 rounded-xl border border-line bg-surface p-4 text-left">
+      <p className="font-medium">
+        {installation.restricted ? 'Restore this computer’s access' : 'Restrict this computer'}
+      </p>
+      <p className="text-xs text-ink-subtle">
+        {installation.label || installation.deviceId} · Applies after its next online licence check.
+        Offline computers cannot receive changes immediately. Desktop 0.1.1 or later enforces
+        installation restrictions; older builds must be updated.
+      </p>
+      <Field
+        label="Reason for installation restriction"
+        value={reason}
+        onChange={setReason}
+        required
+      />
+      <label className="flex items-start gap-2 text-xs">
+        <input
+          className="mt-0.5"
+          type="checkbox"
+          checked={confirmed}
+          onChange={(e) => setConfirmed(e.target.checked)}
+        />
+        I confirm this applies only to this PC. Records, backups, reports and returns remain
+        available.
+      </label>
+      <div className="flex gap-2">
+        <Button
+          variant="danger"
+          disabled={busy || reason.trim().length < 3 || !confirmed}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const r = await post<{ delivery: string }>(
+                `/vendor/v1/installations/${installation.id}/restriction`,
+                { restricted: !installation.restricted, reason },
+              );
+              setM({ ok: true, text: r.delivery });
+              setOpen(false);
+              onDone();
+            } catch (e) {
+              setM({
+                ok: false,
+                text: e instanceof ApiError ? e.message : 'Could not change restriction.',
+              });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? 'Saving…' : installation.restricted ? 'Restore access' : 'Confirm restriction'}
+        </Button>
+        <Button disabled={busy} onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function ReleaseButton({
   installationId,
   onDone,
@@ -427,14 +531,19 @@ function ReleaseButton({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [check, setCheck] = useState('');
+  const [busy, setBusy] = useState(false);
   if (!open)
     return (
       <Button className="h-7 text-xs" variant="danger" onClick={() => setOpen(true)}>
-        Release…
+        Unpair PC…
       </Button>
     );
   return (
     <div className="mt-2 space-y-2 rounded-md border border-line p-2 text-left">
+      <p className="max-w-sm text-xs text-ink-subtle">
+        Unpair this licence activation and free its computer slot. The PC receives the change at its
+        next licence check; its pharmacy records are kept.
+      </p>
       <Field label="Why (broken, stolen, replaced…)" value={reason} onChange={setReason} />
       <Field
         label="How you verified the customer"
@@ -446,7 +555,9 @@ function ReleaseButton({
         <Button
           variant="danger"
           className="h-7 text-xs"
+          disabled={busy || reason.trim().length < 3 || check.trim().length < 5}
           onClick={async () => {
+            setBusy(true);
             try {
               await post(`/vendor/v1/installations/${installationId}/release`, {
                 reason,
@@ -454,19 +565,21 @@ function ReleaseButton({
               });
               setM({
                 ok: true,
-                text: 'Computer released. The licence can be activated on the replacement.',
+                text: 'PC unpaired. The activation slot is available for a replacement. The old PC receives the change at its next signed licence check.',
               });
               setOpen(false);
               onDone();
             } catch (err) {
               setM({
                 ok: false,
-                text: err instanceof ApiError ? err.message : 'Could not release.',
+                text: err instanceof ApiError ? err.message : 'Could not unpair PC.',
               });
+            } finally {
+              setBusy(false);
             }
           }}
         >
-          Release computer
+          Confirm unpair PC
         </Button>
         <Button className="h-7 text-xs" onClick={() => setOpen(false)}>
           Cancel

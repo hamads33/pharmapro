@@ -139,11 +139,11 @@ export class AuthService {
     password: string,
     purpose: 'sign_in' | 'authorization',
   ): Promise<UserRow> {
-    const now = this.options.now();
+    let now = this.options.now();
     const failedAction =
       purpose === 'sign_in' ? 'auth.sign_in_failed' : 'auth.authorization_failed';
     const what = purpose === 'sign_in' ? 'sign-in' : 'administrator authorisation';
-    const u = one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', username.trim());
+    let u = one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', username.trim());
     if (!u) {
       // Spend the same time as a real check so usernames cannot be probed by timing.
       this.dummyHash ??= hashPassword('not-a-real-password', this.scrypt);
@@ -163,7 +163,16 @@ export class AuthService {
         `Too many failed attempts. Try again in ${seconds} seconds.`,
       );
     }
-    const ok = await verifyPassword(password, u.password_hash);
+    const checkedHash = u.password_hash;
+    const ok = await verifyPassword(password, checkedHash);
+    // Scrypt yields to other sign-ins and administrator actions. Never apply a result to a
+    // stale user row: that loses failed attempts and can accept a revoked password or account.
+    u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', u.id);
+    now = this.options.now();
+    if (!u || u.password_hash !== checkedHash)
+      throw new AppError('UNAUTHENTICATED', BAD_CREDENTIALS);
+    if (u.locked_until && u.locked_until > now.toISOString())
+      throw new AppError('RATE_LIMITED', 'Too many failed attempts. Try again in a minute.');
     if (!ok || u.is_active !== 1) {
       transaction(this.db, () => {
         const attempts = u.failed_attempts + 1;
@@ -358,13 +367,9 @@ export class AuthService {
 
   /** Forgotten administrator password: the recovery phrase sets a new one (offline, audited). */
   async recoverWithPhrase(input: RecoverWithPhraseInput): Promise<void> {
-    const now = this.options.now();
+    let now = this.options.now();
     const generic = new AppError('UNAUTHENTICATED', 'Username or recovery phrase is incorrect.');
-    const u = one<UserRow>(
-      this.db,
-      'SELECT * FROM users WHERE username = ?',
-      input.username.trim(),
-    );
+    let u = one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', input.username.trim());
     const code = u
       ? one<{ code_hash: string }>(
           this.db,
@@ -386,7 +391,28 @@ export class AuthService {
       });
       throw generic;
     }
-    if (!(await verifyPassword(given, code.code_hash))) {
+    const verified = await verifyPassword(given, code.code_hash);
+    const initialHash = u.password_hash;
+    u = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', u.id);
+    now = this.options.now();
+    const currentCode = u
+      ? one<{ code_hash: string }>(
+          this.db,
+          'SELECT code_hash FROM admin_recovery_codes WHERE user_id = ?',
+          u.id,
+        )
+      : undefined;
+    if (
+      !u ||
+      u.role !== 'admin' ||
+      u.is_active !== 1 ||
+      u.password_hash !== initialHash ||
+      currentCode?.code_hash !== code.code_hash
+    )
+      throw generic;
+    if (u.locked_until && u.locked_until > now.toISOString())
+      throw new AppError('RATE_LIMITED', 'Too many failed attempts. Try again in a minute.');
+    if (!verified) {
       transaction(this.db, () => {
         const attempts = u.failed_attempts + 1;
         const lock = attempts >= this.maxFailed;
@@ -410,21 +436,41 @@ export class AuthService {
       throw generic;
     }
     const hash = await hashPassword(input.password, this.scrypt);
+    const user = u;
     transaction(this.db, () => {
+      const current = one<UserRow>(this.db, 'SELECT * FROM users WHERE id = ?', user.id);
+      now = this.options.now();
+      if (
+        !current ||
+        current.role !== 'admin' ||
+        current.is_active !== 1 ||
+        current.password_hash !== user.password_hash
+      )
+        throw generic;
+      if (current.locked_until && current.locked_until > now.toISOString())
+        throw new AppError('RATE_LIMITED', 'Too many failed attempts. Try again in a minute.');
+      // Consume exactly the phrase we verified, in the same transaction as the reset. A
+      // concurrent reset or replacement must never reuse or delete a newer recovery phrase.
+      const consumed = run(
+        this.db,
+        'DELETE FROM admin_recovery_codes WHERE user_id = ? AND code_hash = ?',
+        user.id,
+        code.code_hash,
+      );
+      if (consumed.changes !== 1) throw generic;
       run(
         this.db,
         'UPDATE users SET password_hash = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
         hash,
         now.toISOString(),
-        u.id,
+        user.id,
       );
-      run(this.db, 'DELETE FROM admin_recovery_codes WHERE user_id = ?', u.id);
       writeAudit(this.db, {
-        userId: u.id,
+        userId: user.id,
         action: 'auth.recovery_used',
         entityType: 'user',
-        entityId: u.id,
-        summary: `"${u.username}" reset their password with the recovery phrase (phrase used up)`,
+        entityId: user.id,
+        summary: `"${user.username}" reset their password with the recovery phrase (phrase used up)`,
         at: now,
       });
     });

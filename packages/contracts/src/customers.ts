@@ -84,6 +84,8 @@ export const AdjustCustomerBalanceInput = z.object({
   amountPaisa: z
     .number()
     .int()
+    .min(-100_000_000_00, 'Amount is too large')
+    .max(100_000_000_00, 'Amount is too large')
     .refine((v) => v !== 0, 'Enter an amount'),
   note: z.string().trim().min(3, 'Say why (required)').max(200),
 });

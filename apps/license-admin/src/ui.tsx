@@ -15,7 +15,7 @@ export function Button({
       type="button"
       {...rest}
       className={cx(
-        'inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-100 disabled:cursor-not-allowed',
+        'inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-100 disabled:cursor-not-allowed',
         variant === 'primary' &&
           'bg-accent-600 text-white hover:bg-accent-700 disabled:bg-surface-sunken disabled:text-ink-disabled',
         variant === 'secondary' &&

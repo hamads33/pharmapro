@@ -26,6 +26,16 @@ export interface VendorAdmin {
   role: VendorRole;
 }
 export type SessionScope = 'mfa_setup' | 'full';
+export interface SupportContext {
+  operatorId: string;
+  kind: 'staff' | 'owner';
+  targetId: string;
+  targetName: string;
+  operatorName: string;
+  until: string;
+  reason: string;
+  customerId?: string;
+}
 
 export class VendorAuthError extends Error {
   constructor(
@@ -261,9 +271,12 @@ export class VendorAuth {
     return { session: r.session, admin: r.admin };
   }
 
-  async session(
-    value: string | null,
-  ): Promise<{ admin: VendorAdmin; scope: SessionScope; mfaEnabled: boolean } | null> {
+  async session(value: string | null): Promise<{
+    admin: VendorAdmin;
+    scope: SessionScope;
+    mfaEnabled: boolean;
+    support: SupportContext | null;
+  } | null> {
     if (!value) return null;
     const r = (
       await this.pool.query<
@@ -272,9 +285,13 @@ export class VendorAuth {
           last_seen_at: Date;
           expires_at: Date;
           revoked_at: Date | null;
+          impersonated_admin_id: string | null;
+          impersonation_until: Date | null;
+          impersonation_reason: string | null;
+          owner_support: { id: string; name: string; customerId: string } | null;
         }
       >(
-        `SELECT a.*, s.scope, s.last_seen_at, s.expires_at, s.revoked_at FROM vendor_sessions s
+        `SELECT a.*, s.scope, s.last_seen_at, s.expires_at, s.revoked_at, s.impersonated_admin_id, s.impersonation_until, s.impersonation_reason, s.owner_support FROM vendor_sessions s
          JOIN vendor_admins a ON a.id = s.admin_id WHERE s.id_hash = $1`,
         [sha256(value)],
       )
@@ -292,10 +309,148 @@ export class VendorAuth {
       sha256(value),
       this.now(),
     ]);
-    return { admin: out(r), scope: r.scope, mfaEnabled: !!r.mfa_enabled_at };
+    let admin = out(r);
+    let support: SupportContext | null = null;
+    if (
+      r.impersonation_until &&
+      r.impersonation_until.getTime() > now &&
+      r.role === 'super_admin' &&
+      r.scope === 'full'
+    ) {
+      if (r.impersonated_admin_id) {
+        const target = (
+          await this.pool.query<AdminRow>('SELECT * FROM vendor_admins WHERE id=$1 AND status=$2', [
+            r.impersonated_admin_id,
+            'active',
+          ])
+        ).rows[0];
+        if (target && target.role !== 'super_admin') {
+          admin = out(target);
+          support = {
+            operatorId: r.id,
+            kind: 'staff',
+            targetId: target.id,
+            targetName: target.display_name,
+            operatorName: r.display_name,
+            until: r.impersonation_until.toISOString(),
+            reason: r.impersonation_reason!,
+          };
+        }
+      } else if (r.owner_support)
+        support = {
+          operatorId: r.id,
+          kind: 'owner',
+          targetId: r.owner_support.id,
+          targetName: r.owner_support.name,
+          customerId: r.owner_support.customerId,
+          operatorName: r.display_name,
+          until: r.impersonation_until.toISOString(),
+          reason: r.impersonation_reason!,
+        };
+    }
+    if (!support && (r.impersonated_admin_id || r.owner_support))
+      await this.stopImpersonation(value, 'expired_or_unavailable');
+    return { admin, scope: r.scope, mfaEnabled: !!r.mfa_enabled_at, support };
+  }
+
+  async startImpersonation(
+    value: string,
+    input: {
+      targetId?: string;
+      owner?: { id: string; name: string; customerId: string };
+      reason: string;
+    },
+  ) {
+    return inTransaction(this.pool, async (c) => {
+      const s = (
+        await c.query<
+          AdminRow & {
+            scope: string;
+            impersonation_until: Date | null;
+            revoked_at: Date | null;
+            expires_at: Date;
+            last_seen_at: Date;
+          }
+        >(
+          `SELECT a.*,s.scope,s.impersonation_until,s.revoked_at,s.expires_at,s.last_seen_at FROM vendor_sessions s JOIN vendor_admins a ON a.id=s.admin_id WHERE s.id_hash=$1 FOR UPDATE OF s`,
+          [sha256(value)],
+        )
+      ).rows[0];
+      const now = this.now();
+      if (
+        !s ||
+        s.status !== 'active' ||
+        s.role !== 'super_admin' ||
+        s.scope !== 'full' ||
+        s.revoked_at ||
+        s.expires_at <= now ||
+        s.last_seen_at.getTime() + SESSION_IDLE_MS < now.getTime()
+      )
+        throw new VendorAuthError(403, 'forbidden', 'A signed-in Super Admin is required.');
+      if (s.impersonation_until && s.impersonation_until > now)
+        throw new VendorAuthError(409, 'support_active', 'End the current support session first.');
+      if (input.reason.trim().length < 5 || input.reason.length > 500)
+        throw new VendorAuthError(
+          400,
+          'invalid_reason',
+          'Give a support reason of 5–500 characters.',
+        );
+      let targetName = input.owner?.name;
+      if (input.targetId) {
+        const target = (
+          await c.query<AdminRow>('SELECT * FROM vendor_admins WHERE id=$1', [input.targetId])
+        ).rows[0];
+        if (
+          !target ||
+          target.status !== 'active' ||
+          target.role === 'super_admin' ||
+          target.id === s.id
+        )
+          throw new VendorAuthError(
+            400,
+            'invalid_target',
+            'Choose an active staff member other than a Super Admin.',
+          );
+        targetName = target.display_name;
+      }
+      if (!targetName) throw new VendorAuthError(400, 'invalid_target', 'Choose a support target.');
+      const until = new Date(now.getTime() + 15 * 60_000);
+      await c.query(
+        'UPDATE vendor_sessions SET impersonated_admin_id=$2,owner_support=$3,impersonation_until=$4,impersonation_reason=$5 WHERE id_hash=$1',
+        [
+          sha256(value),
+          input.targetId ?? null,
+          input.owner ? JSON.stringify(input.owner) : null,
+          until,
+          input.reason.trim(),
+        ],
+      );
+      await this.audit(
+        s.id,
+        'support.started',
+        {
+          kind: input.owner ? 'owner' : 'staff',
+          targetId: input.targetId ?? input.owner!.id,
+          targetName,
+          reason: input.reason.trim(),
+          until: until.toISOString(),
+        },
+        c,
+      );
+      return { until: until.toISOString() };
+    });
+  }
+
+  async stopImpersonation(value: string, reason = 'operator_ended') {
+    const { rows } = await this.pool.query<{ admin_id: string }>(
+      `UPDATE vendor_sessions SET impersonated_admin_id=NULL,owner_support=NULL,impersonation_until=NULL,impersonation_reason=NULL WHERE id_hash=$1 AND (impersonated_admin_id IS NOT NULL OR owner_support IS NOT NULL) RETURNING admin_id`,
+      [sha256(value)],
+    );
+    if (rows[0]) await this.audit(rows[0].admin_id, 'support.ended', { reason });
   }
 
   async logout(value: string) {
+    await this.stopImpersonation(value, 'signed_out');
     await this.pool.query(
       'UPDATE vendor_sessions SET revoked_at = now() WHERE id_hash = $1 AND revoked_at IS NULL',
       [sha256(value)],

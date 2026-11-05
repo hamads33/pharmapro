@@ -14,6 +14,7 @@ import type { Signer } from './licensing/signer';
 import { registerPublicRoutes } from './routes/public';
 import { ephemeralSecret, registerVendorRoutes } from './routes/vendor';
 import { PlatformService } from './platform/service';
+import { ownerConnections } from './platform/owner-support';
 import { ReleaseService, httpArtifactProbe } from './platform/releases';
 import type { ArtifactProbe } from './platform/releases';
 
@@ -163,6 +164,7 @@ export async function buildLicenseApp({
     : null;
   registerPublicRoutes(app, { pool: dbPool, service, releases });
   registerVendorRoutes(app, {
+    ownerConnections: ownerConnections(config.LICENSE_OWNER_CONNECTIONS),
     platform: dbPool ? new PlatformService(dbPool, now) : null,
     releases,
     pool: dbPool,

@@ -254,13 +254,16 @@ export class LicenseService {
 
   status(): LicenseStatus {
     const { evaluation, payload, rollback, state, trustedAt } = this.evaluate();
+    const restricted = !!payload?.installationRestriction;
     return {
-      mode: this.o.mode,
-      state: evaluation.state,
-      reason: evaluation.reason,
-      commercialUse: evaluation.commercialUse,
+      mode: restricted ? 'enforce' : this.o.mode,
+      state: restricted ? 'suspended' : evaluation.state,
+      reason: restricted ? 'installation_restricted' : evaluation.reason,
+      commercialUse: !restricted && evaluation.commercialUse,
       shiftContinuity:
-        !evaluation.commercialUse && this.shiftMayContinue(state, trustedAt, rollback),
+        !restricted &&
+        !evaluation.commercialUse &&
+        this.shiftMayContinue(state, trustedAt, rollback),
       customerName: payload?.customerName ?? null,
       licenseId: payload?.licenseId ?? null,
       type: payload?.type ?? null,
@@ -316,10 +319,21 @@ export class LicenseService {
   }
 
   /**
-   * The licensing gate for first-time setup, new sales and new purchases. Advisory mode never
-   * blocks. Never consulted for anything else.
+   * The gate for first-time setup, new sales and new purchases. General commercial policy is
+   * advisory unless enabled; explicit signed installation restrictions are always respected.
+   * Never consulted for existing records, returns, reports or recovery.
    */
   assertCommercialUse(what: string) {
+    // An explicit signed, device-bound remote restriction applies even while general
+    // commercial licensing is advisory. Existing records, returns and backups remain open.
+    if (this.readLicense().payload?.installationRestriction) {
+      const restriction = this.evaluate().payload?.installationRestriction;
+      if (restriction)
+        throw new AppError(
+          'LICENSE_REQUIRED',
+          `${restriction.reason} ${what} is paused. Records, backups, reports and returns remain available.`,
+        );
+    }
     if (this.o.mode !== 'enforce') return;
     const s = this.status();
     if (s.commercialUse || s.shiftContinuity) return;
@@ -522,10 +536,11 @@ export class LicenseService {
         licenseId: payload.licenseId,
         deviceId: d.deviceId,
         at,
+        appVersion: this.o.appVersion,
         signature: deviceSign(
           d.privateKeyPem,
           'refresh',
-          `${payload.licenseId}:${d.deviceId}:${at}`,
+          `${payload.licenseId}:${d.deviceId}:${at}:${this.o.appVersion}`,
         ),
       });
       if (r.status !== 200) this.serverError(r);

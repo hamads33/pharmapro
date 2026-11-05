@@ -6,7 +6,7 @@
   "description": "PharmaPro cloud API (Fastify): health, PostgreSQL migrations, M3A desktop sync (enrollment, ingestion, reconciliation).",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
-    "build": "esbuild src/server.ts src/db/migrate-cli.ts src/admin-cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/contracts=../../packages/contracts/src/index.ts",
+    "build": "esbuild src/server.ts src/db/migrate-cli.ts src/admin-cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/contracts=../../packages/contracts/src/index.ts --alias:@pharmapro/domain=../../packages/domain/src/index.ts",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "typecheck": "tsc -p tsconfig.json",

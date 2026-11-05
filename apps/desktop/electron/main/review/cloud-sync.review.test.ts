@@ -756,14 +756,15 @@ describe.skipIf(!testDb)('M4B Q-66 dry-run recovery report (real PostgreSQL)', (
     expect(d.divergedAt?.seq).toBe(atBackup[5]!.seq);
     // The operator script gives the same answer from the backup FILE (a real tsx process).
     const out = spawnSync(
-      'pnpm',
-      ['exec', 'tsx', 'scripts/recovery/compare-backup.ts', backupFile],
+      process.execPath,
+      ['--import', TSX_IMPORT, 'scripts/recovery/compare-backup.ts', backupFile],
       {
         cwd: resolve(import.meta.dirname, '../../../../..'),
         env: { ...process.env, DATABASE_URL: c.db.url },
         encoding: 'utf8',
       },
     );
+    expect(out.error).toBeUndefined();
     expect(out.status, out.stderr).toBe(2); // the cloud is ahead of this backup
     const parsed = JSON.parse(out.stdout.slice(out.stdout.indexOf('{'))) as {
       verdict: string;

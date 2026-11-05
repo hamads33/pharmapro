@@ -8,7 +8,7 @@ import type { InstalledState, ReleaseManifest } from '@pharmapro/licensing';
 import { makeBackend } from '../../test/fixtures';
 import { mapStatus } from './authenticode';
 import { UpdateService } from './update-service';
-import type { MaintenanceState, PublisherCheck, UpdateConfig } from './update-service';
+import type { MaintenanceState, PublisherCheck, UpdateConfig, UpdateDeps } from './update-service';
 
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach((c) => c()));
@@ -60,6 +60,8 @@ function harness(
     config?: Partial<UpdateConfig>;
     failTimes?: number;
     installed?: Partial<InstalledState>;
+    backup?: UpdateDeps['backup'];
+    now?: UpdateDeps['now'];
   } = {},
 ) {
   const t = makeBackend();
@@ -123,9 +125,9 @@ function harness(
       maintenanceApproved: false,
       ...o.maintenance,
     }),
-    backup: async () => ({ ok: true, detail: 'backup 2026-11-02 verified' }),
+    backup: o.backup ?? (async () => ({ ok: true, detail: 'backup 2026-11-02 verified' })),
     launchInstaller: (f) => launched.push(f),
-    now: () => new Date('2026-11-02T12:00:00Z'),
+    now: o.now ?? (() => new Date('2026-11-02T12:00:00Z')),
     sleep: async () => undefined,
   });
   const events = () =>
@@ -241,6 +243,91 @@ describe('secure desktop updates (development trust; production disabled)', () =
     writeFileSync((r as { file: string }).file, Buffer.from('tampered after download!!!!!!!!!!!'));
     expect((await h.svc.install()).started).toBe(false);
     expect(h.launched).toHaveLength(0);
+  });
+
+  it.each(['paymentInProgress', 'printsInProgress', 'connectedCounters'] as const)(
+    'rechecks %s after the asynchronous backup before launching',
+    async (field) => {
+      const maintenance: Partial<MaintenanceState> = { isMainCounter: true };
+      const h = harness({
+        maintenance,
+        backup: async () => {
+          if (field === 'paymentInProgress') maintenance.paymentInProgress = true;
+          else maintenance[field] = 1;
+          return { ok: true, detail: 'verified' };
+        },
+      });
+      await h.svc.check();
+      await h.svc.download();
+      expect((await h.svc.install()).started).toBe(false);
+      expect(h.launched).toEqual([]);
+      expect(h.events()).not.toContain('install_started');
+    },
+  );
+
+  it('refuses an installer modified while the backup is running', async () => {
+    let installer = '';
+    const h = harness({
+      backup: async () => {
+        writeFileSync(installer, 'changed during backup');
+        return { ok: true, detail: 'verified' };
+      },
+    });
+    await h.svc.check();
+    const ready = await h.svc.download();
+    expect(ready.state).toBe('ready');
+    installer = (ready as { file: string }).file;
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toEqual([]);
+  });
+
+  it('refuses to restart connected counters when the window expires during backup', async () => {
+    let now = new Date('2026-11-02T12:00:00Z');
+    const h = harness({
+      now: () => now,
+      maintenance: { isMainCounter: true, connectedCounters: 1 },
+      backup: async () => {
+        now = new Date('2026-11-02T12:06:00Z');
+        return { ok: true, detail: 'verified' };
+      },
+    });
+    h.svc.openMaintenanceWindow(5, 'admin');
+    await h.svc.check();
+    await h.svc.download();
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toEqual([]);
+  });
+
+  it('only one installer may start for concurrent or repeated install requests', async () => {
+    let finishBackup!: (result: { ok: boolean; detail: string }) => void;
+    const backup = new Promise<{ ok: boolean; detail: string }>((resolve) => {
+      finishBackup = resolve;
+    });
+    const h = harness({ backup: () => backup });
+    await h.svc.check();
+    await h.svc.download();
+    const first = h.svc.install();
+    const second = h.svc.install();
+    finishBackup({ ok: true, detail: 'verified' });
+    expect((await first).started).toBe(true);
+    expect((await second).started).toBe(false);
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toHaveLength(1);
+  });
+
+  it('a rejected backup leaves installation retryable and launches nothing', async () => {
+    let attempts = 0;
+    const h = harness({
+      backup: async () => {
+        if (attempts++ === 0) throw new Error('Backup disk disconnected');
+        return { ok: true, detail: 'verified' };
+      },
+    });
+    await h.svc.check();
+    await h.svc.download();
+    expect(await h.svc.install()).toMatchObject({ started: false });
+    expect(h.launched).toEqual([]);
+    expect((await h.svc.install()).started).toBe(true);
   });
 
   it('withdrawn, paused, and schema-downgrade releases are not offered', async () => {

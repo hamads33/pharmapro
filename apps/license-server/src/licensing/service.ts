@@ -78,6 +78,9 @@ interface InstallationRow {
   label: string;
   app_version: string;
   status: 'active' | 'released';
+  restricted: boolean;
+  restriction_reason: string | null;
+  restriction_changed_at: Date | null;
   activated_at: Date;
   released_at: Date | null;
   release_reason: string | null;
@@ -183,7 +186,21 @@ export class LicensingService {
       customerName: cust[0]!.business_name,
       product: 'pharmapro-pos',
       type: lic.type,
-      status: ins.status === 'released' ? 'released' : lic.status,
+      status: ins.status === 'released' ? 'released' : ins.restricted ? 'suspended' : lic.status,
+      ...((ins.restricted || ins.status === 'released') &&
+      /^\d+\.\d+\.\d+$/.test(ins.app_version) &&
+      (Number(ins.app_version.split('.')[0]) > 0 ||
+        Number(ins.app_version.split('.')[1]) > 1 ||
+        (Number(ins.app_version.split('.')[1]) === 1 && Number(ins.app_version.split('.')[2]) >= 1))
+        ? {
+            installationRestriction: {
+              reason:
+                ins.status === 'released'
+                  ? 'This computer was unpaired by the vendor.'
+                  : (ins.restriction_reason ?? 'Installation restricted by the vendor.'),
+            },
+          }
+        : {}),
       maxDevices: lic.max_devices,
       maxBranches: lic.max_branches,
       deviceId: ins.device_id,
@@ -396,7 +413,13 @@ export class LicensingService {
    * suspension, revocation, renewal and "released" (transferred away).
    */
   async refresh(
-    input: { licenseId: string; deviceId: string; at: string; signature: string },
+    input: {
+      licenseId: string;
+      deviceId: string;
+      at: string;
+      signature: string;
+      appVersion?: string;
+    },
     ip: string | null,
   ): Promise<SignedLicense> {
     const at = Date.parse(input.at);
@@ -426,7 +449,7 @@ export class LicensingService {
         !deviceVerify(
           ins.device_public_key,
           'refresh',
-          `${input.licenseId}:${input.deviceId}:${input.at}`,
+          `${input.licenseId}:${input.deviceId}:${input.at}${input.appVersion ? `:${input.appVersion}` : ''}`,
           input.signature,
         )
       ) {
@@ -443,6 +466,13 @@ export class LicensingService {
           'unknown_installation',
           'This computer is not activated for this licence.',
         );
+      }
+      if (input.appVersion) {
+        ins.app_version = input.appVersion;
+        await c.query('UPDATE installations SET app_version=$2 WHERE id=$1', [
+          ins.id,
+          input.appVersion,
+        ]);
       }
       const license = await this.issueEntitlement(c, lic, ins, null);
       await this.audit(
@@ -669,6 +699,9 @@ export class LicensingService {
       label: i.label,
       appVersion: i.app_version,
       status: i.status,
+      restricted: i.restricted,
+      restrictionReason: i.restriction_reason,
+      restrictionChangedAt: i.restriction_changed_at?.toISOString() ?? null,
       activatedAt: i.activated_at.toISOString(),
       releasedAt: i.released_at?.toISOString() ?? null,
       releaseReason: i.release_reason,
@@ -994,6 +1027,41 @@ export class LicensingService {
         { customerId: l.customer_id, licenseId: l.id, deviceId: ins.device_id },
         { reason, identityCheck },
       );
+    });
+  }
+
+  async restrictInstallation(
+    actor: Actor & { kind: 'vendor' },
+    id: string,
+    restricted: boolean,
+    reason: string,
+  ) {
+    return inTransaction(this.pool, async (c) => {
+      const ins = (
+        await c.query<InstallationRow>('SELECT * FROM installations WHERE id=$1 FOR UPDATE', [id])
+      ).rows[0];
+      if (!ins) throw new LicenseError(404, 'not_found', 'Computer not found.');
+      if (ins.status !== 'active')
+        throw new LicenseError(409, 'released', 'An unpaired computer cannot be restricted.');
+      if (ins.restricted === restricted)
+        throw new LicenseError(409, 'unchanged', 'This restriction is already set.');
+      const lic = await this.lockLicense(c, ins.license_id);
+      await c.query(
+        'UPDATE installations SET restricted=$2,restriction_reason=$3,restriction_changed_at=$4 WHERE id=$1',
+        [id, restricted, reason, this.now()],
+      );
+      await this.audit(
+        c,
+        actor,
+        restricted ? 'installation.restricted' : 'installation.unrestricted',
+        { customerId: lic.customer_id, licenseId: lic.id, deviceId: ins.device_id },
+        { reason, delivery: 'next signed licence refresh', minimumVersion: '0.1.1' },
+      );
+      return {
+        ok: true,
+        delivery:
+          'Applies on the next signed licence check. Desktop 0.1.1 or later is required for enforcement in advisory mode.',
+      };
     });
   }
 

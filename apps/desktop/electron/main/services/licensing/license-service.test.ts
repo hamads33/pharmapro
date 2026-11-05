@@ -130,6 +130,28 @@ function activated(o: Parameters<typeof service>[0] = {}) {
 }
 
 describe('M5 desktop licence (real files)', () => {
+  it('enforces explicit signed per-PC restrictions in advisory mode and accepts a newer restoration', async () => {
+    const s = service({ mode: 'advisory' });
+    const request = s.createRequestText('', 'Counter 1');
+    s.accept(
+      vendorIssues(request, {
+        sequence: 1,
+        status: 'suspended',
+        installationRestriction: { reason: 'Vendor restricted this PC' },
+      }),
+    );
+    expect(() => s.assertCommercialUse('a new sale')).toThrow(/Vendor restricted this PC/);
+    const t = makeBackend('2026-10-21T05:00:00Z', undefined, { licensing: s });
+    expect(await t.ok('getLicenseStatus')).toMatchObject({
+      mode: 'enforce',
+      state: 'suspended',
+      reason: 'installation_restricted',
+      commercialUse: false,
+      shiftContinuity: false,
+    });
+    s.accept(vendorIssues(request, { sequence: 2, status: 'active' }));
+    expect(() => s.assertCommercialUse('a new sale')).not.toThrow();
+  });
   it('a fresh installation needs activation; the offline request carries only what activation needs', () => {
     const s = service();
     expect(s.status()).toMatchObject({

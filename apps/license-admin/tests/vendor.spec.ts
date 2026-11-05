@@ -23,7 +23,9 @@ import { freshLicenseDatabase } from '../../license-server/src/test-db';
  * localhost:4199. Build the portal with VITE_LICENSE_API_URL=http://localhost:4199.
  */
 const testDb = process.env['TEST_DATABASE_URL'];
-const SHOTS = resolve(import.meta.dirname, '../../../docs/screenshots/m5-vendor');
+const SHOTS =
+  process.env['VENDOR_SCREENSHOT_DIR'] ??
+  resolve(import.meta.dirname, '../../../docs/screenshots/m5-vendor');
 test.skip(!testDb, 'needs TEST_DATABASE_URL (real PostgreSQL)');
 test.describe.configure({ mode: 'serial' });
 
@@ -49,7 +51,7 @@ test.beforeAll(async () => {
   );
   const config = loadConfig({
     NODE_ENV: 'test',
-    LICENSE_ADMIN_ORIGINS: 'http://localhost:5175',
+    LICENSE_ADMIN_ORIGINS: `http://localhost:${process.env['PORTAL_TEST_PORT'] ?? 5175}`,
     LICENSE_COOKIE_SECURE: '0',
     LICENSE_SESSION_SECRET: 's'.repeat(40),
     LICENSE_MFA_KEY: 'm'.repeat(40),
@@ -171,7 +173,7 @@ test('offline activation: a request text becomes a signed licence file for that 
   const s = decryptSecret(mfaKey('m'.repeat(40)), secret.mfa_secret);
   await page.getByLabel('Code').fill(totpAt(s, stepOf(new Date(clock))));
   await page.getByRole('button', { name: 'Verify' }).click();
-  await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible();
   // The licence above allows one computer; give it room for a second one first.
   await db.pool.query('UPDATE licenses SET max_devices = 2 WHERE id = $1', [rows[0].id]);
   const device = generateDeviceKeyPair();
@@ -220,7 +222,7 @@ test('a super admin manages staff and sees every deployment; an auditor can only
   clock += 31_000;
   await page.setViewportSize({ width: 1366, height: 900 });
   await enrol(page, 'founder@vendor.example', 'super_admin');
-  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await page.getByRole('link', { name: 'Team & access' }).click();
   await page.getByLabel('E-mail', { exact: true }).fill('auditor@vendor.example');
   await page.getByLabel('Name', { exact: true }).fill('External Auditor');
   await page.getByLabel('Role', { exact: true }).selectOption('auditor');
@@ -228,13 +230,13 @@ test('a super admin manages staff and sees every deployment; an auditor can only
   await page.getByRole('button', { name: 'Create account and set-up link' }).click();
   await expect(page.getByTestId('setup-link')).toContainText('#/setup/');
   await expect(page.getByRole('table', { name: 'Vendor staff' })).toContainText('External Auditor');
-  await page.getByRole('link', { name: 'Deployments' }).click();
+  await page.getByRole('link', { name: 'Computers & deployments' }).click();
   await expect(page.getByRole('heading', { name: 'Deployments' })).toBeVisible();
   await expect(page.getByTestId('deployment-stats')).toContainText('Computers');
   await page.screenshot({ path: `${SHOTS}/1366x768-05-deployments.png` });
   // Releases: a super admin creates an Internal draft; publishing is refused until the stored
   // installer is verified (the fake URL is unreachable from the test server).
-  await page.getByRole('link', { name: 'Releases' }).click();
+  await page.getByRole('link', { name: 'Software releases' }).click();
   await expect(page.getByRole('heading', { name: 'Releases', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'New release' }).click();
   await page.getByPlaceholder('0.1.40').fill('0.1.40');
@@ -249,18 +251,18 @@ test('a super admin manages staff and sees every deployment; an auditor can only
   await page.getByRole('button', { name: 'Publish 10 %' }).click();
   await expect(page.getByRole('alert')).toContainText('cannot be published');
   await page.screenshot({ path: `${SHOTS}/1366x768-07-releases.png` });
-  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await page.getByRole('link', { name: 'Team & access' }).click();
   await expect(page.getByRole('heading', { name: 'Vendor staff' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/1366x768-06-staff.png` });
   // An auditor: read and audit only. No staff changes, no deployment edits, no notes, no licences.
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
   clock += 31_000;
   await enrol(page, 'auditor2@vendor.example', 'auditor');
   await expect(page.getByRole('button', { name: 'New customer' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Offline activation' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Vendor staff' }).click();
+  await page.getByRole('link', { name: 'Team & access' }).click();
   await expect(page.getByRole('heading', { name: 'Add a staff member' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Deployments' }).click();
+  await page.getByRole('link', { name: 'Computers & deployments' }).click();
   await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Customers' }).click();
   await page.getByRole('link', { name: 'Shifa Pharmacy' }).first().click();

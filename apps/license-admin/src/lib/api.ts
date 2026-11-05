@@ -80,6 +80,7 @@ export type Permission =
   | 'releases.publish_stable'
   | 'staff.manage';
 export interface Me {
+  support?: SupportContext | null;
   admin: Admin;
   scope: 'full' | 'mfa_setup';
   csrfToken: string;
@@ -112,6 +113,9 @@ export interface Customer {
   activeDevices?: number;
 }
 export interface Installation {
+  restricted: boolean;
+  restrictionReason: string | null;
+  restrictionChangedAt: string | null;
   id: string;
   deviceId: string;
   label: string;
@@ -121,6 +125,15 @@ export interface Installation {
   releasedAt: string | null;
   releaseReason: string | null;
   lastSeenAt: string;
+}
+export interface SupportContext {
+  kind: 'staff' | 'owner';
+  targetId: string;
+  targetName: string;
+  operatorName: string;
+  until: string;
+  reason: string;
+  customerId?: string;
 }
 export interface Transfer {
   id: string;

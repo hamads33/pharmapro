@@ -131,6 +131,126 @@ describe('customers and credit (khata)', () => {
     ).toMatchObject({ ok: false });
   });
 
+  it.each(['customer', 'amount', 'note', 'kind'] as const)(
+    'refuses a payment request id reused with a different %s without changing the ledger',
+    async (changed) => {
+      const c = await customer(5_000);
+      const other = await customer(5_000, 'Other customer');
+      await t.ok('completeSale', sale(4, 0, c.id, 1_400));
+      const input = { requestId: randomUUID(), customerId: c.id, amountPaisa: 500, note: null };
+      await t.ok('receiveCustomerPayment', input);
+      const result =
+        changed === 'kind'
+          ? await t.call('adjustCustomerBalance', {
+              ...input,
+              amountPaisa: -500,
+              note: 'Correction',
+            })
+          : await t.call('receiveCustomerPayment', {
+              ...input,
+              ...(changed === 'customer' ? { customerId: other.id } : {}),
+              ...(changed === 'amount' ? { amountPaisa: 600 } : {}),
+              ...(changed === 'note' ? { note: 'Different payment' } : {}),
+            });
+      expect(result).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+      expect((await t.ok('getCustomerStatement', { customerId: c.id })).customer.balancePaisa).toBe(
+        900,
+      );
+      expect((await t.ok('getCustomerStatement', { customerId: other.id })).entries).toEqual([]);
+      expect(val('SELECT count(*) AS v FROM customer_ledger')).toBe(2);
+    },
+  );
+
+  it('replays an identical adjustment but refuses changed details and payment collisions', async () => {
+    const c = await customer(5_000);
+    const input = {
+      requestId: randomUUID(),
+      customerId: c.id,
+      amountPaisa: 1_000,
+      note: 'Paper khata',
+    };
+    await t.ok('adjustCustomerBalance', input);
+    await t.ok('adjustCustomerBalance', input);
+    expect(await t.call('adjustCustomerBalance', { ...input, amountPaisa: 2_000 })).toMatchObject({
+      ok: false,
+      error: { code: 'CONFLICT' },
+    });
+    expect(await t.call('receiveCustomerPayment', input)).toMatchObject({
+      ok: false,
+      error: { code: 'CONFLICT' },
+    });
+    expect((await t.ok('getCustomerStatement', { customerId: c.id })).customer.balancePaisa).toBe(
+      1_000,
+    );
+    expect(val('SELECT count(*) AS v FROM customer_ledger')).toBe(1);
+  });
+
+  it("does not book a customer payment into another cashier's open drawer", async () => {
+    const c = await customer(5_000);
+    await t.ok('completeSale', sale(4, 0, c.id, 1_400));
+    const shift = await t.ok('openShift', { openingFloatPaisa: 1_000 });
+    await t.ok('createUser', {
+      username: 'cash1',
+      displayName: 'Cashier One',
+      role: 'cashier',
+      password: 'user-pass-1',
+      confirmPassword: 'user-pass-1',
+    });
+    await t.ok('signOut');
+    await t.ok('signIn', { username: 'cash1', password: 'user-pass-1' });
+    expect(
+      await t.call('receiveCustomerPayment', {
+        requestId: randomUUID(),
+        customerId: c.id,
+        amountPaisa: 500,
+        note: null,
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+    expect((await t.ok('getCustomerStatement', { customerId: c.id })).customer.balancePaisa).toBe(
+      1_400,
+    );
+    expect(
+      val('SELECT count(*) AS v FROM customer_payment_attribution WHERE shift_id = ?', shift.id),
+    ).toBe(0);
+  });
+
+  it('refuses oversized adjustments before writing any ledger or audit entry', async () => {
+    const c = await customer(5_000);
+    await t.ok('completeSale', sale(1, 0, c.id, 350));
+    const before = val('SELECT count(*) AS v FROM audit_log');
+    expect(
+      await t.call('adjustCustomerBalance', {
+        requestId: randomUUID(),
+        customerId: c.id,
+        amountPaisa: Number.MAX_SAFE_INTEGER,
+        note: 'Oversized adjustment',
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    expect(val('SELECT count(*) AS v FROM audit_log')).toBe(before);
+    expect((await t.ok('getCustomerStatement', { customerId: c.id })).customer.balancePaisa).toBe(
+      350,
+    );
+  });
+
+  it('refuses an adjustment that would overflow an existing balance', async () => {
+    const c = await customer(5_000);
+    t.db
+      .prepare(
+        `INSERT INTO customer_ledger (id, customer_id, kind, amount_paisa, note, created_at, created_by)
+      SELECT ?, ?, 'adjustment', ?, 'Imported balance', '2026-11-01T05:00:00Z', id FROM users WHERE username = 'owner'`,
+      )
+      .run(randomUUID(), c.id, Number.MAX_SAFE_INTEGER - 100);
+    expect(
+      await t.call('adjustCustomerBalance', {
+        requestId: randomUUID(),
+        customerId: c.id,
+        amountPaisa: 500,
+        note: 'Would overflow',
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    expect(val('SELECT count(*) AS v FROM customer_ledger')).toBe(1);
+  });
+
   it('a return on a khata sale credits the account instead of paying cash', async () => {
     const c = await customer(5_000);
     const s = await t.ok('completeSale', sale(4, 0, c.id, 1_400));

@@ -16,6 +16,11 @@ const Refresh = z
     licenseId: z.string().regex(/^lic_[A-Za-z0-9_-]{8,40}$/),
     deviceId: z.string().regex(/^dev_[0-9A-Z]{26}$/),
     at: z.string().max(40),
+    appVersion: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/)
+      .max(40)
+      .optional(),
     signature: z.string().regex(/^[A-Za-z0-9_-]{86}$/),
   })
   .strict();

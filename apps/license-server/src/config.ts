@@ -30,6 +30,7 @@ const ConfigSchema = z.object({
     .pipe(z.array(z.url())),
   LICENSE_SESSION_SECRET: z.string().min(32).optional(),
   LICENSE_MFA_KEY: z.string().min(32).optional(),
+  LICENSE_OWNER_CONNECTIONS: z.string().optional(),
   LICENSE_SIGNING_KEY_FILE: z.string().min(1).optional(),
   LICENSE_SIGNING_KID: z
     .string()

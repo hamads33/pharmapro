@@ -1,37 +1,26 @@
-import {
-  KeyRound,
-  LogOut,
-  MonitorSmartphone,
-  Repeat,
-  Rocket,
-  ScrollText,
-  ShieldCheck,
-  UserCog,
-  Users,
-} from 'lucide-react';
 import QRCode from 'qrcode';
+import { AdminShell } from './AdminShell';
+import { Brand, CompanyProvider } from './Branding';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ApiError, get, onUnauthenticated, post, setCsrf } from './lib/api';
-import type { Admin, Me, Permission } from './lib/api';
-import { DeploymentsPage } from './pages/Deployments';
-import { ReleasesPage } from './pages/Releases';
-import { StaffPage } from './pages/Staff';
-import { AuditPage } from './pages/Audit';
-import { CustomerPage } from './pages/Customer';
-import { CustomersPage } from './pages/Customers';
-import { OfflinePage } from './pages/Offline';
-import { TransfersPage } from './pages/Transfers';
-import { Button, Field, Message, cx } from './ui';
+import type { Admin, Me, Permission, SupportContext } from './lib/api';
+import { Button, Field, Message } from './ui';
 
 type Session =
   | { state: 'loading' }
   | { state: 'signed_out' }
   | { state: 'mfa_setup' }
-  | { state: 'ready'; admin: Admin; roleLabel: string; permissions: Permission[] };
+  | {
+      state: 'ready';
+      admin: Admin;
+      roleLabel: string;
+      permissions: Permission[];
+      support?: SupportContext | null;
+    };
 
 export function useHashRoute() {
-  const [hash, setHash] = useState(() => window.location.hash.replace(/^#/, '') || '/customers');
+  const [hash, setHash] = useState(() => window.location.hash.replace(/^#/, '') || '/overview');
   useEffect(() => {
     const on = () => setHash(window.location.hash.replace(/^#/, '') || '/customers');
     window.addEventListener('hashchange', on);
@@ -45,6 +34,14 @@ export const go = (path: string) => {
 
 /** Vendor licensing portal. Only vendor staff have accounts here; two-step verification is mandatory. */
 export function App() {
+  return (
+    <CompanyProvider>
+      <AppContent />
+    </CompanyProvider>
+  );
+}
+
+function AppContent() {
   const [session, setSession] = useState<Session>({ state: 'loading' });
   const route = useHashRoute();
   const refresh = useCallback(async () => {
@@ -58,6 +55,7 @@ export function App() {
               admin: me.admin,
               roleLabel: me.roleLabel,
               permissions: me.permissions,
+              support: me.support,
             }
           : { state: 'mfa_setup' },
       );
@@ -79,6 +77,7 @@ export function App() {
                 admin: me.admin,
                 roleLabel: me.roleLabel,
                 permissions: me.permissions,
+                support: me.support,
               }
             : { state: 'mfa_setup' },
         );
@@ -95,9 +94,12 @@ export function App() {
     return <div className="min-h-screen bg-canvas" aria-busy="true" />;
   if (session.state === 'signed_out')
     return <SignIn onSetup={() => setSession({ state: 'mfa_setup' })} onDone={refresh} />;
-  if (session.state === 'mfa_setup') return <MfaSetup onDone={refresh} />;
+  if (session.state === 'mfa_setup')
+    return <MfaSetup onDone={refresh} onSignedOut={() => setSession({ state: 'signed_out' })} />;
   return (
-    <Shell
+    <AdminShell
+      support={session.support}
+      onSessionChanged={refresh}
       admin={session.admin}
       roleLabel={session.roleLabel}
       permissions={session.permissions}
@@ -117,12 +119,11 @@ function Frame({
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas p-4 sm:p-6">
       <div className="w-full max-w-md">
-        <p className="mb-4 flex items-center gap-2 text-[15px] font-semibold">
-          <ShieldCheck aria-hidden className="size-5 text-accent-600" /> PharmaPro Licensing{' '}
-          <span className="text-xs font-normal text-ink-subtle">vendor staff only</span>
-        </p>
+        <div className="mb-6">
+          <Brand />
+        </div>
         <section className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-md">
           <div>
             <h1 className="text-base font-semibold">{title}</h1>
@@ -220,7 +221,7 @@ function SignIn({ onSetup, onDone }: { onSetup: () => void; onDone: () => void }
   );
 }
 
-function MfaSetup({ onDone }: { onDone: () => void }) {
+function MfaSetup({ onDone, onSignedOut }: { onDone: () => void; onSignedOut: () => void }) {
   const [secret, setSecret] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [qr, setQr] = useState('');
   const [code, setCode] = useState('');
@@ -249,6 +250,19 @@ function MfaSetup({ onDone }: { onDone: () => void }) {
       title="Set up two-step verification"
       subtitle="Required for every vendor account before any licence data is shown."
     >
+      <Button
+        onClick={async () => {
+          try {
+            await post('/vendor/v1/auth/logout');
+            setCsrf('');
+            onSignedOut();
+          } catch (e) {
+            setM({ ok: false, text: e instanceof ApiError ? e.message : 'Could not sign out.' });
+          }
+        }}
+      >
+        Log out
+      </Button>
       {secret && (
         <div className="space-y-2 text-sm">
           {qr && (
@@ -348,111 +362,5 @@ function SetupPassword({ token }: { token: string }) {
         </Button>
       </form>
     </Frame>
-  );
-}
-
-const NAV = [
-  { path: '/customers', label: 'Customers', icon: Users, need: 'platform.read' },
-  { path: '/deployments', label: 'Deployments', icon: MonitorSmartphone, need: 'platform.read' },
-  { path: '/releases', label: 'Releases', icon: Rocket, need: 'platform.read' },
-  { path: '/transfers', label: 'Transfer requests', icon: Repeat, need: 'platform.read' },
-  { path: '/offline', label: 'Offline activation', icon: KeyRound, need: 'licenses.manage' },
-  { path: '/audit', label: 'Audit log', icon: ScrollText, need: 'audit.read' },
-  { path: '/staff', label: 'Vendor staff', icon: UserCog, need: 'platform.read' },
-];
-
-function Shell({
-  admin,
-  roleLabel,
-  permissions,
-  route,
-  onSignedOut,
-}: {
-  admin: Admin;
-  roleLabel: string;
-  permissions: Permission[];
-  route: string;
-  onSignedOut: () => void;
-}) {
-  // What this person may do comes from the server (which also enforces it on every request).
-  const has = (p: Permission) => permissions.includes(p);
-  const canWrite = has('licenses.manage');
-  return (
-    <div className="flex min-h-screen bg-canvas">
-      <nav
-        aria-label="Main"
-        className="flex w-60 shrink-0 flex-col border-r border-line bg-surface p-3"
-      >
-        <p className="mb-4 flex items-center gap-2 px-2 text-[15px] font-semibold">
-          <ShieldCheck aria-hidden className="size-5 text-accent-600" /> Licensing
-        </p>
-        <ul className="space-y-0.5">
-          {NAV.filter((n) => has(n.need as Permission)).map((n) => (
-            <li key={n.path}>
-              <a
-                href={`#${n.path}`}
-                aria-current={
-                  route.startsWith(n.path) ||
-                  (n.path === '/customers' && route.startsWith('/customer/'))
-                    ? 'page'
-                    : undefined
-                }
-                className={cx(
-                  'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm',
-                  route.startsWith(n.path) ||
-                    (n.path === '/customers' && route.startsWith('/customer/'))
-                    ? 'bg-accent-50 font-medium text-accent-700'
-                    : 'text-ink-muted hover:bg-surface-sunken',
-                )}
-              >
-                <n.icon aria-hidden className="size-4" />
-                {n.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-auto space-y-2 border-t border-line pt-3 text-[13px]">
-          <p className="px-2">
-            <span className="font-medium">{admin.displayName}</span>
-            <span className="block text-xs text-ink-subtle">
-              {roleLabel}
-              {permissions.length <= 2 && ' · read-only'}
-            </span>
-          </p>
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            onClick={async () => {
-              await post('/vendor/v1/auth/logout').catch(() => undefined);
-              onSignedOut();
-            }}
-          >
-            <LogOut aria-hidden className="size-4" /> Sign out
-          </Button>
-        </div>
-      </nav>
-      <main className="min-w-0 flex-1 px-8 py-6">
-        {route.startsWith('/customer/') ? (
-          <CustomerPage id={route.slice('/customer/'.length)} has={has} />
-        ) : route.startsWith('/deployments') ? (
-          <DeploymentsPage canManage={has('deployments.manage')} />
-        ) : route.startsWith('/releases') ? (
-          <ReleasesPage
-            canManage={has('releases.manage')}
-            canPublishStable={has('releases.publish_stable')}
-          />
-        ) : route.startsWith('/staff') ? (
-          <StaffPage canManage={has('staff.manage')} selfId={admin.id} />
-        ) : route.startsWith('/transfers') ? (
-          <TransfersPage canWrite={has('devices.manage')} />
-        ) : route.startsWith('/offline') ? (
-          <OfflinePage canWrite={canWrite} />
-        ) : route.startsWith('/audit') ? (
-          <AuditPage />
-        ) : (
-          <CustomersPage canWrite={has('customers.manage')} />
-        )}
-      </main>
-    </div>
   );
 }

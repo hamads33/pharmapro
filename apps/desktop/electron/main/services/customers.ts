@@ -236,7 +236,24 @@ export class CustomerService {
     place?: PaymentPlace,
   ): CustomerStatement {
     transaction(this.db, () => {
-      if (one(this.db, 'SELECT 1 FROM customer_ledger WHERE id = ?', input.requestId)) return; // repeat
+      if (this.replay(input, 'payment', -input.amountPaisa)) return;
+      if (place?.shiftId) {
+        const shift = one<{ cashier_id: string; counter_id: string; status: string }>(
+          this.db,
+          'SELECT cashier_id, counter_id, status FROM cashier_shifts WHERE id = ?',
+          place.shiftId,
+        );
+        if (
+          !shift ||
+          shift.status !== 'open' ||
+          shift.counter_id !== place.counterId ||
+          shift.cashier_id !== ctx.actor.id
+        )
+          throw new AppError(
+            'CONFLICT',
+            'This drawer is not open for you. Ask its cashier to close their shift before receiving a payment.',
+          );
+      }
       const c = this.get(input.customerId);
       if (input.amountPaisa > c.balancePaisa)
         throw validationError(
@@ -281,8 +298,10 @@ export class CustomerService {
 
   adjust(ctx: ActionContext, input: IpcParsedInput<'adjustCustomerBalance'>): CustomerStatement {
     transaction(this.db, () => {
-      if (one(this.db, 'SELECT 1 FROM customer_ledger WHERE id = ?', input.requestId)) return;
+      if (this.replay(input, 'adjustment', input.amountPaisa)) return;
       const c = this.get(input.customerId);
+      if (!Number.isSafeInteger(c.balancePaisa + input.amountPaisa))
+        throw validationError({ amountPaisa: 'The resulting balance is too large' });
       if (c.balancePaisa + input.amountPaisa < 0)
         throw validationError({ amountPaisa: `${c.name} owes only ${rs(c.balancePaisa)}` });
       run(
@@ -306,5 +325,35 @@ export class CustomerService {
       });
     });
     return this.statement(input.customerId);
+  }
+
+  /** An idempotent retry must describe the same ledger entry, including its operation. */
+  private replay(
+    input: { requestId: string; customerId: string; note: string | null },
+    kind: 'payment' | 'adjustment',
+    amount: number,
+  ): boolean {
+    const prior = one<{
+      customer_id: string;
+      kind: string;
+      amount_paisa: number;
+      note: string | null;
+    }>(
+      this.db,
+      'SELECT customer_id, kind, amount_paisa, note FROM customer_ledger WHERE id = ?',
+      input.requestId,
+    );
+    if (!prior) return false;
+    if (
+      prior.customer_id !== input.customerId ||
+      prior.kind !== kind ||
+      prior.amount_paisa !== amount ||
+      prior.note !== input.note
+    )
+      throw new AppError(
+        'CONFLICT',
+        'This request was already saved with different details. Start a new payment or adjustment.',
+      );
+    return true;
   }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, fmt, get, post } from '../lib/api';
 import { Button, Card, Field, Message, Pill, Select } from '../ui';
+import { StaffSecurity } from './StaffSecurity';
 
 type Role = 'super_admin' | 'operations_admin' | 'support_engineer' | 'license_manager' | 'auditor';
 interface Member {
@@ -19,7 +20,15 @@ interface RoleInfo {
 }
 
 /** Vendor staff (our company only). Only a Super Admin changes accounts; never their own. */
-export function StaffPage({ canManage, selfId }: { canManage: boolean; selfId: string }) {
+export function StaffPage({
+  canManage,
+  selfId,
+  onImpersonated,
+}: {
+  canManage: boolean;
+  selfId: string;
+  onImpersonated?: () => void;
+}) {
   const [staff, setStaff] = useState<Member[]>([]);
   const [roles, setRoles] = useState<RoleInfo[]>([]);
   const [m, setM] = useState<{ ok: boolean; text: string } | null>(null);
@@ -108,7 +117,44 @@ export function StaffPage({ canManage, selfId }: { canManage: boolean; selfId: s
                 )}
                 <td className="text-right">
                   {canManage && s.id !== selfId && (
-                    <span className="flex justify-end gap-1">
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {s.status === 'active' && s.role !== 'super_admin' && (
+                        <Button
+                          onClick={async () => {
+                            const reason = window
+                              .prompt(
+                                'Support reason (recorded in audit; read-only access for 15 minutes):',
+                              )
+                              ?.trim();
+                            if (!reason || reason.length < 5) return;
+                            try {
+                              await post('/vendor/v1/support/staff/start', {
+                                targetId: s.id,
+                                reason,
+                              });
+                              onImpersonated?.();
+                            } catch (e) {
+                              setM({
+                                ok: false,
+                                text:
+                                  e instanceof ApiError
+                                    ? e.message
+                                    : 'Could not start impersonation.',
+                              });
+                            }
+                          }}
+                        >
+                          Impersonate
+                        </Button>
+                      )}
+                      {s.status === 'active' && (
+                        <StaffSecurity
+                          id={s.id}
+                          onMessage={setM}
+                          onLink={setLink}
+                          onChanged={load}
+                        />
+                      )}
                       <select
                         aria-label={`Role of ${s.displayName}`}
                         className="h-8 rounded-md border border-line bg-surface px-2 text-xs"

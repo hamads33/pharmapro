@@ -184,7 +184,7 @@ describe('M5 licensing boundaries', () => {
         (f) =>
           !f.endsWith('handlers.ts') &&
           !f.endsWith('license-service.ts') &&
-          !f.endsWith('lan/engine-server.ts'),
+          !f.endsWith(join('lan', 'engine-server.ts')),
       ),
     ).toEqual([]);
     // Split the handler map into its top-level entries (`    name: ...`) and find the gated ones.

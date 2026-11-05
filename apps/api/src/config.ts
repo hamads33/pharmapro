@@ -5,6 +5,8 @@ const ConfigSchema = z.object({
   HOST: z.string().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  OWNER_SUPPORT_SECRET: z.string().min(32).optional(),
+  OWNER_SUPPORT_CUSTOMER_ID: z.string().min(1).max(80).optional(),
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:5174')
