@@ -44,8 +44,8 @@ export class ElectronPrinterDriver implements PrinterDriver {
 
   /**
    * Loads the receipt into a hidden, sandboxed window, measures its height and runs `fn` with a
-   * page size of exactly paper width × content height (+1 mm): one continuous page, no breaks,
-   * no blank tail. Roll printers feed only what is printed; the driver's cut follows the page.
+   * page size of exactly paper width × content height (+10 mm feed allowance): one continuous page, no breaks,
+   * a short feed allowance for Chromium print-layout rounding. Roll printers feed only what is printed; the driver's cut follows the page.
    */
   private async withReceiptPage<T>(
     html: string,
@@ -57,7 +57,7 @@ export class ElectronPrinterDriver implements PrinterDriver {
   ): Promise<T | { renderError: string }> {
     const win = new BrowserWindow({
       show: false,
-      width: Math.ceil(paperWidthMm / MM_PER_PX),
+      width: Math.floor(paperWidthMm / MM_PER_PX),
       height: 1200,
       useContentSize: true,
       webPreferences: {
@@ -75,14 +75,14 @@ export class ElectronPrinterDriver implements PrinterDriver {
       await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
       const heightPx = Number(
         await win.webContents.executeJavaScript(
-          'Math.ceil(document.documentElement.getBoundingClientRect().height)',
+          `(async () => { await document.fonts.ready; await Promise.all(Array.from(document.images, image => image.decode().catch(() => {}))); return Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height, document.body.scrollHeight)); })()`,
           true,
         ),
       );
       if (!Number.isFinite(heightPx) || heightPx <= 0) return { renderError: 'empty receipt' };
       return await fn(win.webContents, {
         widthMicrons: paperWidthMm * 1000,
-        heightMicrons: Math.ceil(heightPx * MM_PER_PX * 1000) + 1000,
+        heightMicrons: Math.ceil(heightPx * MM_PER_PX * 1000) + 10000,
       });
     } catch (error) {
       return { renderError: error instanceof Error ? error.message : String(error) };

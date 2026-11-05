@@ -97,11 +97,13 @@ describe('80 mm receipt (PRT-02)', () => {
     );
   });
 
-  it('wraps long names and keeps money in a non-wrapping right-aligned column', () => {
+  it('wraps long names and keeps money in a bounded right-aligned column', () => {
     const html = receiptHtml(sale());
     expect(html).toContain('overflow-wrap: anywhere');
-    expect(html).toMatch(/\.num \{[^}]*white-space: nowrap[^}]*text-align: right/);
-    expect(html).toMatch(/\.item-row \{[^}]*grid-template-columns: 1fr auto/);
+    expect(html).toMatch(/\.num \{[^}]*white-space: normal[^}]*text-align: right/);
+    expect(html).toMatch(
+      /\.item-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, auto\)/,
+    );
     expect(html).not.toMatch(/text-overflow|ellipsis|overflow: hidden/);
     expect(html).not.toMatch(/#[0-9a-f]{3,6}(?<!#000)(?<!#fff);/i); // black on white only
   });
@@ -114,7 +116,7 @@ describe('80 mm receipt (PRT-02)', () => {
       marginRightMm: 3,
     });
     expect(html).toContain('width: 80mm');
-    expect(html).toContain('.receipt { width: 67mm; }');
+    expect(html).toContain('.receipt { width: 100%; max-width: 67mm; }');
     expect(html).toContain('padding: 2mm 7mm 4mm 6mm');
     expect(() =>
       validateReceiptFormat({ ...DEFAULT_RECEIPT_FORMAT, printableWidthMm: 81 }),

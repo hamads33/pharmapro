@@ -375,6 +375,15 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
             <legend className="px-1 text-[13px] font-semibold">Design</legend>
             <div className="grid grid-cols-2 gap-4">
               <SelectField
+                label="Receipt style"
+                value={design.layout ?? 'standard'}
+                onChange={(v) => setD('layout', v as 'standard' | 'classic')}
+                options={[
+                  { value: 'standard', label: 'Modern - stacked items' },
+                  { value: 'classic', label: 'Classic - bordered table' },
+                ]}
+              />
+              <SelectField
                 label="Header alignment"
                 value={design.headerAlign}
                 onChange={(v) => setD('headerAlign', v as 'center' | 'left')}
@@ -408,6 +417,119 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
                 maxLength={120}
               />
             </div>
+            <fieldset className="mt-4">
+              <legend className="mb-2 text-[13px] font-semibold">Section text sizes</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {(['header', 'meta', 'items', 'totals', 'total', 'footer'] as const).map(
+                  (section) => (
+                    <SelectField
+                      key={section}
+                      label={
+                        {
+                          header: 'Address and contact',
+                          meta: 'Invoice details',
+                          items: 'Products',
+                          totals: 'Payment details',
+                          total: 'Grand total',
+                          footer: 'Footer',
+                        }[section]
+                      }
+                      value={String(
+                        design.sectionSizes?.[section] ?? (section === 'total' ? 17 : 12),
+                      )}
+                      onChange={(v) =>
+                        setD('sectionSizes', {
+                          header: 12,
+                          meta: 12,
+                          items: 12,
+                          totals: 12,
+                          total: 17,
+                          footer: 12,
+                          ...design.sectionSizes,
+                          [section]: Number(v),
+                        })
+                      }
+                      options={(section === 'total'
+                        ? [14, 16, 17, 18, 20, 22, 24, 28]
+                        : [10, 11, 12, 13, 14, 16, 18, 20]
+                      ).map((n) => ({ value: String(n), label: `${n} px` }))}
+                    />
+                  ),
+                )}
+              </div>
+            </fieldset>
+            <fieldset className="mt-4 space-y-3">
+              <legend className="text-[13px] font-semibold">Receipt logo</legend>
+              <p className="text-xs text-ink-subtle">
+                Upload a receipt-only logo, converted to black and white for thermal paper.
+              </p>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Upload receipt logo"
+                className="block w-full text-sm text-ink-muted"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (!file) return;
+                  if (file.size > 5 * 1024 * 1024) {
+                    toast('warn', 'Choose an image smaller than 5 MB.');
+                    return;
+                  }
+                  const url = await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = () => reject(new Error('Could not read image'));
+                    reader.readAsDataURL(file);
+                  });
+                  try {
+                    const img = new Image();
+                    img.src = url;
+                    await img.decode();
+                    const scale = Math.min(1, 384 / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const ctx = canvas.getContext('2d')!;
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    for (let i = 0; i < pixels.data.length; i += 4) {
+                      const value =
+                        pixels.data[i]! * 0.299 +
+                          pixels.data[i + 1]! * 0.587 +
+                          pixels.data[i + 2]! * 0.114 >=
+                        160
+                          ? 255
+                          : 0;
+                      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = value;
+                    }
+                    ctx.putImageData(pixels, 0, 0);
+                    setDesign((d) => ({
+                      ...d,
+                      receiptLogo: canvas.toDataURL('image/png'),
+                      showLogo: true,
+                    }));
+                  } catch {
+                    toast('warn', 'This image could not be read. Choose a PNG or JPEG.');
+                  } finally {
+                    // Data URL is released with this upload handler.
+                  }
+                }}
+              />
+              <SelectField
+                label="Logo width"
+                value={String(design.logoWidthMm ?? 32)}
+                onChange={(v) => setD('logoWidthMm', Number(v))}
+                options={[16, 24, 32, 40, 48].map((n) => ({ value: String(n), label: `${n} mm` }))}
+              />
+              {design.receiptLogo && (
+                <Button variant="ghost" size="sm" onClick={() => setD('receiptLogo', null)}>
+                  Use branding logo instead
+                </Button>
+              )}
+            </fieldset>
             <div className="mt-3 grid gap-1 sm:grid-cols-2">
               {toggle('showLogo', 'Print logo', 'From Settings › Branding, in black and white')}
               {toggle('showQr', 'QR code', 'Receipt number, date and total for quick returns')}

@@ -50,6 +50,24 @@ const Note = z
   .transform((v) => (v ? v : null));
 
 export const ReceiptDesignInput = z.object({
+  layout: z.enum(['standard', 'classic']).optional(),
+  sectionSizes: z
+    .object({
+      header: z.number().int().min(10).max(24),
+      meta: z.number().int().min(10).max(20),
+      items: z.number().int().min(10).max(20),
+      totals: z.number().int().min(10).max(20),
+      total: z.number().int().min(14).max(28),
+      footer: z.number().int().min(10).max(20),
+    })
+    .optional(),
+  logoWidthMm: z.number().int().min(10).max(48).optional(),
+  receiptLogo: z
+    .string()
+    .max(250000)
+    .regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/)
+    .nullable()
+    .optional(),
   showLogo: z.boolean(),
   headerAlign: z.enum(['center', 'left']),
   shopNameSize: z.enum(['normal', 'large', 'xl']),

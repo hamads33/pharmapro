@@ -72,6 +72,17 @@ export interface ReceiptFormat {
 
 /** What goes on the receipt and how it looks (Settings › Receipt layout › Design). */
 export interface ReceiptDesign {
+  layout?: 'standard' | 'classic';
+  sectionSizes?: {
+    header: number;
+    meta: number;
+    items: number;
+    totals: number;
+    total: number;
+    footer: number;
+  };
+  logoWidthMm?: number;
+  receiptLogo?: string | null;
   /** Print the pharmacy logo (Settings › Branding) at the top, in black and white. */
   showLogo: boolean;
   headerAlign: 'center' | 'left';
@@ -201,9 +212,10 @@ function css(f: ReceiptFormat): string {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #fff; color: #000; }
 body {
-  width: ${f.paperWidthMm}mm;
+  width: 100%;
+  max-width: ${f.paperWidthMm}mm;
   padding: ${f.marginTopMm}mm ${sideGap + f.marginRightMm}mm ${f.marginBottomMm}mm ${sideGap + f.marginLeftMm}mm;
-  font-family: Arial, "Segoe UI", Helvetica, sans-serif;
+  font-family: ${d.layout === 'classic' ? '"Times New Roman", Georgia, serif' : 'Arial, "Segoe UI", Helvetica, sans-serif'};
   font-size: ${base}px;
   line-height: ${lh};
   font-weight: 500;
@@ -211,12 +223,12 @@ body {
   print-color-adjust: exact;
   overflow-wrap: anywhere;
 }
-.receipt { width: ${receiptContentWidthMm(f)}mm; }
-.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.receipt { width: 100%; max-width: ${receiptContentWidthMm(f)}mm; }
+.num { font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; min-width: 0; text-align: right; }
 .center { text-align: center; }
 .head { text-align: ${d.headerAlign}; }
 .head .center { text-align: ${d.headerAlign}; }
-.logo { display: block; max-width: 60%; max-height: 22mm; margin: 0 ${d.headerAlign === 'center' ? 'auto' : '0'} 3px; filter: grayscale(1) contrast(1.6); }
+.logo { display: block; width: ${d.logoWidthMm ?? 32}mm; max-width: 100%; max-height: 32mm; object-fit: contain; margin: 0 ${d.headerAlign === 'center' ? 'auto' : '0'} 3px; filter: grayscale(1) contrast(1.6); }
 .qr { display: block; width: 26mm; height: 26mm; margin: 6px auto 2px; }
 .qr svg { width: 100%; height: 100%; }
 .shop { font-size: ${shop}px; font-weight: 700; line-height: 1.2; }
@@ -224,19 +236,33 @@ body {
 .banner { margin: 5px 0 2px; padding: 3px 4px; border: 2px solid #000; font-weight: 700; text-align: center; letter-spacing: 0.04em; }
 .rule { border: 0; border-top: 1px dashed #000; margin: ${d.compact ? 3 : 5}px 0; }
 .rule.solid { border-top: 2px solid #000; }
-.meta { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; }
+.meta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 1px; }
 .meta dt { font-weight: 500; }
-.meta dd { text-align: right; font-weight: 700; }
+.meta dd { text-align: right; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 .items { list-style: none; }
 .item { padding: ${d.compact ? 1 : 3}px 0; }
 .item + .item { border-top: 1px dotted #000; }
-.item-name { font-weight: 700; }
-.item-row { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; }
-.totals { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; row-gap: 1px; align-items: baseline; }
+.item-name { font-weight: 700; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.item-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); column-gap: 8px; align-items: baseline; }
+.totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); column-gap: 8px; row-gap: 1px; align-items: baseline; }
 .grand { font-size: ${base + 5}px; font-weight: 700; }
 .foot { margin-top: 4px; font-size: ${base - 0.5}px; white-space: pre-line; }
 .small { font-size: ${base - 1}px; }
 .summary { margin-top: 3px; }
+.item-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.item-table th, .item-table td { border: 1px solid #000; padding: 2px; vertical-align: top; overflow-wrap: anywhere; }
+.item-table .num { white-space: normal; }
+.item-table thead th { font-size: 11px; white-space: nowrap; }
+.item-table th:first-child { width: 40%; }
+.item-table th:nth-child(2) { width: 12%; }
+.item-table th:nth-child(3), .item-table th:nth-child(4) { width: 24%; }
+
+.shop-line { font-size: ${d.sectionSizes?.header ?? base - 0.5}px; }
+.meta { font-size: ${d.sectionSizes?.meta ?? base}px; }
+.items { font-size: ${d.sectionSizes?.items ?? base}px; }
+.totals { font-size: ${d.sectionSizes?.totals ?? base}px; }
+.grand { font-size: ${d.sectionSizes?.total ?? base + 5}px; }
+.foot, .foot.small { font-size: ${d.sectionSizes?.footer ?? base - 0.5}px; }
 `;
 }
 
@@ -252,7 +278,7 @@ export function receiptHtml(
   const p = data.pharmacy;
   const units = data.items.reduce((n, i) => n + i.quantity, 0);
   const parts: string[] = ['<header class="head">'];
-  const logo = d.showLogo ? safeLogo(extras.logoDataUrl) : null;
+  const logo = d.showLogo ? safeLogo(d.receiptLogo ?? extras.logoDataUrl) : null;
   if (logo) parts.push(`<img class="logo" alt="" src="${logo}">`);
 
   if (p && p.name.trim()) {
@@ -283,14 +309,28 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
 </dl>`);
   parts.push('<hr class="rule">');
 
-  parts.push('<ol class="items">');
-  data.items.forEach((item, i) => {
-    parts.push(`<li class="item">
+  if (d.layout === 'classic') {
+    parts.push(
+      '<table class="items item-table"><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>',
+    );
+    for (const item of data.items) {
+      parts.push(
+        `<tr><td>${e(displayNameText(item.description))}</td><td class="num">${item.quantity}</td><td class="num">${money(item.unitPricePaisa)}</td><td class="num">${money(item.lineTotalPaisa)}</td></tr>`,
+      );
+    }
+    parts.push(
+      `<tr><th>Total: ${data.items.length}</th><td class="num">${units}</td><td></td><td class="num">${money(data.subtotalPaisa)}</td></tr></tbody></table>`,
+    );
+  } else {
+    parts.push('<ol class="items">');
+    data.items.forEach((item, i) => {
+      parts.push(`<li class="item">
 <p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(displayNameText(item.description))}</p>
 <div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.lineTotalPaisa)}</span></div>
 </li>`);
-  });
-  parts.push('</ol>');
+    });
+    parts.push('</ol>');
+  }
   parts.push('<hr class="rule solid">');
 
   const rows: string[] = [];
@@ -301,12 +341,16 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
     if (data.discountPaisa !== 0) row('Discount', `-${money(data.discountPaisa)}`);
     if (data.taxPaisa !== 0) row('Tax', money(data.taxPaisa));
   }
-  row(`TOTAL Rs`, money(data.totalPaisa), 'grand');
+  row(d.layout === 'classic' ? 'Net Total Rs' : 'TOTAL Rs', money(data.totalPaisa), 'grand');
   const onAccount = data.onAccountPaisa ?? 0;
   if (onAccount > 0) row('On account (khata)', money(onAccount));
   if (onAccount < data.totalPaisa || data.tenderedPaisa > 0) {
-    row('Cash received', money(data.tenderedPaisa));
-    row('Change', money(data.changePaisa));
+    row(
+      d.layout === 'classic' ? 'Paid' : 'Cash received',
+      money(data.tenderedPaisa),
+      d.layout === 'classic' ? 'grand' : '',
+    );
+    row('Change', money(data.changePaisa), d.layout === 'classic' ? 'grand' : '');
   }
   parts.push(`<div class="totals">${rows.join('\n')}</div>`);
   if (d.showSummary)

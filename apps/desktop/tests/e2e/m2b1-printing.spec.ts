@@ -147,6 +147,66 @@ test('receipt layout preview shows the exact print document and follows unsaved 
   expect(setup.data.settings.format).toMatchObject({ fontSize: 'large', marginLeftMm: 2 });
 });
 
+test('custom section sizes and receipt logo persist and reach the print engine', async () => {
+  await settings('Receipt layout');
+  await page
+    .getByTestId('receipt-designer')
+    .getByLabel('Products', { exact: true })
+    .selectOption('16');
+  await page.getByLabel('Receipt style').selectOption('classic');
+  await page.getByLabel('Grand total', { exact: true }).selectOption('24');
+  await page.getByLabel('Logo width', { exact: true }).selectOption('24');
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 64, 32);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.getByLabel('Upload receipt logo').setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(image, 'base64'),
+  });
+  const frame = page.frameLocator('iframe[title="Receipt preview"]');
+  await expect(frame.locator('.logo')).toBeVisible();
+  await expect(frame.locator('.items')).toHaveCSS('font-size', '16px');
+  await expect(frame.locator('.grand').first()).toHaveCSS('font-size', '24px');
+  await page.getByRole('button', { name: 'Save layout' }).click();
+  await expect(page.getByText('Receipt layout saved.')).toBeVisible();
+  await settings('Receipt printer');
+  const before = (await printed()).length;
+  await page.getByRole('button', { name: 'Print test receipt' }).click();
+  await expect.poll(async () => (await printed()).length).toBe(before + 1);
+  const html = (await printed())[before]!;
+  expect(html).toContain('.items { font-size: 16px; }');
+  expect(html).toContain('class="logo"');
+  expect(html).toContain('item-table');
+  await settings('Receipt layout');
+  await expect(
+    page.getByTestId('receipt-designer').getByLabel('Products', { exact: true }),
+  ).toHaveValue('16');
+  await expect(page.getByLabel('Grand total', { exact: true })).toHaveValue('24');
+  await expect(frame.locator('.logo')).toBeVisible();
+  // Reproduce a Windows driver exposing 72 mm instead of an 80 mm page.
+  await page.locator('iframe[title="Receipt preview"]').evaluate((el) => {
+    el.style.width = '72mm';
+  });
+  expect(await frame.locator('body').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+    true,
+  );
+  const bounds = await frame.locator('main').evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll('td, .num, .item-name, dd')).every(
+      (child) => child.getBoundingClientRect().right <= box.right + 1,
+    );
+  });
+  expect(bounds).toBe(true);
+  await page.screenshot({ path: 'test-results/receipt-designer-classic.png', fullPage: true });
+});
+
 test('a sale prints automatically after it is saved', async () => {
   const before = (await printed()).length;
   await sellOne();
