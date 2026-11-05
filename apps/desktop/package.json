@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
     "test:e2e": "node scripts/build-reference.mjs && electron-vite build && playwright test",
+    "dist:linux": "node scripts/build-reference.mjs && electron-vite build && electron-builder --config electron-builder.linux.yml --linux --x64 --publish never",
     "dist:win": "node scripts/build-reference.mjs && electron-vite build && electron-builder --win nsis --x64 --publish never",
     "dist:win:test-data": "node scripts/build-reference.mjs && electron-vite build && electron-builder --config electron-builder.test-data.yml --win nsis --x64 --publish never",
     "reference:bundle": "node scripts/build-reference.mjs"

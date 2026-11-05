@@ -1,0 +1,18 @@
+# Linux packaging reuses the bundled resources without changing Windows configuration.
+extends: ./electron-builder.yml
+extraMetadata:
+  homepage: https://github.com/hamads33/pharmapro
+directories:
+  output: dist-linux
+linux:
+  icon: assets/icon.png
+  category: Office
+  executableName: pharmapro
+  artifactName: PharmaPro-POS-${version}-linux-${arch}.${ext}
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+deb:
+  maintainer: PharmaPro

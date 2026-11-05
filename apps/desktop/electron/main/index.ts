@@ -152,6 +152,16 @@ function windowIcon(): string | null {
 }
 
 function createMainWindow(): BrowserWindow {
+  // Per-launch Linux display preference; keep native Wayland rendering and OS scaling.
+  // A bounded page zoom changes layout density without changing other applications.
+  const linuxScale = Number(app.commandLine.getSwitchValue('ui-scale'));
+  const zoomFactor =
+    process.platform === 'linux' &&
+    Number.isFinite(linuxScale) &&
+    linuxScale >= 75 &&
+    linuxScale <= 150
+      ? linuxScale / 100
+      : 1;
   const win = new BrowserWindow({
     width: 1366,
     height: 768,
@@ -162,7 +172,7 @@ function createMainWindow(): BrowserWindow {
     ...(windowIcon() ? { icon: windowIcon()! } : {}),
     backgroundColor: '#f3f4f6',
     autoHideMenuBar: true,
-    webPreferences: secureWebPreferences(join(here, '../preload/index.cjs')),
+    webPreferences: { ...secureWebPreferences(join(here, '../preload/index.cjs')), zoomFactor },
   });
 
   win.once('ready-to-show', () => {

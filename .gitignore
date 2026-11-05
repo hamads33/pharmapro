@@ -16,6 +16,7 @@ playwright-report/
 .vite/
 .DS_Store
 dist-installer/
+dist-linux/
 dist-linux-smoke/
 dist-linux-testdata/
 apps/desktop/build-resources/

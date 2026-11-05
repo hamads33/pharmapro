@@ -114,6 +114,7 @@ On a headless Linux machine, prefix the E2E commands with `xvfb-run -a`.
 ## Production builds
 
 - `pnpm --filter @pharmapro/desktop build` produces `apps/desktop/out/` and runs with `electron apps/desktop`.
+- **Linux desktop (x64):** `pnpm --filter @pharmapro/desktop dist:linux` produces an AppImage and a Debian/Ubuntu `.deb` package in `apps/desktop/dist-linux/`. Make the AppImage executable to run it, or install the `.deb` with your package manager. Linux packaging uses a separate configuration; Windows installer commands and identity are unchanged. Physical printer support on Linux needs hardware verification.
 - **Windows installer (M4B):** `pnpm --filter @pharmapro/desktop dist:win` → `apps/desktop/dist-installer/PharmaPro-POS-Setup-<version>-x64.exe` (NSIS, per-user, keeps data on uninstall). On Linux it needs Wine (64 + 32-bit) and `xvfb-run -a`. It is **unsigned** and has **not been run on Windows**; verify with [`docs/WINDOWS_VERIFICATION.md`](docs/WINDOWS_VERIFICATION.md) §J.
 - `pnpm --filter @pharmapro/api build` produces `apps/api/dist/`. Run it with `pnpm --filter @pharmapro/api start`. Server deployment: [`docs/runbooks/POSTGRES_DEPLOYMENT.md`](docs/runbooks/POSTGRES_DEPLOYMENT.md) (requires written authorisation for the target server).
 - `pnpm --filter @pharmapro/admin-web build` produces static files in `apps/admin-web/dist/`.
