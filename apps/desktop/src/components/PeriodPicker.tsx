@@ -1,3 +1,4 @@
+import { CalendarField } from './CalendarField';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { cx } from '../lib/cx';
@@ -130,9 +131,11 @@ function CustomRangePopover({
   );
   const [from, setFrom] = useState(initial?.from ?? today);
   const [to, setTo] = useState(initial?.to ?? today);
-  const first = useRef<HTMLInputElement>(null);
   const id = useId();
-  useEffect(() => first.current?.focus({ preventScroll: true }), [mode]);
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  }, []);
 
   const end = mode === 'day' ? from : to;
   const error =
@@ -157,6 +160,7 @@ function CustomRangePopover({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-label="Choose dates"
       onKeyDown={(e) => {
@@ -207,34 +211,31 @@ function CustomRangePopover({
       <div className={cx('mt-3 grid gap-3', mode === 'range' ? 'grid-cols-2' : 'grid-cols-1')}>
         <label className="min-w-0 text-xs text-ink-subtle" htmlFor={`${id}-from`}>
           {mode === 'day' ? 'Date' : 'From'}
-          <input
-            ref={first}
+          <CalendarField
+            label={mode === 'day' ? 'Date' : 'From'}
             id={`${id}-from`}
-            type="date"
             value={from}
             max={today}
-            onChange={(e) => setFrom(e.target.value)}
-            className="mt-1 h-10 w-full min-w-0 rounded-[10px] border border-line bg-surface-muted px-3 text-sm text-ink tabular focus:border-ink focus:bg-surface focus:outline-none"
+            onChange={setFrom}
           />
         </label>
         {mode === 'range' && (
           <label className="min-w-0 text-xs text-ink-subtle" htmlFor={`${id}-to`}>
             To
-            <input
+            <CalendarField
+              label="To"
               id={`${id}-to`}
-              type="date"
               value={to}
               min={from || undefined}
               max={today}
-              onChange={(e) => setTo(e.target.value)}
-              className="mt-1 h-10 w-full min-w-0 rounded-[10px] border border-line bg-surface-muted px-3 text-sm text-ink tabular focus:border-ink focus:bg-surface focus:outline-none"
+              onChange={setTo}
             />
           </label>
         )}
       </div>
       <p
         role={error ? 'alert' : undefined}
-        className={cx('mt-2 h-5 truncate text-xs', error ? 'text-[#DC2626]' : 'text-ink-subtle')}
+        className={cx('mt-2 h-5 truncate text-xs', error ? 'text-danger-600' : 'text-ink-subtle')}
       >
         {error ??
           (from && end

@@ -28,13 +28,26 @@ test('custom single day and date range on Reports and Sales history', async () =
     const pop = page.getByRole('dialog', { name: 'Choose dates' });
     await expect(pop).toBeVisible();
 
-    // Date range: an inverted range is explained and cannot be applied.
+    // Choose dates through the themed calendar; dates before From are disabled.
     await pop.getByRole('radio', { name: 'Date range' }).click();
-    await pop.getByLabel('From').fill('2026-10-10');
-    await pop.getByLabel('To').fill('2026-10-01');
-    await expect(pop.getByRole('alert')).toHaveText('The end date is before the start date');
-    await expect(pop.getByRole('button', { name: 'Show' })).toBeDisabled();
-    await pop.getByLabel('To').fill('2026-10-15');
+    const choose = async (label: string, date: string) => {
+      await pop.getByLabel(label, { exact: true }).click();
+      const calendar = pop.getByRole('dialog', { name: 'Calendar' });
+      for (
+        let i = 0;
+        i < 24 && !(await calendar.getByRole('button', { name: date, exact: true }).count());
+        i++
+      ) {
+        await calendar.getByRole('button', { name: 'Previous month' }).click();
+      }
+      await calendar.getByRole('button', { name: date, exact: true }).click();
+    };
+    await choose('From', '2026-10-10');
+    await pop.getByLabel('To', { exact: true }).click();
+    const calendar = pop.getByRole('dialog', { name: 'Calendar' });
+    await calendar.getByRole('button', { name: 'Previous month' }).click();
+    await expect(calendar.getByRole('button', { name: '2026-10-01', exact: true })).toBeDisabled();
+    await calendar.getByRole('button', { name: '2026-10-15', exact: true }).click();
     await expect(pop.getByText('1–15 Oct 2026 · 6 days')).toHaveCount(0); // 10–15 Oct
     await expect(pop.getByText('10–15 Oct 2026 · 6 days')).toBeVisible();
     await shot('reports-custom-popover');
