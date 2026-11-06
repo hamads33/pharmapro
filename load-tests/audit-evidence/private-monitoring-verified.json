@@ -1,0 +1,83 @@
+{
+  "loopback_only_verified": true,
+  "fpm_pools": [
+    {
+      "alias": "pool-00",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-01",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-02",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-03",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-04",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-05",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-06",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-07",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    },
+    {
+      "alias": "pool-08",
+      "active": 0,
+      "idle": 0,
+      "listen_queue": 0,
+      "max_children_reached": 0
+    }
+  ],
+  "services": {
+    "nginx": "active",
+    "php8.3-fpm": "active",
+    "mariadb": "active",
+    "redis-server": "active",
+    "pharmapro-staging-cloud": "active",
+    "pharmapro-staging-vendor": "active",
+    "pharmapro-staging-postgres": "active",
+    "pharmapro-staging-proxy": "active"
+  },
+  "performance_log_exists": true,
+  "performance_log_bytes": 189,
+  "rotation": "daily/maxsize10M/7 compressed copies; copytruncate, no service signal; runs on existing logrotate schedule, not a continuous disk cap",
+  "rotation_syntax_passed": true,
+  "limitations": "copytruncate may lose records during rotation; adapter must detect inode/truncation and stop rather than infer zero errors. Maxsize evaluated only at existing scheduler intervals."
+}

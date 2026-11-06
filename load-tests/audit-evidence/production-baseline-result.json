@@ -1,0 +1,3460 @@
+{
+  "statistics": {
+    "requests": 6,
+    "successful": 6,
+    "failed": 0,
+    "statuses": {
+      "200": 6
+    },
+    "achieved_target_rps": 0.055832908618539095,
+    "actual_k6_duration_seconds": 107.46350402399999,
+    "p50_ms": 178.1017405,
+    "p95_ms": 393.1596365,
+    "p99_ms": 449.28958570000003,
+    "average_ms": 224.74054433333333,
+    "peak_cpu_sample_percent": 5.733944954128445,
+    "minimum_ram_available_gib": 2.5624618530273438,
+    "maximum_nonavailable_ram_gib": 1.1816825866699219,
+    "peak_iowait_percent": 0.4830917874396135,
+    "swap_pages": 0,
+    "pg_peak_client_connections": 1,
+    "maria_peak_connections": 2,
+    "watchdog_stop": "Monitoring stale",
+    "k6_exit": 105,
+    "elapsed_seconds_including_postchecks": 110.09,
+    "configured_peak_vus": 1
+  },
+  "monitoring": [
+    {
+      "at": 1793997240.4917512,
+      "cpu": 0.25062656641604564,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2710000,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 4,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:33:57+00:00",
+          "site": "site_09",
+          "status": 404,
+          "seconds": 0.0,
+          "bytes": 117
+        }
+      ]
+    },
+    {
+      "at": 1793997242.599257,
+      "cpu": 5.733944954128445,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690356,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 4,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997244.6864097,
+      "cpu": 3.32541567695962,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689600,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 6,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:34:02+00:00",
+          "site": "site_08",
+          "status": 301,
+          "seconds": 0.0,
+          "bytes": 162
+        },
+        {
+          "time": "2026-11-06T20:34:03+00:00",
+          "site": "site_08",
+          "status": 404,
+          "seconds": 0.0,
+          "bytes": 117
+        }
+      ]
+    },
+    {
+      "at": 1793997246.7710016,
+      "cpu": 2.8708133971291905,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690976,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997248.856391,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689212,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:34:05+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "at": 1793997250.941969,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687448,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997253.0233097,
+      "cpu": 2.4038461538461564,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688912,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997255.1201952,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688916,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997257.202508,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689112,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997259.2885387,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688872,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997261.3721235,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689400,
+      "swap_pages": 0,
+      "load1": 0.0,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997263.4580379,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689544,
+      "swap_pages": 0,
+      "load1": 0.08,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997265.5380619,
+      "cpu": 2.168674698795181,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687380,
+      "swap_pages": 0,
+      "load1": 0.08,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997267.6203928,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689988,
+      "swap_pages": 0,
+      "load1": 0.08,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:34:25+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "at": 1793997269.7013924,
+      "cpu": 2.657004830917875,
+      "iowait": 0.4830917874396135,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690688,
+      "swap_pages": 0,
+      "load1": 0.07,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997271.7829034,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2691696,
+      "swap_pages": 0,
+      "load1": 0.07,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997273.8668294,
+      "cpu": 2.8846153846153855,
+      "iowait": 0.2403846153846154,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690956,
+      "swap_pages": 0,
+      "load1": 0.07,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997275.9477174,
+      "cpu": 2.877697841726623,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690716,
+      "swap_pages": 0,
+      "load1": 0.07,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:34:32+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.015,
+          "bytes": 138
+        },
+        {
+          "time": "2026-11-06T20:34:33+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.01,
+          "bytes": 58
+        }
+      ]
+    },
+    {
+      "at": 1793997278.0300891,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686936,
+      "swap_pages": 0,
+      "load1": 0.07,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997280.11569,
+      "cpu": 2.1739130434782594,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686940,
+      "swap_pages": 0,
+      "load1": 0.06,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997282.2082999,
+      "cpu": 2.4038461538461564,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686940,
+      "swap_pages": 0,
+      "load1": 0.06,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997284.2942908,
+      "cpu": 3.1026252983293534,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686940,
+      "swap_pages": 0,
+      "load1": 0.06,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997286.3781488,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2691200,
+      "swap_pages": 0,
+      "load1": 0.06,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:34:45+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "at": 1793997288.4605389,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687676,
+      "swap_pages": 0,
+      "load1": 0.13,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997290.5427682,
+      "cpu": 2.168674698795181,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687644,
+      "swap_pages": 0,
+      "load1": 0.13,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997292.624497,
+      "cpu": 2.8846153846153855,
+      "iowait": 0.2403846153846154,
+      "mem_total_kib": 3926020,
+      "available_kib": 2690992,
+      "swap_pages": 0,
+      "load1": 0.13,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997294.705657,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687212,
+      "swap_pages": 0,
+      "load1": 0.12,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997296.7876768,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686964,
+      "swap_pages": 0,
+      "load1": 0.12,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997298.8717573,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2689244,
+      "swap_pages": 0,
+      "load1": 0.11,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997300.9567065,
+      "cpu": 4.028436018957349,
+      "iowait": 0.23696682464454977,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688188,
+      "swap_pages": 0,
+      "load1": 0.11,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997303.0501952,
+      "cpu": 4.976303317535546,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688696,
+      "swap_pages": 0,
+      "load1": 0.11,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997305.1455483,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688920,
+      "swap_pages": 0,
+      "load1": 0.1,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997307.2348332,
+      "cpu": 2.8708133971291905,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688920,
+      "swap_pages": 0,
+      "load1": 0.1,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:35:05+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "at": 1793997309.3166432,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688920,
+      "swap_pages": 0,
+      "load1": 0.09,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997311.3986208,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688760,
+      "swap_pages": 0,
+      "load1": 0.09,
+      "nginx_active": 7,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997313.4777448,
+      "cpu": 3.125,
+      "iowait": 0.2403846153846154,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688596,
+      "swap_pages": 0,
+      "load1": 0.41,
+      "nginx_active": 5,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997315.5621033,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688596,
+      "swap_pages": 0,
+      "load1": 0.41,
+      "nginx_active": 5,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997317.6419418,
+      "cpu": 2.4038461538461564,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688392,
+      "swap_pages": 0,
+      "load1": 0.41,
+      "nginx_active": 5,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997319.724688,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687028,
+      "swap_pages": 0,
+      "load1": 0.37,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997321.8048012,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687028,
+      "swap_pages": 0,
+      "load1": 0.37,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997323.8869238,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687028,
+      "swap_pages": 0,
+      "load1": 0.34,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997325.9768555,
+      "cpu": 2.637889688249395,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687028,
+      "swap_pages": 0,
+      "load1": 0.34,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997328.0606892,
+      "cpu": 2.3980815347721784,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688356,
+      "swap_pages": 0,
+      "load1": 0.34,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:35:25+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "at": 1793997330.1447182,
+      "cpu": 2.4154589371980673,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688356,
+      "swap_pages": 0,
+      "load1": 0.32,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997332.2252483,
+      "cpu": 2.644230769230771,
+      "iowait": 0.2403846153846154,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688376,
+      "swap_pages": 0,
+      "load1": 0.32,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997334.3110108,
+      "cpu": 2.657004830917875,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688740,
+      "swap_pages": 0,
+      "load1": 0.29,
+      "nginx_active": 4,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 1,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997336.391899,
+      "cpu": 2.637889688249395,
+      "iowait": 0.23980815347721823,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688240,
+      "swap_pages": 0,
+      "load1": 0.29,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:35:33+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.015,
+          "bytes": 138
+        },
+        {
+          "time": "2026-11-06T20:35:34+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.013,
+          "bytes": 58
+        }
+      ]
+    },
+    {
+      "at": 1793997338.4739552,
+      "cpu": 2.1739130434782594,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687988,
+      "swap_pages": 0,
+      "load1": 0.43,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997340.555718,
+      "cpu": 2.409638554216864,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2687988,
+      "swap_pages": 0,
+      "load1": 0.43,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997342.636762,
+      "cpu": 2.644230769230771,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2686992,
+      "swap_pages": 0,
+      "load1": 0.43,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997344.7188368,
+      "cpu": 2.168674698795181,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688408,
+      "swap_pages": 0,
+      "load1": 0.39,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": []
+    },
+    {
+      "at": 1793997346.7989051,
+      "cpu": 3.1175059952038398,
+      "iowait": 0.0,
+      "mem_total_kib": 3926020,
+      "available_kib": 2688408,
+      "swap_pages": 0,
+      "load1": 0.39,
+      "nginx_active": 3,
+      "fpm": [
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        },
+        {
+          "active": 0,
+          "queue": 0
+        }
+      ],
+      "maria": {
+        "Connection_errors_max_connections": "0",
+        "Slow_queries": "2",
+        "Threads_connected": "2",
+        "Threads_running": "1",
+        "max_connections": "50"
+      },
+      "pg": {
+        "connections": 1,
+        "active": 1,
+        "max": 30,
+        "deadlocks": 0,
+        "lock_waits": 0
+      },
+      "healthy": true,
+      "site_log_records": [
+        {
+          "time": "2026-11-06T20:35:45+00:00",
+          "site": "site_05",
+          "status": 200,
+          "seconds": 0.0,
+          "bytes": 700
+        }
+      ]
+    }
+  ],
+  "scope": "Production baseline only, two verified static targets, <=0.1 target RPS, one VU; normal HTTPS DNS/CDN routing, no origin override",
+  "limitations": "No live burst-credit or Node event-loop exporter; narrow static baseline uses live CPU/RAM/swap/I/O/load/FPM/Nginx/DB counters and incremental all-site error/duration logging. Not the fully instrumented 600-VU plan. Service-active and passive traffic do not prove health of sites receiving no traffic."
+}

@@ -1,0 +1,52 @@
+{
+  "applied_utc": "20261106T203221Z",
+  "backup_root": "/var/backups/pharmapro-monitoring/20261106T203221Z",
+  "nginx_reload": true,
+  "fpm_reload": true,
+  "all_four_master_pids_unchanged": true,
+  "private_status_checks": [
+    {
+      "path": "/nginx-status",
+      "status": 200
+    },
+    {
+      "path": "/fpm-00",
+      "status": 200
+    },
+    {
+      "path": "/fpm-01",
+      "status": 200
+    },
+    {
+      "path": "/fpm-02",
+      "status": 200
+    },
+    {
+      "path": "/fpm-03",
+      "status": 200
+    },
+    {
+      "path": "/fpm-04",
+      "status": 200
+    },
+    {
+      "path": "/fpm-05",
+      "status": 200
+    },
+    {
+      "path": "/fpm-06",
+      "status": 200
+    },
+    {
+      "path": "/fpm-07",
+      "status": 200
+    },
+    {
+      "path": "/fpm-08",
+      "status": 200
+    }
+  ],
+  "additional_log": "alias, timestamp, status, request duration and bytes only; original logs retained",
+  "scope": "No restart, DB change, public listener, firewall change or load traffic. Internal status requests only.",
+  "remaining": "AWS burst metrics, Node event-loop metrics and complete adapter/stop validation still pending."
+}
