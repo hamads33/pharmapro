@@ -1,0 +1,69 @@
+{
+  "audit_utc": "2026-11-06T20:30:35Z",
+  "cpu_min_percent": 0.2,
+  "cpu_max_percent": 2.81,
+  "memory_available_min_kib": 2586524,
+  "swap_in_out_pages": 0,
+  "iowait_max_percent": 0.1,
+  "database_before": {
+    "postgres": {
+      "connections": 6,
+      "active": 1,
+      "max_connections": "30",
+      "reserved": "3",
+      "deadlocks": 0,
+      "backends": 1
+    },
+    "mariadb": {
+      "Aborted_connects": "1",
+      "Connection_errors_max_connections": "0",
+      "Max_used_connections": "9",
+      "Questions": "132928",
+      "Slow_queries": "2",
+      "Threads_connected": "2",
+      "Threads_running": "1",
+      "long_query_time": "2.000000",
+      "max_connections": "50"
+    }
+  },
+  "database_after": {
+    "postgres": {
+      "connections": 6,
+      "active": 1,
+      "max_connections": "30",
+      "reserved": "3",
+      "deadlocks": 0,
+      "backends": 1
+    },
+    "mariadb": {
+      "Aborted_connects": "1",
+      "Connection_errors_max_connections": "0",
+      "Max_used_connections": "9",
+      "Questions": "132954",
+      "Slow_queries": "2",
+      "Threads_connected": "2",
+      "Threads_running": "1",
+      "long_query_time": "2.000000",
+      "max_connections": "50"
+    }
+  },
+  "nginx_configuration_unchanged": true,
+  "verified_static_target_count": 2,
+  "monitoring_capabilities": {
+    "nginx_stub_status": false,
+    "fpm_status_path": false,
+    "fpm_status_listener": false,
+    "nginx_request_time_log": false,
+    "existing_monitor_services": {
+      "amazon-cloudwatch-agent": false,
+      "prometheus": false,
+      "grafana-server": false,
+      "netdata": false,
+      "datadog-agent": false
+    },
+    "aws_cli_available": false,
+    "node_event_loop_exporter": "Not established; no process environment or Node inspector accessed",
+    "scope": "Read-only configuration capability detection only; no requests, credential discovery, service/config changes or metrics installations"
+  },
+  "synthetic_requests": 0
+}
