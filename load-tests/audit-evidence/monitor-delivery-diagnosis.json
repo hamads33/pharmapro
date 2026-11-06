@@ -1,0 +1,74 @@
+[
+  {
+    "age_seconds": -0.045510053634643555,
+    "receive_gap": null,
+    "healthy": true,
+    "collection_seconds": 0.19765517115592957
+  },
+  {
+    "age_seconds": -0.04522991180419922,
+    "receive_gap": 1.1099999999860302,
+    "healthy": true,
+    "collection_seconds": 0.10641214437782764
+  },
+  {
+    "age_seconds": -0.04401135444641113,
+    "receive_gap": 1.109000000054948,
+    "healthy": true,
+    "collection_seconds": 0.1017787829041481
+  },
+  {
+    "age_seconds": -0.042218923568725586,
+    "receive_gap": 1.1089999999385327,
+    "healthy": true,
+    "collection_seconds": 0.1045010332018137
+  },
+  {
+    "age_seconds": -0.04303336143493652,
+    "receive_gap": 1.0940000000409782,
+    "healthy": true,
+    "collection_seconds": 0.10310948081314564
+  },
+  {
+    "age_seconds": -0.04140210151672363,
+    "receive_gap": 1.1089999999385327,
+    "healthy": true,
+    "collection_seconds": 0.10202711448073387
+  },
+  {
+    "age_seconds": -0.04308795928955078,
+    "receive_gap": 1.0940000000409782,
+    "healthy": true,
+    "collection_seconds": 0.1016432261094451
+  },
+  {
+    "age_seconds": -0.045572757720947266,
+    "receive_gap": 1.1099999999860302,
+    "healthy": true,
+    "collection_seconds": 0.10219143331050873
+  },
+  {
+    "age_seconds": -0.04248666763305664,
+    "receive_gap": 1.109000000054948,
+    "healthy": true,
+    "collection_seconds": 0.10257299523800611
+  },
+  {
+    "age_seconds": -0.04570770263671875,
+    "receive_gap": 1.0939999999245629,
+    "healthy": true,
+    "collection_seconds": 0.10432791896164417
+  },
+  {
+    "age_seconds": -0.046364784240722656,
+    "receive_gap": 1.109000000054948,
+    "healthy": true,
+    "collection_seconds": 0.10353772900998592
+  },
+  {
+    "age_seconds": -0.0430905818939209,
+    "receive_gap": 1.0939999999245629,
+    "healthy": true,
+    "collection_seconds": 0.10304525028914213
+  }
+]
