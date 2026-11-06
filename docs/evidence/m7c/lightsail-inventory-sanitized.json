@@ -1,0 +1,56 @@
+{
+  "observation_date": "2026-11-06",
+  "scope": "Read-only SSH OS/resource/service/firewall inventory; no application data or secrets inspected; no service/config changes",
+  "region": "ap-south-1 (Mumbai), identified by owner screenshot; not AWS billing verified",
+  "os": "Ubuntu 24.04.4 LTS",
+  "kernel": "6.17.0-1019-aws",
+  "logical_cpus": 2,
+  "memory_mib": {
+    "total": 3834,
+    "used": 1176,
+    "available": 2657
+  },
+  "swap_mib": 2047,
+  "disk_kib": {
+    "total": 80162804,
+    "used": 19352816,
+    "available": 60793604
+  },
+  "root_used_percent": 25,
+  "initial_load_averages": [0, 0, 0],
+  "proposed_incremental_memory_envelope_mib": 1920,
+  "remaining_mib_at_snapshot": 737,
+  "proposed_shared_host_reserve_mib": 1024,
+  "capacity_approved": false,
+  "existing_services": [
+    "Nginx",
+    "MariaDB",
+    "PHP-FPM",
+    "Redis",
+    "Node website",
+    "transactional email worker"
+  ],
+  "service_followup": "All six checked services active",
+  "ufw": "active",
+  "docker": "not installed",
+  "postgresql_listener": "not observed",
+  "node_version": "22.23.3",
+  "nginx_version": "1.24.0",
+  "private_inventory_sha256": {
+    "initial": "1ba9385f4f042145870d49c2fe8a6f93e96dc6065fa467b5c48d7e3a72777129",
+    "followup": "d7c09bb77ce3d6b3b7745c948640fa7b55b8203b02633f55784bb00a9872ce7c"
+  },
+  "private_material_excluded": [
+    "SSH private key",
+    "public server address",
+    "business names/domains",
+    "firewall source addresses",
+    "raw SSH transcript"
+  ],
+  "limitations": [
+    "short snapshot, not peak/load capacity",
+    "no AWS billing/quota/CPU-credit inventory",
+    "no installed packages, restarts, reloads or configuration edits",
+    "no claim of independently witnessed hardware acceptance"
+  ]
+}

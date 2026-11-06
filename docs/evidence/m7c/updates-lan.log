@@ -1,0 +1,18 @@
+RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/desktop
+
+ ✓ electron/main/services/updates/update-service.test.ts (20 tests) 1206ms
+ ✓ electron/main/services/updates/branch-maintenance.test.ts (4 tests) 285ms
+ ✓ electron/main/services/updates/update-security.test.ts (8 tests) 78ms
+ ✓ electron/main/lan/engine.test.ts (18 tests) 6538ms
+   ✓ M7A coordinated maintenance over pinned TLS > requires an administrator and pauses both local and remote writes until target-version recovery  374ms
+   ✓ pairing and identity (M6B security) > a wrong code is refused and counted; after 5 wrong attempts the code is dead; nothing is paired  472ms
+   ✓ sessions > a cashier not authorised at the branch cannot sign in at a counter; sessions are bound to their counter  417ms
+   ✓ concurrent checkout through one engine > two counters selling the last unit at the same moment: exactly one sale, never negative stock  317ms
+   ✓ concurrent checkout through one engine > ten cashiers at ten counters sell at once: ten sales, unique consecutive receipts, exact stock  1379ms
+   ✓ lost answers and engine restarts (the cashier is never told "failed" for a saved sale) > engine down after recording the sale: "outcome unknown"; after restart the same bill completes exactly once  447ms
+   ✓ receipts printed at the counter, recorded at the branch > the counter prints on its own printer; the result is recorded in the branch print queue  708ms
+
+ Test Files  4 passed (4)
+      Tests  50 passed (50)
+   Start at  19:32:33
+   Duration  7.79s (transform 654ms, setup 0ms, collect 2.44s, tests 8.11s, environment 1ms, prepare 352ms)

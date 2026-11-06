@@ -8,6 +8,8 @@ Current M7A follow-up: [security review](M7A_SECURITY_REVIEW.md) and [current te
 
 ## Status vocabulary
 
+M7C preparation follow-up (November 6): owner provisionally accepted M7A `5aa0d08` and authorized preparation plus read-only Lightsail inspection, **not deployment**. [M7A closure review](M7C_SECURITY_CLOSURE.md) distinguishes tested anti-replay/maintenance software from open physical/infrastructure acceptance and explains the six historical skips. [Staging plan](M7C_STAGING_PLAN.md), [cost/signing pack](M7C_COST_AND_SIGNING.md), [operations](M7C_OPERATIONS.md), [IaC drafts](../deploy/staging/README.md) and [approval register](M7C_DEPLOYMENT_APPROVAL.md) are current. Planning/local validation is IMPLEMENTED AND TESTED within that scope; the designed staging environment is DESIGNED BUT NOT IMPLEMENTED and deployment is BLOCKED BY OWNER DECISION. Existing host capacity is not cleared. No production enforcement/update trust was enabled; hardware smoke success and final-stage deferral are unchanged.
+
 Current intake and scope delta: [M7–M8 intake](M7_PHASE0_INTAKE.md). The owner reports basic scanner and receipt printing worked on November 5. Formal model/build evidence and physical edge-case tests are deferred until the end at the owner's request; they are pending, not evidence that those peripherals fail. The M7A follow-up adds request/review and immutable purpose binding; see [current follow-up results](evidence/m7a-followup/RESULTS.md). Production remains prohibited.
 
 Only these six feature/milestone categories are used:

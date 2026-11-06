@@ -4,6 +4,8 @@ Audit date: 2026-11-06; code baseline `b47d07d`. **No physical acceptance pass i
 
 WIN IDs below are the unique canonical identifiers. A historical identifier is valid only together with its source filename. In particular, `WINDOWS_ACCEPTANCE_CHECKLIST.md` W-01–W-15 and `WINDOWS_VERIFICATION.md` W-01–W-15 describe different tests. Duplicate licensing scenarios retain distinct rows so historical references are not lost. Use WIN IDs for all new evidence. The [full legacy reference index](evidence/audit-2026-11-06/windows-reference-index.json) preserves every scanned W reference; a bare W reference outside its defining document remains ambiguous until its source is cited.
 
+M7C adds distinct **STAGE-01–13** infrastructure validation IDs in [M7C_DEPLOYMENT_APPROVAL.md](M7C_DEPLOYMENT_APPROVAL.md). They are currently NOT RUN on the target environment; local preparation tests and read-only inventory are not deployment acceptance. They supplement existing CLOUD/VENDOR gates without renumbering WIN IDs. Six historical skipped tests and remaining M7A acceptance are tracked in [closure review](M7C_SECURITY_CLOSURE.md). EVID-OWNER-001/002 and deferred final physical testing remain unchanged.
+
 Every row requires real execution, actual result and evidence before acceptance. Where the historical procedure is underspecified, finalize a test protocol first; do not record a pass. Hardware may be substituted only with its exact model/driver recorded. The existing installed-driver notes (XP-80, 72 mm) do not establish that the historical XP-T80Q passed acceptance.
 
 ## Physical Windows, scanner, printer and LAN register

@@ -2,6 +2,8 @@
 
 # Windows code signing plan (decision V-1: approved in principle, nothing purchased)
 
+**Current M7C supersession:** [current signing prices/eligibility and custody](M7C_COST_AND_SIGNING.md#windows-signing-options), [operations](M7C_OPERATIONS.md) and [approval packet](M7C_DEPLOYMENT_APPROVAL.md) supersede the older secondary-price/validity assumptions below. No certificate purchased or production trust enabled. Current Microsoft Public Trust prerequisites do not list Pakistan; CA/SmartScreen and actual installer acceptance remain open.
+
 ## Why
 
 - Windows SmartScreen warns about unsigned installers.

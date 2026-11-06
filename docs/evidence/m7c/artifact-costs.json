@@ -1,0 +1,29 @@
+[
+  {
+    "devices": 100,
+    "storage_gb": "1.80",
+    "downloads_gb_month": "60.00",
+    "metadata_plus_download_requests": 18400,
+    "r2_standard_usd": "0.000",
+    "b2_direct_usd": "0.5585100",
+    "r2_no_allowance_whole_unit_bound_usd": "4.890"
+  },
+  {
+    "devices": 1000,
+    "storage_gb": "1.80",
+    "downloads_gb_month": "600.00",
+    "metadata_plus_download_requests": 184000,
+    "r2_standard_usd": "0.000",
+    "b2_direct_usd": "5.9585100",
+    "r2_no_allowance_whole_unit_bound_usd": "4.890"
+  },
+  {
+    "devices": 10000,
+    "storage_gb": "1.80",
+    "downloads_gb_month": "6000.00",
+    "metadata_plus_download_requests": 1840000,
+    "r2_standard_usd": "0.000",
+    "b2_direct_usd": "59.9585100",
+    "r2_no_allowance_whole_unit_bound_usd": "5.250"
+  }
+]

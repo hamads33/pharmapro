@@ -1,0 +1,63 @@
+RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/api
+
+node.exe : (node:16244) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the
+logController option with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level
+option will be removed in `fastify@6`.
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:16244) [F...in `fastify@6`.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1793976300159,"pid":16244,"hostname":"DESKTOP-776B9LF","reqId":"req-1","req":{"method":"POST","url":"/owner/v1/support/read","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1793976300164,"pid":16244,"hostname":"DESKTOP-776B9LF","reqId":"req-1","res":{"statusCode":503},"responseTime":4.3840999999999894,"msg":"request completed"}
+{"level":30,"time":1793976300165,"pid":16244,"hostname":"DESKTOP-776B9LF","reqId":"req-2","req":{"method":"POST","url":"/owner/v1/auth/support/grants","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+(node:16244) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+{"level":30,"time":1793976300166,"pid":16244,"hostname":"DESKTOP-776B9LF","reqId":"req-2","res":{"statusCode":503},"responseTime":0.9979000000000724,"msg":"request completed"}
+ ✓ src/routes/support.test.ts (2 tests) 212ms
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/routes/support-grants.test.ts (9 tests) 4619ms
+   ✓ M7A owner consent (real PostgreSQL) > reviews a purpose-bound vendor request without exposing data; approval cannot broaden or replay it  813ms
+   ✓ M7A owner consent (real PostgreSQL) > rejects future-start grants, expired requests and missing purpose; rate-limits pending requests  445ms
+   ✓ M7A owner consent (real PostgreSQL) > requires explicit owner consent, MFA and CSRF; configured credentials alone grant nothing  433ms
+   ✓ M7A owner consent (real PostgreSQL) > defaults off even with the old secret and customer mapping configured  389ms
+   ✓ M7A owner consent (real PostgreSQL) > enforces signatures, exact tenant/installation/operator/owner and replay  569ms
+   ✓ M7A owner consent (real PostgreSQL) > enforces scope, expiry and immediate revocation on every new read  494ms
+   ✓ M7A owner consent (real PostgreSQL) > does not let a grant be expanded, reactivated or revoked by another owner  458ms
+   ✓ M7A owner consent (real PostgreSQL) > revokes on account security changes and protects audit rows against alteration  543ms
+   ✓ M7A owner consent (real PostgreSQL) > serializes revocation with an in-flight read and denies reads after revoke completes  474ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  19:44:59
+   Duration  5.61s (transform 311ms, setup 0ms, collect 1.48s, tests 4.83s, environment 0ms, prepare 186ms)

@@ -1,0 +1,12 @@
+{
+  "unchanged_application_baseline": "5aa0d082919411995b193b3d0c7b1523ab86a671",
+  "staging_artifacts": {
+    "deploy/staging/.gitignore": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+    "deploy/staging/cost_model.py": "072fd15172c88f76aeb0c6ef32fafd8f38b466a0c39dc191aa31c7fca6602cda",
+    "deploy/staging/lightsail.cfn.json": "146662031ea1a5ad4b86f765db829aa412ff92866281d1eee7f1e347e0208cf1",
+    "deploy/staging/plan.example.json": "55abbafa4e94b56fa9fa10b102ec68620bf4ad97d31f3d839827f54393e91252",
+    "deploy/staging/README.md": "211159a94580e2e5822988bf02206359f7d1f2e3d589250415aabcf765aaca2c",
+    "deploy/staging/render.py": "03ff8d82d6a2d11e5f4433670adfeb425a079c516875b6222127ac1740fbec2b",
+    "deploy/staging/test_preparation.py": "a30ea656a60a8c765450c0579586a15848fd932801766ac0ae59f46b6e0eedb1"
+  }
+}

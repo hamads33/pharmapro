@@ -6,6 +6,8 @@ This gate supersedes undated/current-readiness claims in older gate revisions. H
 
 ## Acceptance rules
 
+M7C preparation is complete within its planning/local-validation scope; **no staging environment has been deployed**. See [M7A closure/remaining findings and historical skips](M7C_SECURITY_CLOSURE.md), [architecture](M7C_STAGING_PLAN.md) and [future STAGE-01–13 validation](M7C_DEPLOYMENT_APPROVAL.md). Read-only inspection of the existing host does not authorize changes or close capacity, TLS, runtime-role, monitoring, backup/DR or rollback gates. Alongside deployment remains unapproved. Production licensing is still advisory; production updates/support remain disabled. Physical Windows acceptance is deferred to the final stage, not waived; owner-reported scanner/printer success remains preserved.
+
 November 6 intake: owner-reported positive scanner/receipt smoke testing from November 5 is preserved in [acceptance evidence](MASTER_ACCEPTANCE_REGISTER.md#owner-reported-evidence-intake--2026-11-06). Exact build/model and formal failure coverage remain pending and are deliberately deferred to the end by the owner. This neither erases the progress nor satisfies DESKTOP-03/04. M7A request/review and purpose-binding follow-up is detailed in [security review](M7A_SECURITY_REVIEW.md); later-phase acceptance is not granted.
 
 Feature Status is one of exactly six agreed categories. Each gate also records actual acceptance separately: a software category is not a physical acceptance pass. All rows below are **OPEN** for release until the stated environment-specific procedure has dated evidence, reviewer sign-off and explicit owner scope approval. No row is PRODUCTION APPROVED.

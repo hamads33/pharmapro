@@ -1,0 +1,92 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "M7C draft NEW dedicated staging VM only. No existing host changes. Never execute without recorded owner approval.",
+  "Parameters": {
+    "ProvisioningApproved": {
+      "Type": "String",
+      "Default": "false",
+      "AllowedValues": ["false", "true"]
+    },
+    "AvailabilityZone": {
+      "Type": "String",
+      "Description": "Owner-approved region/AZ; no default. Check account availability."
+    },
+    "BlueprintId": {
+      "Type": "String",
+      "Description": "Confirm current Ubuntu 24.04 blueprint in chosen region."
+    },
+    "BundleId": {
+      "Type": "String",
+      "Description": "Confirm current public-IPv4 4 or 8 GiB Linux bundle and quoted price."
+    },
+    "SshKeyPairName": {
+      "Type": "String",
+      "Description": "Dedicated staging SSH public key pair already approved by owner; never a private key."
+    },
+    "OperatorCidr": {
+      "Type": "String",
+      "Default": "203.0.113.10/32",
+      "AllowedPattern": "[0-9.]+/(2[4-9]|3[0-2])",
+      "Description": "Replace reserved example with approved operator IPv4 range, /24 or narrower."
+    },
+    "TesterCidr": {
+      "Type": "String",
+      "Default": "198.51.100.10/32",
+      "AllowedPattern": "[0-9.]+/(2[4-9]|3[0-2])",
+      "Description": "Approved staging testers; no world-open default."
+    }
+  },
+  "Conditions": { "Approved": { "Fn::Equals": [{ "Ref": "ProvisioningApproved" }, "true"] } },
+  "Resources": {
+    "StagingHost": {
+      "Type": "AWS::Lightsail::Instance",
+      "Condition": "Approved",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "InstanceName": "pharmapro-staging",
+        "AvailabilityZone": { "Ref": "AvailabilityZone" },
+        "BlueprintId": { "Ref": "BlueprintId" },
+        "BundleId": { "Ref": "BundleId" },
+        "KeyPairName": { "Ref": "SshKeyPairName" },
+        "AddOns": [{ "AddOnType": "AutoSnapshot", "Status": "Enabled" }],
+        "Networking": {
+          "Ports": [
+            {
+              "FromPort": 22,
+              "ToPort": 22,
+              "Protocol": "tcp",
+              "Cidrs": [{ "Ref": "OperatorCidr" }],
+              "Ipv6Cidrs": []
+            },
+            {
+              "FromPort": 80,
+              "ToPort": 80,
+              "Protocol": "tcp",
+              "Cidrs": [{ "Ref": "TesterCidr" }],
+              "Ipv6Cidrs": []
+            },
+            {
+              "FromPort": 443,
+              "ToPort": 443,
+              "Protocol": "tcp",
+              "Cidrs": [{ "Ref": "TesterCidr" }],
+              "Ipv6Cidrs": []
+            }
+          ]
+        },
+        "Tags": [
+          { "Key": "Environment", "Value": "staging" },
+          { "Key": "Project", "Value": "PharmaPro" }
+        ]
+      }
+    },
+    "StagingAddress": {
+      "Type": "AWS::Lightsail::StaticIp",
+      "Condition": "Approved",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": { "StaticIpName": "pharmapro-staging", "AttachedTo": { "Ref": "StagingHost" } }
+    }
+  }
+}

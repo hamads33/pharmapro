@@ -4,6 +4,8 @@ Intake: 2026-11-06. Repository `hamads33/pharmapro`, branch `claude/pensive-maxw
 
 ## Evidence and scope
 
+Subsequent owner authorization: M7A `5aa0d08` was provisionally accepted and [M7C preparation](M7C_STAGING_PLAN.md) is now authorized/completed within its planning/local-test scope. The historical intake below remains contextual; no physical acceptance, actual staging deployment or M7D/M8 implementation is implied.
+
 At intake, desktop package version is `0.1.1` in source; that is not proof of the build installed for the owner's smoke test. SQLite migrations run through 0019, pharmacy PostgreSQL through 0007, vendor PostgreSQL through 0004. M7A security state has its own format 1. This follow-up adds pharmacy PostgreSQL 0008 only; no financial/SQLite migration or checkout UI change.
 
 The last completed M7A run at `9e5ef38` had 615 unit/integration passes, 12 skips, and 87 UI/E2E passes with 22 skips. Those are dated historical results, not reruns for the follow-up. Commands, environment and limitations remain in [M7A evidence](evidence/m7a/RESULTS.md). Current follow-up executions are in [follow-up evidence](evidence/m7a-followup/RESULTS.md).
@@ -22,7 +24,9 @@ M7A at `9e5ef38` already implements owner-initiated scoped consent, revoke, MFA,
 - Every operational read must match the immutable owner-approved purpose and active time window as well as existing role/tenant/installation/scope checks.
 - Existing purpose-less grants are retained but revoked by additive migration; no purpose is invented for the owner. New direct owner-initiated grants remain supported with an explicit purpose.
 
-## Gated backlog
+## Gated backlog at the historical intake
+
+This table records the `5aa0d08` intake. The subsequently authorized M7C preparation is tracked in [M7C_STAGING_PLAN.md](M7C_STAGING_PLAN.md); its deployment remains blocked. The older planning-authorization state below is not the latest status.
 
 | Phase           | Current state / next action                                                                                      | Status                                  | Gate                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------- |

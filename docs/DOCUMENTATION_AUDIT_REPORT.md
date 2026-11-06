@@ -6,6 +6,8 @@ Current M7A follow-up: [security review](M7A_SECURITY_REVIEW.md) and [current te
 
 ## Historical audit executive summary
 
+Subsequent M7C preparation: [security closure/canonical UPDATE-ID crosswalk](M7C_SECURITY_CLOSURE.md), [read-only host assessment and staging plan](M7C_STAGING_PLAN.md), [current costs](M7C_COST_AND_SIGNING.md), and [new local evidence](evidence/m7c/RESULTS.md). Historical findings/results below retain their original context. Owner provisionally accepted M7A; preparation/read-only inspection is authorized, deployment is not. No all-findings-closed or production approval is inferred.
+
 1. PharmaPro has an offline Electron POS with catalog/units/barcodes, purchasing/stock/expiry/FEFO, cash sales, local customer credit, returns/quarantine, print queue/designer/logos, local reports/PDFs, backups/recovery/reference catalogue, branch identity and LAN counters/shifts/returns. It also has a pharmacy cloud API/read-only owner web dashboard and a separate vendor licensing/admin/release platform.
 2. Current Windows software tests exercise real SQLite, PostgreSQL 16 and localhost TLS. The selected final unit/service/architecture runs have **590 passed, 0 failed, 12 skipped**; this is a non-overlapping selection of runs listed below, not all attempts added together. Initial timeout failures are retained. Browser/Electron results are separate and include an initial full-desktop failure followed by a successful targeted two-volume rerun.
 3. Physical scanner/printer/USB/DPAPI-user-boundary/installer-upgrade/two-PC/power-loss/old-PC acceptance remains unverified. Windows software execution today does not prove any of those physical scenarios. Installer identity assertions and OS execution are different evidence.

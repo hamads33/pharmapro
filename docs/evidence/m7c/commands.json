@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-06",
+  "baseline": "5aa0d082919411995b193b3d0c7b1523ab86a671",
+  "local_commands": [
+    {
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "deploy/staging",
+        "-p",
+        "test_preparation.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "evidence": "preparation-tests.log"
+    },
+    {
+      "command": [
+        "C:\\Users\\OGDCL\\pharmapro-build-cache\\m7c-validation-tools\\bin\\cfn-lint.exe",
+        "--template",
+        "deploy/staging/lightsail.cfn.json",
+        "--regions",
+        "ap-south-1"
+      ],
+      "exit_code": 0,
+      "evidence": "cfn-lint.log"
+    },
+    {
+      "command": [
+        "C:\\Users\\OGDCL\\pharmapro-build-cache\\m7c-validation-tools\\bin\\cfn-lint.exe",
+        "--version"
+      ],
+      "exit_code": 0,
+      "evidence": "tools.log"
+    }
+  ],
+  "security_commands": [
+    {
+      "command": "pnpm --filter @pharmapro/desktop exec vitest run electron/main/services/updates/update-security.test.ts electron/main/services/updates/branch-maintenance.test.ts electron/main/services/updates/update-service.test.ts electron/main/lan/engine.test.ts --maxWorkers=2 --testTimeout=30000",
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "pnpm --filter @pharmapro/api exec vitest run src/routes/support-grants.test.ts src/routes/support.test.ts --maxWorkers=2 --testTimeout=30000",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "pnpm --filter @pharmapro/license-server exec vitest run src/releases.test.ts --testTimeout=30000",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "pnpm exec vitest run --config vitest.architecture.config.ts --testTimeout=30000",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    }
+  ]
+}

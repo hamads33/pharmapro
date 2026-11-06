@@ -2,6 +2,8 @@
 
 # Update hosting plan (decision V-2: design only, nothing provisioned)
 
+**Current M7C supersession:** [architecture](M7C_STAGING_PLAN.md), [current cost/storage comparison](M7C_COST_AND_SIGNING.md) and [update operations](M7C_OPERATIONS.md) replace the older electron-updater/blockmap and price assumptions below. The implementation is a custom full-installer updater, production-disabled. Historical proposals are retained, not evidence of purchased/provisioned hosting or delta downloads.
+
 ## Architecture
 
 ```
