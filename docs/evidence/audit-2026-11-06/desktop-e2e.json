@@ -1,0 +1,210 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "desktop-e2e.json",
+  "stats": {
+    "startTime": "2026-11-06T10:35:11.378Z",
+    "duration": 31171.942,
+    "expected": 0,
+    "skipped": 10,
+    "unexpected": 5,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "customers-khata.spec.ts",
+      "line": 6,
+      "title": "sell on khata and receive the payment later",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 5337,
+          "error": "Error: electron.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n<launched> pid=10356\n[pid=10356][out] \n[pid=10356][err] Debugger listening on ws://127.0.0.1:51114/ff656b4e-785b-41a0-a3c7-3769a038a6cd\n[pid=10356][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n[pid=10356][err] Debugger attached.\n[pid=10356][err] (node:1960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[pid=10356][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n[pid=10356][err] \n[pid=10356][err] DevTools listening on ws://127.0.0.1:54097/devtools/browser/101c3161-66ca-4c99-9a70-f7c6a44b9df2\nCall log:\n  - <launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n  - <launched> pid=10356\n  - [pid=10356][out]\n  - [pid=10356][err] Debugger listening on ws://127.0.0.1:51114/ff656b4e-785b-41a0-a3c7-3769a038a6cd\n  - [pid=10356][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n  - <ws connecting> ws://127.0.0.1:51114/ff656b4e-785b-41a0-a3c7-3769a038a6cd\n  - <ws connected> ws://127.0.0.1:51114/ff656b4e-785b-41a0-a3c7-3769a038a6cd\n  - [pid=10356][err] Debugger attached.\n  - [pid=10356][err] (node:1960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n  - [pid=10356][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n  - [pid=10356][err]\n  - [pid=10356][err] DevTools listening on ws://127.0.0.1:54097/devtools/browser/101c3161-66ca-4c99-9a70-f7c6a44b9df2\n  - <ws connecting> ws://127.0.0.1:54097/devtools/browser/101c3161-66ca-4c99-9a70-f7c6a44b9df2\n  - <ws connected> ws://127.0.0.1:54097/devtools/browser/101c3161-66ca-4c99-9a70-f7c6a44b9df2\n  - <ws disconnected> ws://127.0.0.1:51114/ff656b4e-785b-41a0-a3c7-3769a038a6cd code=1005 reason=\n  - <ws disconnected> ws://127.0.0.1:54097/devtools/browser/101c3161-66ca-4c99-9a70-f7c6a44b9df2 code=1006 reason=\n  - [pid=10356] <kill>\n  - [pid=10356] <will force kill>\n  - [pid=10356] taskkill stderr: ERROR: The process \"10356\" not found.\n  - [pid=10356] <process did exit: exitCode=0, signal=null>\n  - [pid=10356] starting temporary directories cleanup\n  - [pid=10356] finished temporary directories cleanup\n"
+        }
+      ]
+    },
+    {
+      "file": "documents.spec.ts",
+      "line": 9,
+      "title": "reports and the A4 invoice are exported as branded PDFs",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 1496,
+          "error": "Error: electron.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n<launched> pid=16828\n[pid=16828][out] \n[pid=16828][err] Debugger listening on ws://127.0.0.1:54106/cc0c1324-9259-4f51-a99f-416c09bfc94e\n[pid=16828][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n[pid=16828][err] Debugger attached.\n[pid=16828][err] (node:14484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[pid=16828][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n[pid=16828][err] \n[pid=16828][err] DevTools listening on ws://127.0.0.1:54109/devtools/browser/aadd4af3-2f44-474d-baed-80f58517b456\nCall log:\n  - <launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n  - <launched> pid=16828\n  - [pid=16828][out]\n  - [pid=16828][err] Debugger listening on ws://127.0.0.1:54106/cc0c1324-9259-4f51-a99f-416c09bfc94e\n  - [pid=16828][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n  - <ws connecting> ws://127.0.0.1:54106/cc0c1324-9259-4f51-a99f-416c09bfc94e\n  - <ws connected> ws://127.0.0.1:54106/cc0c1324-9259-4f51-a99f-416c09bfc94e\n  - [pid=16828][err] Debugger attached.\n  - [pid=16828][err] (node:14484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n  - [pid=16828][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n  - [pid=16828][err]\n  - [pid=16828][err] DevTools listening on ws://127.0.0.1:54109/devtools/browser/aadd4af3-2f44-474d-baed-80f58517b456\n  - <ws connecting> ws://127.0.0.1:54109/devtools/browser/aadd4af3-2f44-474d-baed-80f58517b456\n  - <ws connected> ws://127.0.0.1:54109/devtools/browser/aadd4af3-2f44-474d-baed-80f58517b456\n  - <ws disconnected> ws://127.0.0.1:54106/cc0c1324-9259-4f51-a99f-416c09bfc94e code=1005 reason=\n  - <ws disconnected> ws://127.0.0.1:54109/devtools/browser/aadd4af3-2f44-474d-baed-80f58517b456 code=1006 reason=\n  - [pid=16828] <kill>\n  - [pid=16828] <will force kill>\n  - [pid=16828] taskkill stderr: ERROR: The process \"16828\" not found.\n  - [pid=16828] <process did exit: exitCode=0, signal=null>\n  - [pid=16828] starting temporary directories cleanup\n  - [pid=16828] finished temporary directories cleanup\n"
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 73,
+      "title": "set up: administrator, catalog, cashier",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 0,
+          "error": "Error: electron.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n<launched> pid=17276\n[pid=17276][out] \n[pid=17276][err] Debugger listening on ws://127.0.0.1:60959/1fab1880-a6d2-45ec-9df6-d4f43aaff9b2\n[pid=17276][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n[pid=17276][err] Debugger attached.\n[pid=17276][err] (node:25720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[pid=17276][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n[pid=17276][err] \n[pid=17276][err] DevTools listening on ws://127.0.0.1:60964/devtools/browser/eb16c499-d0d0-47bc-b020-37fe03fbc387\nCall log:\n  - <launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n  - <launched> pid=17276\n  - [pid=17276][out]\n  - [pid=17276][err] Debugger listening on ws://127.0.0.1:60959/1fab1880-a6d2-45ec-9df6-d4f43aaff9b2\n  - [pid=17276][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n  - <ws connecting> ws://127.0.0.1:60959/1fab1880-a6d2-45ec-9df6-d4f43aaff9b2\n  - <ws connected> ws://127.0.0.1:60959/1fab1880-a6d2-45ec-9df6-d4f43aaff9b2\n  - [pid=17276][err] Debugger attached.\n  - [pid=17276][err] (node:25720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n  - [pid=17276][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n  - [pid=17276][err]\n  - [pid=17276][err] DevTools listening on ws://127.0.0.1:60964/devtools/browser/eb16c499-d0d0-47bc-b020-37fe03fbc387\n  - <ws connecting> ws://127.0.0.1:60964/devtools/browser/eb16c499-d0d0-47bc-b020-37fe03fbc387\n  - <ws connected> ws://127.0.0.1:60964/devtools/browser/eb16c499-d0d0-47bc-b020-37fe03fbc387\n  - <ws disconnected> ws://127.0.0.1:60959/1fab1880-a6d2-45ec-9df6-d4f43aaff9b2 code=1005 reason=\n  - <ws disconnected> ws://127.0.0.1:60964/devtools/browser/eb16c499-d0d0-47bc-b020-37fe03fbc387 code=1006 reason=\n  - [pid=17276] <kill>\n  - [pid=17276] <will force kill>\n  - [pid=17276] taskkill stderr: ERROR: The process \"17276\" not found.\n  - [pid=17276] <process did exit: exitCode=0, signal=null>\n  - [pid=17276] starting temporary directories cleanup\n  - [pid=17276] finished temporary directories cleanup\n"
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 84,
+      "title": "pharmacy profile is saved and shown in the top bar",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 98,
+      "title": "printer settings: simulated mode is labelled, a saved name is not \"connected\", test print",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 124,
+      "title": "receipt layout preview shows the exact print document and follows unsaved edits",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 157,
+      "title": "custom section sizes and receipt logo persist and reach the print engine",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 224,
+      "title": "a sale prints automatically after it is saved",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 236,
+      "title": "a failed print keeps the sale; \"Print again\" prints it once",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 256,
+      "title": "an unanswered print becomes \"check the paper\" and is never retried by itself",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 281,
+      "title": "reprint from Sales history is a marked copy; a double click makes one copy",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 308,
+      "title": "cashiers reprint and resolve receipts but cannot change printer settings",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 337,
+      "title": "Chromium print pipeline: 80 mm page, one page, long names wrapped (rendered to PDF, no printer)",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m6b-lan-counter.spec.ts",
+      "line": 38,
+      "title": "a second PC pairs with the main counter, opens a shift and sells through it",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 2893,
+          "error": "Error: electron.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n<launched> pid=23944\n[pid=23944][out] \n[pid=23944][err] Debugger listening on ws://127.0.0.1:52755/7f787498-815f-4272-8e9b-96b24e0afef5\n[pid=23944][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n[pid=23944][err] Debugger attached.\n[pid=23944][err] (node:20820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[pid=23944][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n[pid=23944][err] \n[pid=23944][err] DevTools listening on ws://127.0.0.1:52758/devtools/browser/682c47fc-748b-4961-adcc-c1ca552d2359\nCall log:\n  - <launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n  - <launched> pid=23944\n  - [pid=23944][out]\n  - [pid=23944][err] Debugger listening on ws://127.0.0.1:52755/7f787498-815f-4272-8e9b-96b24e0afef5\n  - [pid=23944][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n  - <ws connecting> ws://127.0.0.1:52755/7f787498-815f-4272-8e9b-96b24e0afef5\n  - <ws connected> ws://127.0.0.1:52755/7f787498-815f-4272-8e9b-96b24e0afef5\n  - [pid=23944][err] Debugger attached.\n  - [pid=23944][err] (node:20820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n  - [pid=23944][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n  - [pid=23944][err]\n  - [pid=23944][err] DevTools listening on ws://127.0.0.1:52758/devtools/browser/682c47fc-748b-4961-adcc-c1ca552d2359\n  - <ws connecting> ws://127.0.0.1:52758/devtools/browser/682c47fc-748b-4961-adcc-c1ca552d2359\n  - <ws connected> ws://127.0.0.1:52758/devtools/browser/682c47fc-748b-4961-adcc-c1ca552d2359\n  - <ws disconnected> ws://127.0.0.1:52755/7f787498-815f-4272-8e9b-96b24e0afef5 code=1005 reason=\n  - <ws disconnected> ws://127.0.0.1:52758/devtools/browser/682c47fc-748b-4961-adcc-c1ca552d2359 code=1006 reason=\n  - [pid=23944] <kill>\n  - [pid=23944] <will force kill>\n  - [pid=23944] taskkill stdout: SUCCESS: The process with PID 23944 (child process of PID 8324) has been terminated.\n  - [pid=23944] taskkill stderr: ERROR: The process with PID 20820 (child process of PID 23944) could not be terminated.\r\nReason: There is no running instance of the task.\n  - [pid=23944] <process did exit: exitCode=1, signal=null>\n  - [pid=23944] starting temporary directories cleanup\n  - [pid=23944] finished temporary directories cleanup\n"
+        }
+      ]
+    },
+    {
+      "file": "period-picker.spec.ts",
+      "line": 6,
+      "title": "custom single day and date range on Reports and Sales history",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 1671,
+          "error": "Error: electron.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n<launched> pid=34636\n[pid=34636][out] \n[pid=34636][err] Debugger listening on ws://127.0.0.1:52773/ad914718-ebe7-4044-9158-f8762a8694fd\n[pid=34636][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n[pid=34636][err] Debugger attached.\n[pid=34636][err] (node:31936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[pid=34636][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n[pid=34636][err] \n[pid=34636][err] DevTools listening on ws://127.0.0.1:52776/devtools/browser/52b445b7-111e-42d9-8e69-2b5eb0552f1c\nCall log:\n  - <launching> \"C:\\Users\\OGDCL\\pharmapro-build-cache\\audit-2026-11-06\\electron-runtime\\PharmaPro POS.exe\" \"-r\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\node_modules\\.pnpm\\playwright-core@1.56.1\\node_modules\\playwright-core\\lib\\server\\electron\\loader.js\" \"--inspect=0\" \"--remote-debugging-port=0\" \"C:\\Users\\OGDCL\\Desktop\\pharma\\pharmapro\\apps\\desktop\"\n  - <launched> pid=34636\n  - [pid=34636][out]\n  - [pid=34636][err] Debugger listening on ws://127.0.0.1:52773/ad914718-ebe7-4044-9158-f8762a8694fd\n  - [pid=34636][err] For help, see: https://nodejs.org/learn/getting-started/debugging\n  - <ws connecting> ws://127.0.0.1:52773/ad914718-ebe7-4044-9158-f8762a8694fd\n  - <ws connected> ws://127.0.0.1:52773/ad914718-ebe7-4044-9158-f8762a8694fd\n  - [pid=34636][err] Debugger attached.\n  - [pid=34636][err] (node:31936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n  - [pid=34636][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)\n  - [pid=34636][err]\n  - [pid=34636][err] DevTools listening on ws://127.0.0.1:52776/devtools/browser/52b445b7-111e-42d9-8e69-2b5eb0552f1c\n  - <ws connecting> ws://127.0.0.1:52776/devtools/browser/52b445b7-111e-42d9-8e69-2b5eb0552f1c\n  - <ws connected> ws://127.0.0.1:52776/devtools/browser/52b445b7-111e-42d9-8e69-2b5eb0552f1c\n  - <ws disconnected> ws://127.0.0.1:52773/ad914718-ebe7-4044-9158-f8762a8694fd code=1005 reason=\n  - <ws disconnected> ws://127.0.0.1:52776/devtools/browser/52b445b7-111e-42d9-8e69-2b5eb0552f1c code=1006 reason=\n  - [pid=34636] <kill>\n  - [pid=34636] <will force kill>\n  - [pid=34636] taskkill stderr: ERROR: The process \"34636\" not found.\n  - [pid=34636] <process did exit: exitCode=0, signal=null>\n  - [pid=34636] starting temporary directories cleanup\n  - [pid=34636] finished temporary directories cleanup\n"
+        }
+      ]
+    }
+  ]
+}

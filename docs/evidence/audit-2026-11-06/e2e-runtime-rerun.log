@@ -1,0 +1,17 @@
+Running 1 test using 1 worker
+
+node.exe : (node:16224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:16224) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16224) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security
+vulnerabilities, as the arguments are not escaped, only concatenated.
+  ✓  1 tests\e2e\documents.spec.ts:9:1 › reports and the A4 invoice are exported as branded PDFs (5.6s)
+
+  1 passed (6.6s)

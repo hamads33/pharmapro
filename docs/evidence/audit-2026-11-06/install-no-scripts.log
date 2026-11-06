@@ -1,0 +1,32 @@
+Scope: all 11 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +602
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 602, reused 602, downloaded 0, added 51
+Progress: resolved 602, reused 602, downloaded 0, added 159
+
+   ╭───────────────────────────────────────────────╮
+   │                                               │
+   │     Update available! 10.28.0 → 12.18.0.      │
+   │     Changelog: https://pnpm.io/v/12.18.0      │
+   │   To update, run: corepack use pnpm@12.18.0   │
+   │                                               │
+   ╰───────────────────────────────────────────────╯
+
+Progress: resolved 602, reused 602, downloaded 0, added 217
+Progress: resolved 602, reused 602, downloaded 0, added 300
+Progress: resolved 602, reused 602, downloaded 0, added 336
+Progress: resolved 602, reused 602, downloaded 0, added 351
+Progress: resolved 602, reused 602, downloaded 0, added 371
+Progress: resolved 602, reused 602, downloaded 0, added 421
+Progress: resolved 602, reused 602, downloaded 0, added 464
+Progress: resolved 602, reused 602, downloaded 0, added 531
+Progress: resolved 602, reused 602, downloaded 0, added 565
+Progress: resolved 602, reused 602, downloaded 0, added 596
+Progress: resolved 602, reused 602, downloaded 0, added 600
+Progress: resolved 602, reused 602, downloaded 0, added 601
+Progress: resolved 602, reused 602, downloaded 0, added 602
+Progress: resolved 602, reused 602, downloaded 0, added 602, done
+
+Done in 21.6s using pnpm v10.28.0

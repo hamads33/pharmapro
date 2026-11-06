@@ -1,0 +1,74 @@
+Running 1 test using 1 worker
+
+node.exe : (node:33812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:33812) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33812) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security
+vulnerabilities, as the arguments are not escaped, only concatenated.
+  ✘  1 tests\e2e\documents.spec.ts:9:1 › reports and the A4 invoice are exported as branded PDFs (600ms)
+
+
+  1) tests\e2e\documents.spec.ts:9:1 › reports and the A4 invoice are exported as branded PDFs ─────
+
+    Error: electron.launch: Target page, context or browser has been closed
+    Browser logs:
+
+    <launching> "C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\electron-runtime\PharmaPro POS.exe" "-r" "C:\Users\OGDCL\Desktop\pharma\pharmapro\node_modules\.pnpm\playwright-core@1.56.1\node_modules\playwright-core\lib\server\electron\loader.js" "--inspect=0" "--remote-debugging-port=0" "C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop"
+    <launched> pid=8384
+    [pid=8384][out]
+    [pid=8384][err] Debugger listening on ws://127.0.0.1:55515/d7cdcaaa-11f0-45cc-910e-be6945f04dc7
+    [pid=8384][err] For help, see: https://nodejs.org/learn/getting-started/debugging
+    [pid=8384][err] Debugger attached.
+    [pid=8384][err] (node:32508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+    [pid=8384][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)
+    [pid=8384][err]
+    [pid=8384][err] DevTools listening on ws://127.0.0.1:55517/devtools/browser/12103f2b-5e55-4566-a0ce-2b629a45cc8f
+    Call log:
+      - <launching> "C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\electron-runtime\PharmaPro POS.exe" "-r" "C:\Users\OGDCL\Desktop\pharma\pharmapro\node_modules\.pnpm\playwright-core@1.56.1\node_modules\playwright-core\lib\server\electron\loader.js" "--inspect=0" "--remote-debugging-port=0" "C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop"
+      - <launched> pid=8384
+      - [pid=8384][out]
+      - [pid=8384][err] Debugger listening on ws://127.0.0.1:55515/d7cdcaaa-11f0-45cc-910e-be6945f04dc7
+      - [pid=8384][err] For help, see: https://nodejs.org/learn/getting-started/debugging
+      - <ws connecting> ws://127.0.0.1:55515/d7cdcaaa-11f0-45cc-910e-be6945f04dc7
+      - <ws connected> ws://127.0.0.1:55515/d7cdcaaa-11f0-45cc-910e-be6945f04dc7
+      - [pid=8384][err] Debugger attached.
+      - [pid=8384][err] (node:32508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+      - [pid=8384][err] (Use `PharmaPro POS --trace-warnings ...` to show where the warning was created)
+      - [pid=8384][err]
+      - [pid=8384][err] DevTools listening on ws://127.0.0.1:55517/devtools/browser/12103f2b-5e55-4566-a0ce-2b629a45cc8f
+      - <ws connecting> ws://127.0.0.1:55517/devtools/browser/12103f2b-5e55-4566-a0ce-2b629a45cc8f
+      - <ws connected> ws://127.0.0.1:55517/devtools/browser/12103f2b-5e55-4566-a0ce-2b629a45cc8f
+      - <ws disconnected> ws://127.0.0.1:55515/d7cdcaaa-11f0-45cc-910e-be6945f04dc7 code=1005 reason=
+      - <ws disconnected> ws://127.0.0.1:55517/devtools/browser/12103f2b-5e55-4566-a0ce-2b629a45cc8f code=1006 reason=
+      - [pid=8384] <kill>
+      - [pid=8384] <will force kill>
+      - [pid=8384] taskkill stderr: ERROR: The process "8384" not found.
+      - [pid=8384] <process did exit: exitCode=0, signal=null>
+      - [pid=8384] starting temporary directories cleanup
+      - [pid=8384] finished temporary directories cleanup
+
+
+       at launch.ts:30
+
+      28 |   if (process.env['PHARMAPRO_E2E_NO_SANDBOX'] === '1' || process.getuid?.() === 0)
+      29 |     args.unshift('--no-sandbox');
+    > 30 |   const app = await electron.launch({
+         |               ^
+      31 |     args,
+      32 |     env: {
+      33 |       ...process.env,
+        at launchDesktop (C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop\tests\e2e\launch.ts:30:15)
+        at C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop\tests\e2e\documents.spec.ts:17:25
+
+  1 failed
+    tests\e2e\documents.spec.ts:9:1 › reports and the A4 invoice are exported as branded PDFs ──────
+undefined
+C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: playwright test documents.spec.ts --reporter=list

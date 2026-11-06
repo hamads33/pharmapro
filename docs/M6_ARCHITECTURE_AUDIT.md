@@ -1,3 +1,5 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](IMPLEMENTATION_STATUS.md), [audit evidence](DOCUMENTATION_AUDIT_REPORT.md), [decisions](DECISION_REGISTER.md), and [release gate](FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
 # M6 architecture audit (before multi-counter and multi-branch work)
 
 **Scope.** The repository at `8f6b0fa` (M5 plus the test-data build), inspected before M6A. Each section ends with the **single-pharmacy, single-counter or single-writer assumptions** found.

@@ -1,3 +1,5 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](IMPLEMENTATION_STATUS.md), [audit evidence](DOCUMENTATION_AUDIT_REPORT.md), [decisions](DECISION_REGISTER.md), and [release gate](FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
 # M6B report: branch transaction engine and LAN counters (Option A)
 
 **Scope.** Under the approved Option A, the main checkout PC hosts the branch's only ledger; extra checkout PCs sell through it over the LAN. Built and tested in this repository on Linux. **Not run on Windows PCs or a real LAN** (scenarios L-01…L-08 below). Nothing is deployed, and licensing stays advisory.

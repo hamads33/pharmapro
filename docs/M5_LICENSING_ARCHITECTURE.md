@@ -1,3 +1,5 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](IMPLEMENTATION_STATUS.md), [audit evidence](DOCUMENTATION_AUDIT_REPORT.md), [decisions](DECISION_REGISTER.md), and [release gate](FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
 # M5 commercial licensing: architecture
 
 **Status.** Implemented and tested in this repository. It has **not** been run on a real Windows PC, and no licensing server is deployed. Installed builds ship in **advisory** mode: the licence is shown and can be activated, but nothing is blocked. See [M5_RELEASE_REVIEW.md](M5_RELEASE_REVIEW.md).

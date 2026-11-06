@@ -1,0 +1,12 @@
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro
+
+ ✓ tests/sync-schema.test.ts (2 tests) 15ms
+ ✓ tests/architecture.test.ts (14 tests) 1955ms
+   ✓ M5 licensing boundaries > the desktop app never signs licences and contains no private signing key  423ms
+   ✓ M5 licensing boundaries > no private key file or PEM block is committed anywhere in the repository sources  492ms
+   ✓ M5 licensing boundaries > the licensing gate guards only first-time setup, new sales and new purchases  367ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  15:34:43
+   Duration  3.04s (transform 183ms, setup 0ms, collect 480ms, tests 1.97s, environment 1ms, prepare 692ms)

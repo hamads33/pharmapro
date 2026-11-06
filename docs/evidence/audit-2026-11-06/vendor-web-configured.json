@@ -1,0 +1,93 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "vendor-web-configured.json",
+  "stats": {
+    "startTime": "2026-11-06T10:48:58.432Z",
+    "duration": 21735.081,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 2,
+      "title": "responsive branding and visible logout; a network failure never pretends the session ended",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 765,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 105,
+      "title": "impersonation is prominently identified and returns to the original account",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 438,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 125,
+      "title": "a vendor admin enrols two-step verification, creates a customer, issues a licence and sees the activation",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 4125,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 205,
+      "title": "offline activation: a request text becomes a signed licence file for that computer only",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1288,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 268,
+      "title": "support staff are read-only: they can add notes but cannot issue or change licences",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2728,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 291,
+      "title": "a super admin manages staff and sees every deployment; an auditor can only read",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 6827,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

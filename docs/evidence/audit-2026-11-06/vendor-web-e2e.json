@@ -1,0 +1,93 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "vendor-web-e2e.json",
+  "stats": {
+    "startTime": "2026-11-06T10:45:36.718Z",
+    "duration": 6026.218000000001,
+    "expected": 0,
+    "skipped": 3,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 2,
+      "title": "responsive branding and visible logout; a network failure never pretends the session ended",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 2,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 105,
+      "title": "impersonation is prominently identified and returns to the original account",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 2,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 125,
+      "title": "a vendor admin enrols two-step verification, creates a customer, issues a licence and sees the activation",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 0,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 205,
+      "title": "offline activation: a request text becomes a signed licence file for that computer only",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 268,
+      "title": "support staff are read-only: they can add notes but cannot issue or change licences",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 291,
+      "title": "a super admin manages staff and sees every deployment; an auditor can only read",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

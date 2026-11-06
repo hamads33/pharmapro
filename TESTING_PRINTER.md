@@ -1,3 +1,7 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](docs/IMPLEMENTATION_STATUS.md), [audit evidence](docs/DOCUMENTATION_AUDIT_REPORT.md), [decisions](docs/DECISION_REGISTER.md), and [release gate](docs/FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](docs/MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
+> Current audit: receipt designer/logo regression code and current Electron software tests exist. Physical printer acceptance was not performed by this audit. Raw ESC/POS, drawer kick, amount-in-words and CODE128 remain unimplemented; an installed driver note alone does not close hardware acceptance.
+
 ﻿# Receipt designer verification
 
 Settings > Receipt layout lets administrators choose Modern or Classic (bordered table), section font sizes, logo width, receipt-only PNG/JPEG/WebP upload, margins, header alignment, header/policy notes, QR, and compact spacing. Save layout persists locally. Uploaded logos are resized to 384 px maximum and converted to black/white. Reset design restores defaults; existing branding is unchanged.

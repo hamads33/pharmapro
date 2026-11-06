@@ -1,0 +1,41 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "portable-rerun.json",
+  "stats": {
+    "startTime": "2026-11-06T10:46:46.261Z",
+    "duration": 11634.302,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "m4b-portable-backup.spec.ts",
+      "line": 78,
+      "title": "the pharmacy PC writes an encrypted, verified copy to the USB folder",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 4288,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4b-portable-backup.spec.ts",
+      "line": 126,
+      "title": "a brand-new installation restores it from the first-run screen with the passphrase",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5998,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

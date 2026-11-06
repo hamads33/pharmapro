@@ -1,3 +1,5 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](IMPLEMENTATION_STATUS.md), [audit evidence](DOCUMENTATION_AUDIT_REPORT.md), [decisions](DECISION_REGISTER.md), and [release gate](FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
 # Architecture (M0 – M5, with the M4C deployment kit)
 
 This document records the consequential technical choices made in M0 (scaffold), M1 (local catalog, inventory and purchasing) M2A (offline checkout and sales engine), M2B-1 (Windows thermal receipt printing), M2B-2 (returns and refunds) and M3A (offline-first cloud database sync), and why. Product scope lives in `PRD.md`. Open product decisions are in `DECISIONS_PENDING.md`.

@@ -1,0 +1,152 @@
+[
+  {
+    "file": "api-rerun.log",
+    "sha256": "5fd2e6b4671d659ec576997c8500c7ad21aa9efabed56b682d4488db7a99f400",
+    "bytes": 10856,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "architecture-rerun.log",
+    "sha256": "289832d8a16171c6586bbc6723454a3aec275283c39fb57a544185855dc58a67",
+    "bytes": 686,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "architecture.log",
+    "sha256": "3d632d534148838af69f08abde1b31024d1b2d05ab98f6f8d442125f5d747ae0",
+    "bytes": 3221,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "build.log",
+    "sha256": "48b4b18ab60304680d4f04d69ff3b00d0ee8ed3050995c7d2b9b24e5250a0447",
+    "bytes": 6801,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "decision-reference-index.json",
+    "sha256": "ab37685e20ddf9ef31365828f02acb8f533aa016db034d0dd386d6c853aabf0b",
+    "bytes": 20788,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "desktop-e2e.json",
+    "sha256": "052066d3791d66c355f627dfe37e48bd788b2a03572adfba528b36337d75086d",
+    "bytes": 20094,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "desktop-full-e2e.json",
+    "sha256": "0b9421a5755d27799d3969ad1b3a0a9b91ae2a697ea65ba53a0b12bf1ba215bc",
+    "bytes": 29088,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "documentation-validation.json",
+    "sha256": "34582ff9bf4ca4cd1edb0973797052d130236980c076376cfe099918255674fe",
+    "bytes": 198,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "e2e-diagnostic.log",
+    "sha256": "3c43f58cc7bc2257641420baf5a81a2464cd6922307489c3e58af56e03b14221",
+    "bytes": 4988,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "e2e-runtime-rerun.log",
+    "sha256": "2e6cd80e38d69c1f14c2eeb03917db2abbf702c0731e154c8ae4ff8a22feebf3",
+    "bytes": 1067,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "environment.json",
+    "sha256": "35b35f0d61f6623957158322f8fb1b46aff2df46df54f16dd7bb5dc9921e8d70",
+    "bytes": 801,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "install-no-scripts.log",
+    "sha256": "4f738a3f2f4aeb6b84d71e6c40fcd6971e2a2465153b154d82a7aa2b066f3000",
+    "bytes": 1825,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "lint.log",
+    "sha256": "9b2c9be6fd26b1815b10f43a50ece4f2b3f5f96d238ce756dbe827707d24d599",
+    "bytes": 801,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "owner-web-e2e.json",
+    "sha256": "377316ef8cb02738cd9f213cef524474ba539faeaa42cc1a86ba9959e83d28eb",
+    "bytes": 7180,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "owner-web-rerun.json",
+    "sha256": "ca10830015ee03447b35b22a3ecfe82a0b64fd3bbed8ab93176e8b333200049e",
+    "bytes": 3894,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "portable-rerun.json",
+    "sha256": "4a4aa6ca7dd6cf4708be8c2c9e77557fdb5e5f69b3e73d1b4074059d56867ef5",
+    "bytes": 947,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "postgres.log",
+    "sha256": "5e587fc1529ae5e07e8c0cd91ee5395720bbcfe7a73dab75fddc2991eecb32f5",
+    "bytes": 89450,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "typecheck.log",
+    "sha256": "39b4c50f66cf81c8030f78e5a5c39b9dfb113bfb1adce5e4c57dd6599e45efb1",
+    "bytes": 1134,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "unit.log",
+    "sha256": "c4ae94575df01195a84a1e7448fccca035c650da5028fdf77fb52cbe93ed6f80",
+    "bytes": 65890,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "vendor-rerun.log",
+    "sha256": "1bcb74491262d200a9fa1431e1e6a0a545cddefa785c46f48b2a7836ca1762f0",
+    "bytes": 15917,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "vendor-test-build.log",
+    "sha256": "6268626e1fd890861766cfdf714fe1336bc991b8cffda2634810a2d4e935fa57",
+    "bytes": 1187,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "vendor-web-configured.json",
+    "sha256": "09c79a07beec079fcaddd4533779be6cf233da54975d56ae15da492bd7def646",
+    "bytes": 2256,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "vendor-web-e2e.json",
+    "sha256": "e8392d6bac288d905bb1c9e0526889cc734da2262b392b5461989e4d321a2a11",
+    "bytes": 5559,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "vendor-web-rerun.json",
+    "sha256": "14c538c9402ef8418c49be43f4acb1535b36c3ef7b6bcf356872467320a7e326",
+    "bytes": 2500,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  },
+  {
+    "file": "windows-reference-index.json",
+    "sha256": "b113767bca8ba1cf0dac80873054c2b7b791b3f5e38680aa146a507a968a2cd5",
+    "bytes": 63499,
+    "normalization": "UTF-8 with LF (Git repository content)"
+  }
+]

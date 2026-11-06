@@ -1,0 +1,171 @@
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/license-server
+
+node.exe : (node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the
+logController option with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level
+option will be removed in `fastify@6`.
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:10572) [F...in `fastify@6`.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10572) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/platform.test.ts (6 tests) 5249ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > each of the five roles gets exactly its permissions (least privilege, enforced by the server)  1689ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > staff management: super admin only, never on oneself, the last super admin stays, sessions end on change  749ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > bootstrap: exactly one first super admin, no default credentials, MFA mandatory  520ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > customer lifecycle: suspend and reinstate with a reason, audited; edits cannot change status  849ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > deployment registry: created on activation, honest online status, outdated versions, audited channel changes  789ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > isolation: the vendor database holds no pharmacy records and pharmacy accounts cannot sign in here  651ms
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:9440) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/license.test.ts (16 tests) 15644ms
+   ✓ M5 licensing server (real PostgreSQL) > online activation: a signed entitlement bound to this device, verified with the trusted key only  852ms
+   ✓ M5 licensing server (real PostgreSQL) > activation is idempotent per request; a reinstall (same device key) re-issues without using a second slot  2088ms
+   ✓ M5 licensing server (real PostgreSQL) > a copied request cannot activate another computer; tampered, expired and unknown-key requests are refused generically  1218ms
+   ✓ M5 licensing server (real PostgreSQL) > two computers activating the same single-device licence at the same moment: exactly one succeeds  871ms
+   ✓ M5 licensing server (real PostgreSQL) > a burst of activations larger than the connection pool completes (no pool deadlock under the row lock)  1039ms
+   ✓ M5 licensing server (real PostgreSQL) > renewal, suspension, reinstatement and revocation reach the device through signed refreshes  1126ms
+   ✓ M5 licensing server (real PostgreSQL) > refresh needs the device key registered at activation, and a sane clock  875ms
+   ✓ M5 licensing server (real PostgreSQL) > trials: vendor-issued, one per device, convertible to paid on the same computer  892ms
+   ✓ M5 licensing server (real PostgreSQL) > lifetime licences: no expiry is ever signed, renewal is refused, and decades later refresh is still active  733ms
+   ✓ M5 licensing server (real PostgreSQL) > self-service trials are disabled: there is no public endpoint that issues a licence or trial  561ms
+   ✓ M5 licensing server (real PostgreSQL) > transfer: the new computer asks, the vendor verifies identity and approves; the old one learns it was released  855ms
+   ✓ M5 licensing server (real PostgreSQL) > offline activation by the vendor: request text in, signed file out; replay returns the same file  659ms
+   ✓ M5 licensing server (real PostgreSQL) > vendor administration security: mandatory MFA, lockout, CSRF/origin, roles, no access for others  1006ms
+   ✓ M5 licensing server (real PostgreSQL) > a correct code completes sign-in once; a replayed code is refused  622ms
+   ✓ M5 licensing server (real PostgreSQL) > signing keys: no signing with an unregistered or non-active key; rotation keeps old licences valid  1478ms
+   ✓ M5 licensing server (real PostgreSQL) > activation failures are rate-limited per address (durably); the audit log is append-only; no pharmacy data here  767ms
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:10012) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/releases.test.ts (6 tests) 4876ms
+   ✓ releases (Phase 3, real PostgreSQL) > publishes a signed pilot manifest; rollout, pause and withdraw each re-sign it  822ms
+   ✓ releases (Phase 3, real PostgreSQL) > Stable: only a Super Admin publishes, and never the release author (two people)  917ms
+   ✓ releases (Phase 3, real PostgreSQL) > serves the newest version of a channel; channels are isolated  693ms
+   ✓ releases (Phase 3, real PostgreSQL) > refuses to publish without a release key, and never accepts the licence key as one  1345ms
+   ✓ releases (Phase 3, real PostgreSQL) > only https artifact URLs and installer names that carry the version  577ms
+   ✓ release artifacts are verified at the storage layer > refuses to publish a stored object that differs; a later swap pauses the live release  521ms
+(node:7128) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7128) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:7128) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:7128) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/admin-controls.test.ts (4 tests) 3107ms
+   ✓ company, support sessions and installation controls > only a Super Admin can revoke staff sessions or reset credentials, and every action records the operator  863ms
+   ✓ company, support sessions and installation controls > persists company branding, audits it, and refuses invalid logos and non-admin changes  692ms
+   ✓ company, support sessions and installation controls > staff impersonation is read-only, expires, cannot nest, and restores the real admin  714ms
+   ✓ company, support sessions and installation controls > restrictions are signed, per-PC, reversible, compatible with old clients, and cannot be bypassed by unsigned version claims  838ms
+ ↓ src/roles.test.ts (2 tests | 2 skipped)
+
+ Test Files  4 passed | 1 skipped (5)
+      Tests  32 passed | 2 skipped (34)
+   Start at  15:38:46
+   Duration  31.91s (transform 274ms, setup 0ms, collect 1.78s, tests 28.88s, environment 1ms, prepare 459ms)

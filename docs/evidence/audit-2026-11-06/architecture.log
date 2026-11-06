@@ -1,0 +1,48 @@
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro
+
+ ✓ tests/sync-schema.test.ts (2 tests) 207ms
+ ❯ tests/architecture.test.ts (14 tests | 1 failed) 13905ms
+   ✓ process isolation (PRD §8) > renderer code never imports Electron or Node built-ins  1258ms
+   ✓ process isolation (PRD §8) > main process never imports renderer code  2868ms
+   ✓ process isolation (PRD §8) > the M0 fictional preview catalog is gone: checkout reads the real catalog over IPC 211ms
+   ✓ process isolation (PRD §8) > the renderer never writes SQL  826ms
+   ✓ process isolation (PRD §8) > BrowserWindow preferences keep the renderer locked down 4ms
+   ✓ process isolation (PRD §8) > owner dashboard writes nothing but its own sign-in session (DASH-04, read-only) 148ms
+   ✓ money and units rules (PRD invariant 8) > SQL migrations do not declare REAL/FLOAT money or quantity columns 158ms
+   × M5 licensing boundaries > the desktop app never signs licences and contains no private signing key 5082ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ M5 licensing boundaries > no private key file or PEM block is committed anywhere in the repository sources  2566ms
+   ✓ M5 licensing boundaries > licensing is separate from the pharmacy cloud API and its database 157ms
+   ✓ M5 licensing boundaries > an installed build takes its licensing policy only from build-time constants 1ms
+   ✓ M5 licensing boundaries > the licensing gate guards only first-time setup, new sales and new purchases  591ms
+   ✓ M5 licensing boundaries > licensing reads no environment, settings or SQLite flag; enforcement stays off until approved 10ms
+   ✓ test-data installer is separate from the real one > only the test-data builder config ships the DRAP catalogue, under its own app id and name 6ms
+node.exe :
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/architecture.test.ts > M5 licensing boundaries > the desktop app never signs licences and contains no
+private signing key
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/architecture.test.ts:120:3
+    118|   ].filter((f) => !/\.test\.tsx?$/.test(f) && !f.includes('/review/'));
+    119|
+    120|   it('the desktop app never signs licences and contains no private sig…
+       |   ^
+    121|     for (const file of desktop) {
+    122|       const src = readFileSync(file, 'utf8');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 15 passed (16)
+   Start at  15:32:10
+   Duration  17.92s (transform 1.20s, setup 0ms, collect 2.92s, tests 14.11s, environment 2ms, prepare 2.40s)

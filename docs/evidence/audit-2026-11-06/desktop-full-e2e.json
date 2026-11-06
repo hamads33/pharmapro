@@ -1,0 +1,1198 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "desktop-full-e2e.json",
+  "stats": {
+    "startTime": "2026-11-06T10:39:18.511Z",
+    "duration": 271372.314,
+    "expected": 67,
+    "skipped": 23,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "acceptance-dryrun.spec.ts",
+      "line": 34,
+      "title": "power loss during Complete sale: never half a sale, stock always consistent",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 13229,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "customers-khata.spec.ts",
+      "line": 6,
+      "title": "sell on khata and receive the payment later",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 3994,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "documents.spec.ts",
+      "line": 9,
+      "title": "reports and the A4 invoice are exported as branded PDFs",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5171,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "drap-quickstart.spec.ts",
+      "line": 10,
+      "title": "a new product is created from an exact reference pack and linked to it",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 3218,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "installed-test-data.spec.ts",
+      "line": 13,
+      "title": "installed test-data edition: own data folder, catalogue preloaded and sellable at DRAP prices",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "large-catalog-pdf.spec.ts",
+      "line": 16,
+      "title": "stock and reorder PDFs export with the full DRAP catalogue preloaded",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 66763,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 36,
+      "title": "fresh install asks for the first administrator, then opens checkout",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 823,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 51,
+      "title": "renderer stays isolated and the database is migrated to schema v18",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 11,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 63,
+      "title": "admin adds a medicine with units, independent prices and a pack barcode",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1184,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 107,
+      "title": "the same barcode cannot be given to a second product",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 714,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 133,
+      "title": "admin posts a supplier purchase by scanning, and stock appears by batch",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 3791,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 188,
+      "title": "admin adjusts a batch with a reason; history and audit record it",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1358,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 228,
+      "title": "checkout looks up the real catalog by barcode and name, still read-only",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 698,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 256,
+      "title": "stray typing goes to search; shortcuts dialog returns focus",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 475,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 271,
+      "title": "cashier can sign in and look up stock but cannot change anything",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2993,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m1-workflow.spec.ts",
+      "line": 339,
+      "title": "data survives a restart; sign-in is required again",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1574,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 62,
+      "title": "set up: administrator, catalog and a cashier",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 723,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 93,
+      "title": "scan, review, F4, cash, Enter: the sale is saved with a receipt number and stock is deducted",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1572,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 144,
+      "title": "pressing Enter repeatedly on Complete sale saves exactly one sale",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 120,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 164,
+      "title": "2D GS1 DataMatrix: pinned batch, scanner group separator (Ctrl+]), serial sold once",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 642,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 190,
+      "title": "a price changed after scanning is refused with a clear fix, then completed at the new price",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 463,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 230,
+      "title": "locking keeps the unfinished bill for its cashier only; another cashier works separately",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1853,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 255,
+      "title": "the unfinished bill survives closing and restarting the app",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1593,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2a-sales.spec.ts",
+      "line": 281,
+      "title": "a clock that went back pauses sales until an administrator confirms the time",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1907,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 73,
+      "title": "set up: administrator, catalog, cashier",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 775,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 84,
+      "title": "pharmacy profile is saved and shown in the top bar",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 925,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 98,
+      "title": "printer settings: simulated mode is labelled, a saved name is not \"connected\", test print",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 216,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 124,
+      "title": "receipt layout preview shows the exact print document and follows unsaved edits",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1414,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 157,
+      "title": "custom section sizes and receipt logo persist and reach the print engine",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1439,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 224,
+      "title": "a sale prints automatically after it is saved",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 435,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 236,
+      "title": "a failed print keeps the sale; \"Print again\" prints it once",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 214,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 256,
+      "title": "an unanswered print becomes \"check the paper\" and is never retried by itself",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 4653,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 281,
+      "title": "reprint from Sales history is a marked copy; a double click makes one copy",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1168,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 308,
+      "title": "cashiers reprint and resolve receipts but cannot change printer settings",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1853,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b1-printing.spec.ts",
+      "line": 337,
+      "title": "Chromium print pipeline: 80 mm page, one page, long names wrapped (rendered to PDF, no printer)",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1084,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 77,
+      "title": "set up: administrator, catalog, cashier, simulated printer, one sale",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 927,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 95,
+      "title": "an administrator refunds part of a sale after confirming the amount; stock is quarantined, not sellable",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1542,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 146,
+      "title": "already-returned quantities are shown and enforced",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 267,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 165,
+      "title": "a cashier needs an administrator to authorise; a wrong password saves nothing",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2737,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 218,
+      "title": "returned stock: release is off by default; an administrator disposes with a note",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 915,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m2b2-returns.spec.ts",
+      "line": 239,
+      "title": "saved returns and the sale record show the returns; the return receipt can be reprinted",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1395,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m3a-sync.spec.ts",
+      "line": 114,
+      "title": "existing records wait safely while sync is not set up",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1390,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m3a-sync.spec.ts",
+      "line": 127,
+      "title": "a wrong pairing code is refused in plain language; a valid one pairs and uploads history",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2322,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m3a-sync.spec.ts",
+      "line": 156,
+      "title": "compare with cloud confirms sales, refunds and stock match",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 208,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m3a-sync.spec.ts",
+      "line": 165,
+      "title": "when the cloud is down, checkout still works and the Sync Center says so",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1090,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m3a-sync.spec.ts",
+      "line": 198,
+      "title": "a revoked device is shown as disconnected with what to do; an administrator disconnects it",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2115,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4a-backup.spec.ts",
+      "line": 118,
+      "title": "an administrator backs up, restore-tests the backup and sees honest readiness",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2599,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4a-backup.spec.ts",
+      "line": 167,
+      "title": "a restore is authorised by a backup administrator, applied at restart and keeps checkout working",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 7079,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4a-backup.spec.ts",
+      "line": 202,
+      "title": "a damaged database stops the app safely and can be restored without signing in",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2973,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4b-portable-backup.spec.ts",
+      "line": 78,
+      "title": "the pharmacy PC writes an encrypted, verified copy to the USB folder",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 9407,
+          "error": "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByTestId('backup-status')\nExpected pattern: /Second copy\\s*Verified .*encrypted/\nReceived string:  \"Last successful backup06 Nov 2026, 3:42 PMNext automatic backup07 Nov 2026, 3:42 PM or later, while PharmaPro is openRestore testedNot yet — press \\\"Test restore\\\" on the newest backupSecond copyOn the same disk as the main backups — NOT a second copyFolderC:\\\\Users\\\\OGDCL\\\\AppData\\\\Local\\\\Temp\\\\pharmapro-e2e-K3zKQe\\\\backups\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" with timeout 5000ms\n  - waiting for getByTestId('backup-status')\n    9 × locator resolved to <dl data-testid=\"backup-status\" class=\"grid grid-cols-[11rem_1fr] gap-y-1.5\">…</dl>\n      - unexpected value \"Last successful backup06 Nov 2026, 3:42 PMNext automatic backup07 Nov 2026, 3:42 PM or later, while PharmaPro is openRestore testedNot yet — press \"Test restore\" on the newest backupSecond copyOn the same disk as the main backups — NOT a second copyFolderC:\\Users\\OGDCL\\AppData\\Local\\Temp\\pharmapro-e2e-K3zKQe\\backups\"\n"
+        }
+      ]
+    },
+    {
+      "file": "m4b-portable-backup.spec.ts",
+      "line": 126,
+      "title": "a brand-new installation restores it from the first-run screen with the passphrase",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4b-scanner.spec.ts",
+      "line": 34,
+      "title": "Enter and Tab suffixes both add the scanned item; typed text keeps normal Tab navigation",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 321,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4b-scanner.spec.ts",
+      "line": 50,
+      "title": "unknown and malformed codes add nothing and say so",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 452,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m4b-scanner.spec.ts",
+      "line": 62,
+      "title": "rapid repeated scans of the same pack add quantity to one line, never duplicate lines",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 933,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m5-licensing.spec.ts",
+      "line": 122,
+      "title": "a new installation must be activated before set-up; a wrong key is refused clearly; the right key activates online",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5220,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m5-licensing.spec.ts",
+      "line": 188,
+      "title": "a suspension reaches the computer on its next check; records stay available",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5603,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m5-licensing.spec.ts",
+      "line": 234,
+      "title": "offline activation: request on the PC, signed file from the vendor, loaded without internet",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2411,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m6a-organization.spec.ts",
+      "line": 6,
+      "title": "Settings shows the organization, this computer’s branch, its main counter and your role",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2558,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "m6b-lan-counter.spec.ts",
+      "line": 38,
+      "title": "a second PC pairs with the main counter, opens a shift and sells through it",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 17513,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "messages-layout.spec.ts",
+      "line": 63,
+      "title": "messages stay in their slot at 1366x768",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 7193,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "messages-layout.spec.ts",
+      "line": 63,
+      "title": "messages stay in their slot at 1920x1080",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 7427,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "packaged-smoke.spec.ts",
+      "line": 14,
+      "title": "packaged build: installed-mode data location, development overrides ignored, schema migrated",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "password-change.spec.ts",
+      "line": 6,
+      "title": "the new password works after a change in My account",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2675,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "period-picker.spec.ts",
+      "line": 6,
+      "title": "custom single day and date range on Reports and Sales history",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 3801,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "quick-picks-fresh.spec.ts",
+      "line": 6,
+      "title": "quick picks follow the live catalogue; Recent sales and Low stock always render",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2014,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "review-ui.spec.ts",
+      "line": 28,
+      "title": "checkout layout and keys preserved at 1024x640",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5620,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "review-ui.spec.ts",
+      "line": 28,
+      "title": "checkout layout and keys preserved at 1366x768",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5748,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "review-ui.spec.ts",
+      "line": 28,
+      "title": "checkout layout and keys preserved at 1600x900",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5517,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "review-ui.spec.ts",
+      "line": 28,
+      "title": "checkout layout and keys preserved at 1920x1080",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5276,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "review-ui.spec.ts",
+      "line": 120,
+      "title": "large catalog: scan and search latency in the real app",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-density.spec.ts",
+      "line": 159,
+      "title": "density 1366x768",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-density.spec.ts",
+      "line": 159,
+      "title": "density 1920x1080",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2a.spec.ts",
+      "line": 37,
+      "title": "M2A screenshots 1024x640",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2a.spec.ts",
+      "line": 37,
+      "title": "M2A screenshots 1366x768",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2a.spec.ts",
+      "line": 37,
+      "title": "M2A screenshots 1600x900",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2a.spec.ts",
+      "line": 37,
+      "title": "M2A screenshots 1920x1080",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b1.spec.ts",
+      "line": 41,
+      "title": "M2B-1 screenshots 1024x640",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b1.spec.ts",
+      "line": 41,
+      "title": "M2B-1 screenshots 1366x768",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b1.spec.ts",
+      "line": 41,
+      "title": "M2B-1 screenshots 1600x900",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b1.spec.ts",
+      "line": 41,
+      "title": "M2B-1 screenshots 1920x1080",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b2.spec.ts",
+      "line": 41,
+      "title": "M2B-2 screenshots 1024x640",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b2.spec.ts",
+      "line": 41,
+      "title": "M2B-2 screenshots 1366x768",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b2.spec.ts",
+      "line": 41,
+      "title": "M2B-2 screenshots 1600x900",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots-m2b2.spec.ts",
+      "line": 41,
+      "title": "M2B-2 screenshots 1920x1080",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots.spec.ts",
+      "line": 45,
+      "title": "desktop screenshots 1024x640",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots.spec.ts",
+      "line": 45,
+      "title": "desktop screenshots 1366x768",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots.spec.ts",
+      "line": 45,
+      "title": "desktop screenshots 1366x705",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots.spec.ts",
+      "line": 45,
+      "title": "desktop screenshots 1600x900",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "screenshots.spec.ts",
+      "line": 45,
+      "title": "desktop screenshots 1920x1080",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "sign-in-recovery.spec.ts",
+      "line": 12,
+      "title": "administrator resets a forgotten password with the recovery phrase; username is remembered",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 5157,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "test-data-catalog.spec.ts",
+      "line": 9,
+      "title": "first-time setup preloads the DRAP catalogue, searchable at checkout with its price",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2420,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

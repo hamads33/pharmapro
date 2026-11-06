@@ -1,0 +1,171 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "owner-web-rerun.json",
+  "stats": {
+    "startTime": "2026-11-06T10:46:36.077Z",
+    "duration": 54285.517,
+    "expected": 12,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "dashboard.spec.ts",
+      "line": 5,
+      "title": "cloud unreachable: honest message, no invented figures",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 259,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "dashboard.spec.ts",
+      "line": 15,
+      "title": "signed out: the sign-in page is shown; reports are not reachable",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 197,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 111,
+      "title": "wrong password is refused; the owner signs in and sees real figures with data health",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 708,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 130,
+      "title": "sales: search, pagination and the receipt detail",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1184,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 166,
+      "title": "an invalid custom date range cannot be applied",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 540,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 187,
+      "title": "inventory: sellable vs not sellable, expiry, product detail and movements",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1402,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 222,
+      "title": "purchases, returns and returned stock; keyboard opens rows",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1181,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 256,
+      "title": "every screen fits phones, tablets and desktops without horizontal scrolling",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 2324,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 294,
+      "title": "stale and inconsistent cloud data are flagged on every page",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 760,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 340,
+      "title": "two-step verification: set up with an authenticator, then sign-in needs a code",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 1301,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 420,
+      "title": "signing out ends the session",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 551,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 442,
+      "title": "Q-70: when two-step verification is required, a new owner can only enrol, then continue",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 963,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "source_commit": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "date": "2026-11-06",
+  "host": "Windows 11 Pro 10.0.26200 x64",
+  "node": "24.19.0",
+  "pnpm": "10.28.0",
+  "vitest": "3.2.7",
+  "playwright": "1.56.1",
+  "electron_runtime_version_file": "41.10.7",
+  "postgres": "postgres:16-alpine, isolated local Docker, loopback:55436",
+  "physical_acceptance": "not run",
+  "production_approved": false,
+  "android_branch_commit": "3bb3282",
+  "android_historical_ci_lookup": "GitHub connector jobs for 41387980263 returned HTTP 404; not proof of CI failure",
+  "postgres_version": "16.15",
+  "google_chrome": "156.0.8078.80",
+  "local_fixture_lifecycle": "Dedicated audit container stopped after tests; retained for reproducibility. Unrelated containers/data not modified by audit commands."
+}

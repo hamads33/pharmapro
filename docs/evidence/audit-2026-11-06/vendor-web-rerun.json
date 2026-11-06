@@ -1,0 +1,93 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "vendor-web-rerun.json",
+  "stats": {
+    "startTime": "2026-11-06T10:47:32.132Z",
+    "duration": 11817.211,
+    "expected": 2,
+    "skipped": 3,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 2,
+      "title": "responsive branding and visible logout; a network failure never pretends the session ended",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 691,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "admin-shell.spec.ts",
+      "line": 105,
+      "title": "impersonation is prominently identified and returns to the original account",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration": 519,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 125,
+      "title": "a vendor admin enrols two-step verification, creates a customer, issues a licence and sees the activation",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 5326,
+          "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('Password saved')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 5000ms\n  - waiting for getByText('Password saved')\n"
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 205,
+      "title": "offline activation: a request text becomes a signed licence file for that computer only",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 268,
+      "title": "support staff are read-only: they can add notes but cannot issue or change licences",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "vendor.spec.ts",
+      "line": 291,
+      "title": "a super admin manages staff and sees every deployment; an auditor can only read",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

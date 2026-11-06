@@ -1,0 +1,2098 @@
+[
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 13,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 17,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 17,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 21,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 21,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 25,
+    "legacy": "W-64",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 25,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 28,
+    "legacy": "W-64",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 28,
+    "legacy": "W-65",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 104,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 266,
+    "legacy": "W-21",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 266,
+    "legacy": "W-24",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 266,
+    "legacy": "W-39",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 266,
+    "legacy": "W-47",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 268,
+    "legacy": "W-01",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 268,
+    "legacy": "W-09",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 268,
+    "legacy": "W-32",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 268,
+    "legacy": "W-38",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 269,
+    "legacy": "W-15",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 269,
+    "legacy": "W-20",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 269,
+    "legacy": "W-35",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 270,
+    "legacy": "W-48",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 270,
+    "legacy": "W-50",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 271,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 271,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 273,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 273,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 274,
+    "legacy": "W-64",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 274,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 282,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "IMPLEMENTATION_STATUS.md",
+    "line": 282,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 9,
+    "legacy": "W-08",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 9,
+    "legacy": "W-09",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 10,
+    "legacy": "W-10",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 11,
+    "legacy": "W-11",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 13,
+    "legacy": "W-05",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 14,
+    "legacy": "W-05",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ACCEPTANCE_DRY_RUN_2026-11-03.md",
+    "line": 16,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 42,
+    "legacy": "W-02",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 42,
+    "legacy": "W-06",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 42,
+    "legacy": "W-07",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 42,
+    "legacy": "W-32",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 60,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 131,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 181,
+    "legacy": "W-23",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/ARCHITECTURE.md",
+    "line": 181,
+    "legacy": "W-45",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/BACKUP_ENCRYPTION.md",
+    "line": 25,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/BACKUP_ENCRYPTION.md",
+    "line": 25,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/BACKUP_ENCRYPTION.md",
+    "line": 72,
+    "legacy": "W-61",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/BACKUP_ENCRYPTION.md",
+    "line": 72,
+    "legacy": "W-66",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 28,
+    "legacy": "W-07",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 30,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 32,
+    "legacy": "W-10",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 57,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 97,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 127,
+    "legacy": "W-64",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 127,
+    "legacy": "W-65",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 128,
+    "legacy": "W-01",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 128,
+    "legacy": "W-09",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 131,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 131,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 132,
+    "legacy": "W-66",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 132,
+    "legacy": "W-69",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 133,
+    "legacy": "W-71",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 134,
+    "legacy": "W-72",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 135,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/FINAL_RELEASE_GATE.md",
+    "line": 135,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 26,
+    "legacy": "W-07",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 68,
+    "legacy": "W-30",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 90,
+    "legacy": "W-01",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 90,
+    "legacy": "W-20",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 92,
+    "legacy": "W-21",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 92,
+    "legacy": "W-25",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M1_RELEASE_REVIEW.md",
+    "line": 93,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 96,
+    "legacy": "W-36",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 126,
+    "legacy": "W-32",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 126,
+    "legacy": "W-38",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 127,
+    "legacy": "W-19",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 127,
+    "legacy": "W-35",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 129,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 129,
+    "legacy": "W-33",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 138,
+    "legacy": "W-01",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 138,
+    "legacy": "W-09",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 138,
+    "legacy": "W-07",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 138,
+    "legacy": "W-08",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 139,
+    "legacy": "W-13",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 139,
+    "legacy": "W-33",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 140,
+    "legacy": "W-14",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 140,
+    "legacy": "W-20",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 140,
+    "legacy": "W-35",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 141,
+    "legacy": "W-32",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 141,
+    "legacy": "W-34",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 141,
+    "legacy": "W-36",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 141,
+    "legacy": "W-38",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 142,
+    "legacy": "W-21",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2A_RELEASE_REVIEW.md",
+    "line": 142,
+    "legacy": "W-25",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 18,
+    "legacy": "W-21",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 18,
+    "legacy": "W-47",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 120,
+    "legacy": "W-40",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 136,
+    "legacy": "W-21",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 137,
+    "legacy": "W-24",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 137,
+    "legacy": "W-39",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 138,
+    "legacy": "W-41",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 139,
+    "legacy": "W-23",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 139,
+    "legacy": "W-45",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 140,
+    "legacy": "W-40",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 141,
+    "legacy": "W-47",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 142,
+    "legacy": "W-43",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 142,
+    "legacy": "W-44",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 143,
+    "legacy": "W-15",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 143,
+    "legacy": "W-20",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B1_RELEASE_REVIEW.md",
+    "line": 143,
+    "legacy": "W-35",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 14,
+    "legacy": "W-48",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 14,
+    "legacy": "W-50",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 15,
+    "legacy": "W-48",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 15,
+    "legacy": "W-50",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 96,
+    "legacy": "W-48",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 96,
+    "legacy": "W-49",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M2B2_RELEASE_REVIEW.md",
+    "line": 96,
+    "legacy": "W-50",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 17,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 17,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 61,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 108,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 108,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 118,
+    "legacy": "W-51",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 119,
+    "legacy": "W-52",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 120,
+    "legacy": "W-53",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 121,
+    "legacy": "W-54",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 121,
+    "legacy": "W-55",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M3A_RELEASE_REVIEW.md",
+    "line": 121,
+    "legacy": "W-56",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 19,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 19,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 20,
+    "legacy": "W-60",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 20,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 32,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 76,
+    "legacy": "W-58",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 93,
+    "legacy": "W-57",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 93,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 97,
+    "legacy": "W-01",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4A_RELEASE_REVIEW.md",
+    "line": 97,
+    "legacy": "W-63",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4B_WINDOWS_HARDWARE_REVIEW.md",
+    "line": 39,
+    "legacy": "W-64",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M4B_WINDOWS_HARDWARE_REVIEW.md",
+    "line": 39,
+    "legacy": "W-69",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M5_ENFORCEMENT_READINESS.md",
+    "line": 44,
+    "legacy": "W-73",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M5_ENFORCEMENT_READINESS.md",
+    "line": 44,
+    "legacy": "W-80",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 47,
+    "legacy": "W-73",
+    "canonical": "WIN-096",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-096"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 47,
+    "legacy": "W-80",
+    "canonical": "WIN-103",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-103"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 62,
+    "legacy": "W-73",
+    "canonical": "WIN-096",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-096"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 63,
+    "legacy": "W-74",
+    "canonical": "WIN-097",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-097"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 64,
+    "legacy": "W-75",
+    "canonical": "WIN-098",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-098"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 65,
+    "legacy": "W-76",
+    "canonical": "WIN-099",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-099"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 66,
+    "legacy": "W-77",
+    "canonical": "WIN-100",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-100"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 67,
+    "legacy": "W-78",
+    "canonical": "WIN-101",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-101"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 68,
+    "legacy": "W-79",
+    "canonical": "WIN-102",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-102"]
+  },
+  {
+    "source": "docs/M5_RELEASE_REVIEW.md",
+    "line": 69,
+    "legacy": "W-80",
+    "canonical": "WIN-103",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-103"]
+  },
+  {
+    "source": "docs/PILOT_CHECKLIST.md",
+    "line": 36,
+    "legacy": "W-68",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/PRINTER_SETUP.md",
+    "line": 34,
+    "legacy": "W-41",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/PRINTER_SETUP.md",
+    "line": 98,
+    "legacy": "W-48",
+    "canonical": null,
+    "resolution": "Context-qualified legacy reference; consult source checklist, not bare W ID. Ranges retain their original context.",
+    "canonical_ids": []
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 18,
+    "legacy": "W-01",
+    "canonical": "WIN-081",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-081"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 19,
+    "legacy": "W-02",
+    "canonical": "WIN-082",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-082"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 20,
+    "legacy": "W-03",
+    "canonical": "WIN-083",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-083"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 21,
+    "legacy": "W-04",
+    "canonical": "WIN-084",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-084"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 22,
+    "legacy": "W-05",
+    "canonical": "WIN-085",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-085"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 23,
+    "legacy": "W-06",
+    "canonical": "WIN-086",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-086"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 24,
+    "legacy": "W-07",
+    "canonical": "WIN-087",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-087"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 25,
+    "legacy": "W-08",
+    "canonical": "WIN-088",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-088"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 26,
+    "legacy": "W-09",
+    "canonical": "WIN-089",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-089"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 27,
+    "legacy": "W-10",
+    "canonical": "WIN-090",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-090"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 28,
+    "legacy": "W-11",
+    "canonical": "WIN-091",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-091"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 29,
+    "legacy": "W-12",
+    "canonical": "WIN-092",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-092"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 30,
+    "legacy": "W-13",
+    "canonical": "WIN-093",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-093"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 31,
+    "legacy": "W-14",
+    "canonical": "WIN-094",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-094"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 32,
+    "legacy": "W-15",
+    "canonical": "WIN-095",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-095"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 36,
+    "legacy": "W-13",
+    "canonical": "WIN-093",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-093"]
+  },
+  {
+    "source": "docs/WINDOWS_ACCEPTANCE_CHECKLIST.md",
+    "line": 36,
+    "legacy": "W-05",
+    "canonical": "WIN-085",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-085"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 19,
+    "legacy": "W-01",
+    "canonical": "WIN-001",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-001"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 20,
+    "legacy": "W-02",
+    "canonical": "WIN-002",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-002"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 21,
+    "legacy": "W-03",
+    "canonical": "WIN-003",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-003"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 22,
+    "legacy": "W-04",
+    "canonical": "WIN-004",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-004"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 23,
+    "legacy": "W-05",
+    "canonical": "WIN-005",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-005"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 24,
+    "legacy": "W-06",
+    "canonical": "WIN-006",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-006"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 25,
+    "legacy": "W-07",
+    "canonical": "WIN-007",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-007"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 26,
+    "legacy": "W-08",
+    "canonical": "WIN-008",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-008"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 27,
+    "legacy": "W-09",
+    "canonical": "WIN-009",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-009"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 33,
+    "legacy": "W-10",
+    "canonical": "WIN-010",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-010"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 34,
+    "legacy": "W-11",
+    "canonical": "WIN-011",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-011"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 35,
+    "legacy": "W-12",
+    "canonical": "WIN-012",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-012"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 36,
+    "legacy": "W-13",
+    "canonical": "WIN-013",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-013"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 37,
+    "legacy": "W-14",
+    "canonical": "WIN-014",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-014"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 45,
+    "legacy": "W-15",
+    "canonical": "WIN-015",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-015"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 46,
+    "legacy": "W-16",
+    "canonical": "WIN-016",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-016"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 47,
+    "legacy": "W-17",
+    "canonical": "WIN-017",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-017"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 48,
+    "legacy": "W-18",
+    "canonical": "WIN-018",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-018"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 49,
+    "legacy": "W-19",
+    "canonical": "WIN-019",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-019"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 49,
+    "legacy": "W-35",
+    "canonical": "WIN-044",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-044"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 50,
+    "legacy": "W-20",
+    "canonical": "WIN-020",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-020"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 56,
+    "legacy": "W-43",
+    "canonical": "WIN-030",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-030"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 56,
+    "legacy": "W-44",
+    "canonical": "WIN-031",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-031"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 60,
+    "legacy": "W-21",
+    "canonical": "WIN-021",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-021"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 61,
+    "legacy": "W-22",
+    "canonical": "WIN-022",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-022"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 62,
+    "legacy": "W-23",
+    "canonical": "WIN-023",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-023"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 63,
+    "legacy": "W-24",
+    "canonical": "WIN-024",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-024"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 64,
+    "legacy": "W-25",
+    "canonical": "WIN-025",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-025"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 65,
+    "legacy": "W-39",
+    "canonical": "WIN-026",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-026"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 66,
+    "legacy": "W-40",
+    "canonical": "WIN-027",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-027"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 67,
+    "legacy": "W-41",
+    "canonical": "WIN-028",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-028"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 68,
+    "legacy": "W-42",
+    "canonical": "WIN-029",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-029"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 69,
+    "legacy": "W-43",
+    "canonical": "WIN-030",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-030"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 70,
+    "legacy": "W-44",
+    "canonical": "WIN-031",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-031"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 71,
+    "legacy": "W-45",
+    "canonical": "WIN-032",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-032"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 72,
+    "legacy": "W-46",
+    "canonical": "WIN-033",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-033"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 73,
+    "legacy": "W-47",
+    "canonical": "WIN-034",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-034"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 79,
+    "legacy": "W-26",
+    "canonical": "WIN-035",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-035"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 80,
+    "legacy": "W-27",
+    "canonical": "WIN-036",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-036"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 81,
+    "legacy": "W-28",
+    "canonical": "WIN-037",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-037"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 82,
+    "legacy": "W-29",
+    "canonical": "WIN-038",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-038"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 83,
+    "legacy": "W-30",
+    "canonical": "WIN-039",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-039"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 84,
+    "legacy": "W-31",
+    "canonical": "WIN-040",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-040"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 90,
+    "legacy": "W-32",
+    "canonical": "WIN-041",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-041"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 91,
+    "legacy": "W-33",
+    "canonical": "WIN-042",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-042"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 92,
+    "legacy": "W-34",
+    "canonical": "WIN-043",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-043"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 93,
+    "legacy": "W-35",
+    "canonical": "WIN-044",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-044"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 94,
+    "legacy": "W-36",
+    "canonical": "WIN-045",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-045"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 95,
+    "legacy": "W-37",
+    "canonical": "WIN-046",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-046"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 96,
+    "legacy": "W-38",
+    "canonical": "WIN-047",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-047"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 100,
+    "legacy": "W-49",
+    "canonical": "WIN-049",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-049"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 104,
+    "legacy": "W-48",
+    "canonical": "WIN-048",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-048"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 105,
+    "legacy": "W-49",
+    "canonical": "WIN-049",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-049"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 106,
+    "legacy": "W-50",
+    "canonical": "WIN-050",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-050"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 110,
+    "legacy": "W-53",
+    "canonical": "WIN-053",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-053"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 114,
+    "legacy": "W-51",
+    "canonical": "WIN-051",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-051"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 115,
+    "legacy": "W-52",
+    "canonical": "WIN-052",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-052"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 116,
+    "legacy": "W-53",
+    "canonical": "WIN-053",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-053"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 117,
+    "legacy": "W-54",
+    "canonical": "WIN-054",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-054"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 118,
+    "legacy": "W-55",
+    "canonical": "WIN-055",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-055"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 119,
+    "legacy": "W-56",
+    "canonical": "WIN-056",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-056"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 123,
+    "legacy": "W-60",
+    "canonical": "WIN-060",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-060"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 123,
+    "legacy": "W-63",
+    "canonical": "WIN-063",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-063"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 127,
+    "legacy": "W-57",
+    "canonical": "WIN-057",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-057"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 128,
+    "legacy": "W-58",
+    "canonical": "WIN-058",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-058"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 129,
+    "legacy": "W-59",
+    "canonical": "WIN-059",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-059"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 129,
+    "legacy": "W-66",
+    "canonical": "WIN-066",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-066"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 130,
+    "legacy": "W-60",
+    "canonical": "WIN-060",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-060"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 131,
+    "legacy": "W-61",
+    "canonical": "WIN-061",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-061"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 132,
+    "legacy": "W-62",
+    "canonical": "WIN-062",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-062"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 133,
+    "legacy": "W-63",
+    "canonical": "WIN-063",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-063"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 143,
+    "legacy": "W-64",
+    "canonical": "WIN-064",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-064"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 144,
+    "legacy": "W-65",
+    "canonical": "WIN-065",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-065"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 145,
+    "legacy": "W-66",
+    "canonical": "WIN-066",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-066"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 146,
+    "legacy": "W-67",
+    "canonical": "WIN-067",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-067"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 147,
+    "legacy": "W-68",
+    "canonical": "WIN-068",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-068"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 148,
+    "legacy": "W-69",
+    "canonical": "WIN-069",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-069"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 149,
+    "legacy": "W-70",
+    "canonical": "WIN-070",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-070"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 150,
+    "legacy": "W-71",
+    "canonical": "WIN-071",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-071"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 151,
+    "legacy": "W-72",
+    "canonical": "WIN-072",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-072"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 159,
+    "legacy": "W-73",
+    "canonical": "WIN-073",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-073"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 160,
+    "legacy": "W-74",
+    "canonical": "WIN-074",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-074"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 161,
+    "legacy": "W-75",
+    "canonical": "WIN-075",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-075"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 162,
+    "legacy": "W-76",
+    "canonical": "WIN-076",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-076"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 163,
+    "legacy": "W-77",
+    "canonical": "WIN-077",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-077"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 164,
+    "legacy": "W-78",
+    "canonical": "WIN-078",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-078"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 165,
+    "legacy": "W-79",
+    "canonical": "WIN-079",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-079"]
+  },
+  {
+    "source": "docs/WINDOWS_VERIFICATION.md",
+    "line": 166,
+    "legacy": "W-80",
+    "canonical": "WIN-080",
+    "resolution": "Exact source-table alias",
+    "canonical_ids": ["WIN-080"]
+  }
+]

@@ -1,3 +1,5 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](../IMPLEMENTATION_STATUS.md), [audit evidence](../DOCUMENTATION_AUDIT_REPORT.md), [decisions](../DECISION_REGISTER.md), and [release gate](../FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](../MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
 # Runbook: PostgreSQL + API deployment (M4C staging, later production)
 
 **Status: NOT EXECUTED on any real server.** Every script below was tested only on a local disposable PostgreSQL 16 and nginx 1.24 in the development container.

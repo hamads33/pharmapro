@@ -1,0 +1,171 @@
+{
+  "baseline": "b47d07df5b87105f0fb937d64956ade8cc9ca249",
+  "run": "owner-web-e2e.json",
+  "stats": {
+    "startTime": "2026-11-06T10:44:53.201Z",
+    "duration": 41854.562,
+    "expected": 0,
+    "skipped": 9,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "global_errors": [],
+  "tests": [
+    {
+      "file": "dashboard.spec.ts",
+      "line": 5,
+      "title": "cloud unreachable: honest message, no invented figures",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 2,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "dashboard.spec.ts",
+      "line": 15,
+      "title": "signed out: the sign-in page is shown; reports are not reachable",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 3,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 111,
+      "title": "wrong password is refused; the owner signs in and sees real figures with data health",
+      "status": "unexpected",
+      "results": [
+        {
+          "status": "failed",
+          "duration": 1,
+          "error": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\OGDCL\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1194\\chrome-win\\headless_shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     pnpm exec playwright install                                        ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝"
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 130,
+      "title": "sales: search, pagination and the receipt detail",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 166,
+      "title": "an invalid custom date range cannot be applied",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 187,
+      "title": "inventory: sellable vs not sellable, expiry, product detail and movements",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 222,
+      "title": "purchases, returns and returned stock; keyboard opens rows",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 256,
+      "title": "every screen fits phones, tablets and desktops without horizontal scrolling",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 294,
+      "title": "stale and inconsistent cloud data are flagged on every page",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 340,
+      "title": "two-step verification: set up with an authenticator, then sign-in needs a code",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 420,
+      "title": "signing out ends the session",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    },
+    {
+      "file": "owner.spec.ts",
+      "line": 442,
+      "title": "Q-70: when two-step verification is required, a new owner can only enrol, then continue",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "duration": 0,
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

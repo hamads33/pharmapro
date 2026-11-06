@@ -1,3 +1,7 @@
+> **Audit reconciliation — 2026-11-06:** This document retains its original milestone/design/runbook context and historical results. Current implementation/readiness claims are superseded by [authoritative status](IMPLEMENTATION_STATUS.md), [audit evidence](DOCUMENTATION_AUDIT_REPORT.md), [decisions](DECISION_REGISTER.md), and [release gate](FINAL_RELEASE_GATE.md). Legacy W IDs must be qualified by this document or their defining checklist; use the [master acceptance register](MASTER_ACCEPTANCE_REGISTER.md) for new evidence. Historical “not built”, “not run”, approvals and counts below are not fresh audit results.
+
+> Current correction: customer records/khata now exist locally, and LAN multi-counter is implemented; multi-branch synchronization/consolidation is not. Competitor feature/price and legal applicability claims below were not revalidated in this audit and do not establish mandatory requirements. See FEATURE_GAP_REVIEW.md for reconciled scope.
+
 # Pakistani pharmacy POS systems: what they have that PharmaPro does not
 
 Research date: 2 November 2026.

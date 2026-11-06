@@ -1,0 +1,605 @@
+{
+  "Q-73": [
+    ["IMPLEMENTATION_STATUS.md", 3],
+    ["IMPLEMENTATION_STATUS.md", 204],
+    ["README.md", 5],
+    ["apps/license-server/src/licensing/service.ts", 45],
+    ["docs/FINAL_RELEASE_GATE.md", 73],
+    ["docs/LICENSE_RECOVERY.md", 26],
+    ["docs/M5_ENFORCEMENT_READINESS.md", 13],
+    ["docs/M5_ENFORCEMENT_READINESS.md", 73],
+    ["docs/M5_RELEASE_REVIEW.md", 44],
+    ["docs/M5_RELEASE_REVIEW.md", 44],
+    ["docs/M5_RELEASE_REVIEW.md", 76]
+  ],
+  "Q-82": [
+    ["IMPLEMENTATION_STATUS.md", 3],
+    ["IMPLEMENTATION_STATUS.md", 204],
+    ["docs/M5_ENFORCEMENT_READINESS.md", 13],
+    ["docs/M5_ENFORCEMENT_READINESS.md", 73],
+    ["docs/M5_RELEASE_REVIEW.md", 44],
+    ["docs/M5_RELEASE_REVIEW.md", 44],
+    ["docs/M5_RELEASE_REVIEW.md", 73]
+  ],
+  "Q-49": [
+    ["IMPLEMENTATION_STATUS.md", 17],
+    ["IMPLEMENTATION_STATUS.md", 20],
+    ["IMPLEMENTATION_STATUS.md", 209],
+    ["IMPLEMENTATION_STATUS.md", 282],
+    ["apps/desktop/electron/main/services/readiness.ts", 231],
+    ["apps/desktop/electron/main/services/readiness.ts", 331],
+    ["docs/DISASTER_RECOVERY.md", 142],
+    ["docs/M3A_RELEASE_REVIEW.md", 17],
+    ["docs/M3B_RELEASE_REVIEW.md", 19],
+    ["docs/M3B_RELEASE_REVIEW.md", 112],
+    ["docs/M4A_RELEASE_REVIEW.md", 100]
+  ],
+  "Q-57": [
+    ["IMPLEMENTATION_STATUS.md", 17],
+    ["IMPLEMENTATION_STATUS.md", 20],
+    ["IMPLEMENTATION_STATUS.md", 209],
+    ["IMPLEMENTATION_STATUS.md", 282],
+    ["apps/desktop/electron/main/services/readiness.ts", 339],
+    ["docs/DISASTER_RECOVERY.md", 18],
+    ["docs/DISASTER_RECOVERY.md", 140],
+    ["docs/M3A_RELEASE_REVIEW.md", 17],
+    ["docs/M3A_RELEASE_REVIEW.md", 114],
+    ["docs/M3B_RELEASE_REVIEW.md", 19],
+    ["docs/M3B_RELEASE_REVIEW.md", 113],
+    ["docs/M4A_RELEASE_REVIEW.md", 23],
+    ["docs/M4A_RELEASE_REVIEW.md", 101]
+  ],
+  "Q-50": [
+    ["IMPLEMENTATION_STATUS.md", 17],
+    ["IMPLEMENTATION_STATUS.md", 20],
+    ["IMPLEMENTATION_STATUS.md", 131],
+    ["IMPLEMENTATION_STATUS.md", 282],
+    ["apps/admin-web/src/pages/Sales.tsx", 399],
+    ["apps/api/src/config.ts", 47],
+    ["apps/api/src/owner/owner.test.ts", 415],
+    ["apps/api/src/owner/reports.ts", 426],
+    ["apps/api/src/routes/owner.ts", 361],
+    ["docs/DISASTER_RECOVERY.md", 142],
+    ["docs/M3A_RELEASE_REVIEW.md", 17],
+    ["docs/M3A_RELEASE_REVIEW.md", 62],
+    ["docs/M3A_RELEASE_REVIEW.md", 114],
+    ["docs/M3B_RELEASE_REVIEW.md", 19],
+    ["docs/M3B_RELEASE_REVIEW.md", 32],
+    ["docs/M3B_RELEASE_REVIEW.md", 113],
+    ["docs/M3B_RELEASE_REVIEW.md", 124],
+    ["docs/M4A_RELEASE_REVIEW.md", 103],
+    ["docs/SYNC_DEPLOYMENT.md", 80],
+    ["packages/contracts/src/sync.ts", 478]
+  ],
+  "Q-59": [
+    ["IMPLEMENTATION_STATUS.md", 20],
+    ["IMPLEMENTATION_STATUS.md", 208],
+    ["docs/M3B_RELEASE_REVIEW.md", 19],
+    ["docs/M3B_RELEASE_REVIEW.md", 112],
+    ["docs/M4A_RELEASE_REVIEW.md", 100]
+  ],
+  "Q-61": [
+    ["IMPLEMENTATION_STATUS.md", 20],
+    ["IMPLEMENTATION_STATUS.md", 208],
+    ["docs/M3B_RELEASE_REVIEW.md", 115],
+    ["docs/M3B_RELEASE_REVIEW.md", 125]
+  ],
+  "Q-67": [
+    ["IMPLEMENTATION_STATUS.md", 22],
+    ["IMPLEMENTATION_STATUS.md", 106],
+    ["IMPLEMENTATION_STATUS.md", 206],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 839],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 892],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 971],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 1044],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 1120],
+    ["apps/desktop/electron/main/services/cloud/engine.ts", 451],
+    ["apps/desktop/electron/main/services/cloud/engine.ts", 793],
+    ["database/sqlite/migrations/0009_journal_archive.sql", 1],
+    ["docs/ARCHITECTURE.md", 262],
+    ["docs/DISASTER_RECOVERY.md", 104],
+    ["docs/FINAL_RELEASE_GATE.md", 63],
+    ["docs/M4A_RELEASE_REVIEW.md", 22],
+    ["docs/M4A_RELEASE_REVIEW.md", 51],
+    ["docs/M4A_RELEASE_REVIEW.md", 104],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 22],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 35],
+    ["docs/M6A_MIGRATION_REPORT.md", 60],
+    ["docs/SYNC_DEPLOYMENT.md", 27],
+    ["docs/SYNC_DEPLOYMENT.md", 64]
+  ],
+  "Q-70": [
+    ["IMPLEMENTATION_STATUS.md", 23],
+    ["IMPLEMENTATION_STATUS.md", 105],
+    ["IMPLEMENTATION_STATUS.md", 231],
+    ["apps/admin-web/src/App.tsx", 118],
+    ["apps/admin-web/tests/owner.spec.ts", 307],
+    ["apps/api/src/config.ts", 38],
+    ["apps/api/src/owner/mfa.test.ts", 357],
+    ["apps/api/src/routes/owner.ts", 62],
+    ["docs/ARCHITECTURE.md", 303],
+    ["docs/FINAL_RELEASE_GATE.md", 60],
+    ["docs/M4A_RELEASE_REVIEW.md", 24],
+    ["docs/M4A_RELEASE_REVIEW.md", 103],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 20],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 36],
+    ["docs/SYNC_DEPLOYMENT.md", 22]
+  ],
+  "Q-71": [
+    ["IMPLEMENTATION_STATUS.md", 24],
+    ["docs/FINAL_RELEASE_GATE.md", 77],
+    ["docs/M4A_RELEASE_REVIEW.md", 26],
+    ["docs/M4A_RELEASE_REVIEW.md", 105]
+  ],
+  "Q-69": [
+    ["IMPLEMENTATION_STATUS.md", 25],
+    ["apps/desktop/electron/main/services/backup/backup-service.ts", 581],
+    ["apps/desktop/electron/main/services/backup/backup-service.ts", 680],
+    ["apps/desktop/electron/main/services/backup/portable-crypto.ts", 2],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 29],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 124],
+    ["apps/desktop/src/features/settings/BackupSections.tsx", 520],
+    ["apps/desktop/tests/e2e/m4b-portable-backup.spec.ts", 10],
+    ["database/sqlite/migrations/0008_backup_encryption.sql", 1],
+    ["docs/ARCHITECTURE.md", 261],
+    ["docs/BACKUP_ENCRYPTION.md", 1],
+    ["docs/BACKUP_ENCRYPTION.md", 77],
+    ["docs/DISASTER_RECOVERY.md", 114],
+    ["docs/FINAL_RELEASE_GATE.md", 59],
+    ["docs/FINAL_RELEASE_GATE.md", 165],
+    ["docs/M4A_RELEASE_REVIEW.md", 32],
+    ["docs/M4A_RELEASE_REVIEW.md", 103],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 18],
+    ["docs/M6_ARCHITECTURE_AUDIT.md", 60],
+    ["docs/PILOT_CHECKLIST.md", 9],
+    ["packages/contracts/src/backup.ts", 117]
+  ],
+  "Q-68": [
+    ["IMPLEMENTATION_STATUS.md", 25],
+    ["apps/desktop/electron/main/services/backup/backup-service.ts", 581],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 29],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 362],
+    ["apps/desktop/tests/e2e/m4b-portable-backup.spec.ts", 10],
+    ["database/sqlite/migrations/0008_backup_encryption.sql", 1],
+    ["docs/ARCHITECTURE.md", 261],
+    ["docs/BACKUP_ENCRYPTION.md", 1],
+    ["docs/BACKUP_ENCRYPTION.md", 36],
+    ["docs/BACKUP_ENCRYPTION.md", 68],
+    ["docs/BACKUP_ENCRYPTION.md", 77],
+    ["docs/FINAL_RELEASE_GATE.md", 58],
+    ["docs/FINAL_RELEASE_GATE.md", 165],
+    ["docs/M4A_RELEASE_REVIEW.md", 19],
+    ["docs/M4A_RELEASE_REVIEW.md", 103],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 19],
+    ["docs/PILOT_CHECKLIST.md", 8],
+    ["packages/contracts/src/backup.ts", 119]
+  ],
+  "Q-66": [
+    ["IMPLEMENTATION_STATUS.md", 26],
+    ["IMPLEMENTATION_STATUS.md", 26],
+    ["IMPLEMENTATION_STATUS.md", 106],
+    ["IMPLEMENTATION_STATUS.md", 206],
+    ["apps/api/src/sync/verify.ts", 169],
+    ["apps/desktop/electron/main/review/cloud-sync.review.test.ts", 716],
+    ["docs/ARCHITECTURE.md", 307],
+    ["docs/DISASTER_RECOVERY.md", 70],
+    ["docs/DISASTER_RECOVERY.md", 72],
+    ["docs/FINAL_RELEASE_GATE.md", 62],
+    ["docs/M4A_RELEASE_REVIEW.md", 104],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 21],
+    ["docs/M4B_WINDOWS_HARDWARE_REVIEW.md", 35],
+    ["docs/SYNC_DEPLOYMENT.md", 75],
+    ["scripts/recovery/compare-backup.ts", 4],
+    ["scripts/recovery/compare-backup.ts", 53]
+  ],
+  "Q-87": [
+    ["IMPLEMENTATION_STATUS.md", 64],
+    ["apps/desktop/electron/main/services/auth.ts", 255],
+    ["apps/desktop/electron/main/services/shifts.test.ts", 9],
+    ["apps/desktop/electron/main/services/shifts.ts", 13],
+    ["apps/desktop/src/features/lan/LanPanels.tsx", 243],
+    ["database/sqlite/migrations/0011_branch_engine.sql", 11],
+    ["database/sqlite/migrations/0011_branch_engine.sql", 125],
+    ["docs/M6B_REPORT.md", 9],
+    ["docs/M6B_REPORT.md", 10],
+    ["packages/contracts/src/shifts.ts", 4]
+  ],
+  "Q-62": [
+    ["IMPLEMENTATION_STATUS.md", 131],
+    ["IMPLEMENTATION_STATUS.md", 208],
+    ["apps/admin-web/src/pages/Sales.tsx", 399],
+    ["docs/M3B_RELEASE_REVIEW.md", 32],
+    ["docs/M3B_RELEASE_REVIEW.md", 124]
+  ],
+  "Q-43": [
+    ["IMPLEMENTATION_STATUS.md", 154],
+    ["IMPLEMENTATION_STATUS.md", 210]
+  ],
+  "Q-38": [
+    ["IMPLEMENTATION_STATUS.md", 155],
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["apps/desktop/electron/main/services/returns.test.ts", 923],
+    ["apps/desktop/electron/main/services/returns.test.ts", 938],
+    ["apps/desktop/electron/main/services/returns.ts", 68],
+    ["docs/ARCHITECTURE.md", 188],
+    ["docs/M2B2_RELEASE_REVIEW.md", 47],
+    ["docs/M2B2_RELEASE_REVIEW.md", 47],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-19": [
+    ["IMPLEMENTATION_STATUS.md", 184],
+    ["database/sqlite/migrations/0003_sales.sql", 80],
+    ["docs/ARCHITECTURE.md", 126],
+    ["docs/M2A_RELEASE_REVIEW.md", 17],
+    ["docs/M2A_RELEASE_REVIEW.md", 132],
+    ["docs/M6_ARCHITECTURE_AUDIT.md", 27]
+  ],
+  "Q-72": [
+    ["IMPLEMENTATION_STATUS.md", 207],
+    ["apps/desktop/electron/main/services/backup/backup-service.ts", 396],
+    ["apps/desktop/electron/main/services/backup/backup-service.ts", 581],
+    ["apps/desktop/electron/main/services/backup/backup.test.ts", 287],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 405],
+    ["apps/desktop/electron/main/services/backup/portable.test.ts", 570],
+    ["docs/ARCHITECTURE.md", 261],
+    ["docs/BACKUP_ENCRYPTION.md", 8],
+    ["docs/BACKUP_ENCRYPTION.md", 38],
+    ["docs/BACKUP_ENCRYPTION.md", 76],
+    ["docs/DISASTER_RECOVERY.md", 44],
+    ["docs/DISASTER_RECOVERY.md", 44],
+    ["docs/FINAL_RELEASE_GATE.md", 58],
+    ["docs/FINAL_RELEASE_GATE.md", 99],
+    ["docs/FINAL_RELEASE_GATE.md", 165],
+    ["docs/M6_ARCHITECTURE_AUDIT.md", 60],
+    ["docs/M6_DEPLOYMENT_OPTION_A.md", 81],
+    ["docs/PILOT_CHECKLIST.md", 35],
+    ["docs/WINDOWS_VERIFICATION.md", 129],
+    ["docs/WINDOWS_VERIFICATION.md", 151],
+    ["packages/contracts/src/backup.ts", 125]
+  ],
+  "Q-60": [
+    ["IMPLEMENTATION_STATUS.md", 208],
+    ["docs/M3B_RELEASE_REVIEW.md", 114],
+    ["docs/M3B_RELEASE_REVIEW.md", 125],
+    ["docs/SYNC_DEPLOYMENT.md", 34]
+  ],
+  "Q-63": [
+    ["IMPLEMENTATION_STATUS.md", 208],
+    ["docs/M3B_RELEASE_REVIEW.md", 127]
+  ],
+  "Q-55": [
+    ["IMPLEMENTATION_STATUS.md", 209],
+    ["docs/M3A_RELEASE_REVIEW.md", 109]
+  ],
+  "Q-56": [
+    ["IMPLEMENTATION_STATUS.md", 209],
+    ["docs/M3A_RELEASE_REVIEW.md", 110]
+  ],
+  "Q-54": [["IMPLEMENTATION_STATUS.md", 209]],
+  "Q-58": [["IMPLEMENTATION_STATUS.md", 209]],
+  "Q-37": [
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-36": [
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["apps/desktop/electron/main/services/returns.ts", 84],
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 17],
+    ["docs/M2B2_RELEASE_REVIEW.md", 27],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-44": [
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-45": [["IMPLEMENTATION_STATUS.md", 210]],
+  "Q-48": [
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["docs/M2B2_RELEASE_REVIEW.md", 17]
+  ],
+  "Q-46": [
+    ["IMPLEMENTATION_STATUS.md", 210],
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-31": [
+    ["IMPLEMENTATION_STATUS.md", 211],
+    ["docs/HARDWARE_ACCEPTANCE.md", 62],
+    ["docs/M2B1_RELEASE_REVIEW.md", 28],
+    ["docs/WINDOWS_VERIFICATION.md", 64]
+  ],
+  "D-05a": [
+    ["IMPLEMENTATION_STATUS.md", 212],
+    ["apps/desktop/electron/main/services/printing/electron-driver.ts", 16],
+    ["docs/ARCHITECTURE.md", 157],
+    ["docs/M2B1_RELEASE_REVIEW.md", 29],
+    ["docs/M2B1_RELEASE_REVIEW.md", 37],
+    ["docs/PRINTER_SETUP.md", 13]
+  ],
+  "D-13": [
+    ["IMPLEMENTATION_STATUS.md", 213],
+    ["PRD.md", 452],
+    ["docs/PRINTER_SETUP.md", 95]
+  ],
+  "D-02": [
+    ["IMPLEMENTATION_STATUS.md", 213],
+    ["IMPLEMENTATION_STATUS.md", 215],
+    ["PRD.md", 441],
+    ["apps/desktop/src/features/checkout/CartPanel.tsx", 88],
+    ["docs/M1_RELEASE_REVIEW.md", 96],
+    ["docs/M2A_RELEASE_REVIEW.md", 132],
+    ["docs/PRINTER_SETUP.md", 97]
+  ],
+  "D-08": [
+    ["IMPLEMENTATION_STATUS.md", 215],
+    ["PRD.md", 447],
+    ["apps/desktop/electron/main/services/sales.ts", 135],
+    ["docs/DECISIONS_PENDING.md", 22],
+    ["docs/M1_RELEASE_REVIEW.md", 96],
+    ["docs/M2A_RELEASE_REVIEW.md", 132]
+  ],
+  "D-10": [
+    ["IMPLEMENTATION_STATUS.md", 215],
+    ["PRD.md", 449],
+    ["apps/desktop/electron/main/services/sales.ts", 135],
+    ["apps/desktop/src/features/checkout/CartPanel.tsx", 88],
+    ["docs/ARCHITECTURE.md", 32],
+    ["docs/DECISIONS_PENDING.md", 22],
+    ["docs/FEATURE_GAP_REVIEW.md", 33],
+    ["docs/FEATURE_GAP_REVIEW.md", 33],
+    ["docs/M1_RELEASE_REVIEW.md", 96],
+    ["docs/M2A_RELEASE_REVIEW.md", 132],
+    ["docs/PAKISTAN_POS_COMPETITOR_RESEARCH.md", 55],
+    ["packages/contracts/src/channels.ts", 42]
+  ],
+  "Q-20": [
+    ["IMPLEMENTATION_STATUS.md", 216],
+    ["docs/M2A_RELEASE_REVIEW.md", 132]
+  ],
+  "Q-13": [
+    ["IMPLEMENTATION_STATUS.md", 217],
+    ["apps/desktop/electron/main/services/drafts.test.ts", 42],
+    ["apps/desktop/electron/main/services/drafts.ts", 12],
+    ["apps/desktop/src/features/checkout/useCheckoutSession.ts", 51],
+    ["docs/M1_RELEASE_REVIEW.md", 94],
+    ["docs/M1_RELEASE_REVIEW.md", 94],
+    ["docs/M1_RELEASE_REVIEW.md", 100],
+    ["docs/M2A_RELEASE_REVIEW.md", 130],
+    ["docs/M2A_RELEASE_REVIEW.md", 130]
+  ],
+  "D-01": [
+    ["PRD.md", 440],
+    ["apps/desktop/src/features/settings/PrintingSections.tsx", 162]
+  ],
+  "D-03": [
+    ["PRD.md", 442],
+    ["apps/desktop/electron/main/services/returns.ts", 866],
+    ["database/sqlite/migrations/0005_returns.sql", 221],
+    ["packages/domain/src/barcode.ts", 4]
+  ],
+  "D-04": [
+    ["PRD.md", 443],
+    ["apps/desktop/src/pages/SettingsPage.tsx", 213],
+    ["docs/M1_RELEASE_REVIEW.md", 91],
+    ["docs/M1_RELEASE_REVIEW.md", 91],
+    ["packages/domain/src/barcode.test.ts", 30],
+    ["packages/domain/src/barcode.ts", 4],
+    ["packages/domain/src/barcode.ts", 70]
+  ],
+  "D-05": [
+    ["PRD.md", 444],
+    ["docs/M1_RELEASE_REVIEW.md", 92],
+    ["docs/M2A_RELEASE_REVIEW.md", 18],
+    ["docs/M2A_RELEASE_REVIEW.md", 128]
+  ],
+  "D-06": [["PRD.md", 445]],
+  "D-07": [
+    ["PRD.md", 446],
+    ["docs/UX_REVIEW.md", 98],
+    ["docs/UX_REVIEW.md", 209],
+    ["docs/WINDOWS_VERIFICATION.md", 83]
+  ],
+  "D-09": [["PRD.md", 448]],
+  "D-11": [["PRD.md", 450]],
+  "D-12": [["PRD.md", 451]],
+  "D-14": [
+    ["PRD.md", 453],
+    ["docs/WINDOWS_VERIFICATION.md", 84]
+  ],
+  "D-15": [["PRD.md", 454]],
+  "Q-75": [
+    ["README.md", 5],
+    ["docs/FINAL_RELEASE_GATE.md", 73],
+    ["docs/M5_RELEASE_REVIEW.md", 44]
+  ],
+  "Q-85": [
+    ["apps/desktop/electron/main/lan/lan-manager.ts", 91],
+    ["docs/M6B_REPORT.md", 11]
+  ],
+  "Q-02": [
+    ["apps/desktop/electron/main/services/catalog.test.ts", 138],
+    ["apps/desktop/electron/main/services/catalog.ts", 694],
+    ["database/sqlite/migrations/0002_catalog_inventory.sql", 87],
+    ["docs/ARCHITECTURE.md", 98],
+    ["docs/UX_REVIEW.md", 55],
+    ["packages/contracts/src/catalog.ts", 5]
+  ],
+  "Q-79": [
+    ["apps/desktop/electron/main/services/licensing/policy.ts", 26],
+    ["apps/desktop/electron/main/services/readiness.ts", 295],
+    ["docs/FINAL_RELEASE_GATE.md", 73],
+    ["docs/M5_LICENSING_ARCHITECTURE.md", 136],
+    ["docs/M5_RELEASE_REVIEW.md", 44],
+    ["packages/contracts/src/licensing.ts", 63]
+  ],
+  "Q-03": [
+    ["apps/desktop/electron/main/services/sales.test.ts", 217],
+    ["apps/desktop/src/features/products/productForm.ts", 181],
+    ["apps/desktop/tests/e2e/m1-workflow.spec.ts", 59],
+    ["database/sqlite/migrations/0002_catalog_inventory.sql", 81],
+    ["docs/UX_REVIEW.md", 51],
+    ["packages/contracts/src/catalog.ts", 5],
+    ["packages/contracts/src/catalog.ts", 17],
+    ["packages/domain/src/units.ts", 85]
+  ],
+  "Q-08": [
+    ["apps/desktop/electron/main/services/stock-queries.ts", 6],
+    ["apps/desktop/src/features/shared/expiry.ts", 8]
+  ],
+  "Q-01": [
+    ["apps/desktop/src/components/ShortcutsDialog.tsx", 30],
+    ["apps/desktop/tests/e2e/review-ui.spec.ts", 112],
+    ["docs/M1_RELEASE_REVIEW.md", 78]
+  ],
+  "Q-39": [
+    ["apps/desktop/src/features/returns/ReturnedStock.tsx", 186],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "V-5": [
+    ["apps/license-server/src/auth/permissions.ts", 2],
+    ["database/license/migrations/0002_vendor_platform.sql", 4],
+    ["docs/DECISIONS_PENDING.md", 10],
+    ["docs/VENDOR_SUPER_ADMIN.md", 8]
+  ],
+  "Q-76": [
+    ["apps/license-server/src/licensing/service.ts", 45],
+    ["docs/M5_LICENSE_SECURITY.md", 52],
+    ["docs/M5_RELEASE_REVIEW.md", 75]
+  ],
+  "V-4": [
+    ["database/license/migrations/0003_releases.sql", 3],
+    ["docs/DECISIONS_PENDING.md", 18]
+  ],
+  "Q-06": [
+    ["docs/ARCHITECTURE.md", 42],
+    ["docs/WINDOWS_VERIFICATION.md", 20]
+  ],
+  "Q-10": [
+    ["docs/ARCHITECTURE.md", 97],
+    ["packages/domain/src/expiry.ts", 8]
+  ],
+  "V-1": [
+    ["docs/CODE_SIGNING_PLAN.md", 1],
+    ["docs/DECISIONS_PENDING.md", 7]
+  ],
+  "V-2": [
+    ["docs/DECISIONS_PENDING.md", 8],
+    ["docs/UPDATE_HOSTING_PLAN.md", 1]
+  ],
+  "V-3": [
+    ["docs/DECISIONS_PENDING.md", 9],
+    ["docs/UPDATE_HOSTING_PLAN.md", 17]
+  ],
+  "V-1a": [
+    ["docs/DECISIONS_PENDING.md", 16],
+    ["docs/PHASE3_DESIGNS.md", 1],
+    ["docs/PHASE3_DESIGNS.md", 27]
+  ],
+  "V-2a": [
+    ["docs/DECISIONS_PENDING.md", 17],
+    ["docs/PHASE3_DESIGNS.md", 5]
+  ],
+  "V-6": [
+    ["docs/DECISIONS_PENDING.md", 19],
+    ["docs/FINAL_RELEASE_GATE.md", 33],
+    ["docs/PHASE3_DESIGNS.md", 67]
+  ],
+  "V-7": [
+    ["docs/DECISIONS_PENDING.md", 20],
+    ["docs/FINAL_RELEASE_GATE.md", 41],
+    ["docs/PHASE3_DESIGNS.md", 74]
+  ],
+  "V-8": [
+    ["docs/DECISIONS_PENDING.md", 21],
+    ["docs/FEATURE_GAP_REVIEW.md", 27],
+    ["docs/FINAL_RELEASE_GATE.md", 41],
+    ["docs/IMPLEMENTATION_STATUS.md", 22],
+    ["docs/PHASE3_DESIGNS.md", 1],
+    ["docs/PHASE3_DESIGNS.md", 82]
+  ],
+  "Q-51": [
+    ["docs/DISASTER_RECOVERY.md", 112],
+    ["docs/M3A_RELEASE_REVIEW.md", 114],
+    ["docs/M4A_RELEASE_REVIEW.md", 51],
+    ["docs/SYNC_DEPLOYMENT.md", 66],
+    ["docs/SYNC_DEPLOYMENT.md", 80]
+  ],
+  "Q-78": [
+    ["docs/FINAL_RELEASE_GATE.md", 73],
+    ["docs/M5_RELEASE_REVIEW.md", 39],
+    ["docs/M5_RELEASE_REVIEW.md", 45]
+  ],
+  "Q-09": [
+    ["docs/M1_RELEASE_REVIEW.md", 94],
+    ["docs/M2A_RELEASE_REVIEW.md", 130],
+    ["docs/M2A_RELEASE_REVIEW.md", 130],
+    ["packages/contracts/src/auth.ts", 14]
+  ],
+  "Q-11": [
+    ["docs/M1_RELEASE_REVIEW.md", 94],
+    ["docs/M2A_RELEASE_REVIEW.md", 130],
+    ["docs/M2A_RELEASE_REVIEW.md", 130]
+  ],
+  "Q-12": [
+    ["docs/M1_RELEASE_REVIEW.md", 95],
+    ["docs/M1_RELEASE_REVIEW.md", 102],
+    ["docs/M2A_RELEASE_REVIEW.md", 131],
+    ["docs/WINDOWS_VERIFICATION.md", 81]
+  ],
+  "Q-26": [
+    ["docs/M2A_RELEASE_REVIEW.md", 17],
+    ["docs/M2A_RELEASE_REVIEW.md", 127]
+  ],
+  "Q-24": [["docs/M2A_RELEASE_REVIEW.md", 132]],
+  "Q-25": [["docs/M2A_RELEASE_REVIEW.md", 132]],
+  "Q-30": [
+    ["docs/M2B1_RELEASE_REVIEW.md", 18],
+    ["docs/M2B1_RELEASE_REVIEW.md", 148]
+  ],
+  "Q-32": [
+    ["docs/M2B1_RELEASE_REVIEW.md", 18],
+    ["docs/M2B1_RELEASE_REVIEW.md", 148]
+  ],
+  "Q-33": [
+    ["docs/M2B1_RELEASE_REVIEW.md", 18],
+    ["docs/M2B1_RELEASE_REVIEW.md", 148]
+  ],
+  "Q-35": [
+    ["docs/M2B1_RELEASE_REVIEW.md", 18],
+    ["docs/M2B1_RELEASE_REVIEW.md", 148]
+  ],
+  "Q-42": [
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 54],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-47": [
+    ["docs/M2B2_RELEASE_REVIEW.md", 15],
+    ["docs/M2B2_RELEASE_REVIEW.md", 97]
+  ],
+  "Q-40": [["docs/M2B2_RELEASE_REVIEW.md", 97]],
+  "Q-77": [
+    ["docs/M5_LICENSE_SECURITY.md", 58],
+    ["docs/M5_LICENSING_ARCHITECTURE.md", 45],
+    ["docs/M5_RELEASE_REVIEW.md", 19],
+    ["docs/M5_RELEASE_REVIEW.md", 74]
+  ],
+  "Q-74": [["docs/M5_RELEASE_REVIEW.md", 44]],
+  "Q-83": [
+    ["docs/M6A_MIGRATION_REPORT.md", 88],
+    ["docs/M6B_REPORT.md", 47],
+    ["docs/M6_ARCHITECTURE_AUDIT.md", 93],
+    ["docs/M6_MIGRATION_PLAN.md", 47],
+    ["docs/adr/ADR-M6.md", 87]
+  ],
+  "Q-84": [
+    ["docs/M6B_REPORT.md", 18],
+    ["docs/M6_ARCHITECTURE_AUDIT.md", 96],
+    ["docs/M6_DEPLOYMENT_OPTION_A.md", 69]
+  ],
+  "Q-91": [["docs/M6B_REPORT.md", 41]],
+  "Q-86": [["docs/M6B_REPORT.md", 45]]
+}
