@@ -1,0 +1,118 @@
+{
+  "protected_services": [
+    {
+      "alias": "protected-01",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    },
+    {
+      "alias": "protected-02",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    },
+    {
+      "alias": "protected-03",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    },
+    {
+      "alias": "protected-04",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    },
+    {
+      "alias": "protected-05",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    },
+    {
+      "alias": "protected-06",
+      "same_pid_and_start_as_predeploy": true,
+      "active": true
+    }
+  ],
+  "running_application_services": [
+    {
+      "alias": "existing-app-1",
+      "runtime": "mariadb",
+      "NRestarts": "0",
+      "MemoryCurrent": "328167424"
+    },
+    {
+      "alias": "existing-app-2",
+      "runtime": "node",
+      "NRestarts": "0",
+      "MemoryCurrent": "95260672"
+    },
+    {
+      "alias": "existing-app-3",
+      "runtime": "nginx",
+      "NRestarts": "0",
+      "MemoryCurrent": "70123520"
+    },
+    {
+      "alias": "pharmapro-staging-cloud.service",
+      "runtime": "node",
+      "NRestarts": "0",
+      "MemoryCurrent": "30330880"
+    },
+    {
+      "alias": "pharmapro-staging-postgres.service",
+      "runtime": "postgres",
+      "NRestarts": "0",
+      "MemoryCurrent": "46993408"
+    },
+    {
+      "alias": "pharmapro-staging-proxy.service",
+      "runtime": "nginx",
+      "NRestarts": "0",
+      "MemoryCurrent": "2334720"
+    },
+    {
+      "alias": "pharmapro-staging-vendor.service",
+      "runtime": "node",
+      "NRestarts": "0",
+      "MemoryCurrent": "30793728"
+    },
+    {
+      "alias": "existing-app-8",
+      "runtime": "php",
+      "NRestarts": "0",
+      "MemoryCurrent": "133398528"
+    },
+    {
+      "alias": "existing-app-9",
+      "runtime": "redis",
+      "NRestarts": "0",
+      "MemoryCurrent": "6029312"
+    },
+    {
+      "alias": "existing-app-10",
+      "runtime": "php",
+      "NRestarts": "0",
+      "MemoryCurrent": "11563008"
+    }
+  ],
+  "staging_throttle_5second_deltas": {
+    "cloud": {
+      "nr_throttled": 0,
+      "throttled_usec": 0
+    },
+    "vendor": {
+      "nr_throttled": 0,
+      "throttled_usec": 0
+    },
+    "postgres": {
+      "nr_throttled": 0,
+      "throttled_usec": 0
+    },
+    "proxy": {
+      "nr_throttled": 0,
+      "throttled_usec": 0
+    }
+  },
+  "disk_iostat_1second_two_reports": "Linux 6.17.0-1019-aws (host-redacted) \t11/06/26 \t_x86_64_\t(2 CPU)\n\nDevice            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util\nloop0            0.00      0.00     0.00   0.00    0.33    19.52    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop1            0.00      0.00     0.00   0.00    0.61    33.44    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop2            0.00      0.00     0.00   0.00    0.11    17.38    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop3            0.00      0.00     0.00   0.00    0.10    25.54    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop4            0.00      0.00     0.00   0.00    0.08     5.89    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop5            0.00      0.00     0.00   0.00    0.10    30.89    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop6            0.00      0.00     0.00   0.00    0.20     1.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nnvme0n1          0.22      7.01     0.02   6.43    0.95    31.30    0.75     28.77     0.45  37.78    1.29    38.42    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.04\n\n\nDevice            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util\nloop0            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop1            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop2            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop3            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop4            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop5            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nloop6            0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00\nnvme0n1          0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.00   0.00",
+  "vmstat_2second_three_reports": "procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------\n r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu\n 0  0    240 491084 149040 2421340    0    0     7    28  112    0  1  0 99  0  0  0\n 0  0    240 491084 149040 2421340    0    0     0   688  208  288  0  0 99  0  0  0\n 0  0    240 491084 149040 2421340    0    0     0     0  133  189  0  0 100  0  0  0",
+  "apache_active_state": "inactive",
+  "note": "Trim-normalized service baseline comparison; prior aggregate false reflected trailing newline serialization, not evidence of a restart. First iostat/vmstat row/report is since boot, later reports are interval samples."
+}

@@ -1,0 +1,624 @@
+{
+  "audit_utc": "2026-11-06T19:53:53Z",
+  "scope": "Read-only, no HTTP probes, package installs, restarts, migrations, cache clearing, environment changes or load generation. Hostnames, command lines, raw logs and credentials omitted.",
+  "cpu_count": 2,
+  "uptime": "up 12 weeks, 6 days, 3 hours, 59 minutes",
+  "memory_kib": {
+    "MemTotal": 3926020,
+    "MemAvailable": 2605092,
+    "SwapTotal": 2097148,
+    "SwapFree": 2096908,
+    "Dirty": 0,
+    "Writeback": 0
+  },
+  "disk_df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/root        77G   19G   58G  25% /",
+  "disk_inodes": "Filesystem       Inodes  IUsed    IFree IUse% Mounted on\n/dev/root      10354688 231185 10123503    3% /",
+  "sampling_intervals": [
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.4,
+      "iowait_percent": 0.0,
+      "steal_percent": 0.0,
+      "memory_available_kib": 2607428,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.09, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 1034.3,
+          "tx": 166.4
+        }
+      }
+    },
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.4,
+      "iowait_percent": 0.0,
+      "steal_percent": 0.1,
+      "memory_available_kib": 2607176,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.08, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 515.5,
+          "tx": 143.6
+        }
+      }
+    },
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.4,
+      "iowait_percent": 0.0,
+      "steal_percent": 0.0,
+      "memory_available_kib": 2605088,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.07, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 1008.7,
+          "tx": 145.6
+        }
+      }
+    },
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.2,
+      "iowait_percent": 0.0,
+      "steal_percent": 0.0,
+      "memory_available_kib": 2605092,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.07, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 661.1,
+          "tx": 360.8
+        }
+      }
+    },
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.3,
+      "iowait_percent": 0.0,
+      "steal_percent": 0.1,
+      "memory_available_kib": 2605092,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.06, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 1046.6,
+          "tx": 208.0
+        }
+      }
+    },
+    {
+      "seconds": 5.0,
+      "cpu_busy_percent": 0.2,
+      "iowait_percent": 0.1,
+      "steal_percent": 0.0,
+      "memory_available_kib": 2605092,
+      "swap_in_pages": 0,
+      "swap_out_pages": 0,
+      "load_1_5_15": [0.06, 0.03, 0.0],
+      "network_bytes_per_second": {
+        "ens5": {
+          "rx": 520.3,
+          "tx": 167.6
+        }
+      }
+    }
+  ],
+  "pressure": {
+    "io": "some avg10=0.02 avg60=0.03 avg300=0.00 total=1486495394\nfull avg10=0.02 avg60=0.03 avg300=0.00 total=1420880912",
+    "cpu": "some avg10=0.00 avg60=0.00 avg300=0.00 total=5204372178\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+    "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=9054776\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=8580365"
+  },
+  "processes": [
+    {
+      "process": "mariadbd",
+      "pid": 1180429,
+      "rss_kib": 333428,
+      "manager_unit": "existing-unit-01"
+    },
+    {
+      "process": "node",
+      "pid": 660793,
+      "rss_kib": 119300,
+      "manager_unit": "existing-unit-02"
+    },
+    {
+      "process": "node",
+      "pid": 1202690,
+      "rss_kib": 75872,
+      "manager_unit": "pharmapro-staging-vendor.service"
+    },
+    {
+      "process": "node",
+      "pid": 1202689,
+      "rss_kib": 75344,
+      "manager_unit": "pharmapro-staging-cloud.service"
+    },
+    {
+      "process": "php-fpm8.3",
+      "pid": 1205664,
+      "rss_kib": 55596,
+      "manager_unit": "existing-unit-08"
+    },
+    {
+      "process": "php-fpm8.3",
+      "pid": 1205666,
+      "rss_kib": 45892,
+      "manager_unit": "existing-unit-08"
+    },
+    {
+      "process": "php-fpm8.3",
+      "pid": 1180272,
+      "rss_kib": 35460,
+      "manager_unit": "existing-unit-08"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200835,
+      "rss_kib": 34000,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200816,
+      "rss_kib": 24960,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "redis-server",
+      "pid": 991504,
+      "rss_kib": 15280,
+      "manager_unit": "existing-unit-09"
+    },
+    {
+      "process": "nginx",
+      "pid": 1184334,
+      "rss_kib": 13124,
+      "manager_unit": "existing-unit-03"
+    },
+    {
+      "process": "nginx",
+      "pid": 1184335,
+      "rss_kib": 12916,
+      "manager_unit": "existing-unit-03"
+    },
+    {
+      "process": "nginx",
+      "pid": 1180293,
+      "rss_kib": 11440,
+      "manager_unit": "existing-unit-03"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200839,
+      "rss_kib": 9108,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "nginx",
+      "pid": 1202691,
+      "rss_kib": 8488,
+      "manager_unit": "pharmapro-staging-proxy.service"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200838,
+      "rss_kib": 8192,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200840,
+      "rss_kib": 8176,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "postgres",
+      "pid": 1200836,
+      "rss_kib": 7280,
+      "manager_unit": "pharmapro-staging-postgres.service"
+    },
+    {
+      "process": "nginx",
+      "pid": 1202703,
+      "rss_kib": 6164,
+      "manager_unit": "pharmapro-staging-proxy.service"
+    }
+  ],
+  "units": [
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "328167424",
+      "CPUUsageNSec": "60884981000",
+      "ActiveState": "active",
+      "unit": "existing-unit-01",
+      "cpu_cgroup_stat": [
+        "usage_usec 60884981",
+        "user_usec 41060019",
+        "system_usec 19824961",
+        "nice_usec 0",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 0",
+        "nr_throttled 0",
+        "throttled_usec 0",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "94998528",
+      "CPUUsageNSec": "5087542279000",
+      "ActiveState": "active",
+      "unit": "existing-unit-02",
+      "cpu_cgroup_stat": [
+        "usage_usec 5087542279",
+        "user_usec 4350581525",
+        "system_usec 736960753",
+        "nice_usec 0",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 0",
+        "nr_throttled 0",
+        "throttled_usec 0",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "70131712",
+      "CPUUsageNSec": "14214409000",
+      "ActiveState": "active",
+      "unit": "existing-unit-03",
+      "cpu_cgroup_stat": [
+        "usage_usec 14214409",
+        "user_usec 9944891",
+        "system_usec 4269518",
+        "nice_usec 0",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 0",
+        "nr_throttled 0",
+        "throttled_usec 0",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "30330880",
+      "CPUUsageNSec": "872081000",
+      "ActiveState": "active",
+      "unit": "pharmapro-staging-cloud.service",
+      "cpu_cgroup_stat": [
+        "usage_usec 872081",
+        "user_usec 776157",
+        "system_usec 95924",
+        "nice_usec 788595",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 149",
+        "nr_throttled 30",
+        "throttled_usec 3385472",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "43790336",
+      "CPUUsageNSec": "6487551000",
+      "ActiveState": "active",
+      "unit": "pharmapro-staging-postgres.service",
+      "cpu_cgroup_stat": [
+        "usage_usec 6487551",
+        "user_usec 2295026",
+        "system_usec 4192524",
+        "nice_usec 2084311",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 2922",
+        "nr_throttled 5",
+        "throttled_usec 66321",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "2334720",
+      "CPUUsageNSec": "114660000",
+      "ActiveState": "active",
+      "unit": "pharmapro-staging-proxy.service",
+      "cpu_cgroup_stat": [
+        "usage_usec 114660",
+        "user_usec 91304",
+        "system_usec 23356",
+        "nice_usec 85000",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 92",
+        "nr_throttled 2",
+        "throttled_usec 151018",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "30793728",
+      "CPUUsageNSec": "771580000",
+      "ActiveState": "active",
+      "unit": "pharmapro-staging-vendor.service",
+      "cpu_cgroup_stat": [
+        "usage_usec 771580",
+        "user_usec 678603",
+        "system_usec 92976",
+        "nice_usec 673776",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 146",
+        "nr_throttled 23",
+        "throttled_usec 2532035",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "143609856",
+      "CPUUsageNSec": "107593698000",
+      "ActiveState": "active",
+      "unit": "existing-unit-08",
+      "cpu_cgroup_stat": [
+        "usage_usec 107593698",
+        "user_usec 64458688",
+        "system_usec 43135010",
+        "nice_usec 0",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 0",
+        "nr_throttled 0",
+        "throttled_usec 0",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    },
+    {
+      "NRestarts": "0",
+      "MemoryCurrent": "6029312",
+      "CPUUsageNSec": "2228329321000",
+      "ActiveState": "active",
+      "unit": "existing-unit-09",
+      "cpu_cgroup_stat": [
+        "usage_usec 2228329321",
+        "user_usec 1046580856",
+        "system_usec 1181748464",
+        "nice_usec 0",
+        "core_sched.force_idle_usec 0",
+        "nr_periods 0",
+        "nr_throttled 0",
+        "throttled_usec 0",
+        "nr_bursts 0",
+        "burst_usec 0"
+      ]
+    }
+  ],
+  "web_configuration": {
+    "server_names_count": 17,
+    "upstream_types": ["loopback-tcp", "other/configured-upstream", "unix-socket"],
+    "nginx_config_matches_predeploy": true,
+    "public_pharmapro_host_configured": false,
+    "apache_service_active": null,
+    "private_listeners": [
+      "127.0.0.1:55432",
+      "127.0.0.1:14400",
+      "127.0.0.1:19443",
+      "127.0.0.1:19444",
+      "127.0.0.1:14100"
+    ]
+  },
+  "protected_services_count": 6,
+  "protected_service_pid_start_unchanged": true,
+  "database_before": {
+    "postgres": {
+      "connections": 6,
+      "active": 1,
+      "max_connections": "30",
+      "reserved": "3",
+      "deadlocks": 0,
+      "backends": 1
+    },
+    "mariadb": {
+      "Aborted_connects": "1",
+      "Connection_errors_max_connections": "0",
+      "Max_used_connections": "9",
+      "Questions": "131595",
+      "Slow_queries": "2",
+      "Threads_connected": "2",
+      "Threads_running": "1",
+      "long_query_time": "2.000000",
+      "max_connections": "50"
+    }
+  },
+  "database_after": {
+    "postgres": {
+      "connections": 6,
+      "active": 1,
+      "max_connections": "30",
+      "reserved": "3",
+      "deadlocks": 0,
+      "backends": 1
+    },
+    "mariadb": {
+      "Aborted_connects": "1",
+      "Connection_errors_max_connections": "0",
+      "Max_used_connections": "9",
+      "Questions": "131601",
+      "Slow_queries": "2",
+      "Threads_connected": "2",
+      "Threads_running": "1",
+      "long_query_time": "2.000000",
+      "max_connections": "50"
+    }
+  },
+  "access_logs_before": [
+    {
+      "log_alias": "log-01",
+      "bytes": 983569,
+      "mtime_epoch": 1793994776.1915956,
+      "bounded_tail_records": 1429,
+      "parsed_http_status_count": 1429,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-02",
+      "bytes": 1376343,
+      "mtime_epoch": 1793994799.135635,
+      "bounded_tail_records": 1309,
+      "parsed_http_status_count": 1309,
+      "tail_5xx": 6,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-03",
+      "bytes": 1528300,
+      "mtime_epoch": 1793994445.7289793,
+      "bounded_tail_records": 1329,
+      "parsed_http_status_count": 1328,
+      "tail_5xx": 5,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-04",
+      "bytes": 253460,
+      "mtime_epoch": 1793994495.5820796,
+      "bounded_tail_records": 1289,
+      "parsed_http_status_count": 1289,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-05",
+      "bytes": 87,
+      "mtime_epoch": 1793982185.9364817,
+      "bounded_tail_records": 1,
+      "parsed_http_status_count": 1,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-06",
+      "bytes": 8795963,
+      "mtime_epoch": 1793994330.7797458,
+      "bounded_tail_records": 1146,
+      "parsed_http_status_count": 1146,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-07",
+      "bytes": 659143,
+      "mtime_epoch": 1793994583.4052494,
+      "bounded_tail_records": 1207,
+      "parsed_http_status_count": 1206,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    }
+  ],
+  "access_logs_after": [
+    {
+      "log_alias": "log-01",
+      "bytes": 983569,
+      "mtime_epoch": 1793994776.1915956,
+      "bounded_tail_records": 1429,
+      "parsed_http_status_count": 1429,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-02",
+      "bytes": 1376343,
+      "mtime_epoch": 1793994799.135635,
+      "bounded_tail_records": 1309,
+      "parsed_http_status_count": 1309,
+      "tail_5xx": 6,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-03",
+      "bytes": 1528300,
+      "mtime_epoch": 1793994445.7289793,
+      "bounded_tail_records": 1329,
+      "parsed_http_status_count": 1328,
+      "tail_5xx": 5,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-04",
+      "bytes": 253460,
+      "mtime_epoch": 1793994495.5820796,
+      "bounded_tail_records": 1289,
+      "parsed_http_status_count": 1289,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-05",
+      "bytes": 87,
+      "mtime_epoch": 1793982185.9364817,
+      "bounded_tail_records": 1,
+      "parsed_http_status_count": 1,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-06",
+      "bytes": 8795963,
+      "mtime_epoch": 1793994330.7797458,
+      "bounded_tail_records": 1146,
+      "parsed_http_status_count": 1146,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    },
+    {
+      "log_alias": "log-07",
+      "bytes": 659143,
+      "mtime_epoch": 1793994583.4052494,
+      "bounded_tail_records": 1207,
+      "parsed_http_status_count": 1206,
+      "tail_5xx": 0,
+      "explicit_request_time_samples": 0,
+      "explicit_request_time_max_seconds": null
+    }
+  ],
+  "recent_error_priority_journal_records_bounded_200": 0,
+  "socket_summary": "Total: 268\nTCP:   45 (estab 24, closed 4, orphaned 0, timewait 4)\n\nTransport Total     IP        IPv6\nRAW\t  1         0         1        \nUDP\t  6         4         2        \nTCP\t  41        37        4        \nINET\t  48        41        7        \nFRAG\t  0         0         0",
+  "tools_present": {
+    "vmstat": true,
+    "iostat": true,
+    "pidstat": true,
+    "aws": false,
+    "k6": false,
+    "pm2": false,
+    "supervisorctl": false
+  },
+  "cloud_metrics": "Lightsail burst credits / CloudWatch CPU/network/disk history not queried; account/metric API access not established. OS steal and cgroup throttling are not burst-credit measurements.",
+  "current_http_latency": "NOT MEASURED: user prohibited synthetic HTTP requests in Phase 1; bounded passive log timing available only if explicitly recorded.",
+  "comparison_note": "Service baseline compared after trimming newline serialization; see supplement per-service results."
+}
