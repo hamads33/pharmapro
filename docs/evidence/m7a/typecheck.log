@@ -1,0 +1,26 @@
+
+> pharmapro@0.1.0 typecheck C:\Users\OGDCL\Desktop\pharma\pharmapro
+> pnpm -r typecheck && tsc -p tsconfig.json
+
+Scope: 10 of 11 workspace projects
+packages/licensing typecheck$ tsc -p tsconfig.json
+packages/reference-catalogue typecheck$ tsc -p tsconfig.json
+packages/domain typecheck$ tsc -p tsconfig.json
+packages/ui typecheck$ echo "@pharmapro/ui: CSS only, nothing to typecheck"
+packages/ui typecheck: "@pharmapro/ui: CSS only, nothing to typecheck"
+packages/ui typecheck: Done
+packages/domain typecheck: Done
+packages/licensing typecheck: Done
+packages/reference-catalogue typecheck: Done
+apps/license-admin typecheck$ tsc -p tsconfig.json
+packages/contracts typecheck$ tsc -p tsconfig.json
+apps/license-server typecheck$ tsc -p tsconfig.json
+packages/contracts typecheck: Done
+apps/license-server typecheck: Done
+apps/license-admin typecheck: Done
+apps/api typecheck$ tsc -p tsconfig.json
+apps/admin-web typecheck$ tsc -p tsconfig.json
+apps/desktop typecheck$ tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.e2e.json
+apps/api typecheck: Done
+apps/admin-web typecheck: Done
+apps/desktop typecheck: Done

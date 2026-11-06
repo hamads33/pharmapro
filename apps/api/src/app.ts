@@ -41,6 +41,7 @@ export async function buildApp({
             level: config.LOG_LEVEL,
             redact: [
               'req.headers.authorization',
+              'req.headers["x-pharmapro-support-signature"]',
               'req.headers.cookie',
               'req.body.pairingCode',
               'req.body.password',
@@ -95,6 +96,10 @@ export async function buildApp({
     secureCookie: config.OWNER_COOKIE_SECURE,
     allowedOrigins: config.CORS_ORIGINS,
     cashierReports: config.OWNER_CASHIER_REPORTS,
+    supportCustomerId:
+      config.NODE_ENV !== 'production' && config.OWNER_SUPPORT_ENABLED === '1'
+        ? config.OWNER_SUPPORT_CUSTOMER_ID
+        : undefined,
     mfaRequired:
       (config.OWNER_MFA_REQUIRED ?? (config.NODE_ENV === 'production' ? '1' : '0')) === '1',
     ...(ownerScrypt ? { scrypt: ownerScrypt } : {}),
@@ -106,6 +111,7 @@ export async function buildApp({
   });
   registerSupportRoutes(app, {
     pool: dbPool,
+    enabled: config.NODE_ENV !== 'production' && config.OWNER_SUPPORT_ENABLED === '1',
     secret: config.OWNER_SUPPORT_SECRET,
     customerId: config.OWNER_SUPPORT_CUSTOMER_ID,
   });

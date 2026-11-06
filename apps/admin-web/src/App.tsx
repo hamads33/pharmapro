@@ -25,6 +25,7 @@ import { InventoryPage } from './pages/Inventory';
 import { PurchasesPage, ReturnsPage, SyncPage } from './pages/More';
 import { OverviewPage } from './pages/Overview';
 import { ReportsPage, SalesPage } from './pages/Sales';
+import { SupportConsentSection, SupportConsentBanner } from './pages/SupportConsent';
 import { TwoStepSection } from './pages/Security';
 
 const NAV: Array<{ path: string; label: string; icon: LucideIcon }> = [
@@ -268,6 +269,7 @@ function Shell({
         id="main"
         className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-5 sm:px-6 lg:px-6 lg:py-6"
       >
+        <SupportConsentBanner />
         <DataHealth status={status} />
         {page}
       </main>
@@ -414,6 +416,7 @@ function AccountPage({ me }: { me: owner.OwnerMe }) {
         </p>
       </Card>
       <TwoStepSection />
+      <SupportConsentSection />
     </div>
   );
 }

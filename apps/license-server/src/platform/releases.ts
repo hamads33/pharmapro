@@ -305,7 +305,7 @@ export class ReleaseService {
   async currentManifest(channel: ReleaseChannel): Promise<SignedReleaseManifest | null> {
     const { rows } = await this.pool.query<{ signed_manifest: SignedReleaseManifest }>(
       `SELECT signed_manifest FROM releases WHERE channel = $1 AND status <> 'draft'
-        ORDER BY string_to_array(version, '.')::int[] DESC LIMIT 1`,
+        ORDER BY sequence DESC LIMIT 1`,
       [channel],
     );
     return rows[0]?.signed_manifest ?? null;
@@ -333,11 +333,20 @@ export class ReleaseService {
       const r = (await c.query<Row>('SELECT * FROM releases WHERE id = $1 FOR UPDATE', [id]))
         .rows[0];
       if (!r) throw new LicenseError(404, 'not_found', 'Release not found.');
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['release-channel:' + r.channel]);
+      const sequence = Number(
+        (
+          await c.query(
+            'SELECT coalesce(max(sequence),0)+1 AS next FROM releases WHERE channel=$1',
+            [r.channel],
+          )
+        ).rows[0].next,
+      );
       const d = decide(r);
       if (!Number.isInteger(d.rollout) || d.rollout < 0 || d.rollout > 100)
         throw new LicenseError(400, 'invalid_request', 'Rollout must be 0–100 %.');
       const now = this.now();
-      const publishedAt = d.publish ? now : (r.published_at ?? now);
+      const publishedAt = now;
       const manifest: ReleaseManifest = {
         schema: 'pharmapro.release',
         v: 1,
@@ -362,8 +371,9 @@ export class ReleaseService {
           paused: d.status === 'paused',
           withdrawn: d.status === 'withdrawn',
         },
-        sequence: r.sequence + 1,
+        sequence: sequence,
         publishedAt: publishedAt.toISOString(),
+        expiresAt: new Date(now.getTime() + 24 * 3600_000).toISOString(),
         notes: r.notes,
       };
       const signed = signReleaseManifest(manifest, signer);
@@ -375,7 +385,7 @@ export class ReleaseService {
           r.id,
           d.status,
           d.rollout,
-          r.sequence + 1,
+          sequence,
           JSON.stringify(signed),
           signer.kid,
           d.publish ? actor.adminId : null,
@@ -387,7 +397,7 @@ export class ReleaseService {
         channel: r.channel,
         version: r.version,
         rollout: d.rollout,
-        sequence: r.sequence + 1,
+        sequence: sequence,
         ...(d.reason ? { reason: d.reason } : {}),
       });
       return out((await c.query<Row>('SELECT * FROM releases WHERE id = $1', [r.id])).rows[0]!);

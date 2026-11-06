@@ -48,7 +48,7 @@ export class UpdatesController {
       progress: st.state === 'downloading' ? { received: st.received, total: st.total } : null,
       publisher: st.state === 'ready' ? (st.publisher.subject ?? st.publisher.status) : null,
       blockers: st.state === 'ready' ? this.svc.installBlockers() : [],
-      windowUntil: this.svc.windowOpen() ? this.svc.windowEnd()!.toISOString() : null,
+      windowUntil: this.svc.windowEnd()?.toISOString() ?? null,
       history: this.svc.history(30),
     };
   }
@@ -64,12 +64,12 @@ export class UpdatesController {
   install(): Promise<InstallUpdateResult> {
     return this.svc.install();
   }
-  openWindow(minutes: number, by: string) {
-    this.svc.openMaintenanceWindow(minutes, by);
+  async openWindow(minutes: number, by: string) {
+    await this.svc.openMaintenanceWindow(minutes, by);
     return this.view();
   }
-  closeWindow(by: string) {
-    this.svc.closeMaintenanceWindow(by);
+  async closeWindow(by: string) {
+    await this.svc.closeMaintenanceWindow(by);
     return this.view();
   }
 

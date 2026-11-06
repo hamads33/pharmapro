@@ -49,7 +49,7 @@ const LOCAL: IpcMethod[] = [
   'getReferenceMedicine',
   'linkReferencePack',
   // Updates are per computer: never forwarded to the main counter. Not yet available on a
-  // counter PC (answers "unavailable"); see docs/UPDATE_MAINTENANCE_WINDOW.md.
+  // counter PC only when its local trust and branch coordination are verified (M7A).
   'getUpdateStatus',
   'checkForUpdates',
   'downloadUpdate',
@@ -75,6 +75,7 @@ export function createClientHandlers(o: {
   saveConfig: (c: ClientConfig) => void;
   local: IpcHandlers;
   printer: PrinterDriver;
+  activity?: (delta: number, saleId?: string, unknown?: boolean) => void;
 }): IpcHandlers {
   const { session } = o;
   const elsewhere = (): never => {
@@ -219,5 +220,25 @@ export function createClientHandlers(o: {
 
   const all = {} as Record<string, unknown>;
   for (const m of Object.keys(IPC_METHODS) as IpcMethod[]) all[m] = handlers[m] ?? elsewhere;
+  for (const method of ['completeSale', 'completeReturn', 'printJob', 'reprintSale'] as const) {
+    const fn = all[method] as (input: { saleId?: string }, ctx: unknown) => Promise<unknown>;
+    all[method] = async (input: { saleId?: string }, ctx: unknown) => {
+      const id =
+        method === 'completeSale' || method === 'completeReturn'
+          ? ((input as { saleId?: string; returnId?: string }).returnId ?? input.saleId)
+          : undefined;
+      o.activity?.(1, id);
+      let unknown = false;
+      try {
+        return await fn(input, ctx);
+      } catch (e) {
+        unknown =
+          e instanceof AppError && (e.code === 'OUTCOME_UNKNOWN' || e.code === 'UNAVAILABLE');
+        throw e;
+      } finally {
+        o.activity?.(-1, id, unknown);
+      }
+    };
+  }
   return all as IpcHandlers;
 }

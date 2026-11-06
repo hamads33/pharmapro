@@ -57,6 +57,7 @@ export const ReleaseManifest = z
     /** Manifests are re-signed on every rollout change; the newest sequence wins. */
     sequence: z.number().int().min(1),
     publishedAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime(),
     notes: z.string().max(4000),
   })
   .strict();

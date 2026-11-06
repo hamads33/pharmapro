@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+export const MaintenanceControlInput = z
+  .object({
+    token: z.uuid().optional(),
+    minutes: z.number().int().min(5).max(240).optional(),
+    version: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/)
+      .optional(),
+  })
+  .strict();
+
 /** Settings › Updates (Phase 3). Customer builds report mode 'disabled'. */
 export const UpdatesView = z.object({
   mode: z.enum(['disabled', 'development']),

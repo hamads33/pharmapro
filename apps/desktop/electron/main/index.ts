@@ -35,6 +35,12 @@ import { ElectronPrinterDriver } from './services/printing/electron-driver';
 import { SimulatedPrinterDriver } from './services/printing/simulated-driver';
 import { readClockHighWater } from './services/clock';
 import { LicenseService } from './services/licensing/license-service';
+import { openUpdateDatabase } from './services/updates/update-state';
+import { BranchMaintenance } from './services/updates/branch-maintenance';
+import type { UpdateCoordination } from './services/updates/branch-maintenance';
+import type { InstalledState } from '@pharmapro/licensing';
+import type { MaintenanceState } from './services/updates/update-service';
+import type { LocalDatabase } from './db/sqlite';
 import { UpdateService } from './services/updates/update-service';
 import { ReferenceService } from './services/reference/reference-service';
 import { UpdatesController } from './services/updates/updates-controller';
@@ -76,6 +82,7 @@ const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' : 'PharmaPro P
 let syncEngine: SyncEngine | null = null;
 let backupService: BackupService | null = null;
 let licenseService: LicenseService | null = null;
+let updateStateDb: LocalDatabase | null = null;
 
 /**
  * Licensing configuration (M5). An installed (packaged) build uses ONLY the build-time policy
@@ -391,6 +398,9 @@ void app.whenReady().then(() => {
     userData,
     secrets,
     getBackend: () => backend,
+    maintenanceEnabled:
+      loadUpdateConfig(process.env, join(userData, 'updates'), undefined, app.isPackaged).config
+        .mode === 'development',
     licensing: licenseService,
     ...(!app.isPackaged && process.env['PHARMAPRO_LAN_PORT']
       ? { port: Number(process.env['PHARMAPRO_LAN_PORT']) }
@@ -403,105 +413,64 @@ void app.whenReady().then(() => {
   lanManager = lan;
   void lan.init();
 
-  // Secure updates (Phase 3). Customer builds: disabled (no production release key). Development
-  // trust only with PHARMAPRO_UPDATE_TRUST=development + a public trust file (update-config.ts).
-  {
-    const db = database.db;
-    const lanRef = lan;
-    const lic = licenseService;
-    const { config, warning } = loadUpdateConfig(process.env, join(userData, 'updates'));
-    if (warning) console.warn(`[updates] ${warning}`);
-    const installed = () => {
-      const topo = lanRef.topology();
-      const counters = db
-        ? Number(
+  // Security/update state is per computer and is deliberately outside pharmacy backups.
+  if (database.db) {
+    const branchDb = database.db;
+    const coordination = new BranchMaintenance(branchDb);
+    const counterId = 'main';
+    const installed = (): InstalledState => ({
+      version: app.getVersion(),
+      schemaVersion: SQLITE_MIGRATIONS.length,
+      deviceId: licenseService!.deviceId(),
+      channel: 'internal',
+      role: lan!.topology().isMainCounter ? 'main' : 'standalone',
+      counterProtocols: Array.from(
+        {
+          length: Number(
             (
-              db
+              branchDb
                 .prepare(
-                  "SELECT COUNT(*) AS n FROM counters WHERE status = 'active' AND kind = 'client'",
+                  "SELECT count(*) AS n FROM counters WHERE status='active' AND kind='client'",
                 )
-                .get() as { n: number } | undefined
-            )?.n ?? 0,
-          )
-        : 0;
-      return {
-        version: app.getVersion(),
-        schemaVersion: (() => {
-          const st = database?.status();
-          return st && 'schemaVersion' in st ? st.schemaVersion : 0;
-        })(),
-        deviceId: lic.deviceId(),
-        channel: (['internal', 'pilot', 'stable'].includes(
-          process.env['PHARMAPRO_UPDATE_CHANNEL'] ?? '',
-        )
-          ? process.env['PHARMAPRO_UPDATE_CHANNEL']
-          : 'internal') as 'internal' | 'pilot' | 'stable',
-        role: (topo.isMainCounter ? 'main' : 'standalone') as 'main' | 'standalone',
-        // Every counter speaks exactly this build's LAN protocol (client.ts enforces equality).
-        counterProtocols: Array.from({ length: topo.isMainCounter ? counters : 0 }, () => ({
-          min: PROTOCOL_VERSION,
-          max: PROTOCOL_VERSION,
-        })),
-      };
-    };
-    const svc = new UpdateService({
-      db: db!,
-      config,
+                .get() as { n: number }
+            ).n,
+          ),
+        },
+        () => ({ min: PROTOCOL_VERSION, max: PROTOCOL_VERSION }),
+      ),
+    });
+    updates = runtimeUpdater(
+      userData,
       installed,
-      fetch: async (url) => {
-        const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(600_000) });
-        return {
-          ok: r.ok,
-          status: r.status,
-          json: () => r.json() as Promise<unknown>,
-          bytes: async () => new Uint8Array(await r.arrayBuffer()),
-        };
-      },
-      checkPublisher: checkAuthenticode,
-      maintenance: () => ({
-        // Sale completion is one synchronous SQLite transaction in this process, so it can never
-        // interleave with this call; unfinished bills are drafts and survive the restart.
+      () => ({
         paymentInProgress: false,
-        printsInProgress: db
-          ? Number(
-              (
-                db
-                  .prepare("SELECT COUNT(*) AS n FROM print_jobs WHERE status = 'processing'")
-                  .get() as { n: number } | undefined
-              )?.n ?? 0,
-            )
-          : 0,
-        ...lanRef.topology(),
+        printsInProgress: Number(
+          (
+            branchDb
+              .prepare(
+                "SELECT count(*) AS n FROM print_jobs WHERE status IN ('processing','uncertain')",
+              )
+              .get() as { n: number }
+          ).n,
+        ),
+        ...lan!.topology(),
         maintenanceApproved: false,
       }),
-      backup: async () => {
-        try {
-          const b = await backupService!.backupNow('pre-upgrade', null);
-          return { ok: true, detail: `backup ${b.file}` };
-        } catch (e) {
-          return { ok: false, detail: e instanceof Error ? e.message : String(e) };
-        }
+      {
+        open: async (minutes, by) => coordination.acquire(minutes, by),
+        verify: async (token) => coordination.valid(token),
+        start: async (token, version) => coordination.startInstall(token, counterId, version),
+        recovered: async (version) => coordination.recovered(counterId, version),
+        cancel: async () => coordination.cancel(counterId),
+        close: async (token, by) => coordination.release(token, by),
       },
-      // Same NSIS installer (same appId and upgrade GUID); it closes this app and upgrades in place.
-      launchInstaller: (file) => {
-        spawn(file, ['--updated'], { detached: true, stdio: 'ignore' }).unref();
-        setTimeout(() => app.quit(), 500);
+      async () => {
+        const b = await backupService!.backupNow('pre-upgrade', null);
+        return { ok: true, detail: `Verified backup ${b.file}` };
       },
-      now: () => new Date(),
-    });
-    if (db) svc.confirmAfterRestart(app.getVersion());
-    updates = new UpdatesController(svc, {
-      installed,
-      warning,
-      chooseInstaller: async () => {
-        const r = await dialog.showOpenDialog({
-          title: 'Choose the PharmaPro update installer',
-          filters: [{ name: 'PharmaPro installer', extensions: ['exe'] }],
-          properties: ['openFile'],
-        });
-        return r.canceled ? null : (r.filePaths[0] ?? null);
-      },
-    });
+    );
+    // A restart is not permission to resume the branch; it only acknowledges this PC's version.
+    coordination.recovered(counterId, app.getVersion());
   }
   // Background upload; never blocks checkout. Starts only if this computer is paired.
   syncEngine?.start();
@@ -579,6 +548,73 @@ function applyBranding(b: Branding) {
   }
 }
 
+function runtimeUpdater(
+  userData: string,
+  installed: () => InstalledState,
+  maintenance: () => MaintenanceState,
+  coordination: UpdateCoordination,
+  backup: (token?: string) => Promise<{ ok: boolean; detail: string }>,
+) {
+  const { config, warning } = loadUpdateConfig(
+    process.env,
+    join(userData, 'updates'),
+    undefined,
+    app.isPackaged,
+  );
+  try {
+    updateStateDb = openUpdateDatabase(join(userData, 'update-security.sqlite'));
+  } catch (e) {
+    console.error('[updates] Security state unavailable; updates fail closed.', e);
+    return null;
+  }
+  const svc = new UpdateService({
+    db: updateStateDb,
+    config,
+    installed,
+    maintenance,
+    coordination,
+    backup,
+    fetch: async (url) => {
+      const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(600_000) });
+      return {
+        ok: r.ok,
+        status: r.status,
+        json: () => r.json() as Promise<unknown>,
+        bytes: async () => new Uint8Array(await r.arrayBuffer()),
+      };
+    },
+    checkPublisher: checkAuthenticode,
+    now: () => new Date(),
+    launchInstaller: (file) =>
+      new Promise<void>((resolve, reject) => {
+        const child = spawn(file, ['--updated'], {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true,
+        });
+        child.once('error', reject);
+        child.once('spawn', () => {
+          child.unref();
+          resolve();
+          app.quit();
+        });
+      }),
+  });
+  svc.confirmAfterRestart(app.getVersion());
+  return new UpdatesController(svc, {
+    installed,
+    warning,
+    chooseInstaller: async () => {
+      const r = await dialog.showOpenDialog({
+        title: 'Choose the PharmaPro update installer',
+        filters: [{ name: 'PharmaPro installer', extensions: ['exe'] }],
+        properties: ['openFile'],
+      });
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    },
+  });
+}
+
 /**
  * A LAN counter (M6B): the same app and screens, connected to the branch's main counter over a
  * pinned TLS link. No local database is opened, no backups or cloud sync run here: the main
@@ -606,7 +642,11 @@ async function startCounterMode(userData: string, initial: ClientConfig) {
     isPackaged: app.isPackaged,
     milestone: 'M6B',
   });
+  let counterUpdates: UpdatesController | null = null;
+  let activity = 0;
+  const unresolved = new Set<string>();
   const local = createBackend({
+    updates: () => counterUpdates,
     db: null,
     licensing: licenseService,
     appInfo,
@@ -622,7 +662,80 @@ async function startCounterMode(userData: string, initial: ClientConfig) {
   try {
     const identity = await loadOrCreateIdentity(userData, secrets, 'PharmaPro counter');
     const session = new CounterSession(new BranchClient(config, identity), config);
+    let mainProtocol: { min: number; max: number } | undefined;
+    const remote = async (method: string, input: unknown) =>
+      session.safe<{ token: string; until: string; valid: boolean; protocol: number }>(
+        method,
+        input,
+      );
+    const installed = (): InstalledState => ({
+      version: app.getVersion(),
+      schemaVersion: SQLITE_MIGRATIONS.length,
+      deviceId: licenseService!.deviceId(),
+      channel: 'internal',
+      role: 'client',
+      mainProtocol,
+    });
+    counterUpdates = runtimeUpdater(
+      userData,
+      installed,
+      () => ({
+        paymentInProgress: activity > 0 || unresolved.size > 0,
+        printsInProgress: activity,
+        isMainCounter: false,
+        connectedCounters: 0,
+        maintenanceApproved: false,
+      }),
+      {
+        open: async (minutes) => {
+          const r = await remote('updateMaintenanceOpen', { minutes });
+          mainProtocol = { min: r.protocol, max: r.protocol };
+          return r;
+        },
+        verify: async (token) => {
+          const r = await remote('updateMaintenanceVerify', { token });
+          mainProtocol = { min: r.protocol, max: r.protocol };
+          return r.valid;
+        },
+        start: async (token, version) => {
+          await remote('updateMaintenanceStart', { token, version });
+        },
+        recovered: async (version) => {
+          await remote('updateMaintenanceRecovered', { version });
+        },
+        cancel: async () => {
+          await remote('updateMaintenanceCancel', {});
+        },
+        close: async (token) => {
+          await remote('updateMaintenanceClose', { token });
+        },
+      },
+      async (token) =>
+        session.safe<{ ok: boolean; detail: string }>('updateMaintenanceBackup', { token }),
+    );
+    if (updateStateDb)
+      for (const row of updateStateDb
+        .prepare('SELECT request_id FROM update_pending')
+        .all() as Array<{ request_id: string }>)
+        unresolved.add(row.request_id);
     handlers = createClientHandlers({
+      activity: (delta, saleId, unknown) => {
+        activity += delta;
+        if (saleId) {
+          try {
+            if (delta > 0) {
+              unresolved.add(saleId);
+              updateStateDb?.prepare('INSERT OR IGNORE INTO update_pending VALUES(?)').run(saleId);
+            } else if (!unknown) {
+              unresolved.delete(saleId);
+              updateStateDb?.prepare('DELETE FROM update_pending WHERE request_id=?').run(saleId);
+            }
+          } catch (e) {
+            console.error('[updates] Recovery tracking unavailable; updater disabled.', e);
+            counterUpdates = null;
+          }
+        }
+      },
       session,
       config: () => config,
       saveConfig: (c) => {
@@ -667,6 +780,7 @@ app.on('will-quit', () => {
   syncEngine?.stop();
   backupService?.stop();
   licenseService?.stop();
+  updateStateDb?.close();
   database?.close();
   database = null;
 });

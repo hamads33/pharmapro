@@ -131,6 +131,40 @@ beforeEach(async () => {
   port = 0;
 });
 
+describe('M7A coordinated maintenance over pinned TLS', () => {
+  it('requires an administrator and pauses both local and remote writes until target-version recovery', async () => {
+    await startEngine({ maintenanceEnabled: true });
+    const cashier = await counterPc(0, 'cash0');
+    await expect(cashier.session.safe('updateMaintenanceOpen', { minutes: 30 })).rejects.toThrow(
+      /administrator/,
+    );
+    const id = await addCounter('AD');
+    const { code } = await engine.createPairingCode(admin(), id);
+    const cfg = {
+      ...(await pairWithMainCounter(`127.0.0.1:${port}`, code, counterIds[1]!)),
+      printerName: null,
+    };
+    const manager = new CounterSession(new BranchClient(cfg, counterIds[1]!), cfg);
+    await manager.signIn({ username: 'owner', password: 'correct horse' });
+    const lease = await manager.safe<{ token: string }>('updateMaintenanceOpen', { minutes: 30 });
+    expect(await manager.safe('updateMaintenanceVerify', { token: randomUUID() })).toMatchObject({
+      valid: false,
+    });
+    await expect(cashier.session.completeSale(sale())).rejects.toThrow(/paused/);
+    expect(await t.call('completeSale', sale())).toMatchObject({
+      ok: false,
+      error: { code: 'BLOCKED' },
+    });
+    await manager.safe('updateMaintenanceStart', { token: lease.token, version: '0.1.40' });
+    await expect(manager.safe('updateMaintenanceClose', { token: lease.token })).rejects.toThrow(
+      /target version/,
+    );
+    await manager.safe('updateMaintenanceRecovered', { version: '0.1.40' });
+    await manager.safe('updateMaintenanceClose', { token: lease.token });
+    expect((await cashier.session.completeSale(sale())).totalPaisa).toBe(350);
+  });
+});
+
 describe('pairing and identity (M6B security)', () => {
   it('pairs with the one-time code; the counter becomes active and its certificate is pinned', async () => {
     await startEngine();

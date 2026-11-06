@@ -1,3 +1,5 @@
+import { ConsentError, GrantInput, SupportConsent } from '../owner/support-consent';
+import { z as supportZ } from 'zod';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
@@ -59,6 +61,7 @@ export interface OwnerRouteDeps {
   secureCookie: boolean;
   allowedOrigins: string[];
   cashierReports: boolean;
+  supportCustomerId?: string;
   /** Q-70: every owner must have two-step verification before seeing any report. */
   mfaRequired?: boolean;
   scrypt?: ScryptParams;
@@ -161,6 +164,62 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
         return out;
       }),
     );
+
+  // Support consent is owner-controlled account security, never a vendor bypass.
+  const consentSession = async (request: FastifyRequest, write = false) => {
+    if (!deps.supportCustomerId || !deps.pool)
+      throw new HttpError(503, 'disabled', 'Operational support is disabled.');
+    const s = await session(request);
+    if (!s.mfaEnabled)
+      throw new HttpError(403, 'mfa_required', 'Two-step verification is required.');
+    if (write) {
+      checkPostOrigin(request);
+      checkCsrf(request, s.value);
+    }
+    return s;
+  };
+  app.get(
+    '/owner/v1/auth/support/grants',
+    handle(async (request) => {
+      const s = await consentSession(request);
+      return new SupportConsent(deps.pool!, deps.supportCustomerId!).list(s.account.id);
+    }),
+  );
+  app.post(
+    '/owner/v1/auth/support/grants',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await consentSession(request, true);
+      try {
+        return await new SupportConsent(deps.pool!, deps.supportCustomerId!).create(
+          s.account.id,
+          s.idHash,
+          parse(GrantInput, request.body),
+        );
+      } catch (e) {
+        if (e instanceof ConsentError) throw new HttpError(403, 'consent_refused', e.message);
+        throw e;
+      }
+    }),
+  );
+  app.post(
+    '/owner/v1/auth/support/revoke',
+    { bodyLimit: 1024 },
+    handle(async (request) => {
+      const s = await consentSession(request, true);
+      const b = parse(supportZ.object({ grantId: supportZ.uuid() }).strict(), request.body);
+      try {
+        await new SupportConsent(deps.pool!, deps.supportCustomerId!).revoke(
+          s.account.id,
+          b.grantId,
+        );
+      } catch (e) {
+        if (e instanceof ConsentError) throw new HttpError(403, 'consent_refused', e.message);
+        throw e;
+      }
+      return { ok: true };
+    }),
+  );
 
   // ---- authentication ------------------------------------------------------------------------
 

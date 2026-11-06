@@ -10,7 +10,7 @@ import type { PublisherCheck } from './update-service';
 export function checkAuthenticode(file: string): Promise<PublisherCheck> {
   if (process.platform !== 'win32')
     return Promise.resolve({ status: 'unsupported', thumbprint: null, subject: null });
-  const script = `$s = Get-AuthenticodeSignature -LiteralPath $env:PP_FILE; [pscustomobject]@{ status = [string]$s.Status; message = [string]$s.StatusMessage; thumbprint = $s.SignerCertificate.Thumbprint; subject = $s.SignerCertificate.Subject } | ConvertTo-Json -Compress`;
+  const script = `$s = Get-AuthenticodeSignature -LiteralPath $env:PP_FILE; [pscustomobject]@{ status = [string]$s.Status; message = [string]$s.StatusMessage; thumbprint = $s.SignerCertificate.Thumbprint; subject = $s.SignerCertificate.Subject; productName = (Get-Item -LiteralPath $env:PP_FILE).VersionInfo.ProductName; productVersion = (Get-Item -LiteralPath $env:PP_FILE).VersionInfo.ProductVersion } | ConvertTo-Json -Compress`;
   return new Promise((resolve) => {
     execFile(
       'powershell.exe',
@@ -24,11 +24,15 @@ export function checkAuthenticode(file: string): Promise<PublisherCheck> {
             message: string;
             thumbprint: string | null;
             subject: string | null;
+            productName: string | null;
+            productVersion: string | null;
           };
           resolve({
             status: mapStatus(r.status, r.message),
             thumbprint: r.thumbprint,
             subject: r.subject,
+            productName: r.productName,
+            productVersion: r.productVersion,
           });
         } catch {
           resolve({ status: 'invalid', thumbprint: null, subject: null });

@@ -1,3 +1,6 @@
+import { one } from '../../db/query';
+import type { UpdateCoordination } from './branch-maintenance';
+import { acceptFreshManifest } from './update-state';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -43,10 +46,13 @@ export interface PublisherCheck {
   status: 'valid' | 'untrusted_root' | 'unsigned' | 'invalid' | 'unsupported';
   thumbprint: string | null;
   subject: string | null;
+  productName?: string | null;
+  productVersion?: string | null;
 }
 
 export interface UpdateConfig {
   mode: UpdateMode;
+  packaged?: boolean;
   /** Fixed in the build; never configurable by the customer. */
   feedUrl: string | null;
   trustedReleaseKeys: TrustedKeys;
@@ -70,9 +76,10 @@ export interface UpdateDeps {
   }>;
   checkPublisher: (file: string) => Promise<PublisherCheck>;
   maintenance: () => MaintenanceState;
-  backup: () => Promise<{ ok: boolean; detail: string }>;
-  launchInstaller: (file: string) => void;
+  backup: (token?: string) => Promise<{ ok: boolean; detail: string }>;
+  launchInstaller: (file: string) => void | Promise<void>;
   now: () => Date;
+  coordination: UpdateCoordination;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -115,13 +122,22 @@ export class UpdateService {
   private installerStarted = false;
   /** End of the maintenance window an administrator opened (null = none). */
   private windowUntil: Date | null = null;
+  private leaseToken: string | null = null;
   constructor(private readonly d: UpdateDeps) {
     this.status = this.disabledReason() ?? { state: 'idle' };
+    const window = one<{ until_at: string; token: string }>(
+      this.d.db,
+      'SELECT * FROM update_window WHERE id=1',
+    );
+    if (window) {
+      this.windowUntil = new Date(window.until_at);
+      this.leaseToken = window.token;
+    }
   }
 
   private disabledReason(): UpdateStatus | null {
     const c = this.d.config;
-    if (c.mode === 'disabled')
+    if (c.packaged !== false || c.mode === 'disabled')
       return { state: 'disabled', reason: 'Automatic updates are not enabled in this version.' };
     if (!c.feedUrl || Object.keys(c.trustedReleaseKeys).length === 0 || !c.publisher)
       return { state: 'disabled', reason: 'This build has no update trust configured.' };
@@ -149,16 +165,29 @@ export class UpdateService {
    * Inside it the main counter may restart with counters connected, and a protocol-breaking
    * release may be offered to the whole branch. Recorded in the update history.
    */
-  openMaintenanceWindow(minutes: number, by: string): Date {
+  async openMaintenanceWindow(minutes: number, by: string): Promise<Date> {
+    if (this.mode !== 'development') throw new UpdateError('disabled', 'Updates disabled.');
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 240)
       throw new UpdateError('invalid', 'A maintenance window is 5 to 240 minutes.');
-    this.windowUntil = new Date(this.d.now().getTime() + minutes * 60_000);
+    const lease = await this.d.coordination.open(minutes, by);
+    this.leaseToken = lease.token;
+    this.windowUntil = new Date(lease.until);
+    run(
+      this.d.db,
+      'INSERT OR REPLACE INTO update_window(id,until_at,token) VALUES(1,?,?)',
+      lease.until,
+      lease.token,
+    );
     this.record('window_opened', null, `${minutes} min by ${by}`);
     return this.windowUntil;
   }
 
-  closeMaintenanceWindow(by: string) {
-    if (!this.windowOpen()) return;
+  async closeMaintenanceWindow(by: string) {
+    if (!this.leaseToken) return;
+    await this.d.coordination.recovered(this.d.installed().version);
+    await this.d.coordination.close(this.leaseToken, by);
+    run(this.d.db, 'DELETE FROM update_window WHERE id=1');
+    this.leaseToken = null;
     this.windowUntil = null;
     this.record('window_closed', null, `by ${by}`);
   }
@@ -240,6 +269,15 @@ export class UpdateService {
         detail: `The update information is not genuine (${v.reason}).`,
       });
     }
+    try {
+      acceptFreshManifest(this.d.db, v.manifest, this.d.now());
+    } catch (e) {
+      return this.fail(
+        v.manifest,
+        e instanceof Error ? e.message : 'Update freshness refused.',
+        'verify_failed',
+      );
+    }
     const decision: OfferDecision = decideOffer(v.manifest, s);
     if (!decision.offer) {
       this.record('not_offered', v.manifest, decision.reason);
@@ -254,6 +292,11 @@ export class UpdateService {
     if (this.status.state !== 'available')
       throw new UpdateError('no_update', 'Check for an update first.');
     const m = this.status.manifest;
+    try {
+      acceptFreshManifest(this.d.db, m, this.d.now());
+    } catch (e) {
+      return this.fail(m, String(e), 'verify_failed');
+    }
     const dir = join(this.d.config.updatesDir, m.version);
     mkdirSync(dir, { recursive: true });
     const free = (() => {
@@ -303,6 +346,8 @@ export class UpdateService {
           publisher.status === 'valid' ||
           (!pub.requireTrustedRoot && publisher.status === 'untrusted_root');
         if (
+          publisher.productName !== 'PharmaPro POS' ||
+          publisher.productVersion !== m.version ||
           !okRoot ||
           !publisher.thumbprint ||
           !pub.thumbprints.includes(publisher.thumbprint.toUpperCase())
@@ -345,7 +390,7 @@ export class UpdateService {
 
   /** Development only: verified backup, then run the same NSIS installer in update mode. */
   async install(): Promise<{ started: boolean; reasons: string[] }> {
-    if (this.d.config.mode !== 'development')
+    if (this.mode !== 'development')
       return { started: false, reasons: ['Automatic installation is disabled in this version.'] };
     if (this.installing || this.installerStarted)
       return { started: false, reasons: ['An update installation is already in progress.'] };
@@ -365,9 +410,27 @@ export class UpdateService {
     }
     this.installing = true;
     try {
+      // Even standalone updates require the durable branch barrier. No install before the
+      // administrator opens a window; stale/disconnected/restarted coordinators fail closed.
+      if (
+        !this.leaseToken ||
+        !this.windowOpen() ||
+        !(await this.d.coordination.verify(this.leaseToken))
+      )
+        return { started: false, reasons: ['Open a live branch maintenance window first.'] };
+      const installed = this.d.installed();
+      // Breaking protocol transitions require supervised offline branch migration, not an
+      // automatic restart that strands incompatible clients behind an unavailable engine.
+      const peers =
+        installed.role === 'client' ? [installed.mainProtocol] : (installed.counterProtocols ?? []);
+      if (peers.some((p) => !p || p.min > m.protocol.max || m.protocol.min > p.max))
+        return {
+          started: false,
+          reasons: ['Protocol-breaking branch upgrades require supervised recovery.'],
+        };
       let b;
       try {
-        b = await this.d.backup();
+        b = await this.d.backup(this.leaseToken);
       } catch (e) {
         b = { ok: false, detail: e instanceof Error ? e.message : 'Backup failed.' };
       }
@@ -386,8 +449,56 @@ export class UpdateService {
         this.fail(m, 'The installer changed on disk after verification.', 'verify_failed');
         return { started: false, reasons: ['The installer changed on disk after verification.'] };
       }
+      try {
+        acceptFreshManifest(this.d.db, m, this.d.now());
+        const offer = decideOffer(m, this.installedNow());
+        if (!offer.offer) throw new Error(offer.reason);
+        const pub = await this.d.checkPublisher(file);
+        const trust = this.d.config.publisher!;
+        if (
+          pub.productName !== 'PharmaPro POS' ||
+          pub.productVersion !== m.version ||
+          !pub.thumbprint ||
+          !trust.thumbprints.includes(pub.thumbprint.toUpperCase()) ||
+          !(
+            pub.status === 'valid' ||
+            (!trust.requireTrustedRoot && pub.status === 'untrusted_root')
+          )
+        )
+          throw new Error('Installer publisher no longer verifies.');
+        if (this.installBlockers().length)
+          throw new Error('Maintenance state changed during publisher verification.');
+        const bytes = readFileSync(file);
+        if (bytes.length !== m.artifact.size || sha512(bytes) !== m.artifact.sha512)
+          throw new Error('Installer changed before launch.');
+      } catch (e) {
+        this.fail(m, String(e), 'verify_failed');
+        return { started: false, reasons: [String(e)] };
+      }
+      if (!this.leaseToken || !(await this.d.coordination.verify(this.leaseToken)))
+        return { started: false, reasons: ['Branch maintenance lease is no longer live.'] };
+      await this.d.coordination.start(this.leaseToken, m.version);
+      // A coordinated start may yield to another process; bytes and expiry must still match.
+      try {
+        acceptFreshManifest(this.d.db, m, this.d.now());
+        if (
+          !this.windowOpen() ||
+          this.installBlockers().length ||
+          sha512(readFileSync(file)) !== m.artifact.sha512
+        )
+          throw new Error('Update state changed before launch.');
+      } catch (e) {
+        await this.d.coordination.cancel();
+        return { started: false, reasons: [String(e)] };
+      }
       this.record('install_started', m, b.detail);
-      this.d.launchInstaller(file);
+      try {
+        await this.d.launchInstaller(file);
+      } catch (e) {
+        await this.d.coordination.cancel();
+        this.record('install_failed', m, String(e));
+        return { started: false, reasons: ['Installer could not be started.'] };
+      }
       this.installerStarted = true;
       return { started: true, reasons: [] };
     } finally {
@@ -403,6 +514,7 @@ export class UpdateService {
     manifestJson: unknown,
     installerFile: string,
   ): Promise<{ ok: boolean; detail: string; manifest?: ReleaseManifest }> {
+    if (this.mode !== 'development') return { ok: false, detail: 'Updates disabled.' };
     const v = verifyReleaseManifest(manifestJson, this.d.config.trustedReleaseKeys);
     if (!v.ok) {
       this.record('offline_rejected', null, `manifest ${v.reason}`);
@@ -410,14 +522,12 @@ export class UpdateService {
     }
     const m = v.manifest;
     const s = this.installedNow();
-    const decision = decideOffer(
-      {
-        ...m,
-        channel: s.channel,
-        rollout: { percent: 100, paused: false, withdrawn: m.rollout.withdrawn },
-      },
-      s,
-    );
+    try {
+      acceptFreshManifest(this.d.db, m, this.d.now());
+    } catch (e) {
+      return { ok: false, detail: String(e), manifest: m };
+    }
+    const decision = decideOffer(m, s);
     if (!decision.offer) {
       this.record('offline_rejected', m, decision.reason);
       return {
@@ -441,6 +551,8 @@ export class UpdateService {
       publisher.status === 'valid' ||
       (!!pub && !pub.requireTrustedRoot && publisher.status === 'untrusted_root');
     if (
+      publisher.productName !== 'PharmaPro POS' ||
+      publisher.productVersion !== m.version ||
       !pub ||
       !okRoot ||
       !publisher.thumbprint ||

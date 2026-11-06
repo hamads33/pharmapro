@@ -101,7 +101,12 @@ describe('upgrade in place: v16 -> current keeps all pharmacy data', () => {
     )
       .map((r) => r.name)
       .filter((n) => !tables.includes(n));
-    expect(newTables.sort()).toEqual(['reference_links', 'update_history']);
+    expect(newTables.sort()).toEqual([
+      'branch_update_installs',
+      'branch_update_lock',
+      'reference_links',
+      'update_history',
+    ]);
     expect(
       (t.db.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check,
     ).toBe('ok');

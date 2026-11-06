@@ -81,6 +81,9 @@ test('a second PC pairs with the main counter, opens a shift and sells through i
   await expect(c2.page.getByTestId('db-status')).toContainText(
     'branch records on the main counter',
   );
+  const updates = await api(c2.page, 'getUpdateStatus');
+  expect(updates.ok, JSON.stringify(updates.error)).toBe(true);
+  expect(updates.data).toMatchObject({ role: 'client', mode: 'disabled', state: 'disabled' });
 
   // A LAN counter must open a shift before selling.
   const lookup = await api(c2.page, 'checkoutLookup', { query: 'Paramol' });

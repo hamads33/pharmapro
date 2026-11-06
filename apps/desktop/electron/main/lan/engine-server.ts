@@ -1,3 +1,5 @@
+import { BranchMaintenance } from '../services/updates/branch-maintenance';
+import { MaintenanceControlInput } from '@pharmapro/contracts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -40,6 +42,8 @@ import type { CallRequest, CallResponse } from './protocol';
  */
 export interface EngineServerOptions {
   db: LocalDatabase;
+  maintenanceEnabled?: boolean;
+  maintenanceBackup?: (ctx: ActionContext) => Promise<unknown>;
   services: Backend['services'];
   auth: AuthService;
   licensing: LicenseService | null;
@@ -424,6 +428,45 @@ export class BranchEngineServer {
         lastUsedAt: now,
       });
       return { token, user };
+    }
+    if (method.startsWith('updateMaintenance')) {
+      if (!this.o.maintenanceEnabled)
+        throw new AppError('UNAVAILABLE', 'Update maintenance is disabled in this build.');
+      const actor = this.session(req.session, counter.id);
+      if (actor.role !== 'admin')
+        throw new AppError('FORBIDDEN', 'An organization administrator is required.');
+      const m = new BranchMaintenance(this.o.db, this.now);
+      const b = MaintenanceControlInput.parse(req.input);
+      if (method === 'updateMaintenanceOpen')
+        return { ...m.acquire(b.minutes ?? 30, actor.username), protocol: PROTOCOL_VERSION };
+      if (
+        method === 'updateMaintenanceBackup' &&
+        b.token &&
+        m.valid(b.token) &&
+        this.o.maintenanceBackup
+      ) {
+        await this.o.maintenanceBackup({ actor, now: this.now() });
+        return { ok: true, detail: 'Verified main-counter backup under branch maintenance.' };
+      }
+      if (method === 'updateMaintenanceVerify')
+        return { valid: !!b.token && m.valid(b.token), protocol: PROTOCOL_VERSION };
+      if (method === 'updateMaintenanceStart' && b.token && b.version) {
+        m.startInstall(b.token, counter.id, b.version);
+        return { ok: true };
+      }
+      if (method === 'updateMaintenanceCancel') {
+        m.cancel(counter.id);
+        return { ok: true };
+      }
+      if (method === 'updateMaintenanceRecovered' && b.version) {
+        m.recovered(counter.id, b.version);
+        return { ok: true };
+      }
+      if (method === 'updateMaintenanceClose' && b.token) {
+        m.release(b.token, actor.username);
+        return { ok: true };
+      }
+      throw new AppError('VALIDATION', 'Invalid update maintenance request.');
     }
     if (!SESSION_METHODS.has(method))
       throw new AppError('FORBIDDEN', 'This is done on the main counter.');

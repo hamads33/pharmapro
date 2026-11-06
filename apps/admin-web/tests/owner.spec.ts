@@ -50,6 +50,9 @@ test.beforeAll(async () => {
       NODE_ENV: 'test',
       CORS_ORIGINS: 'http://localhost:5174',
       OWNER_COOKIE_SECURE: '0',
+      OWNER_SUPPORT_ENABLED: '1',
+      OWNER_SUPPORT_CUSTOMER_ID: 'e2e-pharmacy',
+      OWNER_SUPPORT_SECRET: 'm7a-e2e-only-support-secret-0123456789',
     }),
     pool: db.pool,
     ownerScrypt: { N: 1024, r: 8, p: 1 },
@@ -233,6 +236,9 @@ test('stale and inconsistent cloud data are flagged on every page', async ({ pag
       NODE_ENV: 'test',
       CORS_ORIGINS: 'http://localhost:5174',
       OWNER_COOKIE_SECURE: '0',
+      OWNER_SUPPORT_ENABLED: '1',
+      OWNER_SUPPORT_CUSTOMER_ID: 'e2e-pharmacy',
+      OWNER_SUPPORT_SECRET: 'm7a-e2e-only-support-secret-0123456789',
     }),
     pool: db.pool,
     ownerScrypt: { N: 1024, r: 8, p: 1 },
@@ -291,6 +297,20 @@ test('two-step verification: set up with an authenticator, then sign-in needs a 
   await page.getByLabel('Verification code').fill(recovery);
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  // M7A: actual owner UI and API, not a mocked grant response.
+  await page.goto('/#/account');
+  await page.getByLabel('Vendor operator ID').fill('00000000-0000-4000-8000-000000000007');
+  await page.getByLabel('Allow sales and cash overview', { exact: false }).check();
+  await page.getByRole('button', { name: 'Grant temporary support access' }).click();
+  await expect(page.getByText('Grant ID:', { exact: false })).toBeVisible();
+  await expect(page.getByText(/temporary vendor support grant\(s\) active/)).toBeVisible({
+    timeout: 10000,
+  });
+  await page.getByRole('button', { name: 'Revoke access', exact: true }).click();
+  await expect(page.getByText('Revoked', { exact: true })).toBeVisible();
+  await expect(page.getByText(/temporary vendor support grant\(s\) active/)).toHaveCount(0, {
+    timeout: 10000,
+  });
 });
 
 test('signing out ends the session', async ({ page }) => {

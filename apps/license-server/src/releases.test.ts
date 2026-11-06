@@ -29,6 +29,30 @@ const manifestOf = async (env: Env, channel: string) =>
 const trusted = (env: Env) => ({ [env.releaseSigner!.kid]: env.releaseSigner!.publicKey });
 
 describe.skipIf(!testDb)('releases (Phase 3, real PostgreSQL)', () => {
+  it('uses a channel-wide monotonic signed sequence across concurrent releases and a bounded signed expiry', async () => {
+    const env = await setup(),
+      ops = await vendor(env, 'operations_admin');
+    const first = (await ops.post('/vendor/v1/releases', body('0.1.40'))).json().id;
+    const second = (await ops.post('/vendor/v1/releases', body('0.1.41'))).json().id;
+    const results = await Promise.all(
+      [first, second].map((id) =>
+        ops.post(`/vendor/v1/releases/${id}/publish`, { rolloutPercent: 100 }),
+      ),
+    );
+    expect(results.every((r) => r.statusCode === 200)).toBe(true);
+    expect(results.map((r) => r.json().sequence).sort()).toEqual([1, 2]);
+    const latest = verifyReleaseManifest((await manifestOf(env, 'pilot')).json(), trusted(env));
+    expect(latest.ok).toBe(true);
+    if (!latest.ok) throw new Error('Signature refused');
+    expect(latest.manifest.sequence).toBe(2);
+    expect(Date.parse(latest.manifest.expiresAt) - Date.parse(latest.manifest.publishedAt)).toBe(
+      24 * 3600_000,
+    );
+    await ops.post(`/vendor/v1/releases/${first}/pause`);
+    const paused = verifyReleaseManifest((await manifestOf(env, 'pilot')).json(), trusted(env));
+    expect(paused.ok && paused.manifest.sequence).toBe(3);
+    expect(paused.ok && paused.manifest.rollout.paused).toBe(true);
+  });
   it('publishes a signed pilot manifest; rollout, pause and withdraw each re-sign it', async () => {
     const env = await setup();
     const ops = await vendor(env, 'operations_admin');

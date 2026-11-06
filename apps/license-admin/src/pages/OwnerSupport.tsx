@@ -24,6 +24,14 @@ export function OwnerSupportPage({
   onChanged: () => void;
 }) {
   const [reason, setReason] = useState('');
+  const [grantId, setGrantId] = useState('');
+  const [operatorId, setOperatorId] = useState('');
+  useEffect(() => {
+    void get<{ admin: { id: string } }>('/vendor/v1/auth/me').then(
+      (r) => setOperatorId(r.admin.id),
+      () => undefined,
+    );
+  }, []);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [ownerId, setOwnerId] = useState('');
   const [view, setView] = useState<OwnerView | null>(null);
@@ -90,6 +98,16 @@ export function OwnerSupportPage({
       {error && <Message m={{ ok: false, text: error }} />}
       <Card title="Support access">
         <div className="space-y-4">
+          <p className="text-sm">
+            Ask the pharmacy owner to grant access to operator ID <code>{operatorId}</code>. An
+            operator reason does not replace owner consent.
+          </p>
+          <Field
+            label="Owner-issued support grant ID"
+            value={grantId}
+            onChange={setGrantId}
+            required
+          />
           <Field label="Support reason" value={reason} onChange={setReason} required />
           {!accounts ? (
             <Button
@@ -101,7 +119,7 @@ export function OwnerSupportPage({
                 try {
                   const r = await post<{ accounts: Account[] }>(
                     '/vendor/v1/support/owner/accounts',
-                    { customerId, reason },
+                    { customerId, reason, grantId },
                   );
                   setAccounts(r.accounts);
                   setOwnerId(r.accounts[0]?.id ?? '');
@@ -134,7 +152,12 @@ export function OwnerSupportPage({
                   setBusy(true);
                   setError(null);
                   try {
-                    await post('/vendor/v1/support/owner/start', { customerId, ownerId, reason });
+                    await post('/vendor/v1/support/owner/start', {
+                      customerId,
+                      ownerId,
+                      reason,
+                      grantId,
+                    });
                     onChanged();
                   } catch (e) {
                     setError(

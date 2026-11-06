@@ -31,6 +31,7 @@ export const FAST = { N: 1024, r: 8, p: 1 };
 
 export async function setup(
   opts: {
+    ownerConnections?: string;
     registerKey?: boolean;
     signer?: Signer;
     releaseSigner?: Signer | null;
@@ -50,6 +51,7 @@ export async function setup(
   let clock = Date.now();
   const now = () => new Date(clock);
   const config = loadConfig({
+    LICENSE_OWNER_CONNECTIONS: opts.ownerConnections,
     NODE_ENV: 'test',
     LICENSE_ADMIN_ORIGINS: ORIGIN,
     LICENSE_SESSION_SECRET: 's'.repeat(40),

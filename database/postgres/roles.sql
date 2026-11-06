@@ -16,3 +16,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"app_rol
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO :"app_role";
 -- The migration ledger is the migrator's: the API may read it (health) but never change it.
 REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM :"app_role";
+-- Support audit is append-only even if a runtime credential is compromised.
+REVOKE UPDATE, DELETE, TRUNCATE ON owner_support_audit FROM :"app_role";

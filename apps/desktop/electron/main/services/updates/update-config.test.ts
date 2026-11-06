@@ -8,7 +8,7 @@ const good = {
   publisherThumbprints: ['ab'.repeat(20)],
 };
 const load = (env: Record<string, string>, file: unknown) =>
-  loadUpdateConfig(env, '/tmp/u', () => JSON.stringify(file));
+  loadUpdateConfig(env, '/tmp/u', () => JSON.stringify(file), false);
 const DEV = { PHARMAPRO_UPDATE_TRUST: 'development', PHARMAPRO_UPDATE_TRUST_FILE: 'x.json' };
 
 describe('update trust configuration (isolated development trust)', () => {

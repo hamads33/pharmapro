@@ -1,0 +1,126 @@
+
+> pharmapro@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro
+> pnpm -r --workspace-concurrency=1 build
+
+Scope: 10 of 11 workspace projects
+
+> @pharmapro/license-admin@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\license-admin
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1736 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.53 kB │ gzip:  0.32 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+dist/assets/outfit-latin-ext-wght-normal-5oMg_0D4.woff2     14.32 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.75 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          19.00 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+dist/assets/outfit-latin-wght-normal-CdKZfrg9.woff2         32.27 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.26 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.07 kB
+dist/assets/index-Dk-EycrM.css                              27.46 kB │ gzip:  6.47 kB
+dist/assets/index-DVaw0EH_.js                              295.43 kB │ gzip: 91.69 kB
+✓ built in 1.46s
+
+> @pharmapro/license-server@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\license-server
+> esbuild src/server.ts src/cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/licensing=../../packages/licensing/src/index.ts
+
+node.exe :
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  dist\server.js  142.9kb
+  dist\cli.js      82.1kb
+
+⚡ Done in 14ms
+
+> @pharmapro/admin-web@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\admin-web
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1746 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.47 kB │ gzip:  0.30 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+dist/assets/outfit-latin-ext-wght-normal-5oMg_0D4.woff2     14.32 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.75 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          19.00 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+dist/assets/outfit-latin-wght-normal-CdKZfrg9.woff2         32.27 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.26 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.07 kB
+dist/assets/index-DwfGln2I.css                              30.63 kB │ gzip:  6.85 kB
+dist/assets/index-CRfv53g1.js                              307.19 kB │ gzip: 94.87 kB
+✓ built in 1.50s
+
+> @pharmapro/api@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\api
+> esbuild src/server.ts src/db/migrate-cli.ts src/admin-cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/contracts=../../packages/contracts/src/index.ts --alias:@pharmapro/domain=../../packages/domain/src/index.ts
+
+
+  dist\server.js          237.1kb
+  dist\admin-cli.js       167.3kb
+  dist\db\migrate-cli.js    8.3kb
+
+⚡ Done in 21ms
+
+> @pharmapro/desktop@0.1.1 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\desktop
+> node scripts/build-reference.mjs && electron-vite build
+
+[reference] bundle up to date (2026-11-02, 17468 medicines)
+vite v7.3.7 building ssr environment for production...
+transforming...
+✓ 220 modules transformed.
+rendering chunks...
+out/main/index.js  1,730.80 kB
+✓ built in 1.18s
+vite v7.3.7 building ssr environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+out/preload/index.cjs  11.29 kB
+✓ built in 16ms
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1854 modules transformed.
+rendering chunks...
+../out/renderer/index.html                                              0.74 kB
+../out/renderer/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+../out/renderer/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+../out/renderer/assets/outfit-latin-ext-wght-normal-5oMg_0D4.woff2     14.32 kB
+../out/renderer/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.75 kB
+../out/renderer/assets/inter-greek-wght-normal-CkhJZR-_.woff2          19.00 kB
+../out/renderer/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+../out/renderer/assets/outfit-latin-wght-normal-CdKZfrg9.woff2         32.27 kB
+../out/renderer/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.26 kB
+../out/renderer/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.07 kB
+../out/renderer/assets/index-CGyWc9YX.css                              74.69 kB
+../out/renderer/assets/chevron-left-Bdu0MfEk.js                         0.23 kB
+../out/renderer/assets/download-BQFz_BaB.js                             0.35 kB
+../out/renderer/assets/scale-BahFFFSR.js                                0.50 kB
+../out/renderer/assets/AdminOnly-B6gsQGzY.js                            0.75 kB
+../out/renderer/assets/PageHeader-C2m_ZUtT.js                           1.00 kB
+../out/renderer/assets/ListTable-DRVNaI91.js                            5.03 kB
+../out/renderer/assets/ProductPicker-DJHdjczU.js                        6.63 kB
+../out/renderer/assets/SuppliersPage-BzH-CF6Q.js                        9.44 kB
+../out/renderer/assets/PeriodPicker-B95SJuUS.js                        14.92 kB
+../out/renderer/assets/SalesPage-xhRObyG2.js                           15.56 kB
+../out/renderer/assets/CustomersPage-DIfytahX.js                       21.53 kB
+../out/renderer/assets/SyncCenterPage-Da_abUT0.js                      23.27 kB
+../out/renderer/assets/ReportsPage-BT-CXyhD.js                         28.82 kB
+../out/renderer/assets/PurchasesPage-CCadh22-.js                       31.57 kB
+../out/renderer/assets/InventoryPage-Cx-lk_sy.js                       38.69 kB
+../out/renderer/assets/ProductsPage-DflKAIPd.js                        65.59 kB
+../out/renderer/assets/SettingsPage-CnfFb6zS.js                       116.13 kB
+../out/renderer/assets/ReturnsPage-CDTKcySJ.js                        258.89 kB
+../out/renderer/assets/index-DRlRS9AE.js                              878.36 kB
+✓ built in 1.96s

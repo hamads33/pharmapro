@@ -164,7 +164,9 @@ export async function buildLicenseApp({
     : null;
   registerPublicRoutes(app, { pool: dbPool, service, releases });
   registerVendorRoutes(app, {
-    ownerConnections: ownerConnections(config.LICENSE_OWNER_CONNECTIONS),
+    ownerConnections: ownerConnections(
+      config.NODE_ENV === 'production' ? undefined : config.LICENSE_OWNER_CONNECTIONS,
+    ),
     platform: dbPool ? new PlatformService(dbPool, now) : null,
     releases,
     pool: dbPool,

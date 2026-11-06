@@ -1,0 +1,193 @@
+apps/admin-web/src/App.tsx 214ms (unchanged)
+apps/admin-web/src/pages/SupportConsent.tsx 35ms (unchanged)
+apps/admin-web/tests/owner.spec.ts 111ms (unchanged)
+apps/api/src/admin-cli.ts 22ms
+apps/api/src/app.ts 17ms (unchanged)
+apps/api/src/config.test.ts 7ms
+apps/api/src/config.ts 22ms (unchanged)
+apps/api/src/db/migrate-cli.ts 5ms
+apps/api/src/db/migrate.test.ts 16ms (unchanged)
+apps/api/src/db/migrate.ts 26ms
+apps/api/src/db/pool.ts 6ms
+apps/api/src/db/roles.test.ts 12ms
+apps/api/src/health.test.ts 23ms
+apps/api/src/owner/auth.ts 125ms
+apps/api/src/owner/fixture.ts 80ms
+apps/api/src/owner/mfa.test.ts 71ms
+apps/api/src/owner/owner-perf.test.ts 22ms
+apps/api/src/owner/owner.test.ts 92ms (unchanged)
+apps/api/src/owner/reports.ts 109ms
+apps/api/src/owner/support-consent.ts 14ms (unchanged)
+apps/api/src/owner/totp.ts 18ms
+apps/api/src/routes/attempt-limiter.test.ts 10ms
+apps/api/src/routes/attempt-limiter.ts 7ms
+apps/api/src/routes/health.ts 15ms
+apps/api/src/routes/owner.ts 50ms (unchanged)
+apps/api/src/routes/support-grants.test.ts 25ms (unchanged)
+apps/api/src/routes/support.test.ts 5ms
+apps/api/src/routes/support.ts 9ms (unchanged)
+apps/api/src/routes/sync.ts 20ms
+apps/api/src/server.ts 5ms
+apps/api/src/sync/crypto.ts 12ms
+apps/api/src/sync/reconcile.ts 19ms
+apps/api/src/sync/recovery.test.ts 14ms
+apps/api/src/sync/service.ts 67ms
+apps/api/src/sync/sync.test.ts 158ms
+apps/api/src/sync/test-db.ts 30ms
+apps/api/src/sync/validate.ts 11ms
+apps/api/src/sync/verify.ts 38ms
+apps/desktop/electron/main/db/local-database.test.ts 18ms
+apps/desktop/electron/main/db/local-database.ts 12ms
+apps/desktop/electron/main/db/migrate.test.ts 17ms
+apps/desktop/electron/main/db/migrate.ts 18ms
+apps/desktop/electron/main/db/migrations.ts 7ms
+apps/desktop/electron/main/db/query.test.ts 20ms
+apps/desktop/electron/main/db/query.ts 15ms (unchanged)
+apps/desktop/electron/main/db/schema.test.ts 10ms
+apps/desktop/electron/main/db/sqlite.ts 6ms
+apps/desktop/electron/main/db/upgrade-v18.test.ts 12ms (unchanged)
+apps/desktop/electron/main/db/upgrade-v3.test.ts 10ms
+apps/desktop/electron/main/db/upgrade-v4.test.ts 12ms
+apps/desktop/electron/main/db/upgrade-v5.test.ts 13ms
+apps/desktop/electron/main/db/upgrade-v6.test.ts 15ms
+apps/desktop/electron/main/errors.ts 5ms
+apps/desktop/electron/main/handlers.ts 66ms
+apps/desktop/electron/main/index.ts 80ms (unchanged)
+apps/desktop/electron/main/installer-identity.test.ts 18ms
+apps/desktop/electron/main/ipc.test.ts 106ms
+apps/desktop/electron/main/ipc.ts 25ms
+apps/desktop/electron/main/lan/cert.ts 26ms
+apps/desktop/electron/main/lan/client-handlers.ts 46ms (unchanged)
+apps/desktop/electron/main/lan/client.ts 35ms
+apps/desktop/electron/main/lan/control.ts 4ms
+apps/desktop/electron/main/lan/counter-session.ts 20ms
+apps/desktop/electron/main/lan/engine-server.ts 110ms (unchanged)
+apps/desktop/electron/main/lan/engine.test.ts 88ms
+apps/desktop/electron/main/lan/lan-manager.ts 59ms (unchanged)
+apps/desktop/electron/main/lan/protocol.ts 13ms
+apps/desktop/electron/main/review/backup-perf.review.test.ts 40ms
+apps/desktop/electron/main/review/catalog-import-split.review.test.ts 30ms
+apps/desktop/electron/main/review/catalog-import.review.test.ts 13ms
+apps/desktop/electron/main/review/catalog-perf.review.test.ts 85ms
+apps/desktop/electron/main/review/child-process.ts 11ms
+apps/desktop/electron/main/review/cloud-sync.review.test.ts 205ms
+apps/desktop/electron/main/review/crash-child.ts 7ms
+apps/desktop/electron/main/review/crash-recovery.review.test.ts 25ms
+apps/desktop/electron/main/review/invariants.review.test.ts 10ms
+apps/desktop/electron/main/review/ledger-fuzz.review.test.ts 66ms
+apps/desktop/electron/main/review/sale-child.ts 17ms
+apps/desktop/electron/main/review/sale-crash.review.test.ts 53ms
+apps/desktop/electron/main/review/sync-perf.review.test.ts 21ms
+apps/desktop/electron/main/security.ts 5ms
+apps/desktop/electron/main/services/appearance.ts 7ms
+apps/desktop/electron/main/services/audit.ts 4ms
+apps/desktop/electron/main/services/auth.test.ts 36ms (unchanged)
+apps/desktop/electron/main/services/auth.ts 39ms (unchanged)
+apps/desktop/electron/main/services/backup/backup-service.ts 94ms
+apps/desktop/electron/main/services/backup/backup.test.ts 60ms
+apps/desktop/electron/main/services/backup/files.ts 10ms
+apps/desktop/electron/main/services/backup/portable-crypto.ts 28ms
+apps/desktop/electron/main/services/backup/portable.test.ts 64ms
+apps/desktop/electron/main/services/backup/restore-apply.ts 14ms
+apps/desktop/electron/main/services/backup/snapshot-job.ts 22ms
+apps/desktop/electron/main/services/branding.ts 6ms
+apps/desktop/electron/main/services/catalog.test.ts 24ms
+apps/desktop/electron/main/services/catalog.ts 58ms
+apps/desktop/electron/main/services/clock.ts 8ms
+apps/desktop/electron/main/services/cloud/engine.ts 90ms
+apps/desktop/electron/main/services/cloud/secret-store.ts 5ms
+apps/desktop/electron/main/services/cloud/summary.ts 4ms
+apps/desktop/electron/main/services/context.ts 2ms
+apps/desktop/electron/main/services/customers.test.ts 19ms (unchanged)
+apps/desktop/electron/main/services/customers.ts 16ms (unchanged)
+apps/desktop/electron/main/services/devices.ts 4ms
+apps/desktop/electron/main/services/documents.ts 21ms
+apps/desktop/electron/main/services/drafts.test.ts 13ms
+apps/desktop/electron/main/services/drafts.ts 10ms
+apps/desktop/electron/main/services/drap-reference.ts 7ms
+apps/desktop/electron/main/services/inventory.test.ts 9ms
+apps/desktop/electron/main/services/inventory.ts 26ms
+apps/desktop/electron/main/services/ledger.ts 7ms
+apps/desktop/electron/main/services/licensing/license-service.test.ts 52ms (unchanged)
+apps/desktop/electron/main/services/licensing/license-service.ts 54ms (unchanged)
+apps/desktop/electron/main/services/licensing/policy.ts 5ms (unchanged)
+apps/desktop/electron/main/services/organization.test.ts 52ms
+apps/desktop/electron/main/services/organization.ts 30ms
+apps/desktop/electron/main/services/password.ts 6ms
+apps/desktop/electron/main/services/printing/driver.ts 5ms
+apps/desktop/electron/main/services/printing/electron-driver.ts 13ms (unchanged)
+apps/desktop/electron/main/services/printing/print-service.test.ts 62ms
+apps/desktop/electron/main/services/printing/print-service.ts 67ms
+apps/desktop/electron/main/services/printing/simulated-driver.ts 7ms
+apps/desktop/electron/main/services/profile.ts 7ms
+apps/desktop/electron/main/services/purchasing.test.ts 12ms
+apps/desktop/electron/main/services/purchasing.ts 16ms
+apps/desktop/electron/main/services/readiness.ts 15ms
+apps/desktop/electron/main/services/reference/reference-service.test.ts 20ms
+apps/desktop/electron/main/services/reference/reference-service.ts 20ms
+apps/desktop/electron/main/services/reports.test.ts 11ms
+apps/desktop/electron/main/services/reports.ts 34ms
+apps/desktop/electron/main/services/returns.test.ts 70ms
+apps/desktop/electron/main/services/returns.ts 48ms
+apps/desktop/electron/main/services/sales.test.ts 43ms
+apps/desktop/electron/main/services/sales.ts 39ms
+apps/desktop/electron/main/services/shifts.test.ts 22ms
+apps/desktop/electron/main/services/shifts.ts 21ms
+apps/desktop/electron/main/services/stock-queries.ts 5ms
+apps/desktop/electron/main/services/suppliers.ts 6ms
+apps/desktop/electron/main/services/sync.ts 2ms
+apps/desktop/electron/main/services/test-catalog.test.ts 4ms
+apps/desktop/electron/main/services/test-catalog.ts 5ms
+apps/desktop/electron/main/services/updates/authenticode.ts 3ms (unchanged)
+apps/desktop/electron/main/services/updates/branch-maintenance.test.ts 4ms (unchanged)
+apps/desktop/electron/main/services/updates/branch-maintenance.ts 5ms (unchanged)
+apps/desktop/electron/main/services/updates/update-config.test.ts 2ms (unchanged)
+apps/desktop/electron/main/services/updates/update-config.ts 4ms (unchanged)
+apps/desktop/electron/main/services/updates/update-security.test.ts 6ms
+apps/desktop/electron/main/services/updates/update-service.test.ts 19ms (unchanged)
+apps/desktop/electron/main/services/updates/update-service.ts 29ms (unchanged)
+apps/desktop/electron/main/services/updates/update-state.ts 5ms (unchanged)
+apps/desktop/electron/main/services/updates/updates-controller.ts 5ms (unchanged)
+apps/desktop/electron/main/test/fixtures.ts 10ms
+apps/desktop/src/features/settings/UpdatesSection.tsx 10ms (unchanged)
+apps/desktop/tests/e2e/m1-workflow.spec.ts 21ms
+apps/desktop/tests/e2e/m6b-lan-counter.spec.ts 10ms
+apps/license-admin/src/pages/OwnerSupport.tsx 10ms (unchanged)
+apps/license-server/src/admin-controls.test.ts 8ms (unchanged)
+apps/license-server/src/app.ts 9ms (unchanged)
+apps/license-server/src/auth/permissions.ts 5ms
+apps/license-server/src/auth/totp.ts 7ms
+apps/license-server/src/auth/vendor-auth.ts 33ms (unchanged)
+apps/license-server/src/cli.ts 12ms
+apps/license-server/src/config.ts 7ms (unchanged)
+apps/license-server/src/db/migrate.ts 6ms
+apps/license-server/src/db/pool.ts 3ms
+apps/license-server/src/db/tx.ts 2ms
+apps/license-server/src/license.test.ts 34ms
+apps/license-server/src/licensing/service.ts 50ms (unchanged)
+apps/license-server/src/licensing/signer.ts 4ms
+apps/license-server/src/platform.test.ts 18ms
+apps/license-server/src/platform/company.ts 5ms (unchanged)
+apps/license-server/src/platform/owner-support.ts 5ms (unchanged)
+apps/license-server/src/platform/releases.ts 15ms (unchanged)
+apps/license-server/src/platform/service.ts 12ms
+apps/license-server/src/releases.test.ts 11ms (unchanged)
+apps/license-server/src/roles.test.ts 6ms
+apps/license-server/src/routes/attempt-limiter.ts 4ms
+apps/license-server/src/routes/public.ts 7ms (unchanged)
+apps/license-server/src/routes/vendor.ts 48ms (unchanged)
+apps/license-server/src/server.ts 2ms
+apps/license-server/src/test-db.ts 3ms
+apps/license-server/src/test-helpers.ts 5ms (unchanged)
+packages/contracts/src/updates.ts 5ms (unchanged)
+packages/licensing/src/release.ts 8ms (unchanged)
+packages/licensing/src/release.test.ts 10ms (unchanged)
+tests/support-bridge.test.ts 5ms
+docs/M7A_SECURITY_REVIEW.md 71ms
+docs/IMPLEMENTATION_STATUS.md 37ms
+docs/DECISIONS_PENDING.md 8ms
+docs/DECISION_REGISTER.md 138ms
+docs/FINAL_RELEASE_GATE.md 25ms
+docs/FEATURE_GAP_REVIEW.md 11ms
+docs/MASTER_ACCEPTANCE_REGISTER.md 128ms
+docs/DOCUMENTATION_AUDIT_REPORT.md 34ms

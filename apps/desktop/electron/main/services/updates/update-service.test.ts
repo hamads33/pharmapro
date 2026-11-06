@@ -6,12 +6,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { b64u, rawPublicKey, sha512Base64, signReleaseManifest } from '@pharmapro/licensing';
 import type { InstalledState, ReleaseManifest } from '@pharmapro/licensing';
 import { makeBackend } from '../../test/fixtures';
+import { openUpdateDatabase } from './update-state';
 import { mapStatus } from './authenticode';
 import { UpdateService } from './update-service';
 import type { MaintenanceState, PublisherCheck, UpdateConfig, UpdateDeps } from './update-service';
+import type { UpdateCoordination } from './branch-maintenance';
 
 const cleanup: Array<() => void> = [];
-afterEach(() => cleanup.splice(0).forEach((c) => c()));
+afterEach(() =>
+  cleanup
+    .splice(0)
+    .reverse()
+    .forEach((c) => c()),
+);
 
 const keyPair = (kid: string) => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -47,12 +54,15 @@ const manifest = (o: Partial<ReleaseManifest> = {}): ReleaseManifest => ({
   rollout: { percent: 100, paused: false, withdrawn: false },
   sequence: 1,
   publishedAt: '2026-11-02T10:00:00.000Z',
+  expiresAt: '2026-11-03T10:00:00.000Z',
   notes: '',
   ...o,
 });
 
 function harness(
   o: {
+    window?: boolean;
+    coordination?: Partial<UpdateCoordination>;
     signed?: unknown;
     file?: Uint8Array;
     publisher?: PublisherCheck;
@@ -69,10 +79,32 @@ function harness(
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   let fails = o.failTimes ?? 0;
   const launched: string[] = [];
+  const stateDb = openUpdateDatabase(join(dir, 'security.sqlite'));
+  cleanup.push(() => stateDb.close());
+  // A preapproved fixture lease, not an implicit runtime permission.
+  if (o.window !== false)
+    stateDb
+      .prepare('INSERT INTO update_window VALUES(1,?,?)')
+      .run('2026-11-02T13:00:00.000Z', 'test-lease');
   const svc = new UpdateService({
-    db: t.db,
+    db: stateDb,
+    coordination: {
+      open: async (minutes) => ({
+        token: 'test-lease',
+        until: new Date(
+          (o.now?.() ?? new Date('2026-11-02T12:00:00Z')).getTime() + minutes * 60_000,
+        ).toISOString(),
+      }),
+      verify: async () => true,
+      start: async () => {},
+      recovered: async () => {},
+      cancel: async () => {},
+      close: async () => {},
+      ...o.coordination,
+    },
     config: {
       mode: 'development',
+      packaged: false,
       feedUrl: 'https://license.dev.example.test',
       trustedReleaseKeys: { [DEV.kid]: DEV.publicKey },
       publisher: { thumbprints: [DEV_THUMB], requireTrustedRoot: false },
@@ -116,6 +148,8 @@ function harness(
         status: 'untrusted_root',
         thumbprint: DEV_THUMB,
         subject: 'CN=PharmaPro DEVELOPMENT ONLY',
+        productName: 'PharmaPro POS',
+        productVersion: '0.1.40',
       },
     maintenance: () => ({
       paymentInProgress: false,
@@ -126,15 +160,19 @@ function harness(
       ...o.maintenance,
     }),
     backup: o.backup ?? (async () => ({ ok: true, detail: 'backup 2026-11-02 verified' })),
-    launchInstaller: (f) => launched.push(f),
+    launchInstaller: (f) => {
+      launched.push(f);
+    },
     now: o.now ?? (() => new Date('2026-11-02T12:00:00Z')),
     sleep: async () => undefined,
   });
   const events = () =>
     (
-      t.db.prepare('SELECT event FROM update_history ORDER BY id').all() as Array<{ event: string }>
+      stateDb.prepare('SELECT event FROM update_history ORDER BY id').all() as Array<{
+        event: string;
+      }>
     ).map((r) => r.event);
-  return { t, svc, dir, launched, events };
+  return { t, svc, stateDb, dir, launched, events };
 }
 
 describe('secure desktop updates (development trust; production disabled)', () => {
@@ -199,6 +237,7 @@ describe('secure desktop updates (development trust; production disabled)', () =
 
   it('never installs during a payment, a print, or while counters are connected without a window', async () => {
     const h = harness({
+      window: false,
       maintenance: {
         paymentInProgress: true,
         printsInProgress: 1,
@@ -220,19 +259,21 @@ describe('secure desktop updates (development trust; production disabled)', () =
     expect((await ok.svc.install()).started).toBe(true);
   });
 
-  it('maintenance window: lets the main counter restart and offers a protocol-breaking release', async () => {
+  it('maintenance window offers breaking metadata but refuses an unsafe automatic branch upgrade', async () => {
     const breaking = signReleaseManifest(manifest({ protocol: { min: 2, max: 2 } }), DEV);
     const h = harness({
       signed: breaking,
+      window: false,
       installed: { role: 'main', counterProtocols: [{ min: 1, max: 1 }] },
       maintenance: { isMainCounter: true, connectedCounters: 1 },
     });
     expect(await h.svc.check()).toMatchObject({ reason: 'needs_coordinated_window' });
-    expect(() => h.svc.openMaintenanceWindow(1, 'admin')).toThrow();
-    h.svc.openMaintenanceWindow(60, 'admin');
+    await expect(h.svc.openMaintenanceWindow(1, 'admin')).rejects.toThrow();
+    await h.svc.openMaintenanceWindow(60, 'admin');
     expect((await h.svc.check()).state).toBe('available');
     await h.svc.download();
-    expect((await h.svc.install()).started).toBe(true);
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toHaveLength(0);
     expect(h.events()).toContain('window_opened');
   });
 
@@ -245,7 +286,7 @@ describe('secure desktop updates (development trust; production disabled)', () =
     expect(h.launched).toHaveLength(0);
   });
 
-  it.each(['paymentInProgress', 'printsInProgress', 'connectedCounters'] as const)(
+  it.each(['paymentInProgress', 'printsInProgress'] as const)(
     'rechecks %s after the asynchronous backup before launching',
     async (field) => {
       const maintenance: Partial<MaintenanceState> = { isMainCounter: true };
@@ -291,7 +332,7 @@ describe('secure desktop updates (development trust; production disabled)', () =
         return { ok: true, detail: 'verified' };
       },
     });
-    h.svc.openMaintenanceWindow(5, 'admin');
+    await h.svc.openMaintenanceWindow(5, 'admin');
     await h.svc.check();
     await h.svc.download();
     expect((await h.svc.install()).started).toBe(false);
@@ -361,7 +402,7 @@ describe('secure desktop updates (development trust; production disabled)', () =
     );
     expect((await h.svc.verifyOfflinePackage({ format: 'x' }, good)).ok).toBe(false);
     expect(h.events()).toEqual(['offline_verified', 'offline_rejected', 'offline_rejected']);
-    expect(() => h.t.db.prepare('DELETE FROM update_history').run()).toThrow(/append-only/);
+    expect(() => h.stateDb.prepare('DELETE FROM update_history').run()).toThrow(/append-only/);
   });
 
   it('maps Windows Authenticode answers', () => {
@@ -375,5 +416,61 @@ describe('secure desktop updates (development trust; production disabled)', () =
     ).toBe('untrusted_root');
     expect(mapStatus('HashMismatch', '')).toBe('invalid');
     expect(mapStatus('NotTrusted', '')).toBe('invalid');
+  });
+
+  it('refuses an otherwise signed installer for a different application or product version', async () => {
+    for (const change of [{ productName: 'Other POS' }, { productVersion: '0.1.39' }]) {
+      const h = harness({
+        publisher: {
+          status: 'untrusted_root',
+          thumbprint: DEV_THUMB,
+          subject: 'Dev',
+          productName: 'PharmaPro POS',
+          productVersion: '0.1.40',
+          ...change,
+        },
+      });
+      await h.svc.check();
+      expect((await h.svc.download()).state).toBe('failed');
+      expect(h.launched).toEqual([]);
+    }
+  });
+  it('requires a live durable coordination lease and fails closed on LAN loss', async () => {
+    const h = harness({ window: false });
+    await h.svc.check();
+    await h.svc.download();
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toEqual([]);
+    const disconnected = harness({
+      coordination: {
+        verify: async () => {
+          throw new Error('Main counter unreachable');
+        },
+      },
+    });
+    await disconnected.svc.check();
+    await disconnected.svc.download();
+    await expect(disconnected.svc.install()).rejects.toThrow(/unreachable/);
+    expect(disconnected.launched).toEqual([]);
+  });
+  it('does not install a cached release after a newer paused manifest or after signed expiry', async () => {
+    const h = harness();
+    await h.svc.check();
+    await h.svc.download();
+    // A newer signed state, including an offline pause/withdrawal, invalidates the cached offer.
+    const paused = signReleaseManifest(
+      manifest({ sequence: 2, rollout: { percent: 0, paused: true, withdrawn: false } }),
+      DEV,
+    );
+    expect((await h.svc.verifyOfflinePackage(paused, 'missing.exe')).ok).toBe(false);
+    expect((await h.svc.install()).started).toBe(false);
+    expect(h.launched).toEqual([]);
+    let now = new Date('2026-11-02T12:00:00Z');
+    const expired = harness({ now: () => now });
+    await expired.svc.check();
+    await expired.svc.download();
+    now = new Date('2026-11-04T00:00:00Z');
+    expect((await expired.svc.install()).started).toBe(false);
+    expect(expired.launched).toEqual([]);
   });
 });

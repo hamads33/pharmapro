@@ -182,9 +182,9 @@ export function UpdatesSection() {
         <section className="rounded-2xl bg-surface p-5 shadow-md">
           <h3 className="font-semibold text-ink">Maintenance window</h3>
           <p className="mt-1 text-sm text-ink-muted">
-            Open a window when the pharmacy is closed or quiet. Counters pause while the main
-            counter restarts; releases that change how counters talk are installed only inside a
-            window, on the whole branch.
+            Opening maintenance pauses new branch work on every counter, including after a restart
+            or lease expiry. Resume only after every PC has confirmed its target version.
+            Protocol-breaking upgrades require supervised offline branch recovery.
           </p>
           <div className="mt-3 flex items-center gap-2">
             {v.windowUntil ? (

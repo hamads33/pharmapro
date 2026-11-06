@@ -88,6 +88,7 @@ export interface LanManagerOptions {
   secrets: SecretStore;
   getBackend: () => Backend;
   licensing: LicenseService | null;
+  maintenanceEnabled?: boolean;
   /** Fixed port (development/tests may override; installed builds use 47820, Q-85). */
   port?: number;
   relaunch: () => void;
@@ -149,6 +150,9 @@ export class LanManager implements LanControl {
       services: backend.services,
       auth: backend.auth!,
       licensing: this.o.licensing,
+      maintenanceEnabled: this.o.maintenanceEnabled,
+      maintenanceBackup: async (ctx) =>
+        this.o.getBackend().handlers.runBackupNow(undefined, { session: ctx.actor, now: ctx.now }),
       identity,
     });
     try {

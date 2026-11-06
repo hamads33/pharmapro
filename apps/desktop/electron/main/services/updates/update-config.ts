@@ -61,14 +61,17 @@ export function loadUpdateConfig(
   env: Record<string, string | undefined>,
   updatesDir: string,
   read: (f: string) => string = (f) => readFileSync(f, 'utf8'),
+  isPackaged = true,
 ): { config: UpdateConfig; warning: string | null } {
   const disabled: UpdateConfig = {
     mode: 'disabled',
+    packaged: isPackaged,
     feedUrl: null,
     trustedReleaseKeys: PRODUCTION_RELEASE_KEYS,
     publisher: null,
     updatesDir,
   };
+  if (isPackaged) return { config: disabled, warning: null };
   if (env['PHARMAPRO_UPDATE_TRUST'] !== 'development') return { config: disabled, warning: null };
   const file = env['PHARMAPRO_UPDATE_TRUST_FILE'];
   if (!file)
@@ -90,6 +93,7 @@ export function loadUpdateConfig(
   return {
     config: {
       mode: 'development',
+      packaged: false,
       feedUrl: parsed.feedUrl.replace(/\/+$/, ''),
       trustedReleaseKeys: parsed.releaseKeys,
       publisher: {

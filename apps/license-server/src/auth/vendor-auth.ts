@@ -35,6 +35,7 @@ export interface SupportContext {
   until: string;
   reason: string;
   customerId?: string;
+  grantId?: string;
 }
 
 export class VendorAuthError extends Error {
@@ -288,7 +289,7 @@ export class VendorAuth {
           impersonated_admin_id: string | null;
           impersonation_until: Date | null;
           impersonation_reason: string | null;
-          owner_support: { id: string; name: string; customerId: string } | null;
+          owner_support: { id: string; name: string; customerId: string; grantId: string } | null;
         }
       >(
         `SELECT a.*, s.scope, s.last_seen_at, s.expires_at, s.revoked_at, s.impersonated_admin_id, s.impersonation_until, s.impersonation_reason, s.owner_support FROM vendor_sessions s
@@ -343,6 +344,7 @@ export class VendorAuth {
           targetId: r.owner_support.id,
           targetName: r.owner_support.name,
           customerId: r.owner_support.customerId,
+          grantId: r.owner_support.grantId,
           operatorName: r.display_name,
           until: r.impersonation_until.toISOString(),
           reason: r.impersonation_reason!,
@@ -357,7 +359,7 @@ export class VendorAuth {
     value: string,
     input: {
       targetId?: string;
-      owner?: { id: string; name: string; customerId: string };
+      owner?: { id: string; name: string; customerId: string; grantId: string };
       reason: string;
     },
   ) {

@@ -2,7 +2,9 @@
 
 Audit date: 2026-11-06. Source baseline **b47d07d** on **claude/pensive-maxwell-kq62v1**. No product implementation, migrations, licensing policy or production configuration was changed. This audit updates documentation and records current evidence. **Production remains prohibited.**
 
-## Executive summary
+Current M7A follow-up: [security review](M7A_SECURITY_REVIEW.md) and [current test evidence](evidence/m7a/RESULTS.md). Production remains prohibited; historical audit results below retain their original baseline.
+
+## Historical audit executive summary
 
 1. PharmaPro has an offline Electron POS with catalog/units/barcodes, purchasing/stock/expiry/FEFO, cash sales, local customer credit, returns/quarantine, print queue/designer/logos, local reports/PDFs, backups/recovery/reference catalogue, branch identity and LAN counters/shifts/returns. It also has a pharmacy cloud API/read-only owner web dashboard and a separate vendor licensing/admin/release platform.
 2. Current Windows software tests exercise real SQLite, PostgreSQL 16 and localhost TLS. The selected final unit/service/architecture runs have **590 passed, 0 failed, 12 skipped**; this is a non-overlapping selection of runs listed below, not all attempts added together. Initial timeout failures are retained. Browser/Electron results are separate and include an initial full-desktop failure followed by a successful targeted two-volume rerun.

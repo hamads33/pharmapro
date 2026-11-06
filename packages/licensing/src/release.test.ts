@@ -44,6 +44,7 @@ const manifest = (o: Partial<ReleaseManifest> = {}): ReleaseManifest => ({
   rollout: { percent: 100, paused: false, withdrawn: false },
   sequence: 1,
   publishedAt: '2026-11-02T10:00:00.000Z',
+  expiresAt: '2026-11-03T10:00:00.000Z',
   notes: 'Pilot build',
   ...o,
 });

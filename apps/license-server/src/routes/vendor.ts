@@ -77,6 +77,35 @@ export interface VendorRouteDeps {
 }
 
 export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps) {
+  const auditedOwnerRead: typeof ownerSupportRead = async (connections, customerId, input) => {
+    let outcome = 'denied';
+    try {
+      const result = await ownerSupportRead(connections, customerId, input);
+      const operator = (
+        await deps.pool!.query(
+          "SELECT id FROM vendor_admins WHERE id=$1 AND status='active' AND role='super_admin' AND mfa_enabled_at IS NOT NULL",
+          [input.operatorId],
+        )
+      ).rows[0];
+      if (!operator) throw new HttpError(403, 'forbidden', 'Support operator privileges changed.');
+      outcome = 'allowed';
+      return result;
+    } finally {
+      await deps.pool!.query(
+        "INSERT INTO license_audit(actor,admin_id,action,details) VALUES('vendor',$1,$2,$3)",
+        [
+          input.operatorId,
+          'support.owner.' + outcome,
+          JSON.stringify({
+            customerId,
+            grantId: input.grantId,
+            scope: input.action,
+            readOnly: true,
+          }),
+        ],
+      );
+    }
+  };
   const loginLimit = new AttemptLimiter(deps.pool, 'vendor_login', 10, 15 * 60_000);
   const mfaLimit = new AttemptLimiter(deps.pool, 'vendor_mfa', 20, 15 * 60_000);
   const tokenLimit = new AttemptLimiter(deps.pool, 'vendor_token', 10, 15 * 60_000);
@@ -418,12 +447,14 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
         z
           .object({
             customerId: z.string().min(1).max(80),
+            grantId: z.uuid(),
             reason: z.string().trim().min(5).max(500),
           })
           .strict(),
         request.body,
       );
-      return ownerSupportRead(deps.ownerConnections ?? {}, b.customerId, {
+      return auditedOwnerRead(deps.ownerConnections ?? {}, b.customerId, {
+        grantId: b.grantId,
         operatorId: s.admin.id,
         operatorName: s.admin.displayName,
         reason: b.reason,
@@ -443,12 +474,14 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
           .object({
             customerId: z.string().min(1).max(80),
             ownerId: z.uuid(),
+            grantId: z.uuid(),
             reason: z.string().trim().min(5).max(500),
           })
           .strict(),
         request.body,
       );
-      const r = await ownerSupportRead(deps.ownerConnections ?? {}, b.customerId, {
+      const r = await auditedOwnerRead(deps.ownerConnections ?? {}, b.customerId, {
+        grantId: b.grantId,
         operatorId: s.admin.id,
         operatorName: s.admin.displayName,
         reason: b.reason,
@@ -459,7 +492,12 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
       );
       if (!owner) throw new HttpError(404, 'not_found', 'Owner not found for this customer.');
       return deps.auth!.startImpersonation(s.value, {
-        owner: { id: owner.id, name: owner.displayName, customerId: b.customerId },
+        owner: {
+          id: owner.id,
+          name: owner.displayName,
+          customerId: b.customerId,
+          grantId: b.grantId,
+        },
         reason: b.reason,
       });
     }),
@@ -467,8 +505,9 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
   app.get(
     '/vendor/v1/support/owner/view',
     handle(async (request) => {
-      const value = cookieValue(request.headers.cookie);
-      const s = await deps.auth?.session(value);
+      const s = await sessionOf(request);
+      const value = s.value;
+      allow(s.admin, 'staff.manage');
       if (!s || s.support?.kind !== 'owner' || !s.support.customerId)
         throw new HttpError(403, 'support_scope', 'Start an owner support session first.');
       const original = (
@@ -477,7 +516,8 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
           [(await import('node:crypto')).createHash('sha256').update(value!).digest()],
         )
       ).rows[0]!;
-      return ownerSupportRead(deps.ownerConnections ?? {}, s.support.customerId, {
+      return auditedOwnerRead(deps.ownerConnections ?? {}, s.support.customerId, {
+        grantId: s.support.grantId!,
         operatorId: original.id,
         operatorName: original.display_name,
         ownerId: s.support.targetId,

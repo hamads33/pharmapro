@@ -296,7 +296,7 @@ describe.skipIf(!testDb)('M3B owner authentication and access control (real Post
       .filter((l) => l.includes('/owner/') && l.includes('POST'));
     for (const l of ownerPosts)
       expect(l).toMatch(
-        /auth\/(login|logout|password-token|change-password|mfa\/(verify|setup|enable|disable|recovery-codes))|\/owner\/v1\/support\/read \(POST\)/,
+        /auth\/(login|logout|password-token|change-password|support\/(grants|revoke)|mfa\/(verify|setup|enable|disable|recovery-codes))|\/owner\/v1\/support\/read \(POST\)/,
       );
     for (const method of ['PUT', 'PATCH', 'DELETE'] as const)
       expect(

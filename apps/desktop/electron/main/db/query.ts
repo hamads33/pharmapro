@@ -1,3 +1,4 @@
+import { AppError } from '../errors';
 import type { SQLInputValue } from 'node:sqlite';
 import type { LocalDatabase } from './sqlite';
 
@@ -42,8 +43,17 @@ export function run(
   sql: string,
   ...params: Param[]
 ): { changes: number; lastInsertRowid: number } {
-  const r = prepared(db, sql).run(...norm(params));
-  return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) };
+  try {
+    const r = prepared(db, sql).run(...norm(params));
+    return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) };
+  } catch (e) {
+    if (e instanceof Error && e.message.includes('Branch paused for update maintenance'))
+      throw new AppError(
+        'BLOCKED',
+        'Branch paused for update maintenance. Ask an administrator to resume.',
+      );
+    throw e;
+  }
 }
 
 /** Open transaction depth per connection (nested calls use savepoints). */
