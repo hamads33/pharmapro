@@ -1,0 +1,8 @@
+{
+  "cpu": 0.5000000000000004,
+  "iowait": 0.0,
+  "available_kib": 2583220,
+  "swap_free_kib": 2096908,
+  "load1": 0.0,
+  "services_active": true
+}

@@ -1,0 +1,202 @@
+{
+  "sites": [
+    {
+      "alias": "site-01",
+      "framework_evidence": ["unclassified"],
+      "markers": [],
+      "database_dependencies": ["unverified"],
+      "tls_configured": false,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [],
+      "domain_tokens_count": 2,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-02",
+      "framework_evidence": ["PHP", "WordPress"],
+      "markers": ["PHP entry files", "wp-includes/version.php"],
+      "database_dependencies": ["MariaDB/MySQL configuration present"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 646,
+          "status_distribution": {
+            "200": 290,
+            "301": 18,
+            "403": 26,
+            "429": 82,
+            "404": 216,
+            "500": 3,
+            "400": 1,
+            "302": 9,
+            "409": 1
+          },
+          "median_response_bytes": 178,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-03",
+      "framework_evidence": ["PHP"],
+      "markers": ["PHP entry files"],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-04",
+      "framework_evidence": ["PHP", "WordPress"],
+      "markers": ["PHP entry files", "wp-includes/version.php"],
+      "database_dependencies": ["MariaDB/MySQL configuration present"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 612,
+          "status_distribution": {
+            "200": 351,
+            "301": 59,
+            "500": 6,
+            "206": 18,
+            "404": 157,
+            "403": 13,
+            "429": 1,
+            "302": 4,
+            "400": 3
+          },
+          "median_response_bytes": 178,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-05",
+      "framework_evidence": ["reverse-proxy; upstream framework unverified"],
+      "markers": [],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 663,
+          "status_distribution": {
+            "200": 242,
+            "404": 184,
+            "304": 67,
+            "206": 2,
+            "403": 166,
+            "302": 2
+          },
+          "median_response_bytes": 2465,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-06",
+      "framework_evidence": ["PHP"],
+      "markers": ["PHP entry files"],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [],
+      "domain_tokens_count": 2,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-07",
+      "framework_evidence": ["PHP", "WordPress"],
+      "markers": ["PHP entry files", "wp-includes/version.php"],
+      "database_dependencies": ["MariaDB/MySQL configuration present"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 1,
+          "status_distribution": {
+            "200": 1
+          },
+          "median_response_bytes": 49590,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-08",
+      "framework_evidence": ["unclassified"],
+      "markers": [],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [],
+      "domain_tokens_count": 2,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-09",
+      "framework_evidence": ["PHP"],
+      "markers": ["PHP entry files"],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 515,
+          "status_distribution": {
+            "404": 90,
+            "200": 370,
+            "304": 50,
+            "419": 3,
+            "403": 2
+          },
+          "median_response_bytes": 3851,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    },
+    {
+      "alias": "site-10",
+      "framework_evidence": ["PHP", "static-capable"],
+      "markers": ["PHP entry files", "index.html"],
+      "database_dependencies": ["unverified"],
+      "tls_configured": true,
+      "route_safety": "Only two exact static assets verified in prior private inventory; all dynamic paths await code review and explicit target authorization.",
+      "traffic": [
+        {
+          "parsed_records": 537,
+          "status_distribution": {
+            "200": 382,
+            "404": 151,
+            "403": 4
+          },
+          "median_response_bytes": 178,
+          "time_window": "bounded historical tail, not comparable between sites",
+          "latency": "unavailable; no request-time format established"
+        }
+      ],
+      "domain_tokens_count": 4,
+      "domains": "Private local inventory only; authorization for this framework NOT ESTABLISHED"
+    }
+  ],
+  "scope": "Read-only config/marker/bounded log inspection; no HTTP, environment contents or database rows read. Domain names private; sanitize before commit."
+}

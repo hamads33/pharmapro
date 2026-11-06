@@ -1,0 +1,63 @@
+{
+  "environment": "isolated-staging",
+  "isolatedEquivalentEnvironmentVerified": false,
+  "productionIsolationVerified": false,
+  "authorizationReference": "",
+  "totalUsers": 600,
+  "durationScale": 1,
+  "globalRps": 10,
+  "sites": [
+    {
+      "id": "wordpress-example",
+      "category": "wordpress",
+      "origin": "https://wordpress.example.invalid",
+      "authorized": false,
+      "authorizationReference": "",
+      "weight": 1,
+      "rps": 2,
+      "endpoints": [{ "path": "/approved-content", "safeReadOnlyVerified": false, "weight": 1 }]
+    },
+    {
+      "id": "node-example",
+      "category": "node",
+      "origin": "https://node.example.invalid",
+      "authorized": false,
+      "authorizationReference": "",
+      "weight": 1,
+      "rps": 2,
+      "endpoints": [{ "path": "/approved-public-data", "safeReadOnlyVerified": false, "weight": 1 }]
+    },
+    {
+      "id": "next-example",
+      "category": "next",
+      "origin": "https://next.example.invalid",
+      "authorized": false,
+      "authorizationReference": "",
+      "weight": 1,
+      "rps": 2,
+      "endpoints": [{ "path": "/approved-ssr-page", "safeReadOnlyVerified": false, "weight": 1 }]
+    },
+    {
+      "id": "php-example",
+      "category": "php",
+      "origin": "https://php.example.invalid",
+      "authorized": false,
+      "authorizationReference": "",
+      "weight": 1,
+      "rps": 2,
+      "endpoints": [{ "path": "/approved-listing", "safeReadOnlyVerified": false, "weight": 1 }]
+    },
+    {
+      "id": "static-example",
+      "category": "static",
+      "origin": "https://static.example.invalid",
+      "authorized": false,
+      "authorizationReference": "",
+      "weight": 1,
+      "rps": 2,
+      "endpoints": [
+        { "path": "/approved-small-page.html", "safeReadOnlyVerified": false, "weight": 1 }
+      ]
+    }
+  ]
+}
