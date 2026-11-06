@@ -1,5 +1,60 @@
 import { expect, test } from '@playwright/test';
 
+test('support request UI submits narrow purpose and duration without pretending access was approved (mocked transport)', async ({
+  page,
+}) => {
+  let submitted: unknown;
+  let dataReads = 0;
+  await page.route('**/vendor/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/vendor/v1/auth/me')
+      return route.fulfill({
+        json: {
+          admin: {
+            id: '00000000-0000-4000-8000-000000000001',
+            displayName: 'Test Super Admin',
+            email: 'test@example.test',
+            role: 'super_admin',
+          },
+          scope: 'full',
+          csrfToken: 'test',
+          roleLabel: 'Super Admin',
+          permissions: ['platform.read', 'staff.manage'],
+          support: null,
+        },
+      });
+    if (path === '/vendor/v1/company')
+      return route.fulfill({
+        json: { name: 'PharmaPro', tagline: 'Test', supportEmail: '', website: '', logo: null },
+      });
+    if (path === '/vendor/v1/support/owner/request') {
+      submitted = route.request().postDataJSON();
+      return route.fulfill({
+        json: {
+          requestId: '00000000-0000-4000-8000-000000000002',
+          expiresAt: '2026-11-06T20:00:00Z',
+        },
+      });
+    }
+    if (path.startsWith('/vendor/v1/support/owner/')) dataReads++;
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/#/owner-support/customer-A');
+  await page
+    .getByRole('textbox', { name: 'Support reason', exact: true })
+    .fill('Diagnose dashboard freshness');
+  await page.getByRole('textbox', { name: 'Requested minutes (5–60)', exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Request owner approval', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('No operational access has been granted');
+  expect(submitted).toEqual({
+    customerId: 'customer-A',
+    reason: 'Diagnose dashboard freshness',
+    minutes: 10,
+    scopes: ['accounts'],
+  });
+  expect(dataReads).toBe(0);
+});
+
 test('responsive branding and visible logout; a network failure never pretends the session ended', async ({
   page,
 }) => {

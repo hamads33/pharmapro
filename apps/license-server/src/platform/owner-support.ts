@@ -24,12 +24,14 @@ export async function ownerSupportRead(
   connections: ReturnType<typeof ownerConnections>,
   customerId: string,
   input: {
-    grantId: string;
+    grantId?: string;
     operatorId: string;
     operatorName: string;
     ownerId?: string;
     reason: string;
-    action: 'accounts' | 'overview';
+    action: 'accounts' | 'overview' | 'request';
+    scopes?: Array<'accounts' | 'overview'>;
+    minutes?: number;
   },
 ) {
   const connection = Object.hasOwn(connections, customerId) ? connections[customerId] : undefined;

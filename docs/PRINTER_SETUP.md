@@ -2,9 +2,9 @@
 
 # Receipt printer setup: Xprinter XP-T80Q (USB, 80 mm) on Windows
 
-**Status: NOT VERIFIED on real hardware.**
+**Current evidence: owner-reported basic printing worked on 2026-11-05; formal physical acceptance pending.** See [owner evidence intake](MASTER_ACCEPTANCE_REGISTER.md#owner-reported-evidence-intake--2026-11-06). Exact model/build/driver and fault coverage are not yet confirmed; owner deferred details/testing until the end.
 
-- The steps below follow the app's design and the usual Xprinter Windows driver workflow. Nobody has yet run them with the actual XP-T80Q and checkout PC.
+- The steps below describe the intended Xprinter workflow. The owner reported successful basic printing; there is no evidence yet that every step or XP-T80Q-specific fault case below was executed.
 - Driver, menu and paper-size names differ between Xprinter driver versions. Record what you actually see in [`WINDOWS_VERIFICATION.md`](WINDOWS_VERIFICATION.md) §D.
 - **Do not use the production pharmacy PC for destructive tests** (pulling power during printing, killing the app mid-print). Use a spare or test PC with test data.
 

@@ -6,6 +6,8 @@ This gate supersedes undated/current-readiness claims in older gate revisions. H
 
 ## Acceptance rules
 
+November 6 intake: owner-reported positive scanner/receipt smoke testing from November 5 is preserved in [acceptance evidence](MASTER_ACCEPTANCE_REGISTER.md#owner-reported-evidence-intake--2026-11-06). Exact build/model and formal failure coverage remain pending and are deliberately deferred to the end by the owner. This neither erases the progress nor satisfies DESKTOP-03/04. M7A request/review and purpose-binding follow-up is detailed in [security review](M7A_SECURITY_REVIEW.md); later-phase acceptance is not granted.
+
 Feature Status is one of exactly six agreed categories. Each gate also records actual acceptance separately: a software category is not a physical acceptance pass. All rows below are **OPEN** for release until the stated environment-specific procedure has dated evidence, reviewer sign-off and explicit owner scope approval. No row is PRODUCTION APPROVED.
 
 Core desktop, cloud (if offered), vendor/commercial controls (if offered), and applicable legal/security gates are mandatory for their release scope. Android and optional updates are mandatory only if included in the approved offer; excluding an optional platform must be explicit. Multi-branch and competitor opportunities are not silently added to scope. A disabled optional feature cannot be advertised as delivered. All critical security findings must be resolved for any enabled path.

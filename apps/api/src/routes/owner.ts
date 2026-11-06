@@ -197,7 +197,16 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: OwnerRouteDeps):
           parse(GrantInput, request.body),
         );
       } catch (e) {
-        if (e instanceof ConsentError) throw new HttpError(403, 'consent_refused', e.message);
+        if (e instanceof ConsentError) {
+          await new SupportConsent(deps.pool!, deps.supportCustomerId!).audit(
+            'grant.denied',
+            null,
+            s.account.id,
+            null,
+            'Owner support approval refused.',
+          );
+          throw new HttpError(403, 'consent_refused', e.message);
+        }
         throw e;
       }
     }),

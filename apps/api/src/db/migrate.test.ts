@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   defaultMigrationsDir,
@@ -58,6 +59,7 @@ describe.skipIf(!testDb)('migratePostgres (real PostgreSQL)', () => {
       '0005_rate_limits',
       '0006_support_access',
       '0007_support_consent',
+      '0008_support_requests',
     ]);
     const second = await migratePostgres(pool, migrations);
     expect(second.applied).toEqual([]);
@@ -82,5 +84,52 @@ describe.skipIf(!testDb)('migratePostgres (real PostgreSQL)', () => {
     expect(rows[0]?.t).toBeNull();
     const edited = migrations.map((m) => ({ ...m, checksum: 'changed' }));
     await expect(migratePostgres(pool, edited)).rejects.toThrow(/was changed after it was applied/);
+  });
+
+  it('upgrades existing purpose-less consent without inventing consent or deleting its history', async () => {
+    const upgradeSchema = `m7a_upgrade_${process.pid}`;
+    const upgrade = createPool(
+      `${testDb}${testDb?.includes('?') ? '&' : '?'}options=-c%20search_path%3D${upgradeSchema}`,
+    );
+    try {
+      await upgrade.query(`CREATE SCHEMA ${upgradeSchema}`);
+      const migrations = loadPgMigrations(defaultMigrationsDir());
+      await migratePostgres(upgrade, migrations.slice(0, 7));
+      const account = randomUUID(),
+        grant = randomUUID();
+      await upgrade.query(
+        "INSERT INTO owner_accounts(id,email,display_name) VALUES($1,'legacy@example.test','Existing owner')",
+        [account],
+      );
+      await upgrade.query(
+        "INSERT INTO sync_installation(installation_id) VALUES('legacy-installation')",
+      );
+      await upgrade.query(
+        "INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,expires_at) VALUES($1,$2,'customer-A','legacy-installation',$3,ARRAY['accounts'],now()+interval '15 minutes')",
+        [grant, account, randomUUID()],
+      );
+      expect((await migratePostgres(upgrade, migrations)).applied).toEqual([
+        '0008_support_requests',
+      ]);
+      const old = (
+        await upgrade.query(
+          'SELECT purpose,revoked_at,account_id FROM owner_support_grants WHERE id=$1',
+          [grant],
+        )
+      ).rows[0];
+      expect(old.purpose).toBeNull();
+      expect(old.revoked_at).not.toBeNull();
+      expect(old.account_id).toBe(account);
+      expect(
+        (await upgrade.query('SELECT action FROM owner_support_audit WHERE grant_id=$1', [grant]))
+          .rows,
+      ).toEqual([{ action: 'grant.security_revoked' }]);
+      expect(
+        Number((await upgrade.query('SELECT count(*) AS n FROM owner_accounts')).rows[0].n),
+      ).toBe(1);
+    } finally {
+      await upgrade.query(`DROP SCHEMA IF EXISTS ${upgradeSchema} CASCADE`);
+      await upgrade.end();
+    }
   });
 });

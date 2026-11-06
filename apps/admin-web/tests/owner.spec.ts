@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { createHmac, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { buildApp } from '../../api/src/app';
@@ -298,8 +299,37 @@ test('two-step verification: set up with an authenticator, then sign-in needs a 
   await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   // M7A: actual owner UI and API, not a mocked grant response.
+  const request = {
+    customerId: 'e2e-pharmacy',
+    installationId: (await db.pool.query('SELECT installation_id FROM sync_installation')).rows[0]
+      .installation_id,
+    operatorId: '00000000-0000-4000-8000-000000000007',
+    operatorName: 'Vendor test operator',
+    reason: 'Owner requested investigation',
+    action: 'request',
+    minutes: 15,
+    scopes: ['accounts', 'overview'],
+    expiresAt: Date.now() + 30000,
+    nonce: randomUUID(),
+  };
+  const incoming = await api.inject({
+    method: 'POST',
+    url: '/owner/v1/support/read',
+    payload: request,
+    headers: {
+      'x-pharmapro-support-signature': createHmac(
+        'sha256',
+        'm7a-e2e-only-support-secret-0123456789',
+      )
+        .update(JSON.stringify(request))
+        .digest('hex'),
+    },
+  });
+  expect(incoming.statusCode, incoming.body).toBe(200);
   await page.goto('/#/account');
-  await page.getByLabel('Vendor operator ID').fill('00000000-0000-4000-8000-000000000007');
+  await page.getByRole('button', { name: 'Review request', exact: true }).click();
+  await expect(page.getByLabel('Vendor operator ID')).toHaveValue(request.operatorId);
+  await expect(page.getByLabel('Support purpose')).toHaveValue(request.reason);
   await page.getByLabel('Allow sales and cash overview', { exact: false }).check();
   await page.getByRole('button', { name: 'Grant temporary support access' }).click();
   await expect(page.getByText('Grant ID:', { exact: false })).toBeVisible();

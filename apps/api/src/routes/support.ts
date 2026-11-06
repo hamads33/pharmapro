@@ -4,20 +4,32 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from '../db/pool';
 import { ConsentError, SupportConsent } from '../owner/support-consent';
 import { OwnerReports, karachiToday } from '../owner/reports';
-const Input = z
+const Common = z
   .object({
-    grantId: z.uuid(),
     installationId: z.string().min(1).max(100),
     customerId: z.string().min(1).max(80),
     operatorId: z.uuid(),
     operatorName: z.string().min(1).max(200),
-    ownerId: z.uuid().optional(),
     reason: z.string().trim().min(5).max(500),
-    action: z.enum(['accounts', 'overview']),
     expiresAt: z.number().int(),
     nonce: z.uuid(),
   })
   .strict();
+const Input = z.discriminatedUnion('action', [
+  Common.extend({
+    action: z.enum(['accounts', 'overview']),
+    grantId: z.uuid(),
+    ownerId: z.uuid().optional(),
+  }),
+  Common.extend({
+    action: z.literal('request'),
+    scopes: z
+      .array(z.enum(['accounts', 'overview']))
+      .min(1)
+      .max(2),
+    minutes: z.number().int().min(5).max(60),
+  }),
+]);
 export function registerSupportRoutes(
   app: FastifyInstance,
   o: { pool: Pool | null; enabled?: boolean; secret?: string; customerId?: string },
@@ -75,6 +87,7 @@ export function registerSupportRoutes(
     );
     const consent = new SupportConsent(o.pool, o.customerId);
     try {
+      if (b.action === 'request') return await consent.request(b);
       return await consent.read(b, async (owner) => {
         if (b.action === 'accounts') return { accounts: [owner] };
         const to = karachiToday();
@@ -84,7 +97,17 @@ export function registerSupportRoutes(
         return { owner, from, to, overview: await new OwnerReports(o.pool!).overview(from, to) };
       });
     } catch (e) {
-      if (e instanceof ConsentError) return reply.code(403).send({ message: e.message });
+      if (e instanceof ConsentError) {
+        if (b.action === 'request')
+          await consent.audit(
+            'request.denied',
+            null,
+            null,
+            b.operatorId,
+            'Support request refused.',
+          );
+        return reply.code(403).send({ message: e.message });
+      }
       throw e;
     }
   });

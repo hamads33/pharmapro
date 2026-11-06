@@ -1,0 +1,22 @@
+
+> @pharmapro/license-admin@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\license-admin
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1736 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.53 kB │ gzip:  0.32 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+dist/assets/outfit-latin-ext-wght-normal-5oMg_0D4.woff2     14.32 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.75 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          19.00 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+dist/assets/outfit-latin-wght-normal-CdKZfrg9.woff2         32.27 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.26 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.07 kB
+dist/assets/index-Dk-EycrM.css                              27.46 kB │ gzip:  6.47 kB
+dist/assets/index-DXC_vdP5.js                              296.28 kB │ gzip: 91.96 kB
+✓ built in 1.44s

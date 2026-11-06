@@ -1,0 +1,13 @@
+
+> @pharmapro/admin-web@0.1.0 test C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\admin-web
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/admin-web
+
+ ✓ src/App.test.tsx (3 tests) 106ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:33:51
+   Duration  1.77s (transform 193ms, setup 0ms, collect 562ms, tests 106ms, environment 767ms, prepare 120ms)

@@ -11,6 +11,8 @@ export const GrantInput = z
       .min(1)
       .max(2),
     minutes: z.number().int().min(5).max(60),
+    purpose: z.string().trim().min(5).max(500),
+    requestId: z.uuid().optional(),
   })
   .strict();
 
@@ -20,6 +22,66 @@ export class SupportConsent {
     private readonly pool: Pool,
     private readonly customerId: string,
   ) {}
+
+  async request(input: {
+    customerId: string;
+    installationId: string;
+    operatorId: string;
+    operatorName: string;
+    reason: string;
+    scopes: string[];
+    minutes: number;
+  }) {
+    const c = await this.pool.connect();
+    try {
+      await c.query('BEGIN');
+      const installation = (await c.query('SELECT installation_id FROM sync_installation')).rows[0]
+        ?.installation_id;
+      if (input.customerId !== this.customerId || input.installationId !== installation)
+        throw new ConsentError('Support installation refused.');
+      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        'support-request:' + input.operatorId,
+      ]);
+      const count = (
+        await c.query(
+          "SELECT count(*) AS n FROM owner_support_access_requests WHERE operator_id=$1 AND created_at>now()-interval '15 minutes'",
+          [input.operatorId],
+        )
+      ).rows[0].n;
+      if (Number(count) >= 3)
+        throw new ConsentError('Too many pending support requests; wait before retrying.');
+      const id = randomUUID();
+      const r = await c.query(
+        `INSERT INTO owner_support_access_requests(id,customer_id,installation_id,operator_id,operator_name,purpose,scopes,minutes)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id AS "requestId",expires_at AS "expiresAt"`,
+        [
+          id,
+          this.customerId,
+          installation,
+          input.operatorId,
+          input.operatorName,
+          input.reason,
+          [...new Set(input.scopes)],
+          input.minutes,
+        ],
+      );
+      await this.audit(
+        'request.created',
+        null,
+        null,
+        input.operatorId,
+        `Support request ${id} awaits owner review.`,
+        c,
+      );
+      await c.query('COMMIT');
+      return r.rows[0];
+    } catch (e) {
+      await c.query('ROLLBACK');
+      throw e;
+    } finally {
+      c.release();
+    }
+  }
 
   async audit(
     action: string,
@@ -53,9 +115,35 @@ export class SupportConsent {
           'An active owner with two-step verification and a paired installation is required.',
         );
       const id = randomUUID();
+      if (input.requestId) {
+        const req = (
+          await c.query(
+            `SELECT *,expires_at>clock_timestamp() AS valid FROM owner_support_access_requests WHERE id=$1 FOR UPDATE`,
+            [input.requestId],
+          )
+        ).rows[0];
+        if (
+          !req ||
+          !req.valid ||
+          req.customer_id !== this.customerId ||
+          req.installation_id !== installation.installation_id ||
+          req.operator_id !== input.operatorId ||
+          req.purpose !== input.purpose ||
+          input.minutes > req.minutes ||
+          input.scopes.some((scope) => !req.scopes.includes(scope)) ||
+          (
+            await c.query('SELECT id FROM owner_support_grants WHERE request_id=$1', [
+              input.requestId,
+            ])
+          ).rowCount
+        )
+          throw new ConsentError(
+            'Support request expired, already approved or differs from the owner review.',
+          );
+      }
       const r = await c.query(
-        `INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,expires_at)
-        VALUES($1,$2,$3,$4,$5,$6,now()+$7*interval '1 minute') RETURNING id,installation_id AS "installationId",expires_at AS "expiresAt",scopes`,
+        `INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,expires_at,purpose,request_id)
+        VALUES($1,$2,$3,$4,$5,$6,now()+$7*interval '1 minute',$8,$9) RETURNING id,installation_id AS "installationId",expires_at AS "expiresAt",scopes,purpose`,
         [
           id,
           accountId,
@@ -64,6 +152,8 @@ export class SupportConsent {
           input.operatorId,
           [...new Set(input.scopes)],
           input.minutes,
+          input.purpose,
+          input.requestId ?? null,
         ],
       );
       await this.audit(
@@ -86,9 +176,14 @@ export class SupportConsent {
 
   async list(accountId: string) {
     return {
+      requests: (
+        await this.pool.query(
+          `SELECT r.id,r.operator_id AS "operatorId",r.operator_name AS "operatorName",r.purpose,r.scopes,r.minutes,r.expires_at AS "expiresAt" FROM owner_support_access_requests r WHERE r.expires_at>now() AND NOT EXISTS(SELECT 1 FROM owner_support_grants g WHERE g.request_id=r.id) ORDER BY r.created_at DESC LIMIT 100`,
+        )
+      ).rows,
       grants: (
         await this.pool.query(
-          `SELECT id,installation_id AS "installationId",operator_id AS "operatorId",scopes,
+          `SELECT id,installation_id AS "installationId",operator_id AS "operatorId",scopes,purpose,created_at AS "startsAt",request_id AS "requestId",
       expires_at AS "expiresAt",revoked_at AS "revokedAt" FROM owner_support_grants WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`,
           [accountId],
         )
@@ -140,6 +235,7 @@ export class SupportConsent {
       operatorId: string;
       ownerId?: string;
       action: 'accounts' | 'overview';
+      reason: string;
     },
     fn: (owner: { id: string; email: string; displayName: string }) => Promise<T>,
   ) {
@@ -156,7 +252,7 @@ export class SupportConsent {
       ).rows[0];
       const g = (
         await c.query(
-          'SELECT *, expires_at>clock_timestamp() AS valid FROM owner_support_grants WHERE id=$1 FOR UPDATE',
+          'SELECT *, created_at<=clock_timestamp() AND expires_at>clock_timestamp() AS valid FROM owner_support_grants WHERE id=$1 FOR UPDATE',
           [b.grantId],
         )
       ).rows[0];
@@ -169,6 +265,8 @@ export class SupportConsent {
         !owner.mfa_enabled ||
         g.revoked_at ||
         !g.valid ||
+        !g.purpose ||
+        g.purpose !== b.reason ||
         g.customer_id !== this.customerId ||
         b.customerId !== this.customerId ||
         g.installation_id !== b.installationId ||

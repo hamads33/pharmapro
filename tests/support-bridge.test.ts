@@ -49,8 +49,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const rootId = (await root.get('/vendor/v1/auth/me')).json().admin.id;
       const grantId = randomUUID();
       await db.pool.query(
-        `INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,expires_at)
-      VALUES($1,$2,'customer-A','installation-A',$3,ARRAY['accounts','overview'],now()+interval '15 minutes')`,
+        `INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,expires_at,purpose)
+      VALUES($1,$2,'customer-A','installation-A',$3,ARRAY['accounts','overview'],now()+interval '15 minutes','Owner requested support')`,
         [grantId, accountId, rootId],
       );
       const body = { customerId: 'customer-A', grantId, reason: 'Owner requested support' };
@@ -62,7 +62,26 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ] as const) {
         const staff = await vendor(env, role);
         expect((await staff.post('/vendor/v1/support/owner/accounts', body)).statusCode).toBe(403);
+        expect(
+          (
+            await staff.post('/vendor/v1/support/owner/request', {
+              customerId: 'customer-A',
+              reason: body.reason,
+              minutes: 15,
+              scopes: ['accounts'],
+            })
+          ).statusCode,
+        ).toBe(403);
       }
+      const accessRequest = await root.post('/vendor/v1/support/owner/request', {
+        customerId: 'customer-A',
+        reason: body.reason,
+        minutes: 15,
+        scopes: ['accounts'],
+      });
+      expect(accessRequest.statusCode, accessRequest.body).toBe(200);
+      expect(accessRequest.json().requestId).toBeTypeOf('string');
+      expect(accessRequest.json().accounts).toBeUndefined();
       expect(
         (await root.post('/vendor/v1/support/owner/accounts', { ...body, grantId: randomUUID() }))
           .statusCode,

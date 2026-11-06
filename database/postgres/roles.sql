@@ -18,3 +18,4 @@ GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO :"app_role";
 REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM :"app_role";
 -- Support audit is append-only even if a runtime credential is compromised.
 REVOKE UPDATE, DELETE, TRUNCATE ON owner_support_audit FROM :"app_role";
+REVOKE UPDATE, DELETE, TRUNCATE ON owner_support_access_requests FROM :"app_role";

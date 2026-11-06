@@ -1,0 +1,16 @@
+
+> @pharmapro/api@0.1.0 build C:\Users\OGDCL\Desktop\pharma\pharmapro\apps\api
+> esbuild src/server.ts src/db/migrate-cli.ts src/admin-cli.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --packages=external --alias:@pharmapro/contracts=../../packages/contracts/src/index.ts --alias:@pharmapro/domain=../../packages/domain/src/index.ts
+
+node.exe :
+At C:\Users\OGDCL\pharmapro-build-cache\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  dist\server.js          241.0kb
+  dist\admin-cli.js       167.3kb
+  dist\db\migrate-cli.js    8.3kb
+
+⚡ Done in 27ms

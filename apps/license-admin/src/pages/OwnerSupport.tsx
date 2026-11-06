@@ -25,6 +25,9 @@ export function OwnerSupportPage({
 }) {
   const [reason, setReason] = useState('');
   const [grantId, setGrantId] = useState('');
+  const [minutes, setMinutes] = useState('15');
+  const [overview, setOverview] = useState(false);
+  const [requestMessage, setRequestMessage] = useState('');
   const [operatorId, setOperatorId] = useState('');
   useEffect(() => {
     void get<{ admin: { id: string } }>('/vendor/v1/auth/me').then(
@@ -109,6 +112,53 @@ export function OwnerSupportPage({
             required
           />
           <Field label="Support reason" value={reason} onChange={setReason} required />
+          <Field label="Requested minutes (5–60)" value={minutes} onChange={setMinutes} required />
+          <label className="block text-sm">
+            <input
+              type="checkbox"
+              checked={overview}
+              onChange={(e) => setOverview(e.target.checked)}
+            />{' '}
+            Request sales and cash overview
+          </label>
+          <Button
+            disabled={
+              busy ||
+              reason.trim().length < 5 ||
+              !Number.isInteger(Number(minutes)) ||
+              Number(minutes) < 5 ||
+              Number(minutes) > 60
+            }
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                const r = await post<{ requestId: string; expiresAt: string }>(
+                  '/vendor/v1/support/owner/request',
+                  {
+                    customerId,
+                    reason,
+                    minutes: Number(minutes),
+                    scopes: overview ? ['accounts', 'overview'] : ['accounts'],
+                  },
+                );
+                setRequestMessage(
+                  `Request ${r.requestId} awaits owner approval until ${r.expiresAt}. No operational access has been granted.`,
+                );
+              } catch (e) {
+                setError(e instanceof ApiError ? e.message : 'Could not request access.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Request owner approval
+          </Button>
+          {requestMessage && (
+            <p role="status" className="text-sm">
+              {requestMessage}
+            </p>
+          )}
           {!accounts ? (
             <Button
               variant="primary"

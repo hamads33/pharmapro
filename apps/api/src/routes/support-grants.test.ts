@@ -58,7 +58,7 @@ async function setup(enabled = true) {
   const grant = async (scopes = ['accounts', 'overview']) => {
     const r = await post(
       '/owner/v1/auth/support/grants',
-      { operatorId, scopes, minutes: 15 },
+      { operatorId, scopes, minutes: 15, purpose: 'Owner requested investigation' },
       headers,
     );
     expect(r.statusCode, r.body).toBe(200);
@@ -90,6 +90,130 @@ async function setup(enabled = true) {
   return { db, app, accountId, post, headers, operatorId, grant, body, send };
 }
 describe.skipIf(!process.env.TEST_DATABASE_URL)('M7A owner consent (real PostgreSQL)', () => {
+  it('reviews a purpose-bound vendor request without exposing data; approval cannot broaden or replay it', async () => {
+    const t = await setup();
+    const request = {
+      ...t.body(randomUUID()),
+      action: 'request',
+      minutes: 15,
+      scopes: ['accounts'],
+    };
+    const payload = { ...request, grantId: undefined, ownerId: undefined };
+    const sendRequest = (b: object) =>
+      t.app.inject({
+        method: 'POST',
+        url: '/owner/v1/support/read',
+        payload: b,
+        headers: {
+          'x-pharmapro-support-signature': createHmac('sha256', SECRET)
+            .update(JSON.stringify(b))
+            .digest('hex'),
+        },
+      });
+    const r = await sendRequest(payload);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(Object.keys(r.json()).sort()).toEqual(['expiresAt', 'requestId']);
+    expect((await sendRequest(payload)).statusCode).toBe(403);
+    const state = await t.app.inject({
+      method: 'GET',
+      url: '/owner/v1/auth/support/grants',
+      headers: t.headers,
+    });
+    expect(state.json().requests).toHaveLength(1);
+    expect(state.json().requests[0].purpose).toBe(payload.reason);
+    const approval = {
+      operatorId: t.operatorId,
+      purpose: payload.reason,
+      scopes: ['accounts'],
+      minutes: 10,
+      requestId: r.json().requestId,
+    };
+    for (const extra of [
+      { purpose: 'Unapproved purpose' },
+      { minutes: 60 },
+      { scopes: ['accounts', 'overview'] },
+      { operatorId: randomUUID() },
+    ])
+      expect(
+        (await t.post('/owner/v1/auth/support/grants', { ...approval, ...extra }, t.headers))
+          .statusCode,
+      ).toBe(403);
+    const approvals = await Promise.all([
+      t.post('/owner/v1/auth/support/grants', approval, t.headers),
+      t.post('/owner/v1/auth/support/grants', approval, t.headers),
+    ]);
+    expect(approvals.map((r) => r.statusCode).sort()).toEqual([200, 403]);
+    const g = approvals.find((r) => r.statusCode === 200)!;
+    expect(g.statusCode, g.body).toBe(200);
+    expect((await t.post('/owner/v1/auth/support/grants', approval, t.headers)).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await t.send({ ...t.body(g.json().id), action: 'accounts', reason: 'Different purpose' }))
+        .statusCode,
+    ).toBe(403);
+    expect((await t.send({ ...t.body(g.json().id), action: 'accounts' })).statusCode).toBe(200);
+    expect(
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: '/owner/v1/auth/support/grants',
+          headers: t.headers,
+        })
+      ).json().requests,
+    ).toEqual([]);
+    await expect(
+      t.db.pool.query('UPDATE owner_support_access_requests SET minutes=60'),
+    ).rejects.toThrow(/immutable/);
+    await expect(
+      t.db.pool.query("UPDATE owner_support_grants SET purpose='Changed purpose'"),
+    ).rejects.toThrow(/cannot be changed/);
+  });
+  it('rejects future-start grants, expired requests and missing purpose; rate-limits pending requests', async () => {
+    const t = await setup();
+    expect(
+      (
+        await t.post(
+          '/owner/v1/auth/support/grants',
+          { operatorId: t.operatorId, scopes: ['accounts'], minutes: 15 },
+          t.headers,
+        )
+      ).statusCode,
+    ).toBe(400);
+    const c = new SupportConsent(t.db.pool, 'customer-A');
+    const request = { ...t.body(randomUUID()), scopes: ['accounts'], minutes: 15 };
+    for (let i = 0; i < 3; i++) await c.request(request);
+    await expect(c.request(request)).rejects.toThrow(/Too many/);
+    await expect(c.request({ ...request, installationId: 'wrong' })).rejects.toThrow(
+      /installation/,
+    );
+    const expired = randomUUID();
+    await t.db.pool.query(
+      `INSERT INTO owner_support_access_requests(id,customer_id,installation_id,operator_id,operator_name,purpose,scopes,minutes,created_at,expires_at) VALUES($1,'customer-A','installation-A',$2,'Vendor','Owner requested investigation',ARRAY['accounts'],15,now()-interval '1 hour',now()-interval '1 minute')`,
+      [expired, t.operatorId],
+    );
+    expect(
+      (
+        await t.post(
+          '/owner/v1/auth/support/grants',
+          {
+            operatorId: t.operatorId,
+            purpose: request.reason,
+            scopes: ['accounts'],
+            minutes: 10,
+            requestId: expired,
+          },
+          t.headers,
+        )
+      ).statusCode,
+    ).toBe(403);
+    const future = randomUUID();
+    await t.db.pool.query(
+      `INSERT INTO owner_support_grants(id,account_id,customer_id,installation_id,operator_id,scopes,purpose,created_at,expires_at) VALUES($1,$2,'customer-A','installation-A',$3,ARRAY['accounts'],'Owner requested investigation',now()+interval '1 minute',now()+interval '16 minutes')`,
+      [future, t.accountId, t.operatorId],
+    );
+    expect((await t.send({ ...t.body(future), action: 'accounts' })).statusCode).toBe(403);
+  });
   it('requires explicit owner consent, MFA and CSRF; configured credentials alone grant nothing', async () => {
     const t = await setup();
     expect((await t.send(t.body(randomUUID()))).statusCode).toBe(403);

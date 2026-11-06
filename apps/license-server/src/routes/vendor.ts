@@ -79,8 +79,11 @@ export interface VendorRouteDeps {
 export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps) {
   const auditedOwnerRead: typeof ownerSupportRead = async (connections, customerId, input) => {
     let outcome = 'denied';
+    let requestId: string | undefined;
     try {
       const result = await ownerSupportRead(connections, customerId, input);
+      if (input.action === 'request' && typeof result.requestId === 'string')
+        requestId = result.requestId;
       const operator = (
         await deps.pool!.query(
           "SELECT id FROM vendor_admins WHERE id=$1 AND status='active' AND role='super_admin' AND mfa_enabled_at IS NOT NULL",
@@ -99,6 +102,7 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
           JSON.stringify({
             customerId,
             grantId: input.grantId,
+            requestId,
             scope: input.action,
             readOnly: true,
           }),
@@ -436,6 +440,37 @@ export function registerVendorRoutes(app: FastifyInstance, deps: VendorRouteDeps
     }),
   );
 
+  app.post(
+    '/vendor/v1/support/owner/request',
+    { bodyLimit: 2048 },
+    handle(async (request) => {
+      const s = await sessionOf(request);
+      checkPost(request, s.value);
+      allow(s.admin, 'staff.manage');
+      const b = parse(
+        z
+          .object({
+            customerId: z.string().min(1).max(80),
+            reason: z.string().trim().min(5).max(500),
+            minutes: z.number().int().min(5).max(60),
+            scopes: z
+              .array(z.enum(['accounts', 'overview']))
+              .min(1)
+              .max(2),
+          })
+          .strict(),
+        request.body,
+      );
+      return auditedOwnerRead(deps.ownerConnections ?? {}, b.customerId, {
+        operatorId: s.admin.id,
+        operatorName: s.admin.displayName,
+        reason: b.reason,
+        minutes: b.minutes,
+        scopes: b.scopes,
+        action: 'request',
+      });
+    }),
+  );
   app.post(
     '/vendor/v1/support/owner/accounts',
     { bodyLimit: 2048 },
