@@ -1,0 +1,16 @@
+[
+  {
+    "port": 19443,
+    "http": 200,
+    "title": "PharmaPro Owner Dashboard",
+    "signInVisible": true,
+    "pageErrors": []
+  },
+  {
+    "port": 19444,
+    "http": 200,
+    "title": "PharmaPro · Admin",
+    "signInVisible": true,
+    "pageErrors": []
+  }
+]

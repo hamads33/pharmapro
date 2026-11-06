@@ -1,5 +1,9 @@
 # M7C cost, storage and signing decision pack
 
+**Current backup decision:** Owner selected Cloudflare R2 for backups on 2026-11-06; no Cloudflare account exists yet. Account/bucket creation, custody, retention and off-site restore verification remain pending. Update-artifact hosting is not approved by this backup choice. See [R2 setup](M7C_R2_BACKUP_SETUP.md).
+
+**Current private deployment (2026-11-06):** owner subsequently authorized alongside deployment and explicitly chose private access and measurement. It is now running, with [actual validation and guidance](M7C_STAGING_VALIDATION.md): ~138 MiB service memory, ~187 MiB staging directories, ~2.51 GiB RAM and ~57.79 GiB disk remaining in the short sample. Existing protected services/configurations stayed unchanged. Earlier preparation prohibitions/budgets below are historical context, not a current ban on this authorized private scope. No public/production release, paid provider or real pharmacy data is approved.
+
 Research date: **2026-11-06**, public vendor pages, USD, before taxes/foreign exchange/card fees. Estimates are proposals, not purchases, approvals or vendor quotes. Recheck at approval. No PKR conversion is assumed. Data-residency, account eligibility and legal/commercial terms require owner review.
 
 ## Compute and recurring budget

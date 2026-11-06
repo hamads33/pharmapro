@@ -2,7 +2,7 @@
 
 Audit date: 2026-11-06, baseline `b47d07d`. This replaces stale missing-feature assertions; [implementation evidence](IMPLEMENTATION_STATUS.md), [decision register](DECISION_REGISTER.md), [audit results](DOCUMENTATION_AUDIT_REPORT.md) and [release gate](FINAL_RELEASE_GATE.md) govern current status.
 
-M7C now has a [complete preparation/design packet](M7C_STAGING_PLAN.md), current sourced costs and local-tested infrastructure drafts; hosting/keys/storage/TLS/DR are **not provisioned or accepted**. The existing Lightsail host was inspected read-only and is not cleared for co-hosting. This closes planning gaps, not hosted-service or production release gaps. No competitor feature, commercial enforcement or customer-data synchronization was added.
+M7C now has a [private alongside deployment](M7C_STAGING_VALIDATION.md) following owner authorization: isolated services/PG and localhost HTTPS, healthy endpoints and measured small idle footprint. Public domain/CA trust, off-site storage/PITR/DR, alerting and peak/customer capacity are not accepted. No competitor feature, commercial enforcement or customer-data synchronization was added.
 
 Only the six agreed Status categories are used. Scope/extent is a separate column: partial, unverified or not currently planned is not a seventh category. DESIGNED BUT NOT IMPLEMENTED may identify a documented future concept without an implementation or funded commitment. BLOCKED BY OWNER DECISION does not create a requirement or infer approval. Competitor claims are historical marketing research, not verified requirements; prices, legal obligations and competitor feature claims were not revalidated in this repository audit.
 

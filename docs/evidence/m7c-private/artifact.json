@@ -1,0 +1,14 @@
+{
+  "application_base_commit": "14f462fc8fd6defc5141ba62777d316d2a98d222",
+  "candidate": "14f462f-zod467; dependency patch in the deployment commit",
+  "archive": "pharmapro-stage-14f462f-zod467-f76c5e862615.tgz",
+  "sha256": "f76c5e862615d0cb3b95a61eb36d236adba2c4ae772b278ea4f0d7a1ef7e6beb",
+  "bytes": 3732615,
+  "origins": ["https://localhost:19443", "https://localhost:19444"],
+  "runtime_direct_dependencies": {
+    "@fastify/cors": "11.3.1",
+    "fastify": "5.12.7",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  }
+}

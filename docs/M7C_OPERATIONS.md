@@ -1,5 +1,9 @@
 # M7C monitoring, backup, disaster recovery and release operations
 
+**Current backup decision:** Owner selected Cloudflare R2 for backups on 2026-11-06; no Cloudflare account exists yet. Account/bucket creation, custody, retention and off-site restore verification remain pending. Update-artifact hosting is not approved by this backup choice. See [R2 setup](M7C_R2_BACKUP_SETUP.md).
+
+**Current private deployment (2026-11-06):** owner subsequently authorized alongside deployment and explicitly chose private access and measurement. It is now running, with [actual validation and guidance](M7C_STAGING_VALIDATION.md): ~138 MiB service memory, ~187 MiB staging directories, ~2.51 GiB RAM and ~57.79 GiB disk remaining in the short sample. Existing protected services/configurations stayed unchanged. Earlier preparation prohibitions/budgets below are historical context, not a current ban on this authorized private scope. No public/production release, paid provider or real pharmacy data is approved.
+
 Preparation only, 2026-11-06; application baseline `5aa0d08`. Procedures below are **not executed on the existing host** and do not authorize deployment. Targets are proposed staging acceptance budgets, not measured service commitments. Physical Windows acceptance remains deferred to the final stage; owner smoke evidence is preserved.
 
 ## Monitoring and incident ownership

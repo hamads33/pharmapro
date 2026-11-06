@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "database": "pharma_stage_cloud",
+      "encryptedBytes": 128204,
+      "sha256": "ef9e749f566eced3fe17ff1f605cf0eab84d8ef4ea00df042b6820f1053e9035",
+      "decryptAndArchiveListVerified": true
+    },
+    {
+      "database": "pharma_stage_vendor",
+      "encryptedBytes": 71421,
+      "sha256": "b9379b82a4552452ca8c814aaff26afb862872c8a584eeb710ad2d2164d5dcd4",
+      "decryptAndArchiveListVerified": true
+    }
+  ],
+  "limitations": [
+    "Local one-time logical backup only",
+    "Key remains server-root-only; off-host custody pending",
+    "No off-site/PITR, recurring schedule or restore-to-database rehearsal claimed",
+    "16 MiB initial-dump ceiling; replace with reviewed streaming automation before real data"
+  ]
+}

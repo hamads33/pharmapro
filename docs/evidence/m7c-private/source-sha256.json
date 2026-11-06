@@ -1,0 +1,18 @@
+{
+  "deploy/staging/private/activate.py": "76a72e872307e7671db930f017a1f7a34de836e9299aa0998f7ee811aa4c0df0",
+  "deploy/staging/private/check_permissions.py": "3dae8dbad8f6583e0274aa7f07d4add95b8d0eeee929019aedf7dc8c55b8fdfb",
+  "deploy/staging/private/initial_backup.mjs": "b290dcda250565e3cf6465c9ad094c875f9e5cbe712d62b6b47243bf13a1b068",
+  "deploy/staging/private/Open-PrivateStaging.ps1": "776d6b8ade1a57561618fd9dde353fc39396489528baa9da8524d8847ef35438",
+  "deploy/staging/private/prepare_runtime.py": "411acdfa29d33d03ebadd255ddec9263306e5173f2ee5360e45ef5623ec3a513",
+  "deploy/staging/private/README.md": "6848bf9da390364a2fe3e288a4f344505d2d1e01d41febdace5360461367e4d4",
+  "deploy/staging/private/replace_release.py": "9668861748ae978d39c2b521ac2eea0b0561261111ecea64dd03806247f383e6",
+  "deploy/staging/private/runtime-package-lock.json": "1aa7bef6e507f05737653e98c2787964393ca3ea58eefb84694a7b7fd091abc3",
+  "deploy/staging/private/runtime-package.json": "f21c794b141e76040912177f9facfc264256ca7f095a257f7aff524fa0b389bb",
+  "deploy/staging/private/setup_host.py": "1eb49f202251876f309f66f2cb310ee99b60866b4f25df9d2bbe25c73d1427a8",
+  "deploy/staging/private/verify.py": "0ab39760a145d08af2f8cbea68e76ada2ef56641a3cd8f7ac3bb3296118f997b",
+  "apps/api/package.json": "abb245076f353e16b81325947ff4682f7d1ac4c2ad42696747e78ab40f80758d",
+  "apps/license-server/package.json": "63f0041286d74f9133e48cdbd97ac1492247bf98f3f4d4ab9af3b84668e6d073",
+  "packages/contracts/package.json": "5a655aae75044998c28a27af5083929f99b32a5eb20a0c0742f3dfd4ef53b236",
+  "packages/licensing/package.json": "a037be71cb9cd38cb86b783e66e43d65f345da9f15b7ebc0532f0597e968e9b0",
+  "pnpm-lock.yaml": "3be9b66ed11c9e60e278cbcba308279efd53dc152e37351c4a9e6ec77da8128a"
+}

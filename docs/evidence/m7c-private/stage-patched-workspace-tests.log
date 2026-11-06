@@ -1,0 +1,879 @@
+Scope: 10 of 11 workspace projects
+
+> @pharmapro/domain@0.1.0 test [workspace]\packages\domain
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/packages/domain
+
+ ✓ src/money.test.ts (7 tests) 5ms
+ ✓ src/barcode.test.ts (6 tests) 4ms
+ ✓ src/units.test.ts (8 tests) 5ms
+ ✓ src/packs.test.ts (3 tests) 6ms
+ ✓ src/display-name.test.ts (19 tests) 6ms
+ ✓ src/returns.test.ts (2 tests) 13ms
+ ✓ src/fefo.test.ts (4 tests) 11ms
+ ✓ src/time.test.ts (1 test) 20ms
+ ✓ src/scan.test.ts (14 tests) 7ms
+ ✓ src/expiry.test.ts (7 tests) 18ms
+ ✓ src/receipt.test.ts (14 tests) 27ms
+
+ Test Files  11 passed (11)
+      Tests  85 passed (85)
+   Start at  21:21:46
+   Duration  605ms (transform 627ms, setup 0ms, collect 1.15s, tests 122ms, environment 2ms, prepare 1.85s)
+
+
+> @pharmapro/licensing@0.1.0 test [workspace]\packages\licensing
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/packages/licensing
+
+ ✓ src/release.test.ts (9 tests) 31ms
+ ✓ src/licensing.test.ts (14 tests) 25ms
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  21:21:47
+   Duration  592ms (transform 131ms, setup 0ms, collect 427ms, tests 56ms, environment 0ms, prepare 234ms)
+
+
+> @pharmapro/reference-catalogue@0.1.0 test [workspace]\packages\reference-catalogue
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/packages/reference-catalogue
+
+ ✓ src/research/drap.test.ts (2 tests) 3ms
+ ✓ src/research/highnoon.test.ts (2 tests) 4ms
+ ✓ src/research/reconcile.test.ts (1 test) 25ms
+ ✓ src/compile.test.ts (7 tests) 98ms
+
+ Test Files  4 passed (4)
+      Tests  12 passed (12)
+   Start at  21:21:48
+   Duration  552ms (transform 205ms, setup 0ms, collect 338ms, tests 130ms, environment 1ms, prepare 510ms)
+
+
+> @pharmapro/ui@0.1.0 test [workspace]\packages\ui
+> echo "@pharmapro/ui: CSS only, no tests"
+
+"@pharmapro/ui: CSS only, no tests"
+
+> @pharmapro/license-server@0.1.0 test [workspace]\apps\license-server
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/license-server
+
+ ↓ src/roles.test.ts (2 tests | 2 skipped)
+node.exe : (node:6208) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the
+logController option with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level
+option will be removed in `fastify@6`.
+At [external-build-cache]\audit-2026-11-06\pnpm.ps1:24 char:5
++     & "node$exe"  "$basedir/../../../../Program Files/nodejs/node_mod ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:6208) [FS...in `fastify@6`.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:6208) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:6208) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:6208) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/admin-controls.test.ts (4 tests) 2475ms
+   ✓ company, support sessions and installation controls > only a Super Admin can revoke staff sessions or reset credentials, and every action records the operator  835ms
+   ✓ company, support sessions and installation controls > persists company branding, audits it, and refuses invalid logos and non-admin changes  428ms
+   ✓ company, support sessions and installation controls > staff impersonation is read-only, expires, cannot nest, and restores the real admin  523ms
+   ✓ company, support sessions and installation controls > restrictions are signed, per-PC, reversible, compatible with old clients, and cannot be bypassed by unsigned version claims  688ms
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:2932) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/platform.test.ts (6 tests) 3772ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > each of the five roles gets exactly its permissions (least privilege, enforced by the server)  1257ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > staff management: super admin only, never on oneself, the last super admin stays, sessions end on change  523ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > bootstrap: exactly one first super admin, no default credentials, MFA mandatory  534ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > customer lifecycle: suspend and reinstate with a reason, audited; edits cannot change status  588ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > deployment registry: created on activation, honest online status, outdated versions, audited channel changes  483ms
+   ✓ vendor platform (Phase 2, real PostgreSQL) > isolation: the vendor database holds no pharmacy records and pharmacy accounts cannot sign in here  387ms
+(node:11600) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/releases.test.ts (7 tests) 4161ms
+   ✓ releases (Phase 3, real PostgreSQL) > uses a channel-wide monotonic signed sequence across concurrent releases and a bounded signed expiry  833ms
+   ✓ releases (Phase 3, real PostgreSQL) > publishes a signed pilot manifest; rollout, pause and withdraw each re-sign it  430ms
+   ✓ releases (Phase 3, real PostgreSQL) > Stable: only a Super Admin publishes, and never the release author (two people)  523ms
+   ✓ releases (Phase 3, real PostgreSQL) > serves the newest version of a channel; channels are isolated  556ms
+   ✓ releases (Phase 3, real PostgreSQL) > refuses to publish without a release key, and never accepts the licence key as one  1010ms
+   ✓ releases (Phase 3, real PostgreSQL) > only https artifact URLs and installer names that carry the version  369ms
+   ✓ release artifacts are verified at the storage layer > refuses to publish a stored object that differs; a later swap pauses the live release  438ms
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:12740) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/license.test.ts (16 tests) 8593ms
+   ✓ M5 licensing server (real PostgreSQL) > online activation: a signed entitlement bound to this device, verified with the trusted key only  824ms
+   ✓ M5 licensing server (real PostgreSQL) > activation is idempotent per request; a reinstall (same device key) re-issues without using a second slot  437ms
+   ✓ M5 licensing server (real PostgreSQL) > a copied request cannot activate another computer; tampered, expired and unknown-key requests are refused generically  522ms
+   ✓ M5 licensing server (real PostgreSQL) > two computers activating the same single-device licence at the same moment: exactly one succeeds  557ms
+   ✓ M5 licensing server (real PostgreSQL) > a burst of activations larger than the connection pool completes (no pool deadlock under the row lock)  563ms
+   ✓ M5 licensing server (real PostgreSQL) > renewal, suspension, reinstatement and revocation reach the device through signed refreshes  645ms
+   ✓ M5 licensing server (real PostgreSQL) > refresh needs the device key registered at activation, and a sane clock  453ms
+   ✓ M5 licensing server (real PostgreSQL) > trials: vendor-issued, one per device, convertible to paid on the same computer  370ms
+   ✓ M5 licensing server (real PostgreSQL) > lifetime licences: no expiry is ever signed, renewal is refused, and decades later refresh is still active  314ms
+   ✓ M5 licensing server (real PostgreSQL) > transfer: the new computer asks, the vendor verifies identity and approves; the old one learns it was released  356ms
+   ✓ M5 licensing server (real PostgreSQL) > offline activation by the vendor: request text in, signed file out; replay returns the same file  339ms
+   ✓ M5 licensing server (real PostgreSQL) > vendor administration security: mandatory MFA, lockout, CSRF/origin, roles, no access for others  651ms
+   ✓ M5 licensing server (real PostgreSQL) > a correct code completes sign-in once; a replayed code is refused  491ms
+   ✓ M5 licensing server (real PostgreSQL) > signing keys: no signing with an unregistered or non-active key; rotation keeps old licences valid  1190ms
+   ✓ M5 licensing server (real PostgreSQL) > activation failures are rate-limited per address (durably); the audit log is append-only; no pharmacy data here  652ms
+
+ Test Files  4 passed | 1 skipped (5)
+      Tests  33 passed | 2 skipped (35)
+   Start at  21:21:49
+   Duration  9.64s (transform 347ms, setup 0ms, collect 2.58s, tests 19.00s, environment 1ms, prepare 780ms)
+
+
+> @pharmapro/contracts@0.1.0 test [workspace]\packages\contracts
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/packages/contracts
+
+ ✓ src/contracts.test.ts (11 tests) 10ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  21:22:00
+   Duration  948ms (transform 219ms, setup 0ms, collect 484ms, tests 10ms, environment 0ms, prepare 141ms)
+
+
+> @pharmapro/admin-web@0.1.0 test [workspace]\apps\admin-web
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/admin-web
+
+ ✓ src/App.test.tsx (3 tests) 162ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  21:22:01
+   Duration  2.76s (transform 306ms, setup 0ms, collect 985ms, tests 162ms, environment 1.15s, prepare 171ms)
+
+
+> @pharmapro/api@0.1.0 test [workspace]\apps\api
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/api
+
+ ✓ src/config.test.ts (4 tests) 16ms
+ ↓ src/owner/owner-perf.test.ts (1 test | 1 skipped)
+ ↓ src/db/roles.test.ts (2 tests | 2 skipped)
+(node:12472) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"level":30,"time":1793982127136,"pid":12472,"hostname":"DESKTOP-776B9LF","reqId":"req-1","req":{"method":"POST","url":"/owner/v1/support/read","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1793982127147,"pid":12472,"hostname":"DESKTOP-776B9LF","reqId":"req-1","res":{"statusCode":503},"responseTime":9.419300000000021,"msg":"request completed"}
+{"level":30,"time":1793982127149,"pid":12472,"hostname":"DESKTOP-776B9LF","reqId":"req-2","req":{"method":"POST","url":"/owner/v1/auth/support/grants","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+(node:12472) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+{"level":30,"time":1793982127151,"pid":12472,"hostname":"DESKTOP-776B9LF","reqId":"req-2","res":{"statusCode":503},"responseTime":1.9583000000000084,"msg":"request completed"}
+ ✓ src/routes/support.test.ts (2 tests) 341ms
+   ✓ legacy support access fails closed > cannot enable operational support in production through environment configuration  328ms
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:20580) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/health.test.ts (6 tests) 332ms
+(node:15892) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/db/migrate.test.ts (5 tests) 2349ms
+   ✓ migratePostgres (real PostgreSQL) > applies the real migrations, then is a no-op on repeat  1199ms
+   ✓ migratePostgres (real PostgreSQL) > upgrades existing purpose-less consent without inventing consent or deleting its history  927ms
+(node:15892) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/owner/mfa.test.ts (11 tests) 3086ms
+(node:27724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:27724) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/routes/attempt-limiter.test.ts (4 tests) 4239ms
+   ✓ durable attempt limits (real PostgreSQL) > blocks after the limit, survives a new limiter instance (API restart), stores no address  2153ms
+   ✓ durable attempt limits (real PostgreSQL) > counts concurrent failures exactly and opens again after the window  931ms
+   ✓ durable attempt limits (real PostgreSQL) > pairing stays refused after the API restarts  1154ms
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/sync/recovery.test.ts (4 tests | 1 skipped) 5078ms
+   ✓ M4A cloud verification and test restore (real PostgreSQL) > verifies a healthy cloud database: complete event log, accounts reconcile  2902ms
+   ✓ M4A cloud verification and test restore (real PostgreSQL) > flags a damaged restore: missing events and broken accounting identities  2174ms
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:26184) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/routes/support-grants.test.ts (9 tests) 8716ms
+   ✓ M7A owner consent (real PostgreSQL) > reviews a purpose-bound vendor request without exposing data; approval cannot broaden or replay it  2247ms
+   ✓ M7A owner consent (real PostgreSQL) > rejects future-start grants, expired requests and missing purpose; rate-limits pending requests  1015ms
+   ✓ M7A owner consent (real PostgreSQL) > requires explicit owner consent, MFA and CSRF; configured credentials alone grant nothing  998ms
+   ✓ M7A owner consent (real PostgreSQL) > defaults off even with the old secret and customer mapping configured  783ms
+   ✓ M7A owner consent (real PostgreSQL) > enforces signatures, exact tenant/installation/operator/owner and replay  818ms
+   ✓ M7A owner consent (real PostgreSQL) > enforces scope, expiry and immediate revocation on every new read  693ms
+   ✓ M7A owner consent (real PostgreSQL) > does not let a grant be expanded, reactivated or revoked by another owner  651ms
+   ✓ M7A owner consent (real PostgreSQL) > revokes on account security changes and protects audit rows against alteration  697ms
+   ✓ M7A owner consent (real PostgreSQL) > serializes revocation with an in-flight read and denies reads after revoke completes  811ms
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:19612) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/sync/sync.test.ts (12 tests) 10375ms
+   ✓ M3A sync API (real PostgreSQL) > pairs once with a one-time code; refuses wrong, reused and expired codes, a second device and a second installation  2084ms
+   ✓ M3A sync API (real PostgreSQL) > limits pairing attempts  1016ms
+   ✓ M3A sync API (real PostgreSQL) > stores a batch once: retries of a lost response are recognised; gaps and changed duplicates are refused  999ms
+   ✓ M3A sync API (real PostgreSQL) > mutable records keep the latest version; immutable records cannot be changed by a later event  783ms
+   ✓ M3A sync API (real PostgreSQL) > rejects malicious and malformed events without storing anything, and keeps them for investigation  784ms
+   ✓ M3A sync API (real PostgreSQL) > refuses unsupported protocol or table-spec versions with a clear code  704ms
+   ✓ M3A sync API (real PostgreSQL) > authenticates every request; a revoked device is refused at once  652ms
+   ✓ M3A sync API (real PostgreSQL) > rotates credentials safely: the old token works until the new one is used, then stops  692ms
+   ✓ M3A sync API (real PostgreSQL) > concurrent retries of the same batch store it exactly once  921ms
+   ✓ M3A sync API (real PostgreSQL) > a crash in the middle of ingestion stores nothing; the retry stores everything once  549ms
+   ✓ M3A sync API (real PostgreSQL) > computes stock from movements and flags (never hides) a disagreement  597ms
+   ✓ M3A sync API (real PostgreSQL) > reports freshness honestly before pairing and during the initial upload  592ms
+(node:24760) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24760) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ src/owner/owner.test.ts (16 tests) 12993ms
+
+ Test Files  10 passed | 2 skipped (12)
+      Tests  72 passed | 4 skipped (76)
+   Start at  21:22:05
+   Duration  14.71s (transform 1.41s, setup 0ms, collect 10.93s, tests 47.53s, environment 2ms, prepare 2.40s)
+
+
+> @pharmapro/desktop@0.1.1 test [workspace]\apps\desktop
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/OGDCL/Desktop/pharma/pharmapro/apps/desktop
+
+stderr | electron/main/services/returns.test.ts > idempotency and concurrency > a database failure mid-return rolls
+everything back
+[ipc] completeReturn failed: Error: simulated failure
+    at run ([workspace]\apps\desktop\electron\main\db\query.ts:47:33)
+    at [workspace]\apps\desktop\electron\main\services\returns.ts:581:7
+    at transaction ([workspace]\apps\desktop\electron\main\db\query.ts:91:20)
+    at ReturnsService.complete
+([workspace]\apps\desktop\electron\main\services\returns.ts:278:21)
+    at completeReturn ([workspace]\apps\desktop\electron\main\handlers.ts:276:42)
+    at dispatch ([workspace]\apps\desktop\electron\main\ipc.ts:79:26)
+    at Object.call ([workspace]\apps\desktop\electron\main\test\fixtures.ts:116:5)
+    at [workspace]\apps\desktop\electron\main\services\returns.test.ts:403:20
+    at file:///C:/Users/OGDCL/Desktop/pharma/pharmapro/node_modules/.pnpm/@vitest+runner@3.2.7/node_modules/@vitest/run
+ner/dist/chunk-hooks.js:752:20 {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+
+ ✓ electron/main/services/catalog.test.ts (12 tests) 865ms
+ ✓ electron/main/services/customers.test.ts (13 tests) 1133ms
+ ✓ electron/main/services/auth.test.ts (16 tests) 1538ms
+ ✓ electron/main/review/crash-recovery.review.test.ts (2 tests) 1578ms
+   ✓ M1 review — crash recovery with a real killed process > a crash in the middle of posting leaves no partial purchase, and the same request can be posted again  1120ms
+   ✓ M1 review — crash recovery with a real killed process > a crash immediately after commit keeps the whole purchase (durable), and a retry is idempotent  456ms
+stderr | electron/main/services/backup/backup.test.ts > local backups (real file-backed SQLite) > schedules automatic
+backups by interval and copies them to an extra folder
+[backup] extra copy failed Error: ENOTDIR: not a directory, mkdir
+'C:\Users\OGDCL\AppData\Local\Temp\pharmapro-m4a-5KgQtj\usb\pharmapro\a'
+    at mkdirSync (node:fs:1411:26)
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:619:9)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  errno: -4052,
+  code: 'ENOTDIR',
+  syscall: 'mkdir',
+  path: 'C:\\Users\\OGDCL\\AppData\\Local\\Temp\\pharmapro-m4a-5KgQtj\\usb\\pharmapro\\a'
+}
+
+stderr | electron/main/services/printing/print-service.test.ts > database failures > a database error while claiming a
+job prints nothing and leaves the job pending
+[ipc] printJob failed: Error: disk I/O error (simulated)
+    at run ([workspace]\apps\desktop\electron\main\db\query.ts:47:33)
+    at [workspace]\apps\desktop\electron\main\services\printing\print-service.ts:575:27
+    at transaction ([workspace]\apps\desktop\electron\main\db\query.ts:91:20)
+    at [workspace]\apps\desktop\electron\main\services\printing\print-service.ts:574:27 {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+
+stderr | electron/main/services/printing/print-service.test.ts > database failures > a database error while recording
+the result never leads to a silent second print
+[print] recording the result of print job 0a63e17b-e2bf-4f82-931b-067d76977914 failed Error: disk I/O error (simulated)
+    at run ([workspace]\apps\desktop\electron\main\db\query.ts:47:33)
+    at [workspace]\apps\desktop\electron\main\services\printing\print-service.ts:635:13
+    at transaction ([workspace]\apps\desktop\electron\main\db\query.ts:91:20)
+    at [workspace]\apps\desktop\electron\main\services\printing\print-service.ts:621:11 {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+
+ ✓ electron/main/services/sales.test.ts (24 tests) 2204ms
+stderr | electron/main/services/printing/print-service.test.ts > printer health is honest (never "connected" because a
+name is saved) > reports not set up → not verified → test confirmed → error states truthfully
+[print] listing printers failed Error: spooler stopped
+    at
+[workspace]\apps\desktop\electron\main\services\printing\print-service.test.ts:581:24
+    at file:///C:/Users/OGDCL/Desktop/pharma/pharmapro/node_modules/.pnpm/@vitest+runner@3.2.7/node_modules/@vitest/run
+ner/dist/chunk-hooks.js:752:20
+
+ ✓ electron/main/services/updates/update-service.test.ts (20 tests) 2983ms
+   ✓ secure desktop updates (development trust; production disabled) > wrong publisher, unsigned installer, or a trusted-root requirement not met are refused  336ms
+   ✓ secure desktop updates (development trust; production disabled) > does not install a cached release after a newer paused manifest or after signed expiry  336ms
+ ✓ electron/main/services/licensing/license-service.test.ts (19 tests) 1224ms
+ ✓ electron/main/services/purchasing.test.ts (8 tests) 686ms
+ ✓ electron/main/services/printing/print-service.test.ts (20 tests) 3295ms
+   ✓ uncertain prints are never retried silently > a driver that does not answer leaves the job uncertain until a person checks the paper  304ms
+   ✓ receipt designer > saves the design and renders header note, policy note and a QR code  341ms
+ ✓ electron/main/services/organization.test.ts (11 tests) 1282ms
+ ✓ electron/main/services/returns.test.ts (23 tests) 3615ms
+   ✓ quarantine and dispositions (returned medicine is never automatically sellable) > opened, damaged, expired or not-inspected returns can never be released  602ms
+   ✓ GS1 serialized packs > returns exactly the chosen packs, refuses duplicates, and never releases them to stock  426ms
+   ✓ return receipts (printing reuses the print queue) > prints the return receipt after commit, reprints it as a marked copy, and never creates a sale  324ms
+ ✓ electron/main/services/shifts.test.ts (8 tests) 1017ms
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ electron/main/db/local-database.test.ts (4 tests) 315ms
+ ✓ electron/main/services/inventory.test.ts (8 tests) 819ms
+ ✓ electron/main/services/backup/backup.test.ts (20 tests | 1 skipped) 4737ms
+   ✓ local backups (real file-backed SQLite) > takes a consistent backup in a worker thread WHILE sales are being completed, outside the live folder  305ms
+   ✓ local backups (real file-backed SQLite) > schedules automatic backups by interval and copies them to an extra folder  716ms
+   ✓ restoring a backup (staged, applied at the next start) > requires an administrator from the backup and RESTORE; wrong attempts lock for 5 minutes  370ms
+stderr | electron/main/services/backup/portable.test.ts > Q-69 portable encrypted backups > fails closed: an
+unreadable key or an interrupted encryption never leaves a plaintext or partial copy
+[backup] extra copy failed Error: This computer cannot read the backup encryption key. Set the recovery passphrase
+again (Settings › Backup); no unencrypted copy was written.
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:602:11)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'EKEY'
+}
+
+ ✓ electron/main/services/drafts.test.ts (4 tests) 471ms
+ ✓ electron/main/services/updates/branch-maintenance.test.ts (4 tests) 418ms
+ ✓ electron/main/services/reports.test.ts (3 tests) 298ms
+ ✓ electron/main/review/invariants.review.test.ts (3 tests) 314ms
+ ✓ electron/main/db/schema.test.ts (6 tests) 611ms
+ ✓ electron/main/ipc.test.ts (7 tests) 635ms
+ ✓ electron/main/db/migrate.test.ts (10 tests) 167ms
+stderr | electron/main/services/backup/portable.test.ts > Q-69 portable encrypted backups > fails closed: an
+unreadable key or an interrupted encryption never leaves a plaintext or partial copy
+[backup] extra copy failed Error: power cut
+    at BackupService.runPortable
+([workspace]\apps\desktop\electron\main\services\backup\portable.test.ts:344:29)
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:628:30)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'EIO'
+}
+
+ ✓ electron/main/services/test-catalog.test.ts (2 tests) 151ms
+ ✓ electron/main/db/upgrade-v6.test.ts (2 tests) 220ms
+ ✓ electron/main/services/reference/reference-service.test.ts (4 tests) 5998ms
+ ✓ electron/main/installer-identity.test.ts (3 tests) 8ms
+ ✓ electron/main/review/ledger-fuzz.review.test.ts (3 tests) 6173ms
+   ✓ M1/M2A review — randomized ledger reconciliation > seed 1: ~600 mixed operations keep ledger, balances and views consistent  1952ms
+   ✓ M1/M2A review — randomized ledger reconciliation > seed 7: ~600 mixed operations keep ledger, balances and views consistent  2163ms
+   ✓ M1/M2A review — randomized ledger reconciliation > seed 2026: ~600 mixed operations keep ledger, balances and views consistent  2056ms
+ ✓ electron/main/db/query.test.ts (3 tests) 44ms
+stderr | electron/main/services/backup/portable.test.ts > Q-68 second copy: honest redundancy > a missing USB drive is
+reported, the folder is not created on the PC, sales and the main backup are unaffected
+[backup] extra copy failed Error: missing
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:618:54)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'ENOENT'
+}
+
+ ✓ electron/preload/preload.test.ts (2 tests) 28ms
+ ✓ electron/main/db/upgrade-v3.test.ts (1 test) 144ms
+stderr | electron/main/db/upgrade-v5.test.ts > upgrade from schema v4 (M2B-1) to v5 (M2B-2 returns) > keeps sales,
+multi-batch allocations, movements and print jobs; installs safe return defaults
+[ipc] completeSale failed: Error: no such column: r.return_id
+    at prepared ([workspace]\apps\desktop\electron\main\db\query.ts:25:13)
+    at one ([workspace]\apps\desktop\electron\main\db\query.ts:34:10)
+    at SalesService.get ([workspace]\apps\desktop\electron\main\services\sales.ts:682:17)
+    at SalesService.complete
+([workspace]\apps\desktop\electron\main\services\sales.ts:400:17)
+    at completeSale ([workspace]\apps\desktop\electron\main\handlers.ts:249:32)
+    at dispatch ([workspace]\apps\desktop\electron\main\ipc.ts:79:26)
+    at Object.call ([workspace]\apps\desktop\electron\main\test\fixtures.ts:116:5)
+    at [workspace]\apps\desktop\electron\main\db\upgrade-v5.test.ts:34:13
+    at file:///C:/Users/OGDCL/Desktop/pharma/pharmapro/node_modules/.pnpm/@vitest+runner@3.2.7/node_modules/@vitest/run
+ner/dist/chunk-hooks.js:752:20 {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1,
+  errstr: 'SQL logic error'
+}
+
+ ✓ electron/main/db/upgrade-v5.test.ts (1 test) 92ms
+ ✓ electron/main/services/updates/update-security.test.ts (8 tests) 167ms
+ ✓ electron/main/db/upgrade-v18.test.ts (1 test) 149ms
+ ✓ src/features/checkout/cart.test.ts (9 tests) 12ms
+ ✓ src/features/products/productForm.test.ts (9 tests) 9ms
+ ✓ electron/main/services/updates/update-config.test.ts (3 tests) 5ms
+ ✓ electron/main/db/upgrade-v4.test.ts (1 test) 32ms
+ ↓ electron/main/review/backup-perf.review.test.ts (1 test | 1 skipped)
+ ↓ electron/main/review/catalog-import-split.review.test.ts (1 test | 1 skipped)
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted > missing
+passphrase: the second copy is refused before the drive is touched; sales and the main backup continue
+[backup] extra copy failed Error: no recovery passphrase is set, so nothing was copied to
+C:\Users\OGDCL\AppData\Local\Temp\pharmapro-usb-kt81uw\PharmaPro backups (copies leaving this PC are always
+encrypted). Set one in Settings › Backup › Recovery passphrase, then press Back up now.
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:610:11)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'ENOKEY'
+}
+
+ ↓ electron/main/review/catalog-import.review.test.ts (1 test | 1 skipped)
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted > missing
+passphrase: the second copy is refused before the drive is touched; sales and the main backup continue
+[backup] extra copy failed Error: no recovery passphrase is set, so nothing was copied to
+C:\Users\OGDCL\AppData\Local\Temp\pharmapro-usb-kt81uw\PharmaPro backups (copies leaving this PC are always
+encrypted). Set one in Settings › Backup › Recovery passphrase, then press Back up now.
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:610:11)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'ENOKEY'
+}
+
+ ↓ electron/main/review/catalog-perf.review.test.ts (1 test | 1 skipped)
+ ↓ electron/main/review/sync-perf.review.test.ts (1 test | 1 skipped)
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted >
+unreadable key (another Windows user): refused, no plaintext fallback, no success shown
+[backup] extra copy failed Error: This computer cannot read the backup encryption key. Set the recovery passphrase
+again (Settings › Backup); no unencrypted copy was written.
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:602:11)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'EKEY'
+}
+
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted >
+disconnected USB: refused with the drive named, nothing written on the PC disk
+[backup] extra copy failed Error: missing
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:618:54)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'ENOENT'
+}
+
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted > failed
+encryption: the partial ciphertext is removed and the status does not claim a copy
+[backup] extra copy failed Error: write error on the drive
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:638:40)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:28) {
+  code: 'EIO'
+}
+
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted >
+interrupted copy: leftovers of a killed copy are removed by the next run; no file on the drive is ever plaintext
+[backup] extra copy failed Error: the process was killed
+    at BackupService.runPortable
+([workspace]\apps\desktop\electron\main\services\backup\portable.test.ts:511:46)
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:628:19)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:28) {
+  code: 'EIO'
+}
+
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+stderr | electron/main/services/backup/portable.test.ts > Q-72 copies leaving the PC are never unencrypted > old
+plaintext copies and successes are never shown as protected; existing backups stay usable
+[backup] extra copy failed Error: no recovery passphrase is set, so nothing was copied to
+C:\Users\OGDCL\AppData\Local\Temp\pharmapro-usb-367N3e\PharmaPro backups (copies leaving this PC are always
+encrypted). Set one in Settings › Backup › Recovery passphrase, then press Back up now.
+    at BackupService.writeExtraCopy
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:610:11)
+    at BackupService.create
+([workspace]\apps\desktop\electron\main\services\backup\backup-service.ts:505:39) {
+  code: 'ENOKEY'
+}
+
+ ✓ electron/main/services/backup/portable.test.ts (15 tests) 11358ms
+   ✓ Q-69 portable encrypted backups > setting the passphrase needs the administrator password; the passphrase itself is never stored  546ms
+   ✓ Q-69 portable encrypted backups > the extra copy is encrypted, verified by reading it back, and has no plaintext beside it; the local copy never holds the key  644ms
+   ✓ Q-69 portable encrypted backups > recovers on a completely new computer with only the file and the passphrase; a wrong passphrase is refused clearly  2439ms
+   ✓ Q-69 portable encrypted backups > detects tampering, reordering, truncation and files that are not backups  519ms
+   ✓ Q-69 portable encrypted backups > fails closed: an unreadable key or an interrupted encryption never leaves a plaintext or partial copy  1508ms
+   ✓ Q-68 second copy: honest redundancy > a missing USB drive is reported, the folder is not created on the PC, sales and the main backup are unaffected  723ms
+   ✓ Q-68 second copy: honest redundancy > a folder on the same disk is copied but never reported as redundancy  720ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > missing passphrase: the second copy is refused before the drive is touched; sales and the main backup continue  315ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > unreadable key (another Windows user): refused, no plaintext fallback, no success shown  566ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > disconnected USB: refused with the drive named, nothing written on the PC disk  563ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > failed encryption: the partial ciphertext is removed and the status does not claim a copy  516ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > interrupted copy: leftovers of a killed copy are removed by the next run; no file on the drive is ever plaintext  598ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > successful encrypted copy is the only thing on the drive, readiness passes, and it recovers on another PC  915ms
+   ✓ Q-72 copies leaving the PC are never unencrypted > old plaintext copies and successes are never shown as protected; existing backups stay usable  643ms
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ electron/main/lan/engine.test.ts (18 tests) 12394ms
+   ✓ M7A coordinated maintenance over pinned TLS > requires an administrator and pauses both local and remote writes until target-version recovery  1008ms
+   ✓ pairing and identity (M6B security) > pairs with the one-time code; the counter becomes active and its certificate is pinned  502ms
+   ✓ pairing and identity (M6B security) > a wrong code is refused and counted; after 5 wrong attempts the code is dead; nothing is paired  1465ms
+   ✓ pairing and identity (M6B security) > a machine in the middle cannot complete pairing, and a pinned counter refuses an impostor main counter  627ms
+   ✓ pairing and identity (M6B security) > rogue clients and revoked counters are refused at once, including their open sessions  504ms
+   ✓ pairing and identity (M6B security) > only checkout and return calls are served: purchases, stock, products, users and return policy stay on the main counter  631ms
+   ✓ sessions > a cashier not authorised at the branch cannot sign in at a counter; sessions are bound to their counter  894ms
+   ✓ sessions > a user deactivated by a manager loses the counter session on the next call  520ms
+   ✓ sessions > a retried shift request returns the same answer; a reused request id with a different body is refused  467ms
+   ✓ concurrent checkout through one engine > a counter records a refund for its sale: authorised, attributed to that counter, never twice  500ms
+   ✓ concurrent checkout through one engine > two counters selling the last unit at the same moment: exactly one sale, never negative stock  563ms
+   ✓ concurrent checkout through one engine > ten cashiers at ten counters sell at once: ten sales, unique consecutive receipts, exact stock  2069ms
+   ✓ lost answers and engine restarts (the cashier is never told "failed" for a saved sale) > network cut after the sale reached the engine: the counter recovers the saved sale by its id, once  357ms
+   ✓ lost answers and engine restarts (the cashier is never told "failed" for a saved sale) > engine down after recording the sale: "outcome unknown"; after restart the same bill completes exactly once  544ms
+   ✓ lost answers and engine restarts (the cashier is never told "failed" for a saved sale) > shift closed on the main side while a counter sale is pending: the late sale is refused whole  306ms
+   ✓ receipts printed at the counter, recorded at the branch > the counter prints on its own printer; the result is recorded in the branch print queue  825ms
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ electron/main/review/sale-crash.review.test.ts (11 tests) 15757ms
+   ✓ M2A — sale crash recovery with a real killed process > a kill between stock movements leaves no partial sale; the retry completes it once  2303ms
+   ✓ M2A — sale crash recovery with a real killed process > a kill just before COMMIT leaves no partial sale; the retry completes it once  1894ms
+   ✓ M2A — sale crash recovery with a real killed process > a kill right after COMMIT keeps the whole sale; the retry returns it without a second deduction  1688ms
+   ✓ M2A — sale crash recovery with a real killed process > an unfinished bill saved before a crash is restored to the same cashier after restart  1419ms
+   ✓ M2A — two processes completing sales at the same moment > the same sale id from two processes is recorded once  946ms
+   ✓ M2A — two processes completing sales at the same moment > two bills competing for the last stock never oversell  823ms
+   ✓ M2B-2 — return crash recovery with a real killed process > a kill between quarantine lots leaves no partial return or refund; the retry records it once  1369ms
+   ✓ M2B-2 — return crash recovery with a real killed process > a kill just before COMMIT leaves no partial return or refund; the retry records it once  1370ms
+   ✓ M2B-2 — return crash recovery with a real killed process > a kill right after COMMIT keeps the whole return; the retry never refunds twice  1321ms
+   ✓ M2B-2 — return crash recovery with a real killed process > the same return from two processes at once is recorded once  1291ms
+   ✓ M2B-1 — app killed while a receipt is printing > the receipt becomes "uncertain" after restart, the sale is intact and nothing reprints by itself  1332ms
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+stdout | electron/main/review/cloud-sync.review.test.ts > M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > uploads a multi-day offline backlog in bounded batches and reconciles
+[sync perf] 1184 events in 2313 ms (512 events/s)
+
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+(node:24952) [FSTDEP023] FastifyDeprecation: disableRequestLogging option is deprecated. Use the logController option
+with disableRequestLogging or isLogDisabled override instead. The disableRequestLogging top-level option will be
+removed in `fastify@6`.
+ ✓ electron/main/review/cloud-sync.review.test.ts (22 tests) 35669ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > pairs an existing installation, uploads all history once, preserves ids and numbers, and reconciles  6737ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > M3B: owner dashboard figures from the synced history equal the desktop records  1848ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > sales continue while the cloud is unreachable; changes are sent later in order  1084ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a lost response after the cloud stored a batch is retried without duplicating anything  1240ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a cloud failure in the middle of ingestion stores nothing; the desktop retries and the cloud restarts cleanly  1115ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a desktop killed before sending or after the cloud answered (before the local acknowledgement) loses and duplicates nothing  2912ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > two processes uploading the same journal at the same time store every event once  1634ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > stops (never re-sends over history) when the cloud was restored from an older backup  771ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a protocol/spec mismatch keeps the changes on this computer and shows a clear error  622ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > revocation stops sync at once; local work continues; re-pairing continues the same history  933ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > rotates the device credential without interrupting sync  731ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a credential that cannot be decrypted (database copied to another user/PC) stops sync with a clear message  547ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > refuses plain http to a remote host and pairing codes it cannot verify  557ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > detects a cloud that disagrees with this computer  838ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > uploads a multi-day offline backlog in bounded batches and reconciles  3274ms
+   ✓ M4B sync batches never split a sale (real PostgreSQL) > every uploaded batch holds each sale with all its lines and payments  1781ms
+   ✓ M4B Q-66 dry-run recovery report (real PostgreSQL) > lists exactly the receipts the cloud holds beyond an older backup, never allows activation, and detects divergence  1483ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > detects the rollback, then an administrator resends the lost changes unchanged and the cloud matches again  1434ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67: beyond 30 days the original events come back from the local archive; the cloud matches again  1410ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles  2203ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing  1584ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > refuses to resend when this computer already removed some of the lost changes (beyond 30 days)  929ms
+
+ Test Files  41 passed | 5 skipped (46)
+      Tests  362 passed | 6 skipped (368)
+   Start at  21:22:20
+   Duration  37.85s (transform 4.28s, setup 0ms, collect 39.72s, tests 118.61s, environment 9ms, prepare 9.37s)

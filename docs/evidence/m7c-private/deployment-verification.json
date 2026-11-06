@@ -1,0 +1,133 @@
+{
+  "existing_nginx_config_unchanged": true,
+  "private_endpoints": [
+    {
+      "port": 19443,
+      "path": "/",
+      "status": 200,
+      "body": "HTML returned"
+    },
+    {
+      "port": 19443,
+      "path": "/health",
+      "status": 200,
+      "body": {
+        "service": "pharmapro-api",
+        "version": "0.1.0",
+        "status": "ok",
+        "time": "2026-11-06T16:32:25.970Z",
+        "uptimeSeconds": 314,
+        "checks": {
+          "database": {
+            "status": "up",
+            "latencyMs": 11,
+            "schemaVersion": 8
+          },
+          "sync": {
+            "status": "not_enrolled",
+            "lastBatchAt": null,
+            "acceptedThroughSeq": 0,
+            "initialSyncComplete": false,
+            "lastReconciliation": null,
+            "detail": "No checkout computer has been paired. No business data is in the cloud."
+          }
+        }
+      }
+    },
+    {
+      "port": 19443,
+      "path": "/owner/v1/auth/me",
+      "status": 401
+    },
+    {
+      "port": 19444,
+      "path": "/",
+      "status": 200,
+      "body": "HTML returned"
+    },
+    {
+      "port": 19444,
+      "path": "/health",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "version": "0.1.0",
+        "database": "ok",
+        "signingKey": true
+      }
+    },
+    {
+      "port": 19444,
+      "path": "/vendor/v1/auth/me",
+      "status": 401
+    }
+  ],
+  "staging_units": {
+    "pharmapro-staging-postgres": {
+      "MainPID": "1200816",
+      "NRestarts": "0",
+      "MemoryCurrent": "83181568",
+      "CPUUsageNSec": "1984723000",
+      "MemoryMax": "536870912",
+      "ActiveState": "active",
+      "cpu_percent_of_one_core_sample": 0.054
+    },
+    "pharmapro-staging-cloud": {
+      "MainPID": "1202689",
+      "NRestarts": "0",
+      "MemoryCurrent": "29220864",
+      "CPUUsageNSec": "794631000",
+      "MemoryMax": "402653184",
+      "ActiveState": "active",
+      "cpu_percent_of_one_core_sample": 0.001
+    },
+    "pharmapro-staging-vendor": {
+      "MainPID": "1202690",
+      "NRestarts": "0",
+      "MemoryCurrent": "29855744",
+      "CPUUsageNSec": "696410000",
+      "MemoryMax": "402653184",
+      "ActiveState": "active",
+      "cpu_percent_of_one_core_sample": 0.0
+    },
+    "pharmapro-staging-proxy": {
+      "MainPID": "1202691",
+      "NRestarts": "0",
+      "MemoryCurrent": "2174976",
+      "CPUUsageNSec": "43876000",
+      "MemoryMax": "67108864",
+      "ActiveState": "active",
+      "cpu_percent_of_one_core_sample": 0.0
+    }
+  },
+  "sample_seconds": 10.03,
+  "whole_host_cpu_busy_percent_sample": 0.6,
+  "memory_kib": {
+    "MemTotal": 3926020,
+    "MemAvailable": 2636244,
+    "SwapTotal": 2097148,
+    "SwapFree": 2096912
+  },
+  "disk_df_kib": ["80162804", "19551504", "60594916", "25%"],
+  "staging_disk_kib": {
+    "/opt/pharmapro-staging": 116716,
+    "/var/lib/pharmapro-staging": 74636,
+    "/etc/pharmapro-staging": 48,
+    "/var/backups/pharmapro-staging": 236
+  },
+  "private_listeners": [
+    "LISTEN 0      60         127.0.0.1:55432 0.0.0.0:*",
+    "LISTEN 0      511        127.0.0.1:14400 0.0.0.0:*",
+    "LISTEN 0      511        127.0.0.1:19443 0.0.0.0:*",
+    "LISTEN 0      511        127.0.0.1:19444 0.0.0.0:*",
+    "LISTEN 0      511        127.0.0.1:14100 0.0.0.0:*"
+  ],
+  "runtime_zod_version": "4.6.7",
+  "active_release": "14f462f-zod467",
+  "operational_support_status": 503,
+  "protected_existing_services": {
+    "count": 6,
+    "all_active": true,
+    "all_processes_and_start_times_unchanged": true
+  }
+}

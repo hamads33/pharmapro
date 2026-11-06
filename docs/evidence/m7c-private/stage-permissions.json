@@ -1,0 +1,18 @@
+[
+  {
+    "runtime": "cloud",
+    "own_database_select": true,
+    "cross_database_denied": true,
+    "ddl_denied": true,
+    "migration_ledger_denied": true,
+    "audit_and_security_metadata_denied": true
+  },
+  {
+    "runtime": "vendor",
+    "own_database_select": true,
+    "cross_database_denied": true,
+    "ddl_denied": true,
+    "migration_ledger_denied": true,
+    "audit_and_security_metadata_denied": true
+  }
+]

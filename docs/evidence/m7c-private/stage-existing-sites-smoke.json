@@ -1,0 +1,96 @@
+{
+  "scope": "One sequential homepage GET per configured hostname, no body retained; local TLS verification intentionally bypassed for routing diagnostics, not certificate acceptance",
+  "checked": 15,
+  "results": [
+    {
+      "existing_vhost": 1,
+      "status": "200",
+      "seconds": "0.010389",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 2,
+      "status": "200",
+      "seconds": "0.033735",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 3,
+      "status": "200",
+      "seconds": "0.098003",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 4,
+      "status": "200",
+      "seconds": "0.077336",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 5,
+      "status": "302",
+      "seconds": "0.011265",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 6,
+      "status": "200",
+      "seconds": "1.743067",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 7,
+      "status": "200",
+      "seconds": "0.014095",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 8,
+      "status": "301",
+      "seconds": "0.104624",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 9,
+      "status": "301",
+      "seconds": "0.008157",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 10,
+      "status": "301",
+      "seconds": "0.007076",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 11,
+      "status": "200",
+      "seconds": "0.076890",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 12,
+      "status": "301",
+      "seconds": "0.005240",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 13,
+      "status": "200",
+      "seconds": "0.010188",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 14,
+      "status": "301",
+      "seconds": "0.005057",
+      "curl_exit": 0
+    },
+    {
+      "existing_vhost": 15,
+      "status": "200",
+      "seconds": "0.028462",
+      "curl_exit": 0
+    }
+  ]
+}

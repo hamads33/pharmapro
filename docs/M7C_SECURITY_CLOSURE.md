@@ -33,6 +33,8 @@ M7C does not silently waive these skips. A future authorized staging validation 
 
 ## Current verification and remaining findings
 
+Private deployment subsequently found and patched a Zod dependency advisory (DEPLOY-SEC-01); [current runtime/version, regression results and remaining acceptance](M7C_STAGING_VALIDATION.md) supersede earlier source-version assumptions. Anti-replay/maintenance findings retain the canonical original audit IDs. The private rollout does not close real installer, enabled-counter E2E, off-site recovery or physical gates.
+
 Current recheck commands/results and source fingerprints are in [M7C evidence](evidence/m7c/RESULTS.md). This re-review directly exercises update anti-replay and durable branch coordination rather than borrowing only support follow-up counts. It still does not infer Windows installation or physical acceptance from software tests.
 
 Open obligations: real publisher/installer and branch failure recovery; least-privilege test execution and deployed isolation; externally retained audit/custody; signing/trust rotation and forward-sequence recovery after restore; trusted artifact immutability and withdrawal propagation; hosted TLS, monitoring, backup/PITR/DR/capacity; V-1a/V-2a/V-4/V-7 operating approvals. The [M7C plan](M7C_STAGING_PLAN.md) assigns these to future validation. Production licensing remains advisory; production remote updates and operational support remain disabled.

@@ -1,0 +1,14 @@
+
+> pharmapro@0.1.0 lint [workspace]
+> eslint .
+
+
+[workspace]\apps\desktop\electron\main\review\catalog-import-split.review.test.ts
+  58:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  65:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  75:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+[workspace]\apps\desktop\electron\main\review\catalog-import.review.test.ts
+  60:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+✖ 4 problems (0 errors, 4 warnings)

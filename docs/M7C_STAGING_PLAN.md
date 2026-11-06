@@ -1,5 +1,7 @@
 # M7C trusted staging preparation
 
+**Current private deployment (2026-11-06):** owner subsequently authorized alongside deployment and explicitly chose private access and measurement. It is now running, with [actual validation and guidance](M7C_STAGING_VALIDATION.md): ~138 MiB service memory, ~187 MiB staging directories, ~2.51 GiB RAM and ~57.79 GiB disk remaining in the short sample. Existing protected services/configurations stayed unchanged. Earlier preparation prohibitions/budgets below are historical context, not a current ban on this authorized private scope. No public/production release, paid provider or real pharmacy data is approved.
+
 Prepared 2026-11-06 from `5aa0d08`, branch `claude/pensive-maxwell-kq62v1`. **Preparation only: no infrastructure purchased, provisioned or deployed.** Owner provisionally accepted M7A and authorized this planning milestone plus read-only inspection of the existing Lightsail host. Actual deployment is BLOCKED BY OWNER DECISION. No component is PRODUCTION APPROVED.
 
 Companion documents: [M7A closure and six skips](M7C_SECURITY_CLOSURE.md), [cost/storage/signing comparison](M7C_COST_AND_SIGNING.md), [operations/DR/update runbook](M7C_OPERATIONS.md), [approval and validation checklist](M7C_DEPLOYMENT_APPROVAL.md), [IaC drafts](../deploy/staging/README.md), [current preparation evidence](evidence/m7c/RESULTS.md).
