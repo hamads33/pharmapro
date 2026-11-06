@@ -10,6 +10,8 @@ python -B -m unittest discover -s deploy/staging/loadtest -p test_safety_policy.
 
 Current result: 10 tests passed on Windows/Python 3.12. These test boundaries, persistence windows, invalid/stale telemetry and failure signals. They do not verify production telemetry, child-process termination, watchdog death, parent death, wall-time cutoff or protected-site health. No k6 test was installed or run.
 
+Follow-up: `verify_local_stop.py` passed six additional stop-path cases in a local Linux container with `--network none`, read-only filesystem and only an ephemeral `/tmp`: low-memory, monitoring-loss, 5xx, stale telemetry, hard deadline and supervisor death. Recorded dummy-child termination times for the four signal cases were 0.16–1.23 ms. An unrelated dummy process survived each case. No network traffic or production process was involved. The follow-up verifies dummy process-group termination and Linux parent-death protection only; **live telemetry, k6 integration and per-site health remain unverified**. It does not make this folder a runnable production test harness.
+
 The owner clarified that the eventual scenario must include other sites' visitors as well as pharmacy traffic. This clarification supersedes the assumption that a PharmaPro-only baseline describes the requested final workload; it does not supply safe endpoint inventory, representative visit traces or a verified watchdog. The earlier confirmation question was **not answered with approval for the precise PharmaPro-only baseline**. Do not infer that stage's approval.
 
 The mixed-traffic model must distinguish:
