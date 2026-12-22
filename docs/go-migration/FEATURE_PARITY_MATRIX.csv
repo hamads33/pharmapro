@@ -1,0 +1,320 @@
+id,source,kind,operation,caller,constraints,Go,test,result
+f0f85f1039fd,apps/admin-web/playwright.config.ts,module,playwright.config.ts,,,,,UNVERIFIED
+df26eb2910ed,apps/admin-web/playwright.config.ts,config,PW_CHROMIUM_PATH,,,,,UNVERIFIED
+1af0438eb2f4,apps/admin-web/src/App.tsx,screen/component,App.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+ff85488db1fd,apps/admin-web/src/App.tsx,path reference,/owner/v1/auth/change-password,,,,,UNVERIFIED
+e3a187c26bbd,apps/admin-web/src/App.tsx,path reference,/owner/v1/auth/logout,,,,,UNVERIFIED
+6fd78c795d9d,apps/admin-web/src/App.tsx,path reference,/owner/v1/auth/me,,,,,UNVERIFIED
+2de3c0be06a9,apps/admin-web/src/App.tsx,path reference,/owner/v1/sync,,,,,UNVERIFIED
+9b89e2a815bf,apps/admin-web/src/components/BarChart.tsx,screen/component,BarChart.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+8d309525e730,apps/admin-web/src/components/kit.tsx,screen/component,kit.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+aab13f68b318,apps/admin-web/src/components/ui.tsx,screen/component,ui.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+a623ec8b93e2,apps/admin-web/src/lib/api.ts,module,api.ts,,,,,UNVERIFIED
+2f9898c02527,apps/admin-web/src/lib/api.ts,path reference,/owner/v1/auth/login,,,,,UNVERIFIED
+d7921ceb8cd1,apps/admin-web/src/lib/format.ts,module,format.ts,,,,,UNVERIFIED
+224d6a3d52fe,apps/admin-web/src/lib/router.ts,module,router.ts,,,,,UNVERIFIED
+b516fda872b9,apps/admin-web/src/lib/useQuery.ts,module,useQuery.ts,,,,,UNVERIFIED
+8ed374221592,apps/admin-web/src/main.tsx,screen/component,main.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+c687450dd3a3,apps/admin-web/src/pages/Auth.tsx,screen/component,Auth.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+f97f628f4b5d,apps/admin-web/src/pages/Auth.tsx,path reference,/owner/v1/auth/login,,,,,UNVERIFIED
+13da1cf89448,apps/admin-web/src/pages/Auth.tsx,path reference,/owner/v1/auth/mfa/verify,,,,,UNVERIFIED
+315363933f91,apps/admin-web/src/pages/Auth.tsx,path reference,/owner/v1/auth/password-token,,,,,UNVERIFIED
+e7e437dacd0e,apps/admin-web/src/pages/Inventory.tsx,screen/component,Inventory.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+2409a9d2b8ae,apps/admin-web/src/pages/Inventory.tsx,path reference,/owner/v1/inventory/batches,,,,,UNVERIFIED
+e8483f930173,apps/admin-web/src/pages/Inventory.tsx,path reference,/owner/v1/inventory/movements,,,,,UNVERIFIED
+4e9bdec15234,apps/admin-web/src/pages/Inventory.tsx,path reference,/owner/v1/inventory/products,,,,,UNVERIFIED
+e04ca2b8b871,apps/admin-web/src/pages/Inventory.tsx,path reference,/owner/v1/inventory/products/${encodeURIComponent(id)},,,,,UNVERIFIED
+cb9c7cbd83e4,apps/admin-web/src/pages/More.tsx,screen/component,More.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+f56be996dfae,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/purchases,,,,,UNVERIFIED
+f138078d2754,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/purchases/${encodeURIComponent(id)},,,,,UNVERIFIED
+9551eaf2f2f6,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/quarantine,,,,,UNVERIFIED
+6e6d38f6424a,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/returns,,,,,UNVERIFIED
+8218a2df218a,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/returns/${encodeURIComponent(id)},,,,,UNVERIFIED
+a5efb9204eea,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/suppliers,,,,,UNVERIFIED
+e8455dad3034,apps/admin-web/src/pages/More.tsx,path reference,/owner/v1/sync,,,,,UNVERIFIED
+6ad35af7aa67,apps/admin-web/src/pages/Overview.tsx,screen/component,Overview.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+385d473a51f3,apps/admin-web/src/pages/Overview.tsx,path reference,/owner/v1/overview,,,,,UNVERIFIED
+890f99e4f1c6,apps/admin-web/src/pages/Sales.tsx,screen/component,Sales.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+425cea510448,apps/admin-web/src/pages/Sales.tsx,path reference,/owner/v1/reports/cashiers,,,,,UNVERIFIED
+ff2f3ecfb26a,apps/admin-web/src/pages/Sales.tsx,path reference,/owner/v1/reports/series,,,,,UNVERIFIED
+b429c0c970e3,apps/admin-web/src/pages/Sales.tsx,path reference,/owner/v1/reports/top-medicines,,,,,UNVERIFIED
+389812d0f12d,apps/admin-web/src/pages/Sales.tsx,path reference,/owner/v1/sales,,,,,UNVERIFIED
+d5553d88f73a,apps/admin-web/src/pages/Sales.tsx,path reference,/owner/v1/sales/${encodeURIComponent(id)},,,,,UNVERIFIED
+bea18f76c78b,apps/admin-web/src/pages/Security.tsx,screen/component,Security.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+04285e5692ed,apps/admin-web/src/pages/Security.tsx,path reference,/owner/v1/auth/me,,,,,UNVERIFIED
+6190402497ed,apps/admin-web/src/pages/Security.tsx,path reference,/owner/v1/auth/mfa/disable,,,,,UNVERIFIED
+97fbf38caafe,apps/admin-web/src/pages/Security.tsx,path reference,/owner/v1/auth/mfa/enable,,,,,UNVERIFIED
+b7ebef90adc1,apps/admin-web/src/pages/Security.tsx,path reference,/owner/v1/auth/mfa/recovery-codes,,,,,UNVERIFIED
+250e75538aef,apps/admin-web/src/pages/Security.tsx,path reference,/owner/v1/auth/mfa/setup,,,,,UNVERIFIED
+73558999ad5c,apps/admin-web/src/pages/SupportConsent.tsx,screen/component,SupportConsent.tsx,Owner,Read only with authenticated session,owner or auth,BROWSER,PARTIAL
+6c1385aa9e69,apps/admin-web/src/pages/SupportConsent.tsx,path reference,/owner/v1/auth/support/grants,,,,,UNVERIFIED
+8a99b79ca1b2,apps/admin-web/src/pages/SupportConsent.tsx,path reference,/owner/v1/auth/support/revoke,,,,,UNVERIFIED
+46647c82f35d,apps/admin-web/vite.config.ts,module,vite.config.ts,,,,,UNVERIFIED
+b4a8e779a8c7,apps/admin-web/vitest.config.ts,module,vitest.config.ts,,,,,UNVERIFIED
+5fbe88504201,apps/api/src/admin-cli.ts,module,admin-cli.ts,,,,,UNVERIFIED
+26f2ac09c9f6,apps/api/src/app.ts,module,app.ts,,,,,UNVERIFIED
+166b3be92129,apps/api/src/config.ts,module,config.ts,,,,,UNVERIFIED
+c82cefacbd8d,apps/api/src/db/migrate-cli.ts,module,migrate-cli.ts,,,,,UNVERIFIED
+bb235dbbc024,apps/api/src/db/migrate.ts,module,migrate.ts,,,,,UNVERIFIED
+5a4e13328ebf,apps/api/src/db/migrate.ts,config,PG_MIGRATIONS_DIR,,,,,UNVERIFIED
+9e19fbdf0774,apps/api/src/db/pool.ts,module,pool.ts,,,,,UNVERIFIED
+630e54bde173,apps/api/src/owner/auth.ts,module,auth.ts,,,,,UNVERIFIED
+654e2a15ff12,apps/api/src/owner/fixture.ts,module,fixture.ts,,,,,UNVERIFIED
+12d7f3a53ac9,apps/api/src/owner/reports.ts,module,reports.ts,,,,,UNVERIFIED
+38296a426660,apps/api/src/owner/support-consent.ts,module,support-consent.ts,,,,,UNVERIFIED
+7b2231c1c797,apps/api/src/owner/totp.ts,module,totp.ts,,,,,UNVERIFIED
+6c6274b86bde,apps/api/src/routes/attempt-limiter.ts,module,attempt-limiter.ts,,,,,UNVERIFIED
+384ae123004c,apps/api/src/routes/health.ts,module,health.ts,,,,,UNVERIFIED
+92f995b73971,apps/api/src/routes/health.ts,HTTP,GET /health/live,Probe,No business data,main.go,MUX,IMPLEMENTATION REVIEW REQUIRED
+f1c8ebd9f47d,apps/api/src/routes/health.ts,HTTP,GET /health,Probe,No business data,main.go,MUX,IMPLEMENTATION REVIEW REQUIRED
+7ac924f26d36,apps/api/src/routes/owner.ts,module,owner.ts,,,,,UNVERIFIED
+c4a0596e413e,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
+f2d405ed1837,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
+362d75852f00,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/revoke,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
+f28613a8a0d3,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/login,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+4a9ae0618a33,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/logout,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+123912dc1b58,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/password-token,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+009a250f8c09,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/change-password,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+144198923205,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/verify,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+e54bf65de513,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/me,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+a87f116100af,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/setup,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+8fbc0e9726a2,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/enable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+097f648e80ea,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/disable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+94d009881a01,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/recovery-codes,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
+7b86d87eb96b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/overview,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+767670df49b0,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+1292dacd1545,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+50ef19932130,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/series,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+77505424e85b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/top-medicines,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+57682257aff8,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/cashiers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+f0971eaeb038,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+e4416a757945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+7138a1d522e7,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/batches,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+cf97f9275865,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/movements,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+d8abc70ef15a,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+841b00512dfc,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+a73b3fe6e229,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/suppliers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+41e84f5be945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+bb542526d6ef,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+e3fed1190fec,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/quarantine,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+ded711d21955,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sync,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+04611d804c9b,apps/api/src/routes/owner.ts,path reference,/owner/v1,,,,,UNVERIFIED
+48f8c5bae5f9,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/change-password,,,,,UNVERIFIED
+8b5c37d1ca32,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/login,,,,,UNVERIFIED
+374183d9edaf,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/logout,,,,,UNVERIFIED
+f3943de75b90,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/me,,,,,UNVERIFIED
+8875ff044ccf,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/mfa/disable,,,,,UNVERIFIED
+79a3cbdf2819,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/mfa/enable,,,,,UNVERIFIED
+d85d22b5dff3,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/mfa/recovery-codes,,,,,UNVERIFIED
+8ba788ed9321,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/mfa/setup,,,,,UNVERIFIED
+01e6fa92357e,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/mfa/verify,,,,,UNVERIFIED
+ef7abce5ef24,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/password-token,,,,,UNVERIFIED
+64db317249e8,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/support/grants,,,,,UNVERIFIED
+45d663b4cf16,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/support/revoke,,,,,UNVERIFIED
+4b759d119e5a,apps/api/src/routes/owner.ts,path reference,/owner/v1/inventory/batches,,,,,UNVERIFIED
+203ef600143f,apps/api/src/routes/owner.ts,path reference,/owner/v1/inventory/movements,,,,,UNVERIFIED
+490d0d8f4e74,apps/api/src/routes/owner.ts,path reference,/owner/v1/inventory/products,,,,,UNVERIFIED
+d43d5be22734,apps/api/src/routes/owner.ts,path reference,/owner/v1/inventory/products/:id,,,,,UNVERIFIED
+78a5bbc0b268,apps/api/src/routes/owner.ts,path reference,/owner/v1/overview,,,,,UNVERIFIED
+412f19fee22d,apps/api/src/routes/owner.ts,path reference,/owner/v1/purchases,,,,,UNVERIFIED
+994ca24bb3a1,apps/api/src/routes/owner.ts,path reference,/owner/v1/purchases/:id,,,,,UNVERIFIED
+5d70352bec74,apps/api/src/routes/owner.ts,path reference,/owner/v1/quarantine,,,,,UNVERIFIED
+961583d3d2ac,apps/api/src/routes/owner.ts,path reference,/owner/v1/reports/cashiers,,,,,UNVERIFIED
+23cebe783377,apps/api/src/routes/owner.ts,path reference,/owner/v1/reports/series,,,,,UNVERIFIED
+699aac2e06f4,apps/api/src/routes/owner.ts,path reference,/owner/v1/reports/top-medicines,,,,,UNVERIFIED
+148143104835,apps/api/src/routes/owner.ts,path reference,/owner/v1/returns,,,,,UNVERIFIED
+a9ba2135935c,apps/api/src/routes/owner.ts,path reference,/owner/v1/returns/:id,,,,,UNVERIFIED
+f557b9278ba5,apps/api/src/routes/owner.ts,path reference,/owner/v1/sales,,,,,UNVERIFIED
+6eacc6c44d6e,apps/api/src/routes/owner.ts,path reference,/owner/v1/sales/:id,,,,,UNVERIFIED
+24c21e549db0,apps/api/src/routes/owner.ts,path reference,/owner/v1/suppliers,,,,,UNVERIFIED
+9ca1e86b10d6,apps/api/src/routes/owner.ts,path reference,/owner/v1/sync,,,,,UNVERIFIED
+bb02c66b6b89,apps/api/src/routes/support.ts,module,support.ts,,,,,UNVERIFIED
+867fe17d2d90,apps/api/src/routes/support.ts,HTTP,POST /owner/v1/support/read,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
+e55be4da13a1,apps/api/src/routes/support.ts,path reference,/owner/v1/support/read,,,,,UNVERIFIED
+ad6fe639be93,apps/api/src/routes/sync.ts,module,sync.ts,,,,,UNVERIFIED
+edff511a976d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/enroll,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+1638b503278f,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/batches,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+bfdd9661861f,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/device,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+c15a2217fa1b,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/rotate,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+a3390ee4502d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/reconcile,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+ee75f1c056d8,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/status,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+8aefc2ebf506,apps/api/src/routes/sync.ts,path reference,/sync/v1,,,,,UNVERIFIED
+119545673e9d,apps/api/src/routes/sync.ts,path reference,/sync/v1/batches,,,,,UNVERIFIED
+698dadbcb459,apps/api/src/routes/sync.ts,path reference,/sync/v1/device,,,,,UNVERIFIED
+3fa895858a00,apps/api/src/routes/sync.ts,path reference,/sync/v1/enroll,,,,,UNVERIFIED
+f42afa898d70,apps/api/src/routes/sync.ts,path reference,/sync/v1/reconcile,,,,,UNVERIFIED
+79f0688a8f7b,apps/api/src/routes/sync.ts,path reference,/sync/v1/rotate,,,,,UNVERIFIED
+f14981ac0ffd,apps/api/src/routes/sync.ts,path reference,/sync/v1/status,,,,,UNVERIFIED
+711cbbd57cd4,apps/api/src/server.ts,module,server.ts,,,,,UNVERIFIED
+207bc4833f76,apps/api/src/sync/crypto.ts,module,crypto.ts,,,,,UNVERIFIED
+f29743fc0676,apps/api/src/sync/reconcile.ts,module,reconcile.ts,,,,,UNVERIFIED
+7427e0349127,apps/api/src/sync/service.ts,module,service.ts,,,,,UNVERIFIED
+7f7285da5780,apps/api/src/sync/test-db.ts,module,test-db.ts,,,,,UNVERIFIED
+e64023d317cd,apps/api/src/sync/test-db.ts,config,TEST_DATABASE_URL,,,,,UNVERIFIED
+242dcbb33784,apps/api/src/sync/validate.ts,module,validate.ts,,,,,UNVERIFIED
+0ac251d63b74,apps/api/src/sync/verify.ts,module,verify.ts,,,,,UNVERIFIED
+56f42e6256a4,apps/desktop/electron/main/index.ts,config,ELECTRON_RENDERER_URL,,,,,UNVERIFIED
+ccacebf47e73,apps/desktop/electron/main/index.ts,config,PHARMAPRO_ALLOW_HTTP_SYNC,,,,,UNVERIFIED
+696cd6faf013,apps/desktop/electron/main/index.ts,config,PHARMAPRO_E2E_HOOKS,,,,,UNVERIFIED
+26c812e9499c,apps/desktop/electron/main/index.ts,config,PHARMAPRO_E2E_PDF_DIR,,,,,UNVERIFIED
+5e4439588d5a,apps/desktop/electron/main/index.ts,config,PHARMAPRO_INSECURE_SECRET_STORE,,,,,UNVERIFIED
+748b786528b0,apps/desktop/electron/main/index.ts,config,PHARMAPRO_LAN_PORT,,,,,UNVERIFIED
+12c8b46ec986,apps/desktop/electron/main/index.ts,config,PHARMAPRO_LICENSE_DEV_KEYS,,,,,UNVERIFIED
+4ec7fdbdf11a,apps/desktop/electron/main/index.ts,config,PHARMAPRO_LICENSE_ENFORCE,,,,,UNVERIFIED
+6d264430a9b4,apps/desktop/electron/main/index.ts,config,PHARMAPRO_LICENSE_SERVER_URL,,,,,UNVERIFIED
+36cc3df900bf,apps/desktop/electron/main/index.ts,config,PHARMAPRO_PRINT_TIMEOUT_MS,,,,,UNVERIFIED
+ae54c515ac4d,apps/desktop/electron/main/index.ts,config,PHARMAPRO_REFERENCE_BUNDLE,,,,,UNVERIFIED
+37f77689468f,apps/desktop/electron/main/index.ts,config,PHARMAPRO_SIMULATED_PRINTER,,,,,UNVERIFIED
+94ed52327e62,apps/desktop/electron/main/index.ts,config,PHARMAPRO_START_MAXIMIZED,,,,,UNVERIFIED
+4e8e965d409d,apps/desktop/electron/main/index.ts,config,PHARMAPRO_TEST_CATALOG,,,,,UNVERIFIED
+a5d87bfef875,apps/desktop/electron/main/index.ts,config,PHARMAPRO_USER_DATA_DIR,,,,,UNVERIFIED
+6948b04958af,apps/desktop/electron/main/lan/client.ts,path reference,/v1/call,,,,,UNVERIFIED
+ed044ec4afdd,apps/desktop/electron/main/lan/client.ts,path reference,/v1/pair,,,,,UNVERIFIED
+e503764abbad,apps/desktop/electron/main/lan/engine-server.ts,path reference,/v1/call,,,,,UNVERIFIED
+8eb2e44a5423,apps/desktop/electron/main/lan/engine-server.ts,path reference,/v1/pair,,,,,UNVERIFIED
+513bc790e91f,apps/desktop/electron/main/services/cloud/engine.ts,path reference,/sync/v1/batches,,,,,UNVERIFIED
+246f378a8ebd,apps/desktop/electron/main/services/cloud/engine.ts,path reference,/sync/v1/device,,,,,UNVERIFIED
+2a5042234105,apps/desktop/electron/main/services/cloud/engine.ts,path reference,/sync/v1/enroll,,,,,UNVERIFIED
+16355f803f93,apps/desktop/electron/main/services/cloud/engine.ts,path reference,/sync/v1/reconcile,,,,,UNVERIFIED
+33d7cad477ae,apps/desktop/electron/main/services/cloud/engine.ts,path reference,/sync/v1/rotate,,,,,UNVERIFIED
+d7fc89c04973,apps/desktop/electron/main/services/licensing/license-service.ts,path reference,/license/v1/activate,,,,,UNVERIFIED
+ae8fe4519b41,apps/desktop/electron/main/services/licensing/license-service.ts,path reference,/license/v1/refresh,,,,,UNVERIFIED
+924df709d887,apps/desktop/electron/main/services/licensing/license-service.ts,path reference,/license/v1/transfer-request,,,,,UNVERIFIED
+6ee899a1eeaa,apps/desktop/tests/e2e/launch.ts,config,PHARMAPRO_E2E_NO_SANDBOX,,,,,UNVERIFIED
+7ac0a3d80462,apps/license-admin/playwright.config.ts,module,playwright.config.ts,,,,,UNVERIFIED
+270df70e6fb7,apps/license-admin/playwright.config.ts,config,PORTAL_TEST_PORT,,,,,UNVERIFIED
+799ddd01636e,apps/license-admin/playwright.config.ts,config,PW_CHROMIUM_PATH,,,,,UNVERIFIED
+5019c89f0df3,apps/license-admin/src/AdminShell.tsx,screen/component,AdminShell.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+5e14a6c94af6,apps/license-admin/src/AdminShell.tsx,client reference,POST /vendor/v1/auth/logout,,,,,UNVERIFIED
+1f7f17ecf3dc,apps/license-admin/src/AdminShell.tsx,client reference,POST /vendor/v1/support/stop,,,,,UNVERIFIED
+80933c50fa99,apps/license-admin/src/App.tsx,screen/component,App.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+b379b5da1ab1,apps/license-admin/src/App.tsx,client reference,POST /vendor/v1/auth/logout,,,,,UNVERIFIED
+5adde34e946f,apps/license-admin/src/App.tsx,client reference,POST /vendor/v1/auth/password-token,,,,,UNVERIFIED
+bf486a49f48f,apps/license-admin/src/Branding.tsx,screen/component,Branding.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+6f5fc2ea7d9b,apps/license-admin/src/lib/api.ts,module,api.ts,,,,,UNVERIFIED
+bf01cf862e08,apps/license-admin/src/main.tsx,screen/component,main.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+7c7652c42bb5,apps/license-admin/src/pages/Audit.tsx,screen/component,Audit.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+3a39b499fdff,apps/license-admin/src/pages/Company.tsx,screen/component,Company.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+d0a24c69a453,apps/license-admin/src/pages/Customer.tsx,screen/component,Customer.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+67a2847500d7,apps/license-admin/src/pages/Customers.tsx,screen/component,Customers.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+2bbdcf3244d4,apps/license-admin/src/pages/Deployments.tsx,screen/component,Deployments.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+582e1a7d789a,apps/license-admin/src/pages/Offline.tsx,screen/component,Offline.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+5a0233bbfb48,apps/license-admin/src/pages/Overview.tsx,screen/component,Overview.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+880dc4ebf22b,apps/license-admin/src/pages/OwnerSupport.tsx,screen/component,OwnerSupport.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+9ae943a47b98,apps/license-admin/src/pages/OwnerSupport.tsx,client reference,POST /vendor/v1/support/owner/start,,,,,UNVERIFIED
+69cd42bac7f5,apps/license-admin/src/pages/Releases.tsx,screen/component,Releases.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+2b6ad6f7a53e,apps/license-admin/src/pages/Staff.tsx,screen/component,Staff.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+4ffa68b6fc05,apps/license-admin/src/pages/Staff.tsx,client reference,POST /vendor/v1/support/staff/start,,,,,UNVERIFIED
+0fa9ab68d114,apps/license-admin/src/pages/StaffSecurity.tsx,screen/component,StaffSecurity.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+8d2be91a30d0,apps/license-admin/src/pages/Transfers.tsx,screen/component,Transfers.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+6170c2c885e1,apps/license-admin/src/ui.tsx,screen/component,ui.tsx,Vendor,Permission specific,license,LIC,PARTIAL
+ddf730550c05,apps/license-admin/vite.config.ts,module,vite.config.ts,,,,,UNVERIFIED
+d1c9a889efc6,apps/license-server/src/app.ts,module,app.ts,,,,,UNVERIFIED
+f3b538f59478,apps/license-server/src/app.ts,HTTP,GET /health,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+a374164dff89,apps/license-server/src/auth/permissions.ts,module,permissions.ts,,,,,UNVERIFIED
+e6def30ff9d4,apps/license-server/src/auth/totp.ts,module,totp.ts,,,,,UNVERIFIED
+1bc28cd9ead1,apps/license-server/src/auth/vendor-auth.ts,module,vendor-auth.ts,,,,,UNVERIFIED
+940110aefa58,apps/license-server/src/cli.ts,module,cli.ts,,,,,UNVERIFIED
+bff66b138dde,apps/license-server/src/config.ts,module,config.ts,,,,,UNVERIFIED
+b4f0a11e8f4e,apps/license-server/src/db/migrate.ts,module,migrate.ts,,,,,UNVERIFIED
+75af2f6424e2,apps/license-server/src/db/migrate.ts,config,LICENSE_MIGRATIONS_DIR,,,,,UNVERIFIED
+4f82a25cd40c,apps/license-server/src/db/pool.ts,module,pool.ts,,,,,UNVERIFIED
+35ab8c09d875,apps/license-server/src/db/tx.ts,module,tx.ts,,,,,UNVERIFIED
+4390a11f5166,apps/license-server/src/licensing/service.ts,module,service.ts,,,,,UNVERIFIED
+e41ef03b7486,apps/license-server/src/licensing/signer.ts,module,signer.ts,,,,,UNVERIFIED
+4fdf049cc5c1,apps/license-server/src/platform/company.ts,module,company.ts,,,,,UNVERIFIED
+ef794116122e,apps/license-server/src/platform/owner-support.ts,module,owner-support.ts,,,,,UNVERIFIED
+3d6c405520e5,apps/license-server/src/platform/releases.ts,module,releases.ts,,,,,UNVERIFIED
+27c8ac8c4549,apps/license-server/src/platform/service.ts,module,service.ts,,,,,UNVERIFIED
+4069504abbd5,apps/license-server/src/routes/attempt-limiter.ts,module,attempt-limiter.ts,,,,,UNVERIFIED
+e6214bb4b6f2,apps/license-server/src/routes/public.ts,module,public.ts,,,,,UNVERIFIED
+abfbc44b1cee,apps/license-server/src/routes/public.ts,HTTP,GET /updates/v1/manifest/:channel,Desktop updater,Signed release and rollout channel,license/main.go,LIC,IMPLEMENTATION REVIEW REQUIRED
+d9aa580c95ab,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/activate,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+50ee432d60cb,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/refresh,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+99af8c84f4d3,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/transfer-request,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+0f5d6127b9f7,apps/license-server/src/routes/public.ts,path reference,/license/v1,,,,,UNVERIFIED
+1f06c9a46117,apps/license-server/src/routes/public.ts,path reference,/license/v1/activate,,,,,UNVERIFIED
+e87515fd6773,apps/license-server/src/routes/public.ts,path reference,/license/v1/refresh,,,,,UNVERIFIED
+a091a90b0f93,apps/license-server/src/routes/public.ts,path reference,/license/v1/transfer-request,,,,,UNVERIFIED
+209dd860d7f9,apps/license-server/src/routes/vendor.ts,module,vendor.ts,,,,,UNVERIFIED
+ac4c1103bff5,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+77caf8d6494d,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+f68b7b0565df,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/overview,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+5d3f5b241997,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/security,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+0a604de8b1f0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/login,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+4646da552bf9,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+01e150cf275b,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+64cc71ffa993,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup/confirm,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+7e42a78c06bb,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/password-token,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+ae6ea04366df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/logout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+1bf3168fae44,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/auth/me,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+baca3e7606df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/staff/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+01be64a05ea6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/stop,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+f684d487c8af,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/request,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+bbd1ca34e22e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/accounts,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+9d5ca5f69c39,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+3cb9e313e2b3,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/support/owner/view,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+62f86d512913,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+1b9cdd4636f4,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+687c847904a4,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+24c833dc2bd6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+02ee9d3d4482,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/notes,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+831ad8d82814,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+b069faef2f58,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/licenses/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+05f2afcf4786,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/renew,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+f5d25dcae270,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/convert,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+e0e9fd2d1254,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+761d2324d5ae,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/terms,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+c4fc248ea110,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/release,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+032638b0cc94,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/restriction,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+ad20bf62db82,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/entitlement,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+4d5552afb017,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/offline-activations,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+dd421542762c,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/transfers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+fefbfe69af0c,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/transfers/:id/decision,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+a41f5dcfea3a,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/audit,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+38915dfee520,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/admins,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+8c5428a3d595,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/signing-keys,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+735afbbc1df2,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+3fbbf754423e,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/deployments,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+a49a101d9aa8,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+70705d90bfb0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+f592b088202e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/role,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+30c076a1c6ba,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+5dff830f75b6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+dcfa0fa480ef,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/account,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+fdb2a1f72530,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/deployments/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+72a5433285bd,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+818cdd6efeaf,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/publish,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+b90c0c7484d1,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/rollout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+ab52e099e96f,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/pause,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+ac9edf0a9875,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/resume,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+22b436454c08,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+4ff727bf7e3a,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/withdraw,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+bcce03ff13f5,apps/license-server/src/server.ts,module,server.ts,,,,,UNVERIFIED
+1d4089aa1f61,apps/license-server/src/test-db.ts,module,test-db.ts,,,,,UNVERIFIED
+948445b52c3b,apps/license-server/src/test-db.ts,config,TEST_DATABASE_URL,,,,,UNVERIFIED
+0db813728184,apps/license-server/src/test-helpers.ts,module,test-helpers.ts,,,,,UNVERIFIED
+de2a3c396b17,mobile/owner-app/App.tsx,screen/component,App.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+400fce99d779,mobile/owner-app/index.ts,module,index.ts,,,,,UNVERIFIED
+b4574794e722,mobile/owner-app/src/api.ts,module,api.ts,,,,,UNVERIFIED
+34e458f031a0,mobile/owner-app/src/api.ts,path reference,/owner/v1,,,,,UNVERIFIED
+93ee64a5538d,mobile/owner-app/src/api.ts,path reference,/owner/v1/auth/login,,,,,UNVERIFIED
+66bd8cdd4ff5,mobile/owner-app/src/api.ts,path reference,/owner/v1/auth/logout,,,,,UNVERIFIED
+72911d131aad,mobile/owner-app/src/api.ts,path reference,/owner/v1/auth/me,,,,,UNVERIFIED
+2444db2b39a5,mobile/owner-app/src/api.ts,path reference,/owner/v1/auth/mfa/verify,,,,,UNVERIFIED
+6e7a4eef719e,mobile/owner-app/src/api.ts,path reference,/owner/v1/inventory/batches?${qs({,,,,,UNVERIFIED
+4e06a024ef74,mobile/owner-app/src/api.ts,path reference,/owner/v1/inventory/products?${qs({,,,,,UNVERIFIED
+0ec42f08c656,mobile/owner-app/src/api.ts,path reference,/owner/v1/overview?${qs({,,,,,UNVERIFIED
+22c9d86960ad,mobile/owner-app/src/api.ts,path reference,/owner/v1/reports/top-medicines?${qs({,,,,,UNVERIFIED
+9c449a2b0579,mobile/owner-app/src/api.ts,path reference,/owner/v1/sales?${qs({,,,,,UNVERIFIED
+0e320f988249,mobile/owner-app/src/api.ts,path reference,/owner/v1/sync,,,,,UNVERIFIED
+196756d645ed,mobile/owner-app/src/format.ts,module,format.ts,,,,,UNVERIFIED
+b6c110655fc9,mobile/owner-app/src/screens/Account.tsx,screen/component,Account.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+92e19b7c9613,mobile/owner-app/src/screens/Home.tsx,screen/component,Home.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+2433a6e4a476,mobile/owner-app/src/screens/Sales.tsx,screen/component,Sales.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+84927d1b8b0c,mobile/owner-app/src/screens/SignIn.tsx,screen/component,SignIn.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+dc8f2d88a6ab,mobile/owner-app/src/screens/Stock.tsx,screen/component,Stock.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+7fa935a06ee6,mobile/owner-app/src/theme.ts,module,theme.ts,,,,,UNVERIFIED
+2ed3aa3d68de,mobile/owner-app/src/ui.tsx,screen/component,ui.tsx,Mobile,Client preserved,unchanged,MOBILE,NATIVE CHECK REQUIRED
+17fdab793301,mobile/owner-app/src/useLoad.ts,module,useLoad.ts,,,,,UNVERIFIED
+430b1f7e1c9f,mobile/owner-app/vitest.config.ts,module,vitest.config.ts,,,,,UNVERIFIED
