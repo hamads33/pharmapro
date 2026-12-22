@@ -1,0 +1,44 @@
+id,scope,pass,fail,blocked,na,evidence,qualification
+SHARED,legacy shared packages,131,0,0,0,BASELINE.md,85 plus 12 plus 23 plus 11
+API,legacy cloud,72,0,4,0,BASELINE.md,skipped counted as blocked
+VENDOR,legacy licensing,33,0,2,0,BASELINE.md,skipped counted as blocked
+ARCH,legacy architecture,17,0,0,0,BASELINE.md,60s timeout on rerun
+WEB,legacy admin web,3,0,0,0,BASELINE.md,unit
+DESKTOP,legacy desktop,357,5,6,0,BASELINE.md,first pass excluding scratch adapter
+ELECTRON,legacy E2E,58,2,31,0,ELECTRON.txt,30 skipped and one did not run
+SYNC,desktop against Go,19,3,0,0,CLIENT_TESTS.txt,initial adapter including teardown
+ARCHIVE,desktop against Go targeted retry,3,0,0,0,CLIENT_TESTS.txt,overlapping retry with SQLite clock aligned
+MOBILE,source HTTP integration,3,0,0,0,CLIENT_TESTS.txt,native platforms pending
+OWNER,owner routes,36,0,0,0,../../goapp/owner/evidence/README.md,includes 17 reference comparisons
+OWNER-UNIT,owner unit,4,0,0,0,../../goapp/owner/evidence/README.md,earlier build
+BROWSER,Chromium owner workflow,1,0,0,0,WEB_UI_AND_ASSET_BENCHMARK.md,single grouped workflow
+ISOLATION,role checks,4,0,0,0,INTEGRATION.txt,three shop databases plus licensing
+LOAD,one and three and extended,3,0,0,0,RESOURCE_BENCHMARK.md,limited fixtures
+BURST,stress and retest and bounded,0,3,0,0,RESOURCE_BENCHMARK.md,timeouts and 503s
+SOAK,24h,0,0,1,0,RESOURCE_BENCHMARK.md,in progress
+RELEASE,distributed desktop and mobile,0,0,2,0,RELEASE_READINESS.md,no release identity
+OPS,remote restore and upgrade reversal,0,0,2,0,BACKUP_RESTORE.md,not exercised
+VENDOR-UI,browser parity,0,0,1,0,RELEASE_READINESS.md,pending
+MUX-1,TestMux,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+MUX-2,TestMigrations,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+AUTH-3,TestProxy,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+AUTH-4,TestSecurity,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+AUTH-5,TestOwnerLifecycle,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+SYNC-6,TestCanonical,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+SYNC-7,TestSyncPostgres,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+SUP-8,TestDisabledInProduction,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+SUP-9,TestRejectAmbiguous,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+SUP-10,TestConsent,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-11,TestActivationProof,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-12,TestActivationPostgres,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-13,TestTotp,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-14,TestVendorAuth,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-15,TestSupportBridge,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-16,TestOperator,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-17,TestRestrictionVersions,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-18,TestRefreshParse,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-19,TestLicensePostgres,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-20,TestPortal,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-21,TestReleaseAndStaff,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-22,TestArtifactClientRejectsPrivateHosts,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+LIC-23,TestVendorLifecycle,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness

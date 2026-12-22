@@ -6,3 +6,9 @@ apps/desktop is the offline Electron POS. apps/api is Fastify with PostgreSQL mi
 
 Run python docs/go-migration/inventory.py from the repository root. This source index does not establish behavioral coverage. Reconcile dynamically composed routes, actions and release artifacts manually before sign-off.
 
+
+The detached original checkout passed typecheck and build. Shared package tests passed 131 cases. The independently rerun API passed 72 with four skipped and licensing passed 33 with two skipped. Architecture passed 17 using vitest.architecture.config.ts with 60000 ms test and hook timeouts after a support integration timeout at 5000 ms. Admin web passed three. The existing lint run flagged k6 __ENV declarations.
+
+The first desktop run excluded 22 generated adapter tests from baseline accounting. Of the 368 original cases, 357 passed, six skipped and five failed including cloud timeouts, archive retention and a fixed sales reporting period. Electron passed 58, failed two, skipped 30 and left one unrun. USB redundancy requires independent storage and the date picker assumed a different current month. See ELECTRON.txt. No client source was fixed to change these results.
+
+Use a disposable checkout at the baseline SHA with Node 24.19.0, pnpm 10.28, PostgreSQL 16 on loopback and TEST_DATABASE_URL pointing only to a development cluster that allows creation of temporary databases. Run pnpm install --frozen-lockfile, pnpm typecheck, pnpm build, pnpm test and pnpm exec vitest run --config vitest.architecture.config.ts --testTimeout=60000 --hookTimeout=60000. See RESOURCE_BENCHMARK.md for matched measurements.

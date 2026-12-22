@@ -1,0 +1,27 @@
+isolation checks passed
+isolation checks passed
+isolation checks passed
+isolation checks passed
+--- PASS: TestMux (0.00s)
+--- PASS: TestMigrations (0.97s)
+--- PASS: TestProxy (0.00s)
+--- PASS: TestSecurity (0.00s)
+--- PASS: TestOwnerLifecycle (1.13s)
+--- PASS: TestCanonical (0.00s)
+--- PASS: TestSyncPostgres (1.36s)
+--- PASS: TestDisabledInProduction (0.00s)
+--- PASS: TestRejectAmbiguous (0.00s)
+--- PASS: TestConsent (0.17s)
+--- PASS: TestActivationProof (0.01s)
+--- PASS: TestActivationPostgres (0.16s)
+--- PASS: TestTotp (0.00s)
+--- PASS: TestVendorAuth (0.81s)
+--- PASS: TestSupportBridge (0.24s)
+--- PASS: TestOperator (0.74s)
+--- PASS: TestRestrictionVersions (0.00s)
+--- PASS: TestRefreshParse (0.00s)
+--- PASS: TestLicensePostgres (0.10s)
+--- PASS: TestPortal (0.06s)
+--- PASS: TestReleaseAndStaff (0.20s)
+--- PASS: TestArtifactClientRejectsPrivateHosts (0.00s)
+--- PASS: TestVendorLifecycle (0.40s)

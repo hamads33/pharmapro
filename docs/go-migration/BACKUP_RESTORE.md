@@ -1,0 +1,7 @@
+# Backup and restore rehearsal
+
+Run goapp/ops/backup.sh only in a sandbox with pg_dump 16, flock, age and rclone. Use an existing private BACKUP_DIR, an independently recoverable AGE_RECIPIENT, an off-host REMOTE, restricted libpq service entries and protected passwords. The script serializes dumps, encrypts before writing, verifies remote content and expires local archives older than seven days after a verified upload. Independently enforce retention and immutability on the remote. No encryption or off-host exercise has been certified.
+
+Restore to an empty, isolated cluster. Verify the archive against the remote copy. With pipefail enabled, stream age -d -i "$RECOVERY_KEY" "$ARCHIVE" into pg_restore --exit-on-error --no-owner --no-acl --dbname="$RESTORE_DSN". Reapply appropriate roles.sql and backup grants. Restore the existing owner MFA and signing key material from separate escrow. Never run restore over the active pharmacy. Run api verify, compare the event prefix, receipts, payments, discounts, refunds and stock to the snapshot. Test legacy and Go readers independently. Rehearse new writes and replay offline changes only against the disposable copy.
+
+The extended benchmark restored a synthetic logical dump into a new database. This covers one pharmacy snapshot. Vendor key recovery, encrypted backup retention, point-in-time recovery and a complete operational rollback still require rehearsal.

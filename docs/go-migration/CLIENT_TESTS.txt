@@ -1,0 +1,33 @@
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > pairs an existing installation, uploads all history once, preserves ids and numbers, and reconciles  15770ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > M3B: owner dashboard figures from the synced history equal the desktop records  12002ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > sales continue while the cloud is unreachable; changes are sent later in order  11015ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a lost response after the cloud stored a batch is retried without duplicating anything  9924ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a cloud failure in the middle of ingestion stores nothing; the desktop retries and the cloud restarts cleanly  20874ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a desktop killed before sending or after the cloud answered (before the local acknowledgement) loses and duplicates nothing  25048ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > two processes uploading the same journal at the same time store every event once  20594ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > stops (never re-sends over history) when the cloud was restored from an older backup  12288ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a protocol/spec mismatch keeps the changes on this computer and shows a clear error  9634ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > revocation stops sync at once; local work continues; re-pairing continues the same history  13474ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > rotates the device credential without interrupting sync  13531ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a credential that cannot be decrypted (database copied to another user/PC) stops sync with a clear message  7821ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > refuses plain http to a remote host and pairing codes it cannot verify  7923ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > detects a cloud that disagrees with this computer  9446ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > uploads a multi-day offline backlog in bounded batches and reconciles  23894ms
+   ✓ M4B sync batches never split a sale (real PostgreSQL) > every uploaded batch holds each sale with all its lines and payments  35738ms
+   ✓ M4B Q-66 dry-run recovery report (real PostgreSQL) > lists exactly the receipts the cloud holds beyond an older backup, never allows activation, and detects divergence  16770ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > detects the rollback, then an administrator resends the lost changes unchanged and the cloud matches again  25065ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67: beyond 30 days the original events come back from the local archive; the cloud matches again  22204ms
+   × M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles 26825ms
+   × M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing 15829ms
+   × M4A cloud database restored to an earlier point (real PostgreSQL) > refuses to resend when this computer already removed some of the lost changes (beyond 30 days) 18684ms
+      Tests  3 failed | 19 passed (22)
+   Duration  392.38s (transform 3.94s, setup 0ms, collect 14.10s, tests 374.36s, environment 1ms, prepare 1.33s)
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles  24879ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing  25989ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > refuses to resend when this computer already removed some of the lost changes (beyond 30 days)  24425ms
+      Tests  3 passed | 19 skipped (22)
+   Duration  85.92s (transform 4.27s, setup 0ms, collect 8.82s, tests 75.30s, environment 1ms, prepare 769ms)
+   ✓ owner API (local demo server) > refuses a wrong password  877ms
+   ✓ owner API (local demo server) > signs in, reads every screen, signs out  2690ms
+      Tests  3 passed (3)
+   Duration  11.72s (transform 731ms, setup 0ms, collect 820ms, tests 3.58s, environment 0ms, prepare 1.65s)
