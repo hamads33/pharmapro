@@ -22,14 +22,15 @@ export PG_MIGRATIONS_DIR=/tmp/database/postgres/migrations LICENSE_MIGRATIONS_DI
 psql -X -v ON_ERROR_STOP=1 -f provision.sql
 for n in one two three vendor; do
  db=pp_$n
+ owner="postgres://${db}_owner@localhost/$db?sslmode=disable"
  if [ "$n" = vendor ]; then
-  LICENSE_DATABASE_URL="$base/$db?sslmode=disable" ./licensing migrate
+  LICENSE_DATABASE_URL="$owner" ./licensing migrate
   domain=license
  else
-  DATABASE_URL="$base/$db?sslmode=disable" ./api migrate
+  DATABASE_URL="$owner" ./api migrate
   domain=postgres
  fi
- psql -X -d "$db" -v app_role="${db}_runtime" -f "database/$domain/roles.sql"
+ psql -X -U "${db}_owner" -d "$db" -v app_role="${db}_runtime" -f "database/$domain/roles.sql"
 done
 sh check-isolation.sh
 createdb go_test

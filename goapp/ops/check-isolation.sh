@@ -6,6 +6,7 @@ for n in one two three vendor; do
  db=pp_$n
  psql -X -d "$db" -v ON_ERROR_STOP=1 -v app_role="${db}_runtime" -v backup_role="${db}_backup" <<'SQL'
 GRANT USAGE ON SCHEMA public TO :"backup_role";
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO :"backup_role";
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"backup_role";
 SELECT NOT has_table_privilege(:'app_role','schema_migrations','UPDATE')
  AND NOT has_schema_privilege(:'app_role','public','CREATE')
@@ -20,5 +21,16 @@ SELECT NOT has_table_privilege(:'app_role','schema_migrations','UPDATE')
 SELECT 1/0;
 \endif
 SQL
+ for kind in runtime backup owner; do
+  for other in one two three vendor; do
+   if [ "$other" != "$n" ] && psql -X -U "${db}_$kind" -d "pp_$other" -c "SELECT 1" >/dev/null 2>&1; then
+    echo "unexpected cross-database login" >&2
+    exit 1
+   fi
+  done
+  psql -X -U "${db}_$kind" -d "$db" -c "SELECT count(*) FROM schema_migrations" >/dev/null
+ done
+ pg_dump -U "${db}_backup" -Fc "$db" > "/tmp/$db.dump"
+ pg_restore -l "/tmp/$db.dump" >/dev/null
 done
 
