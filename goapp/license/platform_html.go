@@ -20,7 +20,7 @@ func init() {
 <details><summary>Change role</summary><form method="post" hx-post="/vendor/staff/{{.id}}/role">{{template "role" $.roles}}{{template "reason"}}<button>Change role and sign out</button></form></details>
 <details><summary>Account status</summary><form method="post" hx-post="/vendor/staff/{{.id}}/status">
 <input type="hidden" name="status" value="{{if eq .status "active"}}disabled{{else}}active{{end}}">{{template "reason"}}<button>{{if eq .status "active"}}Disable{{else}}Enable{{end}} account</button></form></details>
-{{if eq .status "active"}}<details><summary>Security</summary><form method="post" hx-post="/vendor/staff/{{.id}}/security" hx-confirm="This ends all sessions for this staff account. Continue?" hx-target="next div">
+{{if eq .status "active"}}<details><summary>Security</summary>{{if ne .role "super_admin"}}<form method="post" hx-post="/vendor/support/staff/start"><input type="hidden" name="targetId" value="{{.id}}">{{template "reason"}}<button>Start read-only support</button></form>{{end}}<form method="post" hx-post="/vendor/staff/{{.id}}/security" hx-confirm="This ends all sessions for this staff account. Continue?" hx-target="next div">
 <label>Action<select name="action"><option value="revoke_sessions">Revoke sessions</option><option value="reset_password">Reset password</option><option value="reset_mfa">Reset authenticator</option></select></label>{{template "reason"}}<button>Confirm</button></form><div></div></details>{{end}}{{end}}{{end}}</article>{{end}}
 {{end}}
 {{define "role"}}<label>Role<select name="role" required><option value="">Choose role</option>{{range .}}<option value="{{.id}}">{{.label}}</option>{{end}}</select></label>{{end}}

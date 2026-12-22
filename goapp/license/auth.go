@@ -89,6 +89,10 @@ func (a authTx) finish(code int, result object) {
 		return
 	}
 	if a.html {
+		if strings.HasPrefix(a.r.URL.Path, "/vendor/support/") {
+			a.supportResult(code, result)
+			return
+		}
 		a.render(code, result)
 		return
 	}

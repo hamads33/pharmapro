@@ -56,7 +56,7 @@ a,summary{color:#07584d}summary{cursor:pointer;font-weight:600;padding:.6rem 0}
 article{padding:1.2rem;border:1px solid #dae1e7;background:white;border-radius:.7rem;margin:1rem 0}
 section{border-top:1px solid #d2dde3;padding:.7rem 0}small{display:block;color:#495c6d}code{font-size:1.1rem}</style></head>
 <body hx-history="false" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.CSRF}}"}' hx-target="#notice">
-<nav>PharmaPro / Vendor <a href="/vendor/customers">Customers</a><a href="/vendor/overview">Overview</a> · <a href="/vendor/deployments">Deployments</a> · <a href="/vendor/transfers">Transfers</a><a href="/vendor/staff">Staff</a><a href="/vendor/releases">Releases</a>{{if index . "audit.read"}}<a href="/vendor/audit">Audit</a>{{end}}<button hx-post="/vendor/auth/logout">Sign out</button></nav>
+<nav>PharmaPro / Vendor <a href="/vendor/support">Support</a> <a href="/vendor/customers">Customers</a><a href="/vendor/overview">Overview</a> · <a href="/vendor/deployments">Deployments</a> · <a href="/vendor/transfers">Transfers</a><a href="/vendor/staff">Staff</a><a href="/vendor/releases">Releases</a>{{if index . "audit.read"}}<a href="/vendor/audit">Audit</a>{{end}}<button hx-post="/vendor/auth/logout">Sign out</button></nav>
 <main><div id="notice" aria-live="polite"></div>
 {{if .overview}}{{template "overview" .}}{{end}}{{if .deployments}}{{template "deployments" .}}{{end}}
 {{if .showStaff}}{{template "staff" .}}{{end}}{{if .showReleases}}{{template "releases" .}}{{end}}

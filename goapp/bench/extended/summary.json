@@ -1,0 +1,44 @@
+{
+  "instances": 3,
+  "api_sha256": "57a2a59dd38dec4938b7a5c2f7592d95914e87de1d77de9a04445beaf9c1e7ce",
+  "epoch": 1797970834.6655917,
+  "elapsed": 60.48399999999674,
+  "requests": 647,
+  "errors": 0,
+  "rps": 10.697043846307038,
+  "idle_bytes": 177348608,
+  "peak_bytes": 211644416,
+  "p50": 78.0,
+  "p95": 250.0,
+  "p99": 875.0,
+  "backup_seconds": 2.8909999999887077,
+  "checks": [
+    {
+      "sales": 320,
+      "paisa": 3200000,
+      "db_bytes": 11238423
+    },
+    {
+      "sales": 320,
+      "paisa": 3200000,
+      "db_bytes": 11287575
+    },
+    {
+      "sales": 319,
+      "paisa": 3190000,
+      "db_bytes": 11287575
+    }
+  ],
+  "limits": "536870912\n0\n100000 100000\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+  "image": "sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab",
+  "nginx_image": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+  "vendor_sha256": "af06aa1e348931df582b66bfde237952e13c3f6becc66fc027f06eacb3409344",
+  "restore": {
+    "accepted": 930,
+    "sales": 310,
+    "paisa": 3100000
+  },
+  "restore_seconds": 18.453000000008615,
+  "peak_after_restore": 241700864,
+  "memory_after_restore": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+}

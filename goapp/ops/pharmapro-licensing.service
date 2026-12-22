@@ -1,0 +1,30 @@
+[Unit]
+Description=PharmaPro licensing
+After=network.target postgresql.service
+StartLimitIntervalSec=120
+StartLimitBurst=4
+[Service]
+User=pp-vendor
+Group=pp-vendor
+EnvironmentFile=/etc/pharmapro/vendor.env
+ExecStart=/opt/pharmapro/current/licensing
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+LimitNOFILE=1024
+TasksMax=64
+[Install]
+WantedBy=multi-user.target
+

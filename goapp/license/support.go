@@ -154,144 +154,157 @@ func ownerCall(ctx context.Context, d delegation, op string, in supportInput) (o
 	return out, e
 }
 func (v vendorAuth) registerSupport(m *http.ServeMux) {
-	for _, op := range []string{"staff/start", "stop", "owner/request", "owner/accounts", "owner/start", "owner/view"} {
-		method := "POST"
-		if op == "owner/view" {
-			method = "GET"
-		}
-		m.HandleFunc(method+" /vendor/v1/support/"+op, func(w http.ResponseWriter, r *http.Request) {
-			c, e := r.Cookie("pp_vendor")
-			if e != nil {
-				reject(w, 401, "unauthenticated", "Sign in again.")
-				return
-			}
-			var in supportInput
-			if method == "POST" {
-				allowed := false
-				for _, o := range v.origins {
-					if strings.TrimSpace(o) != "" && strings.TrimSpace(o) == r.Header.Get("Origin") {
-						allowed = true
-					}
-				}
-				if !allowed || r.Header.Get("X-Requested-With") != "pharmapro-license-admin" || !hmac.Equal([]byte(csrf(v.secret, c.Value)), []byte(r.Header.Get("X-CSRF-Token"))) {
-					reject(w, 403, "csrf", "Request refused.")
-					return
-				}
-				if op != "stop" {
-					dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
-					dec.DisallowUnknownFields()
-					if dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF {
-						reject(w, 400, bad.code, bad.msg)
-						return
-					}
-					in.Reason = strings.TrimSpace(in.Reason)
-					if len([]rune(in.Reason)) < 5 || len([]rune(in.Reason)) > 500 {
-						reject(w, 400, bad.code, bad.msg)
-						return
-					}
-				}
-			}
-			ctx := r.Context()
-			tx, e := v.s.db.Begin(ctx)
-			if e != nil {
-				unavailable(w)
-				return
-			}
-			defer tx.Rollback(ctx)
-			a := authTx{vendorAuth: v, tx: tx, ctx: ctx, w: w, r: r, session: c.Value}
-			d, e := a.delegation()
-			if e != nil {
-				if errors.Is(e, pgx.ErrNoRows) {
-					reject(w, 401, "unauthenticated", "Sign in again.")
-				} else {
-					unavailable(w)
-				}
-				return
-			}
-			id := d.operator.ID
-			if _, e = tx.Exec(ctx, "UPDATE vendor_sessions SET last_seen_at=now() WHERE id_hash=$1", sum(c.Value)); e != nil {
-				unavailable(w)
-				return
-			}
-			if op == "stop" {
-				if d.active && a.clearSupport(id) != nil {
-					unavailable(w)
-					return
-				}
-				a.finish(200, object{"ok": true})
-				return
-			}
-			if d.operator.Role != "super_admin" {
-				reject(w, 403, "forbidden", "Super Admin required.")
-				return
-			}
+	m.HandleFunc("GET /vendor/support", v.supportPage)
+	for _, prefix := range []string{"/vendor/v1/support/", "/vendor/support/"} {
+		html := prefix == "/vendor/support/"
+		for _, op := range []string{"staff/start", "stop", "owner/request", "owner/accounts", "owner/start", "owner/view"} {
+			method := "POST"
 			if op == "owner/view" {
-				if !d.active || d.owner == nil {
-					reject(w, 403, "support_scope", "Start owner support first.")
-					return
-				}
-			} else if d.active {
-				reject(w, 403, "support_read_only", "End the current support session.")
-				return
+				method = "GET"
 			}
-			var target, owner any
-			var name string
-			if op == "staff/start" {
-				e = tx.QueryRow(ctx, "SELECT display_name FROM vendor_admins WHERE id::text=$1 AND role<>'super_admin' AND status='active' FOR SHARE", in.TargetID).Scan(&name)
+			m.HandleFunc(method+" "+prefix+op, func(w http.ResponseWriter, r *http.Request) {
+				c, e := r.Cookie("pp_vendor")
 				if e != nil {
-					reject(w, 400, "invalid_target", "Choose an active staff member.")
+					reject(w, 401, "unauthenticated", "Sign in again.")
 					return
 				}
-				target = in.TargetID
-			} else {
-				if op == "owner/request" && (in.Minutes < 5 || in.Minutes > 60 || len(in.Scopes) < 1 || len(in.Scopes) > 2) {
-					reject(w, 400, bad.code, bad.msg)
-					return
-				}
-				for _, s := range in.Scopes {
-					if s != "accounts" && s != "overview" {
-						reject(w, 400, bad.code, bad.msg)
+				var in supportInput
+				if method == "POST" {
+					allowed := false
+					for _, o := range v.origins {
+						if strings.TrimSpace(o) != "" && strings.TrimSpace(o) == r.Header.Get("Origin") {
+							allowed = true
+						}
+					}
+					if !allowed || r.Header.Get("X-Requested-With") != "pharmapro-license-admin" || !hmac.Equal([]byte(csrf(v.secret, c.Value)), []byte(r.Header.Get("X-CSRF-Token"))) {
+						reject(w, 403, "csrf", "Request refused.")
 						return
 					}
+					if op != "stop" {
+						if html {
+							var ok bool
+							in, ok = parseSupportForm(w, r)
+							if !ok {
+								reject(w, 400, bad.code, bad.msg)
+								return
+							}
+						} else {
+							dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+							dec.DisallowUnknownFields()
+							if dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF {
+								reject(w, 400, bad.code, bad.msg)
+								return
+							}
+						}
+						in.Reason = strings.TrimSpace(in.Reason)
+						if len([]rune(in.Reason)) < 5 || len([]rune(in.Reason)) > 500 {
+							reject(w, 400, bad.code, bad.msg)
+							return
+						}
+					}
 				}
-				out, e := ownerCall(ctx, d, op, in)
-				if a.audit(id, "support.owner", object{"operation": op, "allowed": e == nil, "customerId": in.CustomerID}) != nil {
+				ctx := r.Context()
+				tx, e := v.s.db.Begin(ctx)
+				if e != nil {
 					unavailable(w)
 					return
 				}
+				defer tx.Rollback(ctx)
+				a := authTx{vendorAuth: v, tx: tx, ctx: ctx, w: w, r: r, session: c.Value, html: html, op: op}
+				d, e := a.delegation()
 				if e != nil {
-					var p problem
-					if errors.As(e, &p) {
-						a.finish(p.status, object{"error": p.code, "message": p.msg})
+					if errors.Is(e, pgx.ErrNoRows) {
+						reject(w, 401, "unauthenticated", "Sign in again.")
 					} else {
 						unavailable(w)
 					}
 					return
 				}
-				if op != "owner/start" {
-					a.finish(200, out)
+				id := d.operator.ID
+				if _, e = tx.Exec(ctx, "UPDATE vendor_sessions SET last_seen_at=now() WHERE id_hash=$1", sum(c.Value)); e != nil {
+					unavailable(w)
 					return
 				}
-				list, _ := out["accounts"].([]any)
-				for _, entry := range list {
-					row, _ := entry.(map[string]any)
-					if row["id"] == in.OwnerID {
-						name, _ = row["displayName"].(string)
+				if op == "stop" {
+					if d.active && a.clearSupport(id) != nil {
+						unavailable(w)
+						return
 					}
-				}
-				if name == "" {
-					a.finish(404, object{"error": "not_found", "message": "Owner not found."})
+					a.finish(200, object{"ok": true})
 					return
 				}
-				owner = object{"id": in.OwnerID, "name": name, "grantId": in.GrantID, "customerId": in.CustomerID}
-			}
-			until := time.Now().UTC().Add(15 * time.Minute).Truncate(time.Millisecond)
-			_, e = tx.Exec(ctx, "UPDATE vendor_sessions SET impersonated_admin_id=$2,owner_support=$3,impersonation_until=$4,impersonation_reason=$5 WHERE id_hash=$1", sum(c.Value), target, owner, until, in.Reason)
-			if e != nil || a.audit(id, "support.started", object{"targetName": name, "reason": in.Reason, "until": until, "kind": op}) != nil {
-				unavailable(w)
-				return
-			}
-			a.finish(200, object{"until": until})
-		})
+				if d.operator.Role != "super_admin" {
+					reject(w, 403, "forbidden", "Super Admin required.")
+					return
+				}
+				if op == "owner/view" {
+					if !d.active || d.owner == nil {
+						reject(w, 403, "support_scope", "Start owner support first.")
+						return
+					}
+				} else if d.active {
+					reject(w, 403, "support_read_only", "End the current support session.")
+					return
+				}
+				var target, owner any
+				var name string
+				if op == "staff/start" {
+					e = tx.QueryRow(ctx, "SELECT display_name FROM vendor_admins WHERE id::text=$1 AND role<>'super_admin' AND status='active' FOR SHARE", in.TargetID).Scan(&name)
+					if e != nil {
+						reject(w, 400, "invalid_target", "Choose an active staff member.")
+						return
+					}
+					target = in.TargetID
+				} else {
+					if op == "owner/request" && (in.Minutes < 5 || in.Minutes > 60 || len(in.Scopes) < 1 || len(in.Scopes) > 2) {
+						reject(w, 400, bad.code, bad.msg)
+						return
+					}
+					for _, s := range in.Scopes {
+						if s != "accounts" && s != "overview" {
+							reject(w, 400, bad.code, bad.msg)
+							return
+						}
+					}
+					out, e := ownerCall(ctx, d, op, in)
+					if a.audit(id, "support.owner", object{"operation": op, "allowed": e == nil, "customerId": in.CustomerID}) != nil {
+						unavailable(w)
+						return
+					}
+					if e != nil {
+						var p problem
+						if errors.As(e, &p) {
+							a.finish(p.status, object{"error": p.code, "message": p.msg})
+						} else {
+							unavailable(w)
+						}
+						return
+					}
+					if op != "owner/start" {
+						a.finish(200, out)
+						return
+					}
+					list, _ := out["accounts"].([]any)
+					for _, entry := range list {
+						row, _ := entry.(map[string]any)
+						if row["id"] == in.OwnerID {
+							name, _ = row["displayName"].(string)
+						}
+					}
+					if name == "" {
+						a.finish(404, object{"error": "not_found", "message": "Owner not found."})
+						return
+					}
+					owner = object{"id": in.OwnerID, "name": name, "grantId": in.GrantID, "customerId": in.CustomerID}
+				}
+				until := time.Now().UTC().Add(15 * time.Minute).Truncate(time.Millisecond)
+				_, e = tx.Exec(ctx, "UPDATE vendor_sessions SET impersonated_admin_id=$2,owner_support=$3,impersonation_until=$4,impersonation_reason=$5 WHERE id_hash=$1", sum(c.Value), target, owner, until, in.Reason)
+				if e != nil || a.audit(id, "support.started", object{"targetName": name, "reason": in.Reason, "until": until, "kind": op}) != nil {
+					unavailable(w)
+					return
+				}
+				a.finish(200, object{"until": until})
+			})
+		}
 	}
 }

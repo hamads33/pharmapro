@@ -1,0 +1,29 @@
+[Unit]
+Description=PharmaPro cloud API for %i
+After=network.target postgresql.service
+StartLimitIntervalSec=120
+StartLimitBurst=4
+[Service]
+User=pp-%i
+Group=pp-%i
+EnvironmentFile=/etc/pharmapro/%i.env
+ExecStart=/opt/pharmapro/current/api
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+LimitNOFILE=1024
+TasksMax=64
+[Install]
+WantedBy=multi-user.target
