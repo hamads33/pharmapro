@@ -1,0 +1,6 @@
+__pycache__/
+bench/endurance24/
+*.test
+*.exe
+/api
+/licensing

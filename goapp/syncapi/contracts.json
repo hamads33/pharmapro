@@ -1,0 +1,529 @@
+{
+  "tables": {
+    "users": {
+      "name": "users",
+      "key": "id",
+      "mutable": true,
+      "columns": {
+        "id": "text",
+        "display_name": "text",
+        "role": "text",
+        "is_active": "int",
+        "created_at": "text",
+        "created_by": "text?",
+        "updated_at": "text"
+      }
+    },
+    "products": {
+      "name": "products",
+      "key": "id",
+      "mutable": true,
+      "columns": {
+        "id": "text",
+        "brand_name": "text",
+        "strength": "text",
+        "dosage_form": "text",
+        "generic_name": "text?",
+        "manufacturer": "text?",
+        "sku": "text?",
+        "base_unit_plural": "text",
+        "default_unit_id": "text",
+        "low_stock_threshold_base": "int?",
+        "is_active": "int",
+        "created_at": "text",
+        "created_by": "text",
+        "updated_at": "text",
+        "updated_by": "text"
+      }
+    },
+    "product_units": {
+      "name": "product_units",
+      "key": "id",
+      "mutable": true,
+      "columns": {
+        "id": "text",
+        "product_id": "text",
+        "label": "text",
+        "base_units_per_unit": "int",
+        "price_paisa": "int?",
+        "is_sellable": "int",
+        "is_active": "int",
+        "sort_order": "int"
+      }
+    },
+    "product_barcodes": {
+      "name": "product_barcodes",
+      "key": "code",
+      "mutable": true,
+      "deletes": true,
+      "columns": {
+        "code": "text",
+        "product_id": "text",
+        "unit_id": "text",
+        "created_at": "text",
+        "created_by": "text"
+      }
+    },
+    "product_price_history": {
+      "name": "product_price_history",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "int",
+        "product_id": "text",
+        "unit_id": "text",
+        "old_price_paisa": "int?",
+        "new_price_paisa": "int?",
+        "changed_at": "text",
+        "changed_by": "text"
+      }
+    },
+    "suppliers": {
+      "name": "suppliers",
+      "key": "id",
+      "mutable": true,
+      "columns": {
+        "id": "text",
+        "name": "text",
+        "contact_person": "text?",
+        "phone": "text?",
+        "address": "text?",
+        "notes": "text?",
+        "is_active": "int",
+        "created_at": "text",
+        "created_by": "text",
+        "updated_at": "text",
+        "updated_by": "text"
+      }
+    },
+    "stock_batches": {
+      "name": "stock_batches",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "product_id": "text",
+        "batch_no": "text",
+        "expiry_date": "text",
+        "created_at": "text"
+      }
+    },
+    "purchases": {
+      "name": "purchases",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "supplier_id": "text",
+        "supplier_invoice_no": "text",
+        "invoice_date": "text",
+        "total_cost_paisa": "int",
+        "notes": "text?",
+        "posted_at": "text",
+        "posted_by": "text"
+      }
+    },
+    "purchase_items": {
+      "name": "purchase_items",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "purchase_id": "text",
+        "line_no": "int",
+        "product_id": "text",
+        "unit_id": "text",
+        "quantity": "int",
+        "base_quantity": "int",
+        "unit_cost_paisa": "int",
+        "line_cost_paisa": "int",
+        "batch_id": "text"
+      }
+    },
+    "opening_stock_entries": {
+      "name": "opening_stock_entries",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "product_id": "text",
+        "unit_id": "text",
+        "quantity": "int",
+        "base_quantity": "int",
+        "batch_id": "text",
+        "unit_cost_paisa": "int?",
+        "source_note": "text",
+        "created_at": "text",
+        "created_by": "text"
+      }
+    },
+    "stock_adjustments": {
+      "name": "stock_adjustments",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "product_id": "text",
+        "batch_id": "text",
+        "unit_id": "text",
+        "unit_quantity": "int",
+        "quantity_base": "int",
+        "reason_code": "text",
+        "note": "text",
+        "created_at": "text",
+        "created_by": "text"
+      }
+    },
+    "stock_movements": {
+      "name": "stock_movements",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "int",
+        "product_id": "text",
+        "batch_id": "text",
+        "kind": "text",
+        "quantity_base": "int",
+        "balance_after_base": "int",
+        "source_id": "text",
+        "unit_id": "text",
+        "unit_quantity": "int",
+        "reason": "text?",
+        "user_id": "text",
+        "occurred_at": "text"
+      }
+    },
+    "sales": {
+      "name": "sales",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "receipt_seq": "int",
+        "receipt_no": "text",
+        "business_date": "text",
+        "cashier_id": "text",
+        "line_count": "int",
+        "subtotal_paisa": "int",
+        "discount_paisa": "int",
+        "tax_paisa": "int",
+        "total_paisa": "int",
+        "payment_method": "text",
+        "tendered_paisa": "int",
+        "change_paisa": "int",
+        "completed_at": "text"
+      }
+    },
+    "sale_items": {
+      "name": "sale_items",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "sale_id": "text",
+        "line_no": "int",
+        "product_id": "text",
+        "unit_id": "text",
+        "brand_name": "text",
+        "strength": "text",
+        "dosage_form": "text",
+        "generic_name": "text?",
+        "unit_label": "text",
+        "base_units_per_unit": "int",
+        "base_unit_plural": "text",
+        "quantity": "int",
+        "base_quantity": "int",
+        "unit_price_paisa": "int",
+        "line_total_paisa": "int",
+        "pinned_batch_id": "text?"
+      }
+    },
+    "sale_allocations": {
+      "name": "sale_allocations",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "sale_id": "text",
+        "sale_item_id": "text",
+        "product_id": "text",
+        "batch_id": "text",
+        "batch_no": "text",
+        "expiry_date": "text",
+        "quantity_base": "int",
+        "movement_id": "int"
+      }
+    },
+    "sale_item_codes": {
+      "name": "sale_item_codes",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "sale_id": "text",
+        "sale_item_id": "text",
+        "gtin": "text",
+        "serial": "text",
+        "batch_no": "text?",
+        "expiry_date": "text?"
+      }
+    },
+    "payments": {
+      "name": "payments",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "sale_id": "text",
+        "method": "text",
+        "amount_paisa": "int",
+        "tendered_paisa": "int",
+        "change_paisa": "int",
+        "received_at": "text",
+        "received_by": "text"
+      }
+    },
+    "returns": {
+      "name": "returns",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_seq": "int",
+        "return_no": "text",
+        "sale_id": "text",
+        "business_date": "text",
+        "kind": "text",
+        "reason_code": "text",
+        "reason_note": "text",
+        "line_count": "int",
+        "refund_paisa": "int",
+        "recorded_by": "text",
+        "authorized_by": "text",
+        "created_at": "text"
+      }
+    },
+    "return_items": {
+      "name": "return_items",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_id": "text",
+        "line_no": "int",
+        "sale_item_id": "text",
+        "product_id": "text",
+        "unit_id": "text",
+        "brand_name": "text",
+        "strength": "text",
+        "dosage_form": "text",
+        "unit_label": "text",
+        "base_units_per_unit": "int",
+        "base_unit_plural": "text",
+        "unit_price_paisa": "int",
+        "quantity": "int",
+        "base_quantity": "int",
+        "refund_paisa": "int",
+        "condition": "text",
+        "stock_action": "text"
+      }
+    },
+    "return_allocations": {
+      "name": "return_allocations",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_id": "text",
+        "return_item_id": "text",
+        "sale_allocation_id": "text",
+        "product_id": "text",
+        "batch_id": "text",
+        "batch_no": "text",
+        "expiry_date": "text",
+        "quantity_base": "int"
+      }
+    },
+    "return_item_codes": {
+      "name": "return_item_codes",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_id": "text",
+        "return_item_id": "text",
+        "sale_item_code_id": "text",
+        "gtin": "text",
+        "serial": "text"
+      }
+    },
+    "refunds": {
+      "name": "refunds",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_id": "text",
+        "method": "text",
+        "amount_paisa": "int",
+        "paid_at": "text",
+        "paid_by": "text",
+        "authorized_by": "text"
+      }
+    },
+    "quarantine_lots": {
+      "name": "quarantine_lots",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "return_id": "text",
+        "return_allocation_id": "text",
+        "product_id": "text",
+        "batch_id": "text",
+        "quantity_base": "int",
+        "condition": "text",
+        "serialized": "int",
+        "created_at": "text"
+      }
+    },
+    "quarantine_dispositions": {
+      "name": "quarantine_dispositions",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "text",
+        "lot_id": "text",
+        "decision": "text",
+        "quantity_base": "int",
+        "inspection": "text?",
+        "note": "text",
+        "decided_by": "text",
+        "decided_at": "text",
+        "movement_id": "int?"
+      }
+    },
+    "audit_log": {
+      "name": "audit_log",
+      "key": "id",
+      "mutable": false,
+      "columns": {
+        "id": "int",
+        "occurred_at": "text",
+        "user_id": "text?",
+        "action": "text",
+        "entity_type": "text?",
+        "entity_id": "text?",
+        "summary": "text",
+        "details": "text?"
+      }
+    },
+    "outbox_events": {
+      "name": "outbox_events",
+      "key": "seq",
+      "mutable": false,
+      "columns": {
+        "seq": "int",
+        "event_id": "text",
+        "event_type": "text",
+        "aggregate_type": "text",
+        "aggregate_id": "text",
+        "payload": "text",
+        "created_at": "text"
+      }
+    },
+    "pharmacy_profile": {
+      "name": "pharmacy_profile",
+      "key": "id",
+      "mutable": true,
+      "columns": {
+        "id": "int",
+        "name": "text",
+        "address1": "text",
+        "address2": "text",
+        "phone": "text",
+        "licence_no": "text",
+        "footer": "text",
+        "updated_at": "text",
+        "updated_by": "text"
+      }
+    },
+    "app_meta": {
+      "name": "app_meta",
+      "key": "key",
+      "mutable": true,
+      "columns": {
+        "key": "text",
+        "value": "text",
+        "updated_at": "text"
+      }
+    }
+  },
+  "sums": {
+    "sales.count": "SELECT count(*)::bigint AS v FROM store_sales",
+    "sales.total_paisa": "SELECT coalesce(sum(total_paisa), 0)::bigint AS v FROM store_sales",
+    "sale_items.line_total_paisa": "SELECT coalesce(sum(line_total_paisa), 0)::bigint AS v FROM store_sale_items",
+    "payments.amount_paisa": "SELECT coalesce(sum(amount_paisa), 0)::bigint AS v FROM store_payments",
+    "returns.count": "SELECT count(*)::bigint AS v FROM store_returns",
+    "returns.refund_paisa": "SELECT coalesce(sum(refund_paisa), 0)::bigint AS v FROM store_returns",
+    "refunds.amount_paisa": "SELECT coalesce(sum(amount_paisa), 0)::bigint AS v FROM store_refunds",
+    "stock_movements.count": "SELECT count(*)::bigint AS v FROM store_stock_movements",
+    "stock_movements.quantity_base": "SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_stock_movements",
+    "stock.on_hand_base": "SELECT coalesce(sum(quantity_base), 0)::bigint AS v FROM store_batch_balances",
+    "quarantine.held_base": "SELECT (coalesce((SELECT sum(quantity_base) FROM store_quarantine_lots), 0)\n      - coalesce((SELECT sum(quantity_base) FROM store_quarantine_dispositions), 0))::bigint AS v",
+    "purchases.count": "SELECT count(*)::bigint AS v FROM store_purchases",
+    "purchases.total_cost_paisa": "SELECT coalesce(sum(total_cost_paisa), 0)::bigint AS v FROM store_purchases",
+    "products.count": "SELECT count(*)::bigint AS v FROM store_products",
+    "stock_batches.count": "SELECT count(*)::bigint AS v FROM store_stock_batches",
+    "audit_log.count": "SELECT count(*)::bigint AS v FROM store_audit_log"
+  },
+  "metrics": [
+    "sales.count",
+    "sales.total_paisa",
+    "sale_items.line_total_paisa",
+    "payments.amount_paisa",
+    "returns.count",
+    "returns.refund_paisa",
+    "refunds.amount_paisa",
+    "stock_movements.count",
+    "stock_movements.quantity_base",
+    "stock.batch_balances_digest",
+    "stock.on_hand_base",
+    "quarantine.held_base",
+    "purchases.count",
+    "purchases.total_cost_paisa",
+    "products.count",
+    "stock_batches.count",
+    "audit_log.count"
+  ],
+  "problems": [
+    {
+      "sql": "SELECT s.receipt_no FROM store_sales s\n       LEFT JOIN (SELECT sale_id, sum(amount_paisa) AS paid FROM store_payments GROUP BY sale_id) p ON p.sale_id = s.id\n      WHERE s.total_paisa <> coalesce(p.paid, 0)\n      LIMIT 20",
+      "fmt": "Sale %v: payments do not equal the total"
+    },
+    {
+      "sql": "SELECT s.receipt_no FROM store_sales s\n       LEFT JOIN (SELECT sale_id, sum(line_total_paisa) AS total, count(*) AS n FROM store_sale_items GROUP BY sale_id) i\n         ON i.sale_id = s.id\n      WHERE s.subtotal_paisa <> coalesce(i.total, 0) OR s.line_count <> coalesce(i.n, 0)\n      LIMIT 20",
+      "fmt": "Sale %v: lines do not add up to the sale"
+    },
+    {
+      "sql": "SELECT r.return_no FROM store_returns r\n      WHERE r.refund_paisa <> coalesce((SELECT sum(i.refund_paisa) FROM store_return_items i WHERE i.return_id = r.id), 0)\n         OR (r.kind = 'refund') <> EXISTS (SELECT 1 FROM store_refunds f WHERE f.return_id = r.id)\n         OR (r.kind = 'refund' AND r.refund_paisa <> (SELECT amount_paisa FROM store_refunds f WHERE f.return_id = r.id))\n      LIMIT 20",
+      "fmt": "Return %v: refund does not match its lines or payment record"
+    },
+    {
+      "sql": "SELECT b.batch_id, b.quantity_base, coalesce(m.total, 0) AS ledger\n       FROM store_batch_balances b\n       LEFT JOIN (SELECT batch_id, sum(quantity_base) AS total FROM store_stock_movements GROUP BY batch_id) m\n         ON m.batch_id = b.batch_id\n      WHERE b.quantity_base <> coalesce(m.total, 0) OR b.quantity_base < 0\n      LIMIT 20",
+      "fmt": "Batch %v: balance %v vs movements %v"
+    },
+    {
+      "sql": "SELECT l.id FROM store_quarantine_lots l\n       JOIN (SELECT lot_id, sum(quantity_base) AS decided FROM store_quarantine_dispositions GROUP BY lot_id) d\n         ON d.lot_id = l.id\n      WHERE d.decided > l.quantity_base\n      LIMIT 20",
+      "fmt": "Returned-stock lot %v: more decided than held"
+    },
+    {
+      "sql": "SELECT i.installation_id, i.accepted_through_seq, (SELECT count(*) FROM sync_events e WHERE e.installation_id = i.installation_id) AS n\n       FROM sync_installation i WHERE i.installation_id = $1\n        AND i.accepted_through_seq <> (SELECT count(*) FROM sync_events e WHERE e.installation_id = i.installation_id)",
+      "fmt": "Event log has %v events but %v were acknowledged"
+    },
+    {
+      "sql": "SELECT seq, problem FROM sync_integrity_issues ORDER BY id LIMIT 20",
+      "fmt": "Event %v: %v"
+    }
+  ]
+}
