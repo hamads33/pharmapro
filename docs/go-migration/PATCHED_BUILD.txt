@@ -1,0 +1,26 @@
+go version go1.27.5 linux/amd64
+ok  	pharmapro/goapp	0.011s
+?   	pharmapro/goapp/assets	[no test files]
+ok  	pharmapro/goapp/auth	0.008s
+ok  	pharmapro/goapp/license	0.017s
+ok  	pharmapro/goapp/owner	0.009s
+ok  	pharmapro/goapp/support	0.007s
+ok  	pharmapro/goapp/syncapi	0.009s
+all modules verified
+api: OK
+licensing: OK
+license/roles.sql: OK
+postgres/roles.sql: OK
+license/migrations/0001_licensing.sql: OK
+license/migrations/0002_vendor_platform.sql: OK
+license/migrations/0003_releases.sql: OK
+license/migrations/0004_company_support.sql: OK
+postgres/migrations/0001_foundation.sql: OK
+postgres/migrations/0002_sync.sql: OK
+postgres/migrations/0003_owner_dashboard.sql: OK
+postgres/migrations/0004_owner_mfa.sql: OK
+postgres/migrations/0005_rate_limits.sql: OK
+postgres/migrations/0006_support_access.sql: OK
+postgres/migrations/0007_support_consent.sql: OK
+postgres/migrations/0008_support_requests.sql: OK
+No vulnerabilities found.

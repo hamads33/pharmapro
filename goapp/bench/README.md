@@ -1,6 +1,6 @@
 # Disposable constrained API benchmark
 
-Use a Linux Docker engine with cgroup v2 and Python 3.12 on the host. Build from goapp using Linux Go 1.27.2.
+Use a Linux Docker engine with cgroup v2 and Python 3.12 on the host. Build from goapp using Linux Go 1.27.5.
 
 ```sh
 CGO_ENABLED=0 go build -buildvcs=false -trimpath -o /tmp/fixture-api .
@@ -49,3 +49,5 @@ The short profile compresses time, with one worker per shop making a request eve
 
 This fixture does not exercise direct customer traffic, mobile hardware, browser JS execution, licensing activations, overnight desktop disconnection, refunds or purchases. The stress result cannot substitute for 24 hours of measurements.
 In the endurance configuration, each shop also has a distinct base price. The 60-second stress run uses the same price schedule in all stores to compare their workload.
+
+The Go 1.27.5 revision uses the licensing migrator to create the ledger and distinct runtime roles with database-specific roles.sql grants. The historical results above used owner grants. Test data generation and reconciliation still use elevated fixture access.

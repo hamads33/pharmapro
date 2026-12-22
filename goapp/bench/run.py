@@ -51,6 +51,8 @@ def launch(i):
     for k,v in env.items():
         flags.extend(['-e',k+'='+v])
     docker('exec',*flags,name,'/tmp/api','migrate')
+    from roles import runtime_url
+    flags[flags.index("DATABASE_URL="+env["DATABASE_URL"])] = "DATABASE_URL="+runtime_url(query, db, 'postgres')
     query(db,f"""INSERT INTO owner_accounts(id,email,display_name)
           VALUES(gen_random_uuid(),'fixture{i}@example.invalid','Fixture {i}');
         INSERT INTO owner_sessions(id_hash,account_id,expires_at)

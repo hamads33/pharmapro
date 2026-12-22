@@ -63,11 +63,13 @@ location = /vendor-health {{proxy_pass http://127.0.0.1:4100/health;}}
         query('postgres',f"""CREATE ROLE vendor LOGIN PASSWORD '{pw}';
         CREATE DATABASE vendor OWNER vendor;
         REVOKE CONNECT ON DATABASE vendor FROM PUBLIC;""")
-        for file in sorted((path.parent.parent/'database/license/migrations').glob('*.sql')):
-            query('vendor','set role vendor;\n'+file.read_text(encoding='utf8'))
+        docker('cp',str(path.parent.parent/'database/license/migrations'),name+':/tmp/vendor-migrations')
         docker('cp',str(vendor),name+':/tmp/vendor')
         execute('chmod','755','/tmp/vendor')
-        env=dict(LICENSE_DATABASE_URL=f'postgres://vendor:{pw}@127.0.0.1/vendor?sslmode=disable',
+        docker('exec','-u','postgres','-e',f'LICENSE_DATABASE_URL=postgres://vendor:{pw}@127.0.0.1/vendor?sslmode=disable',
+               '-e','LICENSE_MIGRATIONS_DIR=/tmp/vendor-migrations',name,'/tmp/vendor','migrate')
+        from roles import runtime_url
+        env=dict(LICENSE_DATABASE_URL=runtime_url(query, 'vendor', 'license'),
                  LICENSE_SESSION_SECRET=secrets.token_hex(32),LICENSE_MFA_KEY=secrets.token_hex(32),
                  LICENSE_SIGNING_KID='fixture',LICENSE_SIGNING_KEY_FILE='/tmp/vendor.key',
                  LICENSE_ADMIN_ORIGINS='https://localhost',GOMAXPROCS='1',GOMEMLIMIT='48MiB')

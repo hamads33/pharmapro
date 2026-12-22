@@ -17,7 +17,7 @@ Hold deployment. Local branch migration/go-htmx. The Go implementation was built
 
 ## Rehearse in isolation
 
-Use a fresh checkout on Linux amd64 with Go 1.27.2, Docker, OpenSSL, Python 3.12 and the dependencies in [benchmark instructions](../../goapp/bench/README.md). Run from repository root. Do not set test DSNs to live databases.
+Use a fresh checkout on Linux amd64 with Go 1.27.5, Docker, OpenSSL, Python 3.12 and the dependencies in [benchmark instructions](../../goapp/bench/README.md). Run from repository root. Do not set test DSNs to live databases.
 
 ```sh
 set -eu
