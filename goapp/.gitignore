@@ -4,3 +4,4 @@ bench/endurance24/
 *.exe
 /api
 /licensing
+bench/secure24/

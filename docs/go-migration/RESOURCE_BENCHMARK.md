@@ -20,3 +20,15 @@ The one-second admission timeout is under endurance evaluation using candidate 8
 ## Matched Windows application processes
 
 [Raw comparison](COMPARISON.txt) records before and after optimization in order. Each process served 120 calls with identical results against 720 sales, gross 5332200 and refunds 308900 paisa. After optimization, Node 24.19.0 reached 6.75 requests/s at 95.32 / 98.50 MiB idle / sampled peak RSS, 5.95 s startup and 100 / 428 / 827 ms p50 / p95 / p99. Go reached 9.05 requests/s at 12.78 / 24.73 MiB, 0.98 s startup and 58 / 360 / 956 ms. Zero errors. Go tail latency was worse. Concurrent builds make the timings noisy. These are process measurements without the database or proxy.
+
+## Patched Go 1.27.5 with runtime grants
+
+[Measured result](../../goapp/bench/patched/summary.json) for build b9d44be. All 2383 requests succeeded in 90.243 seconds, 26.41/s overall. Idle 195.42 MiB, peak 289.15 MiB during traffic and 309.85 MiB including restore. Zero swap and no OOM. The 30-second surge drove CPU throttling. The cumulative throttled counter can include multiple threads. The host also ran development workloads.
+
+| Phase | HTTP successes | p50 / p95 / p99 ms |
+|---|---:|---:|
+| Routine |222/222|31 / 99 / 136|
+| Surge |1940/1940|217 / 492 / 683|
+| Recovery |221/221|36 / 222 / 411|
+
+The simultaneous dump took 4.221 s. Restore took 8.538 s and matched 2705 events. Stores one and three each matched 323 sales, 2785 events, 980803 paisa, 19030 units and 13327383 database bytes. Store two matched 324 sales, 2793 events, 982718 paisa, 19028 units and 13335575 database bytes. Scheduling accounts for one extra sale. The earlier aborted setup used direct vendor SQL without the migration ledger. The successful test used both real migrators and role grants.

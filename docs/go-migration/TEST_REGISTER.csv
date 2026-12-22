@@ -4,7 +4,7 @@ API,legacy cloud,72,0,4,0,BASELINE.md,skipped counted as blocked
 VENDOR,legacy licensing,33,0,2,0,BASELINE.md,skipped counted as blocked
 ARCH,legacy architecture,17,0,0,0,BASELINE.md,60s timeout on rerun
 WEB,legacy admin web,3,0,0,0,BASELINE.md,unit
-DESKTOP,legacy desktop,357,5,6,0,BASELINE.md,first pass excluding scratch adapter
+DESKTOP,legacy desktop,359,3,6,0,BASELINE.md,original checkout serial rerun
 ELECTRON,legacy E2E,58,2,31,0,ELECTRON.txt,30 skipped and one did not run
 SYNC,desktop against Go,19,3,0,0,CLIENT_TESTS.txt,initial adapter including teardown
 ARCHIVE,desktop against Go targeted retry,3,0,0,0,CLIENT_TESTS.txt,overlapping retry with SQLite clock aligned
@@ -42,3 +42,5 @@ LIC-20,TestPortal,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
 LIC-21,TestReleaseAndStaff,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
 LIC-22,TestArtifactClientRejectsPrivateHosts,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
 LIC-23,TestVendorLifecycle,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
+PATCH,patched short profile,1,0,0,0,RESOURCE_BENCHMARK.md,includes dump and verified restore
+SCAN,Go source scan after patch,1,0,0,0,PATCHED_BUILD.txt,govulncheck 1.11.0

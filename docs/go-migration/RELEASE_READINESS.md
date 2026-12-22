@@ -1,6 +1,6 @@
 # Release decision
 
-Hold deployment. Local branch migration/go-htmx. The Go implementation was built from the source now in f8639375eabaa40f250770991c853043e554c747. The role rehearsal is at d4603c72fba2d3b29043eb487bad60a232dc5527. BUILD-SHA256SUMS identifies the Linux test archive contents. SHA256SUMS identifies the earlier 8a3d3fd endurance build, before the support forms changed. No deployment or publication is authorized.
+Hold deployment. Local branch migration/go-htmx. The Go implementation was built from the source now in b9d44bed21d89f4091480251af0906cb7c8c0d5e. The role rehearsal is at d4603c72fba2d3b29043eb487bad60a232dc5527. BUILD-SHA256SUMS identifies the Linux test archive contents. SHA256SUMS identifies the earlier 8a3d3fd endurance build, before the support forms changed. No deployment or publication is authorized.
 
 | Gate | Decision | Evidence still needed |
 |---|---|---|
@@ -10,7 +10,7 @@ Hold deployment. Local branch migration/go-htmx. The Go implementation was built
 | Web functionality | BLOCKED | Complete vendor browser, accessibility, navigation and error path comparisons |
 | Data and financial integrity | BLOCKED | Synthetic figures matched. Rehearse historical upgrade and rollback on representative scrubbed restores |
 | Security | BLOCKED | Role separation passed. Complete [security review](SECURITY_REVIEW.md) and dependency assessment |
-| Resource target | FAIL | Burst exceeded CPU capacity and produced recovery errors. Host headroom unverified |
+| Resource target | BLOCKED | Patched short trial passed. Sustained capacity and host overhead unverified |
 | Endurance | BLOCKED | Require complete duration, no routine errors and verified final figures |
 | Operations | BLOCKED | Encrypted remote recovery, systemd upgrade and reversal unverified |
 | CI/build | FAIL | Linux builds pass. Baseline desktop and Electron failures, lint and omitted platform checks remain |
