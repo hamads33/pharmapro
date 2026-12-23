@@ -1,0 +1,120 @@
+clockclean
+ ✓ electron/main/review/legacy-clock.review.test.ts (22 tests) 100911ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > pairs an existing installation, uploads all history once, preserves ids and numbers, and reconciles  4553ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > M3B: owner dashboard figures from the synced history equal the desktop records  1718ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > sales continue while the cloud is unreachable; changes are sent later in order  1724ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a lost response after the cloud stored a batch is retried without duplicating anything  5314ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a cloud failure in the middle of ingestion stores nothing; the desktop retries and the cloud restarts cleanly  3290ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a desktop killed before sending or after the cloud answered (before the local acknowledgement) loses and duplicates nothing  11193ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > two processes uploading the same journal at the same time store every event once  5520ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > stops (never re-sends over history) when the cloud was restored from an older backup  1700ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a protocol/spec mismatch keeps the changes on this computer and shows a clear error  901ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > revocation stops sync at once; local work continues; re-pairing continues the same history  1790ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > rotates the device credential without interrupting sync  2529ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a credential that cannot be decrypted (database copied to another user/PC) stops sync with a clear message  1687ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > refuses plain http to a remote host and pairing codes it cannot verify  1968ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > detects a cloud that disagrees with this computer  2017ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > uploads a multi-day offline backlog in bounded batches and reconciles  20251ms
+   ✓ M4B sync batches never split a sale (real PostgreSQL) > every uploaded batch holds each sale with all its lines and payments  6631ms
+   ✓ M4B Q-66 dry-run recovery report (real PostgreSQL) > lists exactly the receipts the cloud holds beyond an older backup, never allows activation, and detects divergence  7265ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > detects the rollback, then an administrator resends the lost changes unchanged and the cloud matches again  2910ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67: beyond 30 days the original events come back from the local archive; the cloud matches again  2674ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles  7294ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing  5943ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > refuses to resend when this computer already removed some of the lost changes (beyond 30 days)  2032ms
+ ✓ electron/main/services/fixture-sales.test.ts (24 tests) 3363ms
+      Tests  46 passed (46)
+go5desk
+ ✓ electron/main/review/go-clock.review.test.ts (22 tests) 94700ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > pairs an existing installation, uploads all history once, preserves ids and numbers, and reconciles  3958ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > M3B: owner dashboard figures from the synced history equal the desktop records  2841ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > sales continue while the cloud is unreachable; changes are sent later in order  1804ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a lost response after the cloud stored a batch is retried without duplicating anything  2505ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a cloud failure in the middle of ingestion stores nothing; the desktop retries and the cloud restarts cleanly  3657ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a desktop killed before sending or after the cloud answered (before the local acknowledgement) loses and duplicates nothing  10949ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > two processes uploading the same journal at the same time store every event once  9806ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > stops (never re-sends over history) when the cloud was restored from an older backup  3048ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a protocol/spec mismatch keeps the changes on this computer and shows a clear error  1499ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > revocation stops sync at once; local work continues; re-pairing continues the same history  5508ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > rotates the device credential without interrupting sync  3247ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > a credential that cannot be decrypted (database copied to another user/PC) stops sync with a clear message  1327ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > refuses plain http to a remote host and pairing codes it cannot verify  1110ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > detects a cloud that disagrees with this computer  3597ms
+   ✓ M3A cloud sync, end to end (real PostgreSQL + file-backed SQLite) > uploads a multi-day offline backlog in bounded batches and reconciles  10619ms
+   ✓ M4B sync batches never split a sale (real PostgreSQL) > every uploaded batch holds each sale with all its lines and payments  6312ms
+   ✓ M4B Q-66 dry-run recovery report (real PostgreSQL) > lists exactly the receipts the cloud holds beyond an older backup, never allows activation, and detects divergence  7153ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > detects the rollback, then an administrator resends the lost changes unchanged and the cloud matches again  2820ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67: beyond 30 days the original events come back from the local archive; the cloud matches again  2952ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 long history: 75 days of sales and refunds come back from several archives; every sale and return is whole and the money reconciles  4464ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > Q-67 fails closed on a damaged, inconsistent or incomplete archive and changes nothing  3365ms
+   ✓ M4A cloud database restored to an earlier point (real PostgreSQL) > refuses to resend when this computer already removed some of the lost changes (beyond 30 days)  2154ms
+      Tests  22 passed (22)
+mobile5
+ ✓ mobile/owner-app/src/api.integration.test.ts (3 tests) 754ms
+   ✓ owner API (local demo server) > signs in, reads every screen, signs out  461ms
+      Tests  3 passed (3)
+e2efix
+  ok 1 tests\e2e\fixture-period.spec.ts:6:1 › custom single day and date range on Reports and Sales history (16.7s)
+  ok 2 tests\e2e\m4b-portable-backup.spec.ts:78:1 › the pharmacy PC writes an encrypted, verified copy to the USB folder (14.8s)
+  ok 3 tests\e2e\m4b-portable-backup.spec.ts:126:1 › a brand-new installation restores it from the first-run screen with the passphrase (15.8s)
+  3 passed (53.6s)
+owner5
+--- PASS: TestMoney (0.00s)
+--- PASS: TestFilters (0.00s)
+--- PASS: TestGuard (0.00s)
+--- PASS: TestMarkup (0.00s)
+--- PASS: TestPostgres (0.34s)
+    --- PASS: TestPostgres//owner/v1/overview?from=2026-10-01&to=2026-10-21 (0.08s)
+    --- PASS: TestPostgres//owner/v1/sales?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/sales/invalid?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/reports/series?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/reports/top-medicines?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/reports/cashiers?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/inventory/products?from=2026-10-01&to=2026-10-21 (0.02s)
+    --- PASS: TestPostgres//owner/v1/inventory/products/invalid?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/inventory/batches?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/inventory/movements?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/purchases?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/purchases/invalid?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/suppliers?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/returns?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/returns/invalid?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres//owner/v1/quarantine?from=2026-10-01&to=2026-10-21 (0.01s)
+    --- PASS: TestPostgres//owner/v1/sync?from=2026-10-01&to=2026-10-21 (0.00s)
+    --- PASS: TestPostgres// (0.01s)
+    --- PASS: TestPostgres//sales (0.00s)
+    --- PASS: TestPostgres//purchases (0.00s)
+    --- PASS: TestPostgres//returns (0.00s)
+    --- PASS: TestPostgres//inventory (0.01s)
+    --- PASS: TestPostgres//reports (0.01s)
+    --- PASS: TestPostgres//sync (0.00s)
+    --- PASS: TestPostgres//inventory?tab=expiry (0.00s)
+    --- PASS: TestPostgres//inventory?tab=movements (0.00s)
+    --- PASS: TestPostgres//purchases?tab=suppliers (0.00s)
+    --- PASS: TestPostgres//returns?tab=stock (0.01s)
+    --- PASS: TestPostgres//owner/v1/inventory/products/p0 (0.02s)
+    --- PASS: TestPostgres//inventory?product=p0 (0.02s)
+    --- PASS: TestPostgres//owner/v1/sales/51e0732f-f3ee-493c-9d81-494f17578de4 (0.02s)
+    --- PASS: TestPostgres//sales?sale=51e0732f-f3ee-493c-9d81-494f17578de4 (0.01s)
+    --- PASS: TestPostgres//owner/v1/purchases/pur-0 (0.01s)
+    --- PASS: TestPostgres//purchases?purchase=pur-0 (0.01s)
+    --- PASS: TestPostgres//owner/v1/returns/1eb77e46-b503-42e7-81c8-96b90a71e81c (0.01s)
+    --- PASS: TestPostgres//returns?ret=1eb77e46-b503-42e7-81c8-96b90a71e81c (0.01s)
+--- PASS: TestReference (0.19s)
+    --- PASS: TestReference/sales?from=2026-08-22&to=2026-10-21 (0.02s)
+    --- PASS: TestReference/purchases/pur-0 (0.01s)
+    --- PASS: TestReference/returns?from=2026-08-22&to=2026-10-21 (0.00s)
+    --- PASS: TestReference/sync (0.03s)
+    --- PASS: TestReference/overview?from=2026-08-22&to=2026-10-21 (0.02s)
+    --- PASS: TestReference/reports/top-medicines?from=2026-08-22&to=2026-10-21 (0.01s)
+    --- PASS: TestReference/returns/c593f75f-c5b4-4af4-8b14-304a2474aa9b (0.01s)
+    --- PASS: TestReference/inventory/movements?from=2026-08-22&to=2026-10-21 (0.01s)
+    --- PASS: TestReference/reports/cashiers?from=2026-08-22&to=2026-10-21 (0.00s)
+    --- PASS: TestReference/reports/series?from=2026-08-22&to=2026-10-21 (0.01s)
+    --- PASS: TestReference/sales/1bc9af42-6d2a-4642-964e-b61cdb010135 (0.01s)
+    --- PASS: TestReference/purchases?from=2026-08-22&to=2026-10-21 (0.00s)
+    --- PASS: TestReference/suppliers (0.00s)
+    --- PASS: TestReference/inventory/products (0.01s)
+    --- PASS: TestReference/inventory/products/p13 (0.01s)
+    --- PASS: TestReference/inventory/batches?filter=in_stock (0.01s)
+    --- PASS: TestReference/quarantine?filter=all (0.01s)

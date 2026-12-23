@@ -44,3 +44,9 @@ LIC-22,TestArtifactClientRejectsPrivateHosts,1,0,0,0,INTEGRATION.txt,disposable 
 LIC-23,TestVendorLifecycle,1,0,0,0,INTEGRATION.txt,disposable PostgreSQL harness
 PATCH,patched short profile,1,0,0,0,RESOURCE_BENCHMARK.md,includes dump and verified restore
 SCAN,Go source scan after patch,1,0,0,0,PATCHED_BUILD.txt,govulncheck 1.11.0
+CLOCK,legacy desktop fixture rerun,46,0,0,0,CLIENT_RETEST.txt,aligned dates
+GO5,patched desktop sync adapter,22,0,0,0,CLIENT_RETEST.txt,all original assertions
+ELECTRON5,calendar and second volume,3,0,0,0,CLIENT_RETEST.txt,includes fresh restore
+MOBILE5,patched Linux mobile API,3,0,0,0,CLIENT_RETEST.txt,source only
+OWNER5,patched owner,57,0,0,0,CLIENT_RETEST.txt,36 routes plus 17 differential plus 4 units
+CHROME5,vendor browser smoke,1,0,0,0,CLIENT_RETEST.md,seeded session

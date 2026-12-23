@@ -3,6 +3,17 @@ import pathlib,sys
 root=pathlib.Path(sys.argv[1])
 src=root/'apps/desktop/electron/main/review/cloud-sync.review.test.ts'
 text=src.read_text()
+original=text
+if '--fixture-clock' in sys.argv:
+ sales=root/'apps/desktop/electron/main/services/sales.test.ts'
+ suite=sales.read_text()
+ marker="    const before = await t.ok('getQuickPicks');"
+ assert suite.count(marker)==1
+ suite=suite.replace(marker,"    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(NOW));\n    try {\n"+marker)
+ marker="    expect(after.recentSales).toHaveLength(1);"
+ assert suite.count(marker)==1
+ suite=suite.replace(marker,marker+"\n    } finally { clock.mockRestore(); }")
+ sales.with_name('fixture-sales.test.ts').write_text("import { vi } from 'vitest';\n"+suite,encoding='utf8')
 adapter="""
 async function goAPI(dsn:string){
  const net=await import('node:net')
@@ -38,6 +49,9 @@ src.with_name('go-cloud.review.test.ts').write_text(text+adapter,encoding='utf8'
 
 # Optional isolated SQLite wall-clock binding for 75-day tests. Only the test connection sees it.
 if '--fixture-clock' in sys.argv:
+ if '--legacy' in sys.argv:
+  text=original
+  adapter=''
  start=text.index('    async function longScenario()')
  before,after=text[:start],text[start:]
  after=after.replace('const { t } = desktop();',"""const { t } = desktop();
@@ -46,4 +60,4 @@ if '--fixture-clock' in sys.argv:
         if(fmt!=='%Y-%m-%dT%H:%M:%fZ'||now!=='now')throw Error('Unexpected SQLite clock expression')
         return fixtureTime
       });""",1).replace('t.setNow(new Date(day0 + d * 86_400_000).toISOString());','fixtureTime=new Date(day0+d*86_400_000).toISOString();t.setNow(fixtureTime);',1)
- src.with_name('go-clock.review.test.ts').write_text(before+after+adapter,encoding='utf8')
+ src.with_name('legacy-clock.review.test.ts' if '--legacy' in sys.argv else 'go-clock.review.test.ts').write_text(before+after+adapter,encoding='utf8')
