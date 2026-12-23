@@ -15,7 +15,7 @@ BROWSER,Chromium owner workflow,1,0,0,0,WEB_UI_AND_ASSET_BENCHMARK.md,single gro
 ISOLATION,role checks,4,0,0,0,INTEGRATION.txt,three shop databases plus licensing
 LOAD,one and three and extended,3,0,0,0,RESOURCE_BENCHMARK.md,limited fixtures
 BURST,stress and retest and bounded,0,3,0,0,RESOURCE_BENCHMARK.md,timeouts and 503s
-SOAK,24h,0,0,1,0,RESOURCE_BENCHMARK.md,in progress
+SOAK,24h,2,0,0,0,RESOURCE_BENCHMARK.md,original and patched builds
 RELEASE,distributed desktop and mobile,0,0,2,0,RELEASE_READINESS.md,no release identity
 OPS,remote restore and upgrade reversal,0,0,2,0,BACKUP_RESTORE.md,not exercised
 VENDOR-UI,browser parity,0,0,1,0,RELEASE_READINESS.md,pending

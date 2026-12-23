@@ -5,15 +5,15 @@ Hold deployment. Local branch migration/go-htmx. The Go implementation was built
 | Gate | Decision | Evidence still needed |
 |---|---|---|
 | Functional parity | BLOCKED | Close unverified entries in [matrix](FEATURE_PARITY_MATRIX.csv), including composed routes and negative responses |
-| Desktop compatibility | BLOCKED | Identify released build, validate installer, licensing, real devices, archives and offline recovery. Baseline failures remain |
+| Desktop compatibility | BLOCKED | Identify released build, validate installer, licensing, real devices, archives and offline recovery. [Fixture retests passed](CLIENT_RETEST.md) |
 | Mobile compatibility | BLOCKED | Source API checks passed. Signed release and physical platform checks outstanding |
 | Web functionality | BLOCKED | Complete vendor browser, accessibility, navigation and error path comparisons |
 | Data and financial integrity | BLOCKED | Synthetic figures matched. Rehearse historical upgrade and rollback on representative scrubbed restores |
 | Security | BLOCKED | Role separation passed. Complete [security review](SECURITY_REVIEW.md) and dependency assessment |
-| Resource target | BLOCKED | Patched short trial passed. Sustained capacity and host overhead unverified |
-| Endurance | BLOCKED | Require complete duration, no routine errors and verified final figures |
+| Resource target | BLOCKED | 24-hour service quota passed. Full host overhead and live licensing mix unverified |
+| Endurance | PASS | [Both 24-hour trials](RESOURCE_BENCHMARK.md) completed with verified restores and reconciliation |
 | Operations | BLOCKED | Encrypted remote recovery, systemd upgrade and reversal unverified |
-| CI/build | FAIL | Linux builds pass. Baseline desktop and Electron failures, lint and omitted platform checks remain |
+| CI/build | FAIL | Linux builds pass. Original clock-dependent tests and lint fail. Isolated fixture reruns passed. Platform checks remain |
 
 ## Rehearse in isolation
 

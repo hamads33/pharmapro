@@ -15,7 +15,7 @@ The first two tests ran APIs and PostgreSQL with a simple three-event sale and a
 
 The phased test seeded 300 sales per shop, 40 products, stock and two-line discounted transactions. With 18 clients the first surge had two 503s and one timeout in 199 requests. A subsequent run aborted on a write timeout. After limiting active report queries to two per instance and waiting up to 200 ms, bounded completed with 282 surge and two recovery 503s. Recovery failed its acceptance test. No cgroup OOM. All three stores matched 323 sales, 2785 events, 980803 paisa and 19030 units each. Database sizes were 13376535, 13360151 and 13401111 bytes. The concurrent dump took 9.361 s. Restore verified 2705 events in 7.843 s with overall peak 372.38 MiB. See [bounded summary](../../goapp/bench/bounded/summary.json).
 
-The one-second admission timeout is under endurance evaluation using candidate 8a3d3fd. Require a complete 86400 seconds and final reconciliation. In-flight observations do not qualify. The test uses synthetic sessions and elevated fixture database access. Active licensing, native device use, large historical data, host services and an entire operating system still need sizing.
+The one-second admission timeout was evaluated on candidate 8a3d3fd and the patched build below. The test uses synthetic sessions and elevated fixture database access. Active licensing, native device use, large historical data, host services and an entire operating system still need sizing.
 
 ## Matched Windows application processes
 
@@ -32,3 +32,28 @@ The one-second admission timeout is under endurance evaluation using candidate 8
 | Recovery |221/221|36 / 222 / 411|
 
 The simultaneous dump took 4.221 s. Restore took 8.538 s and matched 2705 events. Stores one and three each matched 323 sales, 2785 events, 980803 paisa, 19030 units and 13327383 database bytes. Store two matched 324 sales, 2793 events, 982718 paisa, 19028 units and 13335575 database bytes. Scheduling accounts for one extra sale. The earlier aborted setup used direct vendor SQL without the migration ledger. The successful test used both real migrators and role grants.
+
+## Completed endurance measurements, 23–24 December 2026
+
+**The patched build sustained this workload under the shared 512 MiB and one CPU service quota.** Both runs used separate Docker cgroups on the same Windows development host and overlapped. Each group ran three pharmacy processes with separate databases, one PostgreSQL cluster, TLS Nginx and a licensing process serving health checks. Each shop used one owner and one device. Routine work was one request per shop every five seconds with a sale every four minutes. At midpoint 15 additional closed-loop readers ran for 120 seconds during a shop one dump. The three stores used different base prices. Synthetic sessions, small databases and a shared OS user limit extrapolation to real installations. No full VPS or active licensing capacity claim follows.
+
+| 24-hour metric | Earlier build | Patched with runtime grants |
+|---|---:|---:|
+| Duration s |86400.039|86400.063|
+| HTTP successes / attempts |62486 / 62486|62732 / 62732|
+| Average requests/s |0.7232|0.7261|
+| Overall p50 / p95 / p99 ms |33.75 / 199.92 / 306.17|30.36 / 198.04 / 291.72|
+| Idle / peak MiB including restore |181.95 / 229.18|195.21 / 268.93|
+| CPU mean including setup |3.17%|3.12%|
+| Throttle counter increase s |763.599|636.653|
+| Swap bytes / OOM events |0 / 0|0 / 0|
+| Backup / restore s |7.025 / 7.775|5.615 / 8.430|
+
+Patched routine p95/p99 was 87/308 ms over 25842 requests. Surge reached 92.09 requests/s with p95/p99 of 227/308 ms across 11051 requests. Recovery p95/p99 was 49/79 ms over 25839 requests. Maximum gap for any shop was 5.096 seconds. No requests timed out.
+
+Each shop ended with 661 sales including seed records, 5489 events and 18017 stock units. Payments reconciled at 2203247, 2401547 and 2599847 paisa respectively. Patched databases occupied 16497687, 16489495 and 16489495 bytes. Both restores matched 4049 events, projections and stock at snapshot time. See [patched summary](../../goapp/bench/secure24/summary.json) and [earlier summary](../../goapp/bench/endurance24/summary.json). Raw timestamps, requests and memory counters are alongside each summary. The harness verifies database contents before writing the summary. Recheck the saved observations from repository root with these commands.
+
+```sh
+python goapp/bench/verify24.py goapp/bench/secure24 docs/go-migration/BUILD-SHA256SUMS
+python goapp/bench/verify24.py goapp/bench/endurance24 docs/go-migration/SHA256SUMS
+```

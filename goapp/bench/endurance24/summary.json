@@ -1,0 +1,70 @@
+{
+  "epoch": 1797972352.9813604,
+  "elapsed": 86400.03853979999,
+  "idle_bytes": 190783488,
+  "backup_seconds": 7.024762999993982,
+  "stress_start": 43140.0,
+  "recovery_start": 43260.0,
+  "phases": {
+    "routine": {
+      "requests": 25842,
+      "codes": {
+        "200": 25842
+      },
+      "p50": 33,
+      "p95": 87,
+      "p99": 442
+    },
+    "stress": {
+      "requests": 10805,
+      "codes": {
+        "200": 10805
+      },
+      "p50": 185,
+      "p95": 287,
+      "p99": 377
+    },
+    "recovery": {
+      "requests": 25839,
+      "codes": {
+        "200": 25839
+      },
+      "p50": 30,
+      "p95": 51,
+      "p99": 86
+    }
+  },
+  "peak_bytes": 240308224,
+  "api_sha256": "70f82452dacd83e539ed07e7af0a38a70e5da9e1b232acaa24be516e7c5cfe3b",
+  "vendor_sha256": "d66d6a793bd96519a807a4b75334be0a2b84c82c321270bf0361f733700eb467",
+  "checks": [
+    {
+      "instance": 1,
+      "sales": 661,
+      "events": 5489,
+      "paisa": 2203247,
+      "stock": 18017,
+      "db_bytes": 16481303
+    },
+    {
+      "instance": 2,
+      "sales": 661,
+      "events": 5489,
+      "paisa": 2401547,
+      "stock": 18017,
+      "db_bytes": 16473111
+    },
+    {
+      "instance": 3,
+      "sales": 661,
+      "events": 5489,
+      "paisa": 2599847,
+      "stock": 18017,
+      "db_bytes": 16505879
+    }
+  ],
+  "limits": "536870912\n0\n100000 100000\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+  "restored_events": 4049,
+  "restore_seconds": 7.774834400013788,
+  "peak_after_restore": 240308224
+}
