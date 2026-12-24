@@ -47,6 +47,8 @@ export function makeBackend(
   options: {
     db?: LocalDatabase;
     printTimeoutMs?: number;
+    savePdf?: (html: string, name: string) => Promise<string | null>;
+    printDemand?: (html: string) => Promise<boolean>;
     fetch?: Fetch;
     /** M5 licensing service (omitted: licensing gates nothing, as in tests of other features). */
     licensing?: LicenseService;
@@ -76,6 +78,8 @@ export function makeBackend(
       })
     : undefined;
   const backend = createBackend({
+    ...(options.savePdf ? { savePdf: options.savePdf } : {}),
+    ...(options.printDemand ? { printDemand: options.printDemand } : {}),
     ...(backup ? { backup } : {}),
     ...(options.licensing ? { licensing: options.licensing } : {}),
     ...(options.testCatalog ? { testCatalog: options.testCatalog } : {}),

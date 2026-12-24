@@ -1,4 +1,5 @@
-import { PackagePlus, Plus } from 'lucide-react';
+import { DemandForm } from './DemandForm';
+import { ClipboardList, PackagePlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { PurchaseDetail } from '@pharmapro/contracts';
 import { formatExpiry, formatPaisa, paisa } from '@pharmapro/domain';
@@ -18,11 +19,12 @@ import { PurchaseForm } from './PurchaseForm';
 export function PurchasesPage() {
   const { isAdmin } = useAuth();
   const toast = useToast();
-  const [mode, setMode] = useState<'list' | 'new'>('list');
+  const [mode, setMode] = useState<'list' | 'new' | 'demand'>('list');
   const [query, setQuery] = useState('');
   const list = useIpcQuery('listPurchases', { query, limit: 200 }, { debounceMs: query ? 150 : 0 });
   const [detail, setDetail] = useState<PurchaseDetail | null>(null);
 
+  if (mode === 'demand' && isAdmin) return <DemandForm onBack={() => setMode('list')} />;
   if (mode === 'new' && isAdmin) {
     return (
       <PurchaseForm
@@ -43,6 +45,9 @@ export function PurchasesPage() {
         description="Stock received from suppliers. Posting an invoice adds stock by batch and expiry; posted invoices cannot be edited."
         actions={
           <AdminOnly>
+            <Button icon={<ClipboardList className="size-4" />} onClick={() => setMode('demand')}>
+              New demand
+            </Button>
             <Button
               variant="primary"
               icon={<Plus aria-hidden className="size-4" />}

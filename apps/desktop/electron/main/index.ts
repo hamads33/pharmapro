@@ -354,6 +354,7 @@ void app.whenReady().then(() => {
     join: (input) => (lan ?? lanOff()).join(input),
     updates: () => updates,
     onBrandingChanged: (b) => applyBranding(b),
+    printDemand: async (html) => (await savePdf(html, '', true)) !== null,
     savePdf: (html, name) => savePdf(html, name),
     // Every installer ships the DRAP list as a reference (development reads the repository copy).
     drap: new DrapReference(
@@ -496,7 +497,11 @@ void app.whenReady().then(() => {
  * Branded A4 PDF: rendered by Chromium in a hidden window with JavaScript disabled, then saved
  * where the user chooses. Development/tests may set PHARMAPRO_E2E_PDF_DIR to skip the dialog.
  */
-async function savePdf(html: string, suggestedName: string): Promise<string | null> {
+async function savePdf(
+  html: string,
+  suggestedName: string,
+  thermal = false,
+): Promise<string | null> {
   const win = new BrowserWindow({
     show: false,
     webPreferences: { javascript: false, sandbox: true, contextIsolation: true },
@@ -509,6 +514,18 @@ async function savePdf(html: string, suggestedName: string): Promise<string | nu
   write(file, html, 'utf8');
   try {
     await win.loadFile(file);
+    if (thermal) {
+      return await new Promise<string | null>((resolve, reject) => {
+        win.webContents.print(
+          { silent: false, margins: { marginType: 'none' }, usePrinterDefaultPageSize: true },
+          (ok, reason) => {
+            if (ok) resolve('submitted');
+            else if (/cancel/i.test(reason)) resolve(null);
+            else reject(new Error(reason || 'Printing failed'));
+          },
+        );
+      });
+    }
     const pdf = await win.webContents.printToPDF({
       pageSize: 'A4',
       printBackground: true,

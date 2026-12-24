@@ -133,13 +133,36 @@ export const SaveBrandingInput = z
 /** Branded A4 PDF documents. */
 export const ExportDocumentInput = z
   .object({
-    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder']),
+    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder', 'demand']),
+    demand: z
+      .object({
+        supplierId: z.uuid(),
+        notes: z.string().trim().max(400),
+        format: z.enum(['pdf', '58', '80']),
+        lines: z
+          .array(
+            z
+              .object({
+                productId: z.uuid(),
+                unitId: z.uuid(),
+                quantity: z.number().int().min(1).max(999999),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(200),
+      })
+      .strict()
+      .optional(),
     ...RangeFields,
     saleId: z.uuid().nullable().default(null),
   })
   .strict()
   .superRefine(checkRange);
-export const ExportDocumentResult = z.object({ path: z.string().nullable() });
+export const ExportDocumentResult = z.object({
+  printed: z.boolean().optional(),
+  path: z.string().nullable(),
+});
 
 /** Built-in DRAP price list (read-only reference for data entry). */
 export const DrapSearchInput = z.object({ query: z.string().trim().min(2).max(80) }).strict();

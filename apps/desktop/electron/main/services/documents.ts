@@ -284,3 +284,36 @@ ${items
 <p class="muted">Suggested quantities cover 30 days of sales (at least twice the reorder level). Check before ordering.</p>`;
   return shell(head, 'Reorder list', `As of ${today}`, body);
 }
+export function demandHtml(
+  head: Letterhead,
+  supplier: string,
+  lines: { item: string; quantity: number; unit: string }[],
+  notes: string,
+  format: 'pdf' | '58' | '80',
+) {
+  const note = notes
+    ? '<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Notes</strong><br>' +
+      esc(notes) +
+      '</p>'
+    : '';
+  if (format === 'pdf')
+    return shell(
+      head,
+      'Supplier demand',
+      supplier + ' · ' + lines.length + ' line items',
+      '<table style="overflow-wrap:anywhere"><thead><tr><th>#</th><th>Item</th><th>Pack</th><th class="r">Quantity</th></tr></thead><tbody>' +
+        lines
+          .map(
+            (l, i) =>
+              `<tr style="break-inside:avoid"><td>${i + 1}</td><td>${esc(l.item)}</td><td>${esc(l.unit)}</td><td class="r"><b>${l.quantity}</b></td></tr>`,
+          )
+          .join('') +
+        '</tbody></table>' +
+        note,
+    );
+  return `<!doctype html><meta charset="utf-8"><style>@page{margin:0}body{margin:2mm;width:${format === '58' ? 48 : 70}mm;font:10pt Arial;overflow-wrap:anywhere}header{text-align:center}section{border-top:1px dashed;padding:2mm 0;break-inside:avoid}strong{font-size:12pt}</style>
+<header><strong>${esc(head.profile.name || head.branding.appName || 'Pharmacy')}</strong><br>${esc(head.profile.phone)}<p>SUPPLIER DEMAND<br>${esc(date(head.generatedAt.toISOString()))}</p></header>
+<p>To <b>${esc(supplier)}</b></p>
+${lines.map((l, i) => `<section>${i + 1}. ${esc(l.item)}<br><strong>${l.quantity}</strong> &times; ${esc(l.unit)}</section>`).join('')}
+<section>${lines.length} line items</section>${note}<br>`;
+}
