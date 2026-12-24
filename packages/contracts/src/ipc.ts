@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NotificationCenter, ReminderSettings } from './reminders';
 import type { IpcMethod } from './channels';
 import {
   AuthState,
@@ -348,6 +349,8 @@ export const IPC_SCHEMAS = {
   listSuppliers: { input: SupplierListInput, output: SupplierList },
   saveSupplier: { input: SupplierInput, output: Supplier },
 
+  getNotifications: { input: z.object({}).strict(), output: NotificationCenter },
+  saveReminders: { input: ReminderSettings, output: ReminderSettings },
   saveDemand: { input: SaveDemandInput, output: SavedDemand },
   getDemand: { input: GetByIdInput, output: SavedDemand },
   listDemands: {

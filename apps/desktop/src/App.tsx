@@ -244,6 +244,10 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopStatusBar
+            onNotifications={() => {
+              setSettingsSection('notifications');
+              setPage('settings');
+            }}
             title={page === 'checkout' ? 'Sale' : null}
             user={user}
             pharmacyName={profile.data ? profile.data.name || null : undefined}

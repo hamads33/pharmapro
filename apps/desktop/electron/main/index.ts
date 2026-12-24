@@ -78,7 +78,12 @@ const TEST_CATALOG_FILE = app.isPackaged
   ? join(process.resourcesPath, 'test-data', 'drap-catalog.json')
   : process.env['PHARMAPRO_TEST_CATALOG'];
 const IS_TEST_DATA_EDITION = app.isPackaged && !!TEST_CATALOG_FILE && existsSync(TEST_CATALOG_FILE);
-const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' : 'PharmaPro POS';
+// A separate practice package keeps its accounts and records out of both installed editions.
+const APP_NAME = IS_TEST_DATA_EDITION
+  ? 'PharmaPro POS Test Data'
+  : app.isPackaged && app.getName() === 'PharmaPro Practice'
+    ? 'PharmaPro Practice'
+    : 'PharmaPro POS';
 let syncEngine: SyncEngine | null = null;
 let backupService: BackupService | null = null;
 let licenseService: LicenseService | null = null;

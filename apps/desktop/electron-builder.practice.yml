@@ -1,0 +1,12 @@
+# Separate per-user sandbox for training. Uses the normal licensing policy.
+extends: ./electron-builder.yml
+appId: pk.pharmapro.pos.practice
+productName: PharmaPro Practice
+extraMetadata:
+  productName: PharmaPro Practice
+directories:
+  output: dist-installer/practice
+nsis:
+  guid: 3eb2ec38-8c30-42a0-8956-252a5b46e33a
+  shortcutName: PharmaPro Practice
+  artifactName: PharmaPro-Practice-Setup-${version}-${arch}.${ext}

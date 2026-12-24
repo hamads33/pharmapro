@@ -1,5 +1,7 @@
+import { NotificationSettings } from '../features/settings/Notifications';
 import { useAuth } from '../lib/auth';
 import {
+  Bell,
   RefreshCw,
   Building2,
   DatabaseBackup,
@@ -47,6 +49,7 @@ import { LicenseSection } from '../features/licensing/LicensePanels';
 import type { Loadable } from '../lib/useSystemStatus';
 
 export type SettingsSection =
+  | 'notifications'
   | 'account'
   | 'users'
   | 'activity'
@@ -64,6 +67,7 @@ export type SettingsSection =
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> = [
   { id: 'account', label: 'My account', icon: UserRound },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'users', label: 'Users & roles', icon: Users },
   { id: 'activity', label: 'Activity log', icon: ScrollText },
   { id: 'shift', label: 'Shift & cash drawer', icon: Wallet },
@@ -111,7 +115,7 @@ export function SettingsPage({
           className="m-3 mr-0 w-60 shrink-0 overflow-y-auto rounded-[16px] bg-surface p-3 shadow-md"
         >
           <ul className="space-y-0.5">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => isAdmin || s.id !== 'notifications').map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
@@ -133,6 +137,7 @@ export function SettingsPage({
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="max-w-3xl space-y-4 px-6 py-5">
+            {section === 'notifications' && isAdmin && <NotificationSettings />}
             {section === 'profile' && <PharmacyProfileSection onSaved={onProfileChanged} />}
             {section === 'receipt' && <ReceiptLayoutSection onSaved={onDevicesChanged} />}
             {section === 'account' && (

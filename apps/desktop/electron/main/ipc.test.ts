@@ -227,6 +227,8 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
     notes: '',
     isActive: true,
   },
+  getNotifications: {},
+  saveReminders: { enabled: true, days: 30, time: '08:00', revision: 0, custom: [] },
   listDemands: {},
   getDemand: { id: '00000000-0000-4000-8000-000000000002' },
   saveDemand: {

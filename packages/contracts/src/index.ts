@@ -16,6 +16,7 @@ export * as owner from './owner';
 export * from './organization';
 export * from './shifts';
 export * from './reports';
+export * from './reminders';
 export * from './customers';
 export * from './updates';
 export * from './appearance';

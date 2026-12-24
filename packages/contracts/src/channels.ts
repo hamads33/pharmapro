@@ -79,6 +79,8 @@ export const IPC_METHODS = {
   listSuppliers: { channel: 'suppliers:list', access: 'signed_in' },
   saveSupplier: { channel: 'suppliers:save', access: 'admin' },
 
+  getNotifications: { channel: 'reminders:get', access: 'admin' },
+  saveReminders: { channel: 'reminders:save', access: 'admin' },
   saveDemand: { channel: 'demands:save', access: 'admin' },
   listDemands: { channel: 'demands:list', access: 'admin' },
   getDemand: { channel: 'demands:get', access: 'admin' },

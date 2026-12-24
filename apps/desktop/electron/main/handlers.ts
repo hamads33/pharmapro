@@ -1,3 +1,4 @@
+import { notificationCenter, saveReminders } from './services/reminders';
 import { getDemand, listDemands, resolveDemand, saveDemand } from './services/demands';
 import type {
   AppInfo,
@@ -323,6 +324,8 @@ export function createBackend(deps: HandlerDeps): Backend {
     listSuppliers: (input) => need(suppliers).list(input),
     saveSupplier: (input, ctx) => need(suppliers).save(act(ctx), input),
 
+    getNotifications: (_input, ctx) => notificationCenter(need(db), ctx.now),
+    saveReminders: (input, ctx) => saveReminders(need(db), act(ctx), input),
     listDemands: (input) => listDemands(need(db), input),
     getDemand: (input) => getDemand(need(db), input.id),
     saveDemand: (input, ctx) =>

@@ -1,3 +1,4 @@
+import { NotificationBell } from '../features/settings/Notifications';
 import { Cloud, MonitorSmartphone, Printer, ScanBarcode } from 'lucide-react';
 import type { SessionUser } from '@pharmapro/contracts';
 import { useEffect, useRef, useState } from 'react';
@@ -131,6 +132,7 @@ function DevicesIndicator({
 export function TopStatusBar({
   devices,
   sync,
+  onNotifications,
   onOpenDevices,
   onOpenSync,
   onOpenProfile,
@@ -141,6 +143,7 @@ export function TopStatusBar({
 }: {
   devices: Loadable<DeviceStatus>;
   sync: Loadable<SyncStatus>;
+  onNotifications?: () => void;
   onOpenDevices: () => void;
   onOpenSync: () => void;
   onShowShortcuts: () => void;
@@ -182,6 +185,9 @@ export function TopStatusBar({
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-3">
+        {user.role === 'admin' && onNotifications && (
+          <NotificationBell userId={user.id} open={onNotifications} />
+        )}
         <DevicesIndicator
           needsProfile={pharmacyName === null}
           onOpenProfile={onOpenProfile}

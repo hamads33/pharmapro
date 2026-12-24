@@ -1,0 +1,296 @@
+import { Bell, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ReminderSettings } from '@pharmapro/contracts';
+import { Button } from '../../components/Button';
+import { useAuth } from '../../lib/auth';
+import { call } from '../../lib/bridge';
+import { useIpcQuery } from '../../lib/useIpcQuery';
+import { useToast } from '../../components/Toast';
+
+const event = 'pharmapro-reminders';
+function storage(user: string) {
+  return 'dismissed-reminders-' + user;
+}
+function read(user: string): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(storage(user)) || '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+function useCenter() {
+  const center = useIpcQuery('getNotifications', {});
+  const reload = center.reload;
+  useEffect(() => {
+    const timer = window.setInterval(reload, 30000);
+    window.addEventListener(event, reload);
+    window.addEventListener('focus', reload);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(event, reload);
+      window.removeEventListener('focus', reload);
+    };
+  }, [reload]);
+  return center;
+}
+export function NotificationBell({ userId, open }: { userId: string; open: () => void }) {
+  const center = useCenter();
+  const toast = useToast();
+  const shown = useRef(new Set<string>());
+  const due = center.data?.due.filter((r) => !read(userId).includes(r.key)) ?? [];
+  useEffect(() => {
+    const fresh = due.filter((r) => !shown.current.has(r.key));
+    if (!fresh.length) return;
+    for (const item of fresh) shown.current.add(item.key);
+    toast(
+      'warn',
+      fresh.length === 1
+        ? fresh[0]!.title
+        : fresh.length + ' reminders due. Open Notifications to review.',
+    );
+  }, [due, toast]);
+  return (
+    <button
+      onClick={open}
+      aria-label={'Notifications, ' + due.length + ' due'}
+      title="Notifications"
+      className="relative flex size-11 items-center justify-center rounded-full bg-surface hover:bg-surface-muted"
+    >
+      <Bell className="size-5" />
+      {!!due.length && (
+        <span className="absolute -right-1 -top-1 rounded-full bg-night px-1.5 text-xs text-on-night">
+          {due.length}
+        </span>
+      )}
+    </button>
+  );
+}
+const field = 'h-10 min-w-0 rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink';
+const card = 'space-y-3 rounded-2xl border border-line bg-surface p-4';
+export function NotificationSettings() {
+  const center = useCenter();
+  const { user } = useAuth();
+  const toast = useToast();
+  const [edit, set] = useState<ReminderSettings | null>(null);
+  const [busy, lock] = useState(false);
+  const data = center.data;
+  if (!data)
+    return <p>{center.status === 'error' ? center.error.message : 'Loading notifications…'}</p>;
+  const s = edit ?? data.settings;
+  const due = data.due.filter((r) => !read(user.id).includes(r.key));
+  const valid = ReminderSettings.safeParse(s).success;
+  async function save() {
+    if (!valid || busy) return;
+    lock(true);
+    try {
+      const r = await call('saveReminders', s);
+      if (!r.ok) {
+        toast('error', r.error.message);
+        return;
+      }
+      set(null);
+      window.dispatchEvent(new Event(event));
+      toast('ok', 'Notification settings saved');
+    } finally {
+      lock(false);
+    }
+  }
+  function dismiss(key: string) {
+    localStorage.setItem(storage(user.id), JSON.stringify([...read(user.id).slice(-499), key]));
+    window.dispatchEvent(new Event(event));
+  }
+  return (
+    <>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-xl bg-surface p-3 shadow-sm">
+        <div>
+          <h2 className="text-xl font-semibold">Notifications</h2>
+          <p className="text-xs text-ink-muted">
+            Pakistan time · In-app alerts while an admin is signed in
+          </p>
+        </div>
+        <Button variant="primary" disabled={!edit || !valid || busy} onClick={() => void save()}>
+          Save settings
+        </Button>
+      </div>
+      {!valid && (
+        <p role="alert">Choose 1–730 days and complete each reminder’s name, date and time.</p>
+      )}
+      {edit && edit.revision !== data.settings.revision && (
+        <Button onClick={() => set(null)}>Load newer settings and discard edits</Button>
+      )}
+      {!!due.length && (
+        <section className={card}>
+          <strong>Due now · {due.length}</strong>
+          {due.map((r) => (
+            <div key={r.key} className="flex items-center justify-between gap-2">
+              <div className="min-w-0 break-words text-sm">
+                {r.title}
+                <small className="block text-ink-muted">{r.when}</small>
+              </div>
+              <Button size="sm" onClick={() => dismiss(r.key)}>
+                Dismiss
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
+      <fieldset className={card} disabled={busy}>
+        <div className="flex items-center justify-between">
+          <strong>Expiry alerts</strong>
+          <label className="flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={s.enabled}
+              onChange={(e) => set({ ...s, enabled: e.target.checked })}
+            />
+            Daily check
+          </label>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            Days before expiry
+            <input
+              type="number"
+              min={1}
+              max={730}
+              className={field + ' w-36'}
+              value={s.days || ''}
+              onChange={(e) => set({ ...s, days: Number(e.target.value) })}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Alert time
+            <input
+              type="time"
+              className={field}
+              value={s.time}
+              onChange={(e) => set({ ...s, time: e.target.value })}
+            />
+          </label>
+        </div>
+        <p className="text-sm text-ink-muted">
+          Includes expired batches that still have stock. Inventory reports keep their standard
+          window.
+        </p>
+        {data.total > 0 && (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">
+              Review {data.total} batches in the saved alert window
+            </summary>
+            {data.batches.map((b, i) => (
+              <div key={i} className="flex justify-between gap-2 border-b border-line py-2 text-sm">
+                <span>
+                  {b.name} · {b.batch}
+                </span>
+                <span className="shrink-0">
+                  {b.expiry < data.today ? 'Expired ' : ''}
+                  {b.expiry}
+                </span>
+              </div>
+            ))}
+            {data.total > 100 && <p>Showing the first 100 by expiry date.</p>}
+          </details>
+        )}
+      </fieldset>
+      <fieldset className={card} disabled={busy}>
+        <div className="flex items-center justify-between">
+          <strong>Custom reminders</strong>
+          <Button
+            size="sm"
+            disabled={s.custom.length >= 50}
+            icon={<Plus className="size-4" />}
+            onClick={() =>
+              set({
+                ...s,
+                custom: [
+                  {
+                    id: crypto.randomUUID(),
+                    enabled: true,
+                    date: data.today,
+                    title: '',
+                    time: '09:00',
+                    repeat: 'once',
+                  },
+                  ...s.custom,
+                ],
+              })
+            }
+          >
+            Add reminder
+          </Button>
+        </div>
+        {!s.custom.length && (
+          <p className="text-sm text-ink-muted">
+            Schedule supplier follow-ups, stock checks or closing tasks.
+          </p>
+        )}
+        {s.custom.map((r) => {
+          const patch = (v: Partial<typeof r>) =>
+            set({ ...s, custom: s.custom.map((x) => (x.id === r.id ? { ...x, ...v } : x)) });
+          return (
+            <div key={r.id} className="space-y-2 border-t border-line pt-3">
+              <div className="flex items-center gap-2">
+                <input
+                  className={field + ' flex-1'}
+                  aria-label="Reminder name"
+                  placeholder="e.g. Call supplier about pending delivery"
+                  maxLength={120}
+                  value={r.title}
+                  onChange={(e) => patch({ title: e.target.value })}
+                />
+                <label className="flex gap-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={r.enabled}
+                    onChange={(e) => patch({ enabled: e.target.checked })}
+                  />
+                  Active
+                </label>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  aria-label="Remove reminder"
+                  onClick={() => set({ ...s, custom: s.custom.filter((x) => x.id !== r.id) })}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <label className="flex flex-col gap-1">
+                  Start date
+                  <input
+                    type="date"
+                    className={field}
+                    value={r.date}
+                    onChange={(e) => patch({ date: e.target.value })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  Reminder time
+                  <input
+                    className={field}
+                    type="time"
+                    value={r.time}
+                    onChange={(e) => patch({ time: e.target.value })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  Repeat
+                  <select
+                    className={field}
+                    value={r.repeat}
+                    onChange={(e) => patch({ repeat: e.target.value as typeof r.repeat })}
+                  >
+                    <option value="once">Once</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </fieldset>
+    </>
+  );
+}
