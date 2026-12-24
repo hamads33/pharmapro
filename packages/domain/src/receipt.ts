@@ -1,3 +1,4 @@
+import { amountInWords, receiptBarcode } from './receipt-classic';
 import { displayNameText } from './display-name';
 import { formatPaisa, paisa } from './money';
 import { DISPLAY_TIME_ZONE } from './time';
@@ -277,6 +278,10 @@ export function receiptHtml(
   const d = format.design ?? DEFAULT_RECEIPT_DESIGN;
   const p = data.pharmacy;
   const units = data.items.reduce((n, i) => n + i.quantity, 0);
+  const base = format.fontSize === 'large' ? 13.5 : 12;
+  const classic = d.layout === 'classic';
+  const narrow = receiptContentWidthMm(format) < 62;
+  const price = (v: number) => (classic ? money(v).replace(/\.00$/, '') : money(v));
   const parts: string[] = ['<header class="head">'];
   const logo = d.showLogo ? safeLogo(d.receiptLogo ?? extras.logoDataUrl) : null;
   if (logo) parts.push(`<img class="logo" alt="" src="${logo}">`);
@@ -300,66 +305,117 @@ export function receiptHtml(
     parts.push(`<p class="banner">REPRINT · COPY ${data.copy.copyNumber}</p>`);
   if (data.copy.kind === 'test') parts.push(`<p class="banner">TEST RECEIPT · NOT A SALE</p>`);
 
-  parts.push('<hr class="rule solid">');
-  parts.push(`<dl class="meta">
+  if (classic) {
+    const issued = new Date(data.issuedAtUtc);
+    const day = issued
+      .toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: DISPLAY_TIME_ZONE,
+      })
+      .replaceAll(' ', '-');
+    const time = issued
+      .toLocaleTimeString('en-US', {
+        hour12: true,
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        timeZone: DISPLAY_TIME_ZONE,
+      })
+      .toLowerCase();
+    const credit = data.onAccountPaisa ?? 0;
+    const method = credit > 0 ? (credit >= data.totalPaisa ? 'Khata' : 'Cash + khata') : 'Cash';
+    parts.push(
+      `<div class="invoice"><div><b>Date:</b> ${day}</div><div><b>Invoice No:</b> ${e(data.receiptNumber)}</div><div><b>Pay Mode:</b> ${method}</div><div><b>Time:</b> ${time}</div><div><b>Cust:</b> ${e(data.customerName || '–')}</div>${d.showCashier ? `<div><b>Cashier:</b> ${e(data.cashierName)}</div>` : ''}</div>`,
+    );
+  } else {
+    parts.push('<hr class="rule solid">');
+    parts.push(`<dl class="meta">
 <dt>Receipt</dt><dd class="num">${e(data.receiptNumber)}</dd>
 <dt>Date</dt><dd class="num">${e(formatReceiptDateTime(data.issuedAtUtc))}</dd>
 ${d.showCashier ? `<dt>Cashier</dt><dd>${e(data.cashierName)}</dd>` : ''}
 ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
 </dl>`);
-  parts.push('<hr class="rule">');
-
-  if (d.layout === 'classic') {
+    parts.push('<hr class="rule">');
+  }
+  if (classic) {
     parts.push(
       '<table class="items item-table"><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>',
     );
-    for (const item of data.items) {
+    const itemSize = d.sectionSizes?.items ?? (narrow ? 11.5 : base);
+    const cellWidth = (receiptContentWidthMm(format) * 96) / 25.4;
+    const fits = (text: string, share = narrow ? 0.265 : 0.235) =>
+      text.length * itemSize * 0.5 + 6 <= cellWidth * share;
+    for (const [index, item] of data.items.entries()) {
+      const description =
+        (d.showItemNumbers ? index + 1 + '. ' : '') +
+        e(displayNameText(item.description)) +
+        '<small> · ' +
+        e(item.unitLabel) +
+        '</small>';
+      if (
+        !fits(price(item.unitPricePaisa)) ||
+        !fits(price(item.lineTotalPaisa)) ||
+        !fits(String(item.quantity), 0.13)
+      ) {
+        parts.push(
+          `<tr><td colspan="4">${description}<div class="num">${item.quantity} × ${price(item.unitPricePaisa)} = <b>${price(item.lineTotalPaisa)}</b></div></td></tr>`,
+        );
+        continue;
+      }
       parts.push(
-        `<tr><td>${e(displayNameText(item.description))}</td><td class="num">${item.quantity}</td><td class="num">${money(item.unitPricePaisa)}</td><td class="num">${money(item.lineTotalPaisa)}</td></tr>`,
+        `<tr><td>${description}</td><td class="num">${item.quantity}</td><td class="num">${price(item.unitPricePaisa)}</td><td class="num">${price(item.lineTotalPaisa)}</td></tr>`,
       );
     }
-    parts.push(
-      `<tr><th>Total: ${data.items.length}</th><td class="num">${units}</td><td></td><td class="num">${money(data.subtotalPaisa)}</td></tr></tbody></table>`,
-    );
+    if (d.showSummary)
+      parts.push(
+        !fits(price(data.subtotalPaisa)) || !fits(String(units), 0.13)
+          ? `<tr><td colspan="4">Items: ${data.items.length} · Qty: ${units}<div class="num">Total: ${price(data.subtotalPaisa)}</div></td></tr>`
+          : `<tr><th>Total: ${data.items.length}</th><td class="num">${units}</td><td></td><td class="num">${price(data.subtotalPaisa)}</td></tr>`,
+      );
+    parts.push('</tbody></table>');
   } else {
     parts.push('<ol class="items">');
     data.items.forEach((item, i) => {
       parts.push(`<li class="item">
 <p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(displayNameText(item.description))}</p>
-<div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.lineTotalPaisa)}</span></div>
+<div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${price(item.unitPricePaisa)}</span></span><span class="num">${price(item.lineTotalPaisa)}</span></div>
 </li>`);
     });
     parts.push('</ol>');
   }
-  parts.push('<hr class="rule solid">');
+  if (!classic) parts.push('<hr class="rule solid">');
 
   const rows: string[] = [];
   const row = (label: string, value: string, cls = '') =>
     rows.push(`<span class="${cls}">${label}</span><span class="num ${cls}">${value}</span>`);
   if (data.discountPaisa !== 0 || data.taxPaisa !== 0) {
-    row('Subtotal', money(data.subtotalPaisa));
-    if (data.discountPaisa !== 0) row('Discount', `-${money(data.discountPaisa)}`);
-    if (data.taxPaisa !== 0) row('Tax', money(data.taxPaisa));
+    row('Subtotal', price(data.subtotalPaisa));
+    if (data.discountPaisa !== 0) row('Discount', `-${price(data.discountPaisa)}`);
+    if (data.taxPaisa !== 0) row('Tax', price(data.taxPaisa));
   }
-  row(d.layout === 'classic' ? 'Net Total Rs' : 'TOTAL Rs', money(data.totalPaisa), 'grand');
+  row(d.layout === 'classic' ? 'Net Total Rs' : 'TOTAL Rs', price(data.totalPaisa), 'grand');
+  if (classic) rows.push(`<div class="words">${amountInWords(data.totalPaisa)}</div>`);
   const onAccount = data.onAccountPaisa ?? 0;
-  if (onAccount > 0) row('On account (khata)', money(onAccount));
+  if (onAccount > 0) row('On account (khata)', price(onAccount));
   if (onAccount < data.totalPaisa || data.tenderedPaisa > 0) {
     row(
       d.layout === 'classic' ? 'Paid' : 'Cash received',
-      money(data.tenderedPaisa),
+      price(data.tenderedPaisa),
       d.layout === 'classic' ? 'grand' : '',
     );
-    row('Change', money(data.changePaisa), d.layout === 'classic' ? 'grand' : '');
+    row('Change', price(data.changePaisa), d.layout === 'classic' ? 'grand' : '');
   }
   parts.push(`<div class="totals">${rows.join('\n')}</div>`);
-  if (d.showSummary)
+  if (!classic && d.showSummary)
     parts.push(
       `<p class="small summary">${plural(data.items.length, 'item', 'items')} · ${plural(units, 'unit', 'units')} · ${onAccount === 0 ? 'paid in cash' : onAccount >= data.totalPaisa ? 'on account' : 'part on account'}</p>`,
     );
 
   const foot: string[] = [];
   if (p?.footer?.trim()) foot.push(`<p class="center foot">${e(p.footer.trim())}</p>`);
+  else if (classic) foot.push('<p class="center foot">Thanks For Your Kind Visit.</p>');
   if (data.copy.kind === 'reprint')
     foot.push(
       `<p class="center small">Reprinted ${e(formatReceiptDateTime(data.copy.reprintedAtUtc))} by ${e(data.copy.reprintedBy)}. Original sale unchanged.</p>`,
@@ -367,11 +423,37 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
   if (d.policyNote?.trim()) foot.push(`<p class="center small foot">${e(d.policyNote.trim())}</p>`);
   const qr = d.showQr ? safeQr(extras.qrSvg) : null;
   if (qr) foot.push(`<div class="qr" aria-label="Receipt QR code">${qr}</div>`);
+  if (classic) foot.push(receiptBarcode(data.receiptNumber, receiptContentWidthMm(format)));
   if (foot.length) parts.push('<hr class="rule">', ...foot);
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Receipt ${e(data.receiptNumber)}</title>
-<style>${css(format)}</style></head>
+<style>${css(format)}${
+    classic
+      ? `
+body {line-height:${d.compact ? 1.06 : 1.15}}
+.shop {font-size:${{ normal: 19, large: 26, xl: 32 }[d.shopNameSize] * (narrow ? 0.75 : 1)}px;text-transform:uppercase;line-height:1.06;margin-bottom:3px}
+.shop-line{font-size:${d.sectionSizes?.header ?? (narrow ? 11.5 : 13)}px;margin-top:2px}
+.invoice{display:grid;grid-template-columns:${narrow ? '1fr' : '44% 1fr'};gap:2px 4px;margin:5px 0 4px;font-size:${d.sectionSizes?.meta ?? (narrow ? 11.5 : 12)}px}
+.invoice div{min-width:0}
+.item-table{font-size:${d.sectionSizes?.items ?? (narrow ? 11.5 : base)}px}
+.item-table thead th {font-size:inherit;white-space:normal}
+.item-table th,.item-table td{padding:${narrow ? '2px 1px' : '3px 2px'}}
+.item-table th:first-child{width:${narrow ? 34 : 40}%}
+.item-table th:nth-child(2){width:13%}
+.item-table th:nth-child(3),.item-table th:nth-child(4){width:${narrow ? 26.5 : 23.5}%}
+.item-table td:nth-child(2){text-align:center}
+.item-table small{font-size:inherit}
+.item-table tbody th{text-align:left}
+.item-table tr:last-child{font-weight:${d.showSummary ? 'bold' : 'normal'}}
+.totals{padding:4px 3px 0;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.grand{font-size:${d.sectionSizes?.total ?? (narrow ? 16 : base + 9)}px;line-height:1.12}
+.words{grid-column:1/-1;font-weight:700;font-style:italic;font-size:${narrow ? 13 : 16}px;margin:3px 0}
+.rule{border-top:1px solid;margin:4px 0 2px}
+.foot{margin-top:1px;font-size:${d.sectionSizes?.footer ?? (narrow ? 12 : 14)}px}
+`
+      : ''
+  }</style></head>
 <body><main class="receipt">
 ${parts.join('\n')}
 </main></body></html>`;

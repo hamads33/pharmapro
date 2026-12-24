@@ -275,3 +275,87 @@ describe('receipt designer', () => {
     );
   });
 });
+describe('classic invoice thermal style', () => {
+  const format = {
+    ...DEFAULT_RECEIPT_FORMAT,
+    design: { ...DEFAULT_RECEIPT_DESIGN, layout: 'classic' as const },
+  };
+  it('prints the actual net amount in words and retains credit, tax, discount and reprint information', () => {
+    const html = receiptHtml(
+      sale({
+        totalPaisa: 1524451,
+        discountPaisa: 150,
+        taxPaisa: 101,
+        onAccountPaisa: 100000,
+        tenderedPaisa: 1424451,
+        changePaisa: 0,
+        copy: {
+          kind: 'reprint',
+          copyNumber: 2,
+          reprintedAtUtc: '2026-10-21T05:06:00Z',
+          reprintedBy: 'Ayesha',
+        },
+      }),
+      format,
+    );
+    const t = text(html);
+    for (const s of [
+      'Invoice No: 7C54-000123',
+      'Cash + khata',
+      'Discount -1.50',
+      'Tax 1.01',
+      '15,244.51',
+      'Fifteen Thousand Two Hundred Forty-Four Rupees and Fifty-One Paise Only',
+      'On account (khata) 1,000',
+      'Paid 14,244.51',
+      'Change 0',
+      'REPRINT · COPY 2',
+    ])
+      expect(t).toContain(s);
+    expect(html).toContain('Receipt barcode');
+  });
+  it('handles fully deferred sales and large values on 58 mm', () => {
+    const html = receiptHtml(
+      sale({
+        totalPaisa: 2816000,
+        subtotalPaisa: 2816000,
+        onAccountPaisa: 2816000,
+        tenderedPaisa: 0,
+        changePaisa: 0,
+        items: [
+          {
+            description: 'A & B',
+            unitLabel: '<Box>',
+            quantity: 1,
+            unitPricePaisa: 2816000,
+            lineTotalPaisa: 2816000,
+          },
+        ],
+      }),
+      { ...format, paperWidthMm: 58, printableWidthMm: 44 },
+    );
+    expect(text(html)).toContain('Twenty-Eight Thousand One Hundred Sixty Only');
+    expect(text(html)).not.toMatch(/Paid|Change/);
+    expect(html).toContain('&lt;Box&gt;');
+    const wide = receiptHtml(
+      sale({
+        items: [
+          {
+            description: 'Bulk item',
+            unitLabel: 'Box',
+            quantity: 1,
+            unitPricePaisa: 2816050,
+            lineTotalPaisa: 2816050,
+          },
+        ],
+        totalPaisa: 2816050,
+        subtotalPaisa: 2816050,
+        tenderedPaisa: 2816050,
+        changePaisa: 0,
+      }),
+      { ...format, paperWidthMm: 58, printableWidthMm: 44 },
+    );
+    expect(wide).toContain('colspan="4"');
+    expect(text(wide)).toContain('28,160.50');
+  });
+});

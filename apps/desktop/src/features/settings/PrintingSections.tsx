@@ -380,7 +380,7 @@ function LayoutForm({ setup, onSaved }: { setup: PrinterSetup; onSaved: () => vo
                 onChange={(v) => setD('layout', v as 'standard' | 'classic')}
                 options={[
                   { value: 'standard', label: 'Modern - stacked items' },
-                  { value: 'classic', label: 'Classic - bordered table' },
+                  { value: 'classic', label: 'Classic - table, words & barcode' },
                 ]}
               />
               <SelectField
