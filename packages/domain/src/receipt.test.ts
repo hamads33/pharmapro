@@ -170,6 +170,7 @@ describe('return receipt (M2B-2)', () => {
   };
   it('names both documents, the people, the reason and the refund; never looks like a sale', () => {
     const t = text(returnReceiptHtml(base));
+    expect(t).toContain('Software Developed by Behtreen Softwares (+92-325-5871059)');
     for (const s of [
       'RETURN · CASH REFUND',
       'Return 7C54-R000004',
@@ -274,6 +275,25 @@ describe('receipt designer', () => {
       'RCPT:LHR-1;AT:T;TOTAL:123.45',
     );
   });
+});
+it('keeps the fixed attribution across style changes, reset and blank pharmacy footers', () => {
+  for (const layout of ['standard', 'classic'] as const) {
+    const data = sale({ pharmacy: { ...pharmacy, footer: null } });
+    const html = receiptHtml(data, {
+      ...DEFAULT_RECEIPT_FORMAT,
+      design: {
+        ...DEFAULT_RECEIPT_DESIGN,
+        layout,
+        showLogo: false,
+        showSummary: false,
+        policyNote: null,
+        compact: true,
+      },
+    });
+    expect(text(html)).toContain('Software Developed by Behtreen Softwares (+92-325-5871059)');
+    expect(html.match(/class="center developer"/g)).toHaveLength(1);
+  }
+  expect(text(receiptHtml(sale({ pharmacy: null })))).toContain('Behtreen Softwares');
 });
 describe('classic invoice thermal style', () => {
   const format = {

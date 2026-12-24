@@ -200,6 +200,9 @@ export function formatReceiptDateTime(iso: string): string {
   return `${date} ${time}`;
 }
 
+// Fixed application attribution, independent of editable pharmacy branding and footer settings.
+const DEVELOPER_CREDIT =
+  '<div class="center developer">Software Developed by <b>Behtreen Softwares</b> <span>(+92-325-5871059)</span></div>';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function css(f: ReceiptFormat): string {
@@ -249,6 +252,9 @@ body {
 .grand { font-size: ${base + 5}px; font-weight: 700; }
 .foot { margin-top: 4px; font-size: ${base - 0.5}px; white-space: pre-line; }
 .small { font-size: ${base - 1}px; }
+.developer{font-size:11.5px;line-height:1.12;margin-top:2px;text-wrap:balance}
+.developer span,.developer b{white-space:nowrap}
+.developer span{display:${receiptContentWidthMm(f) < 62 ? 'inline-block' : 'block'};font-weight:bold}
 .summary { margin-top: 3px; }
 .item-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .item-table th, .item-table td { border: 1px solid #000; padding: 2px; vertical-align: top; overflow-wrap: anywhere; }
@@ -423,11 +429,8 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
   if (d.policyNote?.trim()) foot.push(`<p class="center small foot">${e(d.policyNote.trim())}</p>`);
   const qr = d.showQr ? safeQr(extras.qrSvg) : null;
   if (qr) foot.push(`<div class="qr" aria-label="Receipt QR code">${qr}</div>`);
-  if (classic)
-    foot.push(
-      '<div class="center developer">Software Developed by <b>Behtreen Softwares</b> <span>(+92-325-5871059)</span></div>',
-      receiptBarcode(data.receiptNumber, receiptContentWidthMm(format)),
-    );
+  foot.push(DEVELOPER_CREDIT);
+  if (classic) foot.push(receiptBarcode(data.receiptNumber, receiptContentWidthMm(format)));
   if (foot.length) parts.push('<hr class="rule">', ...foot);
 
   return `<!doctype html>
@@ -452,9 +455,6 @@ body {line-height:${d.compact ? 1.06 : 1.15}}
 .item-table tr:last-child{font-weight:${d.showSummary ? 'bold' : 'normal'}}
 .totals{padding:4px 3px 0;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
 .grand{font-size:${d.sectionSizes?.total ?? (narrow ? 16 : base + 9)}px;line-height:1.12}
-.developer{font-size:11.5px;line-height:1.12;margin-top:2px;text-wrap:balance}
-.developer span,.developer b{white-space:nowrap}
-.developer span{display:${narrow ? 'inline-block' : 'block'};font-weight:bold}
 .words{grid-column:1/-1;font-weight:700;font-style:italic;font-size:${narrow ? 13 : 16}px;margin:3px 0}
 .rule{border-top:1px solid;margin:4px 0 2px}
 .foot{margin-top:1px;font-size:${d.sectionSizes?.footer ?? (narrow ? 12 : 14)}px}
@@ -599,6 +599,7 @@ export function returnReceiptHtml(
     parts.push(
       `<p class="center small">Reprinted ${e(formatReceiptDateTime(data.copy.reprintedAtUtc))} by ${e(data.copy.reprintedBy)}.</p>`,
     );
+  parts.push(DEVELOPER_CREDIT);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Return ${e(data.returnNumber)}</title>
 <style>${css(format)}</style></head>
