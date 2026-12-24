@@ -141,13 +141,22 @@ export const ExportDocumentInput = z
         format: z.enum(['pdf', '58', '80']),
         lines: z
           .array(
-            z
-              .object({
-                productId: z.uuid(),
-                unitId: z.uuid(),
-                quantity: z.number().int().min(1).max(999999),
-              })
-              .strict(),
+            z.union([
+              z
+                .object({
+                  name: z.string().trim().min(1).max(160),
+                  unit: z.string().trim().max(48),
+                  quantity: z.number().int().min(1).max(999999),
+                })
+                .strict(),
+              z
+                .object({
+                  productId: z.uuid(),
+                  unitId: z.uuid(),
+                  quantity: z.number().int().min(1).max(999999),
+                })
+                .strict(),
+            ]),
           )
           .min(1)
           .max(200),

@@ -33,6 +33,21 @@ test('prepare supplier demand and save a PDF', async () => {
     await qty.first().fill('0');
     await expect(page.getByRole('button', { name: 'Save A4 PDF' })).toBeDisabled();
     await qty.first().fill('12');
+    const type = page.getByRole('button', { name: 'Type item' });
+    await type.click();
+    const name = page.getByLabel('Item name · manual');
+    await expect(name).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Save A4 PDF' })).toBeDisabled();
+    await name.fill('Cotton rolls 100 g');
+    await page.getByRole('button', { name: 'Remove Cotton rolls 100 g' }).click();
+    await picker.fill('Sterile gauze 10 cm');
+    await type.click();
+    await expect(name).toHaveValue('Sterile gauze 10 cm');
+    await page.getByLabel('Pack or unit').fill('Box of 20');
+    await qty.first().fill('6');
+    await expect(page.locator('aside').filter({ hasText: 'Demand preview' })).toContainText(
+      'Sterile gauze 10 cmBox of 20',
+    );
     await page.getByRole('button', { name: '58 mm' }).click();
     await expect(page.getByRole('button', { name: '58 mm' })).toHaveAttribute(
       'aria-pressed',

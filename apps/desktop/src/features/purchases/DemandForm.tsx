@@ -1,5 +1,5 @@
-import { ArrowLeft, ClipboardList, FileDown, Printer, Trash2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { ArrowLeft, PencilLine, ClipboardList, FileDown, Printer, Trash2 } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import type { ProductDetail } from '@pharmapro/contracts';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -12,7 +12,12 @@ import { useIpcQuery } from '../../lib/useIpcQuery';
 import { ProductPicker } from '../shared/ProductPicker';
 import { SupplierEditor } from '../suppliers/SuppliersPage';
 
-type Line = { product: ProductDetail; unitId: string; quantity: string };
+type Line =
+  | { product: ProductDetail; unitId: string; quantity: string }
+  | { product: null; unitId: string; name: string; unit: string; quantity: string };
+function title(l: Line) {
+  return l.product ? productTitle(l.product) : l.name.trim() || 'Unnamed item';
+}
 type Draft = { supplierId: string; lines: Line[]; notes: string };
 const drafts = new Map<string, Draft>();
 const blank: Draft = { supplierId: '', lines: [], notes: '' };
@@ -24,6 +29,19 @@ function pack(u: ProductDetail['units'][number]) {
 export function DemandForm({ onBack }: { onBack: () => void }) {
   const { user } = useAuth();
   const toast = useToast();
+  const search = useRef<HTMLInputElement>(null);
+  const [pickerKey, resetPicker] = useState(0);
+  function manual() {
+    if (lines.length >= 200) return;
+    const name = search.current?.value.trim() || '';
+    if (name.length > 160) {
+      toast('warn', 'Shorten the item name to 160 characters.');
+      return;
+    }
+    const row: Line = { product: null, unitId: crypto.randomUUID(), name, unit: '', quantity: '1' };
+    set((d) => ({ ...d, lines: [row, ...d.lines] }));
+    resetPicker((k) => k + 1);
+  }
   const suppliers = useIpcQuery('listSuppliers', { query: '', includeInactive: false });
   const [draft, set] = useState(() => drafts.get(user.id) ?? blank);
   useEffect(() => {
@@ -39,10 +57,15 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
     ? 'Select a supplier to continue.'
     : !lines.length
       ? 'Add at least one item.'
-      : lines.some((l) => !/^\d{1,6}$/.test(l.quantity) || Number(l.quantity) < 1)
-        ? 'Enter whole quantities from 1 to 999,999.'
-        : '';
-  function change(i: number, patch: Partial<Line>) {
+      : lines.some((l) => !l.product && !l.name.trim())
+        ? 'Enter a name for each manual item.'
+        : lines.some((l) => !/^\d{1,6}$/.test(l.quantity) || Number(l.quantity) < 1)
+          ? 'Enter whole quantities from 1 to 999,999.'
+          : '';
+  function change(
+    i: number,
+    patch: { quantity?: string; unitId?: string; name?: string; unit?: string },
+  ) {
     set((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   }
   async function output(format: 'pdf' | '58' | '80') {
@@ -55,11 +78,15 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
           supplierId,
           notes,
           format,
-          lines: lines.map((l) => ({
-            productId: l.product.id,
-            unitId: l.unitId,
-            quantity: Number(l.quantity),
-          })),
+          lines: lines.map((l) =>
+            !l.product
+              ? { name: l.name.trim(), unit: l.unit.trim(), quantity: Number(l.quantity) }
+              : {
+                  productId: l.product.id,
+                  unitId: l.unitId,
+                  quantity: Number(l.quantity),
+                },
+          ),
         },
       });
       if (!r.ok) toast('error', r.error.message);
@@ -103,26 +130,41 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
                 + New supplier
               </Button>
             </div>
-            <ProductPicker
-              placeholder="Scan barcode or search medicines"
-              onPick={(product, id) => {
-                const unitId =
-                  id ??
-                  [...product.units].sort((a, b) => b.baseUnitsPerUnit - a.baseUnitsPerUnit)[0]!.id;
-                set((d) => {
-                  const existing = d.lines.find((l) => l.unitId === unitId);
-                  if (existing)
-                    return {
-                      ...d,
-                      lines: d.lines.map((l) =>
-                        l === existing ? { ...l, quantity: String(Number(l.quantity) + 1) } : l,
-                      ),
-                    };
-                  if (d.lines.length >= 200) return d;
-                  return { ...d, lines: [{ product, unitId, quantity: '1' }, ...d.lines] };
-                });
-              }}
-            />
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <ProductPicker
+                  key={pickerKey}
+                  inputRef={search}
+                  placeholder="Scan barcode or search medicines"
+                  onPick={(product, id) => {
+                    const unitId =
+                      id ??
+                      [...product.units].sort((a, b) => b.baseUnitsPerUnit - a.baseUnitsPerUnit)[0]!
+                        .id;
+                    set((d) => {
+                      const existing = d.lines.find((l) => l.unitId === unitId);
+                      if (existing)
+                        return {
+                          ...d,
+                          lines: d.lines.map((l) =>
+                            l === existing ? { ...l, quantity: String(Number(l.quantity) + 1) } : l,
+                          ),
+                        };
+                      if (d.lines.length >= 200) return d;
+                      return { ...d, lines: [{ product, unitId, quantity: '1' }, ...d.lines] };
+                    });
+                  }}
+                />
+              </div>
+              <Button
+                className="h-11"
+                disabled={lines.length >= 200}
+                onClick={manual}
+                icon={<PencilLine className="size-4" />}
+              >
+                Type item
+              </Button>
+            </div>
             {lines.length >= 200 && (
               <p>200 lines reached. Start another demand for additional items.</p>
             )}
@@ -142,39 +184,68 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
             {!lines.length && (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-ink-subtle">
                 <ClipboardList className="size-8" />
-                <strong className="text-base text-ink">What do you need?</strong>Search above to add
-                your first item. Scan again to increase quantity.
+                <strong className="text-base text-ink">What do you need?</strong>Scan a pack, search
+                the catalog, or choose “Type item” for anything else.
               </div>
             )}
             {lines.map((l, i) => (
               <div
-                key={l.product.id + '-' + l.unitId}
+                key={l.unitId}
                 className="grid grid-cols-[minmax(0,1fr)_28%_19%_36px] items-center gap-2 border-b border-line px-3 py-3"
               >
-                <div className="break-words text-sm font-semibold">
-                  {productTitle(l.product)}
-                  <div className="text-xs font-normal text-ink-muted">
-                    {[l.product.dosageForm, l.product.manufacturer].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-                <label className="flex flex-col gap-1 text-xs text-ink-muted">
-                  Pack
-                  <select
-                    className={field}
-                    value={l.unitId}
-                    onChange={(e) => change(i, { unitId: e.target.value })}
-                  >
-                    {l.product.units.map((u) => (
-                      <option
-                        key={u.id}
-                        value={u.id}
-                        disabled={lines.some((other) => other !== l && other.unitId === u.id)}
+                {!l.product ? (
+                  <>
+                    <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-muted">
+                      Item name · manual
+                      <input
+                        autoFocus
+                        onFocus={(e) => e.target.select()}
+                        className={field + ' w-full font-semibold'}
+                        maxLength={160}
+                        value={l.name}
+                        placeholder="e.g. Cotton rolls 100 g"
+                        onChange={(e) => change(i, { name: e.target.value })}
+                      />
+                    </label>
+                    <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-muted">
+                      Pack or unit
+                      <input
+                        className={field + ' w-full'}
+                        maxLength={48}
+                        placeholder="Piece"
+                        value={l.unit}
+                        onChange={(e) => change(i, { unit: e.target.value })}
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <div className="break-words text-sm font-semibold">
+                      {productTitle(l.product)}
+                      <div className="text-xs font-normal text-ink-muted">
+                        {[l.product.dosageForm, l.product.manufacturer].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <label className="flex flex-col gap-1 text-xs text-ink-muted">
+                      Pack
+                      <select
+                        className={field}
+                        value={l.unitId}
+                        onChange={(e) => change(i, { unitId: e.target.value })}
                       >
-                        {pack(u)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                        {l.product.units.map((u) => (
+                          <option
+                            key={u.id}
+                            value={u.id}
+                            disabled={lines.some((other) => other !== l && other.unitId === u.id)}
+                          >
+                            {pack(u)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
                 <label className="flex flex-col gap-1 text-xs text-ink-muted">
                   Quantity
                   <input
@@ -190,7 +261,7 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
                 </label>
                 <button
                   className="mt-4 rounded-lg p-2 text-ink-muted hover:bg-surface-muted hover:text-danger-700"
-                  aria-label={'Remove ' + productTitle(l.product)}
+                  aria-label={'Remove ' + title(l)}
                   onClick={() => set({ ...draft, lines: lines.filter((x) => x !== l) })}
                 >
                   <Trash2 className="size-4" />
@@ -207,10 +278,12 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
             </div>
             {lines.map((l) => (
               <div key={l.unitId} className="flex justify-between gap-2 py-1">
-                <span>
-                  {productTitle(l.product)}
+                <span className="min-w-0 break-words">
+                  {title(l)}
                   <small className="block text-ink-muted">
-                    {pack(l.product.units.find((u) => u.id === l.unitId)!)}
+                    {l.product
+                      ? pack(l.product.units.find((u) => u.id === l.unitId)!)
+                      : l.unit.trim() || 'Piece'}
                   </small>
                 </span>
                 <strong>{l.quantity || '—'}</strong>

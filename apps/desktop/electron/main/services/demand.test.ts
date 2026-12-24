@@ -9,15 +9,19 @@ it('validates packs and quantities, escapes notes and leaves inventory unchanged
   await t.ok('saveProduct', p);
   const supplier = await createSupplier(t);
   const line = { productId: p.id, unitId: p.unitIds.box, quantity: 17 };
+  const manual = { name: 'Gauze <sterile>', unit: 'Box & wrap', quantity: 8 };
   const demand = {
     supplierId: supplier.id,
     notes: '<script>test</script>',
     format: 'pdf' as const,
-    lines: [line],
+    lines: [line, manual],
   };
   for (const lines of [
     [],
     [line, line],
+    [{ ...manual, name: '  ' }],
+    [{ ...manual, quantity: -1 }],
+    [{ ...manual, unit: 'a'.repeat(49) }],
     [{ ...line, quantity: 0 }],
     [{ ...line, quantity: 1.5 }],
     [{ ...line, unitId: supplier.id }],
@@ -30,12 +34,21 @@ it('validates packs and quantities, escapes notes and leaves inventory unchanged
   await t.ok('exportDocument', { kind: 'demand', demand });
   const html = savePdf.mock.calls[0]![0];
   expect(html).toContain('Paramol');
+  expect(html).toContain('Gauze &#60;sterile&#62;');
+  expect(html).toContain('Box &#38; wrap');
+  expect(t.db.prepare('SELECT count(*) AS n FROM products').get()).toMatchObject({ n: 1 });
+  await t.ok('exportDocument', {
+    kind: 'demand',
+    demand: { ...demand, lines: [{ ...manual, unit: '' }] },
+  });
+  expect(savePdf.mock.calls.at(-1)![0]).toContain('Piece');
   expect(html).toContain('>17<');
   expect(html).not.toContain('<script>');
   for (const format of ['58', '80'] as const) {
     expect(
       (await t.ok('exportDocument', { kind: 'demand', demand: { ...demand, format } })).printed,
     ).toBe(true);
+    expect(printDemand.mock.calls.at(-1)![0]).toContain('Gauze &#60;sterile&#62;');
     expect(printDemand.mock.calls.at(-1)![0]).toContain(format === '58' ? '48mm' : '70mm');
   }
   for (const table of ['purchases', 'stock_movements', 'stock_balances'])

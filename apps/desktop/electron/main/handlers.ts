@@ -440,6 +440,8 @@ export function createBackend(deps: HandlerDeps): Backend {
         if (!supplier.isActive) throw new AppError('VALIDATION', 'Choose an active supplier.');
         const seen = new Set<string>();
         const lines = request.lines.map((line) => {
+          if ('name' in line)
+            return { item: line.name, unit: line.unit || 'Piece', quantity: line.quantity };
           const p = need(catalog).getProduct(line.productId);
           const u = p.units.find((unit) => unit.id === line.unitId);
           if (!p.isActive || !u || seen.has(line.unitId))
