@@ -17,6 +17,7 @@ import (
 
 type vendorTx struct {
 	check                   verification
+	support                 object
 	ctx                     context.Context
 	tx                      pgx.Tx
 	adminID, role, id, csrf string
@@ -37,11 +38,14 @@ func (v vendorAuth) business(m *http.ServeMux) {
 	register := func(method, path, perm string, limit int64, fields string, fn operation) {
 		for _, prefix := range []string{"/vendor/v1/", "/vendor/"} {
 			html := prefix == "/vendor/"
+			if !html && method == "GET" && (path == "company" || path == "offline") {
+				continue
+			}
 			m.HandleFunc(method+" "+prefix+path, func(w http.ResponseWriter, r *http.Request) {
 				ctx := r.Context()
 				cookie, e := r.Cookie("pp_vendor")
 				if e != nil || cookie.Value == "" {
-					reject(w, 401, "unauthenticated", "Sign in again.")
+					vendorSignIn(w, r)
 					return
 				}
 				csrfToken := csrf(v.secret, cookie.Value)
@@ -63,6 +67,9 @@ func (v vendorAuth) business(m *http.ServeMux) {
 						in[k] = v[0]
 					}
 				} else {
+					if html && path == "company" {
+						limit = 850000
+					}
 					r.Body = http.MaxBytesReader(w, r.Body, limit)
 					if html {
 						if r.ParseForm() != nil {
@@ -137,7 +144,7 @@ func (v vendorAuth) business(m *http.ServeMux) {
 					u.adminID = delegate.operator.ID
 					u.role = delegate.operator.Role
 					if delegate.active {
-						if method != "GET" {
+						if method != "GET" || path == "offline" {
 							reject(w, 403, "support_read_only", "End the current support session.")
 							return
 						}
@@ -146,14 +153,15 @@ func (v vendorAuth) business(m *http.ServeMux) {
 							return
 						}
 						u.role = delegate.target.Role
-						if actor.audit(u.adminID, "support.read", object{"targetId": delegate.target.ID, "path": path}) != nil {
+						u.support = delegate.info()
+						if actor.audit(u.adminID, "support.read", object{"kind": "staff", "readOnly": true, "targetId": delegate.target.ID, "path": r.URL.Path}) != nil {
 							unavailable(w)
 							return
 						}
 					}
 				}
 				if errors.Is(e, pgx.ErrNoRows) {
-					reject(w, 401, "unauthenticated", "Sign in again.")
+					vendorSignIn(w, r)
 					return
 				}
 				if e != nil {
@@ -172,7 +180,19 @@ func (v vendorAuth) business(m *http.ServeMux) {
 					v.offline(u, w, in, path, html)
 					return
 				}
+				if html && path == "transfers" && !r.URL.Query().Has("status") {
+					in["status"] = "requested"
+				}
 				out, e := fn(u, in)
+				if html && method == "GET" && e == nil {
+					out["brand"] = delegate.brand
+					out["withLogo"] = delegate.withLogo
+					out["operator"] = delegate.operator.Name
+					out["roleLabel"] = roleLabels[u.role]
+					if path == "transfers" {
+						out["filter"] = in["status"]
+					}
+				}
 				if html && method == "GET" && e == nil && path == "overview" {
 					var profile []object
 					profile, e = u.query("name tagline supportEmail website logo", companySQL)
@@ -191,7 +211,7 @@ func (v vendorAuth) business(m *http.ServeMux) {
 					if errors.As(e, &p) {
 						if html {
 							vendorHeaders(w)
-							_ = authView.ExecuteTemplate(w, "failed", object{"message": p.msg})
+							_ = supportView.ExecuteTemplate(w, "error", object{"message": p.msg})
 							return
 						}
 						reject(w, p.status, p.code, p.msg)
@@ -213,6 +233,9 @@ func (v vendorAuth) business(m *http.ServeMux) {
 		}
 	}
 	m.HandleFunc("GET /vendor/v1/company", v.profile)
+	m.HandleFunc("GET /vendor/brand-logo", v.logo)
+	register("GET", "company", "staff.manage", 0, "", companySettings)
+	register("GET", "offline", "licenses.manage", 0, "", offlinePage)
 	register("POST", "company", "staff.manage", 300000, "name tagline supportEmail website logo", company)
 	register("GET", "overview", "platform.read", 0, "", overview)
 	register("POST", "customers/{id}/status", "customers.lifecycle", 4096, "status reason", customerStatus)

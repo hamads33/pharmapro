@@ -14,7 +14,15 @@ addEventListener('offline',()=>notice('Offline. Displayed data may be outdated.'
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 document.addEventListener('htmx:sendError',()=>notice('Connection lost. Please retry.'));
 document.addEventListener('htmx:responseError',e=>notice(e.detail.xhr.status===400?'Check your filters and date range.':'Could not load report. Refresh and try again.'));
-document.addEventListener('htmx:afterSwap',()=>{notice('');document.getElementById('main').focus()});
+document.addEventListener('htmx:afterSettle',()=>{
+ notice('');
+ document.title=document.querySelector('#report h1').textContent+' · PharmaPro';
+ for(const link of document.querySelectorAll('header nav a')){
+   if(link.pathname===location.pathname)link.setAttribute('aria-current','page');
+   else link.removeAttribute('aria-current');
+ }
+ document.getElementById('main').focus();
+});
 
 function showBar(e){
  if(e.target.tagName==='METER'){
@@ -29,3 +37,4 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')e.target.previousElementSibling?.focus();
  if(e.key==='ArrowRight')e.target.nextElementSibling?.focus();
 });
+

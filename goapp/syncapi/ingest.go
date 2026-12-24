@@ -7,7 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
+
+	"slices"
 	"sort"
 	"strings"
 
@@ -29,10 +30,11 @@ type spec struct {
 }
 
 var contracts struct {
-	Tables   map[string]*spec
-	Metrics  []string
-	Sums     map[string]string
-	Problems []struct{ SQL, Fmt string }
+	Tables              map[string]*spec
+	Metrics             []string
+	LocalAudit, AppMeta []string
+	Sums                map[string]string
+	Problems            []struct{ SQL, Fmt string }
 }
 
 func quote(s string) string { return pgx.Identifier{s}.Sanitize() }
@@ -74,7 +76,7 @@ type event struct {
 }
 
 func (e *event) valid() bool {
-	return e.Seq >= 1 && e.Seq <= 9007199254740991 && idPattern.MatchString(e.EventID) && e.Table != "" && size(e.Table) <= 64 && e.Key != "" && size(e.Key) <= 200 && (e.Origin == "live" || e.Origin == "snapshot") && (e.Op == "insert" || e.Op == "upsert" || e.Op == "delete") && e.CreatedAt != nil && size(*e.CreatedAt) <= 40 && json.Unmarshal(e.Data, &e.row) == nil
+	return e.Seq >= 1 && e.Seq <= maxSafeInteger && idPattern.MatchString(e.EventID) && e.Table != "" && size(e.Table) <= 64 && e.Key != "" && size(e.Key) <= 200 && (e.Origin == "live" || e.Origin == "snapshot") && (e.Op == "insert" || e.Op == "upsert" || e.Op == "delete") && e.CreatedAt != nil && size(*e.CreatedAt) <= 40 && len(e.Data) > 0 && (e.Data[0] == '{' || bytes.Equal(e.Data, []byte("null")))
 }
 
 // JSON.stringify leaves HTML characters and Unicode line separators unescaped.
@@ -120,32 +122,22 @@ func (e *event) validate() string {
 	if s.Mutable == (e.Op == "insert") || e.Op == "delete" && !s.Deletes {
 		return "operation is not permitted on " + s.Name
 	}
-	if (e.row == nil) != (e.Op == "delete") {
+	deleted := bytes.Equal(e.Data, []byte("null"))
+	if deleted != (e.Op == "delete") {
 		return "data must be null exactly for deletes"
 	}
-	if e.row == nil {
+	if deleted {
 		return ""
 	}
-	if len(e.row) != len(s.Columns) {
-		return "invalid column count"
+	if reason := e.decodeRow(s); reason != "" {
+		return reason
 	}
-	for k, typ := range s.Columns {
-		v, ok := e.row[k]
-		if !ok {
-			return "missing column " + k
-		}
-		if v == nil && strings.HasSuffix(typ, "?") {
-			continue
-		}
-		if strings.HasPrefix(typ, "int") {
-			n, ok := v.(float64)
-			if !ok || math.Trunc(n) != n || math.Abs(n) > 9007199254740991 {
-				return "invalid integer " + k
-			}
-			e.row[k] = int64(n)
-		} else if _, ok := v.(string); !ok {
-			return "invalid text " + k
-		}
+	// Enforce the same local-only filters as the SQLite journal triggers.
+	if s.Name == "audit_log" && slices.Contains(contracts.LocalAudit, e.row["action"].(string)) {
+		return "this audit action must stay on the checkout computer"
+	}
+	if s.Name == "app_meta" && !slices.Contains(contracts.AppMeta, e.Key) {
+		return "this setting must stay on the checkout computer"
 	}
 	if size(canonical(e.row)) > 65536 {
 		return "event larger than 65536 bytes"
@@ -157,25 +149,41 @@ func (e *event) validate() string {
 }
 
 func ingest(ctx context.Context, p *pgxpool.Pool, d device, b []byte) (any, error) {
-	var version struct{ Protocol, SpecVersion any }
-	if json.Unmarshal(b, &version) != nil {
-		return nil, invalid
-	}
-	for _, v := range []any{version.Protocol, version.SpecVersion} {
-		if n, ok := v.(float64); ok && n != 1 {
-			return nil, fail(422, "unsupported_version", "This cloud service supports sync protocol 1, table spec 1. Update the server or the desktop.")
-		}
-	}
 	var batch struct {
 		InstallationID                         string
 		LocalSchemaVersion, SnapshotThroughSeq *int64
 		AppVersion                             *string
-		Events                                 []event
 	}
-	if version.Protocol != float64(1) || version.SpecVersion != float64(1) || json.Unmarshal(b, &batch) != nil || !idPattern.MatchString(batch.InstallationID) || batch.LocalSchemaVersion == nil || *batch.LocalSchemaVersion < 0 || batch.SnapshotThroughSeq == nil || *batch.SnapshotThroughSeq < 0 || batch.AppVersion == nil || size(*batch.AppVersion) > 40 || len(batch.Events) == 0 || len(batch.Events) > 500 {
+	var protocol, version, rawEvents json.RawMessage
+	if decodeFields(b, map[string]any{
+		"protocol": &protocol, "specVersion": &version,
+		"installationId": &batch.InstallationID, "appVersion": &batch.AppVersion,
+		"snapshotThroughSeq": &batch.SnapshotThroughSeq, "localSchemaVersion": &batch.LocalSchemaVersion,
+		"events": &rawEvents,
+	}) != nil {
 		return nil, invalid
 	}
-	events := batch.Events
+	// Version negotiation precedes event decoding even for unfamiliar future formats.
+	numbers := 0
+	for _, raw := range []json.RawMessage{protocol, version} {
+		if len(raw) == 0 || raw[0] != '-' && (raw[0] < '0' || raw[0] > '9') {
+			continue
+		}
+		numbers++
+		if n, ok := integer(json.Number(raw)); !ok || n != 1 {
+			return nil, fail(422, "unsupported_version", "This cloud service supports sync protocol 1, table spec 1. Update the server or the desktop.")
+		}
+	}
+	if numbers != 2 || !idPattern.MatchString(batch.InstallationID) ||
+		batch.LocalSchemaVersion == nil || *batch.LocalSchemaVersion < 0 || *batch.LocalSchemaVersion > 2147483647 ||
+		batch.SnapshotThroughSeq == nil || *batch.SnapshotThroughSeq < 0 || *batch.SnapshotThroughSeq > maxSafeInteger ||
+		batch.AppVersion == nil || size(*batch.AppVersion) > 40 {
+		return nil, invalid
+	}
+	var events eventList
+	if events.UnmarshalJSON(rawEvents) != nil || len(events) == 0 {
+		return nil, invalid
+	}
 	first, last := events[0].Seq, events[len(events)-1].Seq
 	for i := range events {
 		if !events[i].valid() || events[i].Seq != first+int64(i) {
@@ -186,6 +194,10 @@ func ingest(ctx context.Context, p *pgxpool.Pool, d device, b []byte) (any, erro
 		return nil, mismatch
 	}
 	reject := func(e event, f fault) error {
+		// Never persist unsupported fields (e.g. password hashes) in diagnostic JSON.
+		if f.code == "rejected_event" {
+			e.Data = nil
+		}
 		_, err := p.Exec(ctx, "insert into sync_rejected_events(device_id,seq,event_id,code,reason,event) values($1,$2,$3,$4,$5,$6)", d.id, e.Seq, e.EventID, f.code, f.msg, e)
 		if err != nil {
 			return err
@@ -204,31 +216,42 @@ func ingest(ctx context.Context, p *pgxpool.Pool, d device, b []byte) (any, erro
 		if err := tx.QueryRow(ctx, "select accepted_through_seq from sync_installation where installation_id=$1 for update", d.installation).Scan(&accepted); err != nil {
 			return err
 		}
-		var status string
-		if err := tx.QueryRow(ctx, "select status from sync_devices where id=$1 for share", d.id).Scan(&status); err != nil {
+		if err := d.authorizeWrite(ctx, tx); err != nil {
 			return err
-		}
-		if status != "active" {
-			return fail(403, "revoked", "This device has been revoked.")
 		}
 		if first > accepted+1 {
 			return fault{409, "sequence_gap", fmt.Sprintf("The cloud expects event %d next.", accepted+1), accepted + 1}
 		}
-		for _, e := range events {
-			current = e
-			hash := e.hash()
-			if e.Seq <= accepted {
+		// One indexed scan checks the whole duplicate prefix, bounded by 500 events.
+		if first <= accepted {
+			rows, err := tx.Query(ctx, "select seq,payload_hash from sync_events where installation_id=$1 and seq between $2 and $3 order by seq", d.installation, first, min(last, accepted))
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var seq int64
 				var prev string
-				err := tx.QueryRow(ctx, "select payload_hash from sync_events where installation_id=$1 and seq=$2", d.installation, e.Seq).Scan(&prev)
-				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				if err := rows.Scan(&seq, &prev); err != nil {
 					return err
 				}
-				if prev != hash {
-					return e.conflict()
+				current = events[duplicates]
+				if seq != current.Seq || prev != current.hash() {
+					return current.conflict()
 				}
 				duplicates++
-				continue
 			}
+			if err := rows.Err(); err != nil {
+				return err
+			}
+			if int64(duplicates) != min(last, accepted)-first+1 {
+				current = events[duplicates]
+				return current.conflict()
+			}
+		}
+		for _, e := range events[duplicates:] {
+			current = e
+			hash := e.hash()
 			var data any
 			if e.row != nil {
 				data = e.row

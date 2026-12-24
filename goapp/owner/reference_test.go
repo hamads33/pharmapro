@@ -1,9 +1,11 @@
 package owner
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +15,15 @@ import (
 
 func compare(t *testing.T, path string, want, got any) {
 	t.Helper()
+	if n, ok := want.(json.Number); ok {
+		if gotNumber, ok := got.(json.Number); ok {
+			a, _ := new(big.Rat).SetString(n.String())
+			b, _ := new(big.Rat).SetString(gotNumber.String())
+			if a.Cmp(b) == 0 {
+				return
+			}
+		}
+	}
 	if reflect.DeepEqual(want, got) {
 		return
 	}
@@ -42,7 +53,10 @@ func compare(t *testing.T, path string, want, got any) {
 	t.Fatalf("%s: mismatch (expected %T, received %T)", path, want, got)
 }
 func TestReference(t *testing.T) {
-	file := os.Getenv("OWNER_REFERENCE")
+	compareFile(t, os.Getenv("OWNER_REFERENCE"), len(apiPaths))
+}
+func TestFilterReference(t *testing.T) { compareFile(t, os.Getenv("OWNER_FILTER_OUTPUT"), 23) }
+func compareFile(t *testing.T, file string, expected int) {
 	if file == "" {
 		t.Skip("generate JSON with reference.mjs")
 	}
@@ -60,10 +74,12 @@ func TestReference(t *testing.T) {
 		t.Fatal(e)
 	}
 	var cases map[string]any
-	if e = json.Unmarshal(b, &cases); e != nil {
+	decoder := json.NewDecoder(bytes.NewReader(b))
+	decoder.UseNumber()
+	if e = decoder.Decode(&cases); e != nil {
 		t.Fatal(e)
 	}
-	if len(cases) != len(apiPaths) {
+	if len(cases) != expected {
 		t.Fatal("incomplete cases", len(cases))
 	}
 	mux := http.NewServeMux()
@@ -75,7 +91,9 @@ func TestReference(t *testing.T) {
 			r := httptest.NewRequest("GET", "/owner/v1/"+path, nil)
 			mux.ServeHTTP(w, r)
 			var got any
-			if e := json.Unmarshal(w.Body.Bytes(), &got); e != nil {
+			dec := json.NewDecoder(w.Body)
+			dec.UseNumber()
+			if e := dec.Decode(&got); e != nil {
 				t.Fatal(e)
 			}
 			compare(t, "$", want, got)

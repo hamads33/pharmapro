@@ -37,7 +37,7 @@ func (s server) customers(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	cookie, e := r.Cookie("pp_vendor")
 	if e != nil || cookie.Value == "" {
-		reject(w, 401, "unauthenticated", "Sign in again.")
+		vendorSignIn(w, r)
 		return
 	}
 	tx, e := s.db.Begin(ctx)
@@ -55,7 +55,7 @@ func (s server) customers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		role = d.target.Role
-		e = a.audit(d.operator.ID, "support.read", object{"path": "customers", "targetId": d.target.ID})
+		e = a.audit(d.operator.ID, "support.read", object{"kind": "staff", "readOnly": true, "path": r.URL.Path, "targetId": d.target.ID})
 	}
 	if e == nil {
 		_, e = tx.Exec(ctx, "UPDATE vendor_sessions SET last_seen_at=now() WHERE id_hash=$1", sum(cookie.Value))
@@ -64,7 +64,7 @@ func (s server) customers(w http.ResponseWriter, r *http.Request) {
 		e = tx.Commit(ctx)
 	}
 	if errors.Is(e, pgx.ErrNoRows) {
-		reject(w, 401, "unauthenticated", "Sign in again.")
+		vendorSignIn(w, r)
 		return
 	}
 	if e != nil {
@@ -72,7 +72,7 @@ func (s server) customers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if roleLabels[role] == "" {
-		reject(w, 401, "unauthenticated", "Sign in again.")
+		vendorSignIn(w, r)
 		return
 	}
 	q := r.URL.Query()
@@ -122,23 +122,23 @@ func (s server) customers(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Vary", "HX-Request")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	view := "page"
 	if r.Header.Get("HX-Request") == "true" {
 		view = "results"
 	}
-	_ = customerView.ExecuteTemplate(w, view, object{"Manage": slices.Contains(permissions(role, "full"), "customers.manage"), "Audit": slices.Contains(permissions(role, "full"), "audit.read"), "Term": term, "Status": status, "CSRF": csrf(strings.TrimPrefix(string(s.ipKey), "ip:"), cookie.Value), "Days": q.Get("expiring"), "List": list})
+	_ = customerView.ExecuteTemplate(w, view, object{"Brand": d.brand, "Logo": d.withLogo, "Operator": d.operator.Name, "Role": roleLabels[role], "Support": d.info(), "Super": role == "super_admin", "Licenses": !d.active && slices.Contains(permissions(role, "full"), "licenses.manage"), "Manage": !d.active && slices.Contains(permissions(role, "full"), "customers.manage"), "Audit": slices.Contains(permissions(role, "full"), "audit.read"), "Term": term, "Status": status, "CSRF": csrf(strings.TrimPrefix(string(s.ipKey), "ip:"), cookie.Value), "Days": q.Get("expiring"), "List": list})
 }
 
 var customerView = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'>
-<title>Customers · PharmaPro</title><script defer src="/assets/htmx.min.js"></script>
+<title>Customers · PharmaPro</title><script defer src="/assets/htmx.min.js"></script><script defer src="/vendor/static/vendor.js"></script><link rel="stylesheet" href="/vendor/static/portal.css">
 <style>body{margin:0 auto;max-width:66rem;padding:4vw;background:#f4f7f9;color:#152f42;font:1rem/1.5 system-ui}
 form{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}input,button,select{display:block;font:inherit;border:1px solid #789;border-radius:.4rem;padding:.55rem}button{background:#085f54;color:white}section{overflow:auto}table{border-collapse:collapse;width:100%;background:white}td,th{text-align:left;padding:.85rem;border-bottom:1px solid #d6e0eb}small{display:block;color:#495c6d}</style>
-</head><body hx-history="false"><header>PharmaPro / Vendor <button hx-post="/vendor/auth/logout" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.CSRF}}"}'>Sign out</button></header><main><nav><a href="/vendor/support">Support</a> · <a href="/vendor/overview">Overview</a> · <a href="/vendor/deployments">Deployments</a> · <a href="/vendor/transfers">Transfers</a> · <a href="/vendor/staff">Staff</a> · <a href="/vendor/releases">Releases</a> {{if .Audit}} · <a href="/vendor/audit">Audit</a>{{end}}</nav><h1>Customers</h1>
+</head><body hx-history="false"><a class="skip-link" href="#content">Skip to customers</a><header class="brand">{{if .Logo}}<img alt="" src="/vendor/brand-logo">{{end}}<span>{{.Brand}}<small>{{.Operator}} · {{.Role}}</small></span> <button hx-post="/vendor/auth/logout" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.CSRF}}"}'>Sign out</button></header><main><nav aria-label="Vendor">{{if .Super}}<a href="/vendor/support">Support</a> <a href="/vendor/company">Company</a> · {{end}}{{if .Licenses}}<a href="/vendor/offline">Offline activation</a> · {{end}} <a href="/vendor/overview">Overview</a> <a href="/vendor/deployments">Deployments</a> <a href="/vendor/transfers">Transfers</a> <a href="/vendor/staff">Staff</a> <a href="/vendor/releases">Releases</a> {{if .Audit}} <a href="/vendor/audit">Audit</a>{{end}}</nav>{{with .Support}}<aside class="support-notice">Viewing as {{.targetName}} · Read-only until {{.until}}. <a href="/vendor/support">End support session</a></aside>{{end}}<h1 id="content" tabindex="-1">Customers</h1>
 {{if .Manage}}<details><summary>Add customer</summary><form method="post" hx-post="/vendor/customers" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.CSRF}}"}'><label>Business name<input required name="businessName" maxlength="200"></label><label>City<input name="city" maxlength="80"></label><button>Create customer</button></form></details>{{end}}
 <form hx-get="/vendor/customers" hx-target="#results">
 <label>Name, contact or licence<input type="search" maxlength="100" name="q" value="{{.Term}}"></label>

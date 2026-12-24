@@ -12,7 +12,8 @@ for instance in one two three vendor; do
  trap 'rm -f -- "$tmp"' EXIT
  PGSERVICE="pp_${instance}_backup" pg_dump -Fc -Z1 --no-password | age -r "$AGE_RECIPIENT" >"$tmp"
  test -s "$tmp"
- mv -n "$tmp" "$BACKUP_DIR/$name"
+ ln "$tmp" "$BACKUP_DIR/$name"
+ rm -- "$tmp"
  rclone copyto "$BACKUP_DIR/$name" "$REMOTE/$name" --immutable --transfers 1 --checkers 1
  rclone check "$BACKUP_DIR" "$REMOTE" --include "/$name" --one-way --download --checkers 1
  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$instance-????????T??????Z.dump.age" -mtime +7 -delete

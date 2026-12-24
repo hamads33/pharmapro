@@ -38,6 +38,7 @@ func TestVendorLifecycle(t *testing.T) {
 	defer exec("UPDATE signing_keys SET status='retired' WHERE kid='offline'")
 	v := vendorAuth{server{db: runtimePool(t, pool), kid: "offline", key: key}, secret, vendorCipher(token()), []string{"https://example.test"}, releaseService{}}
 	mux := http.NewServeMux()
+	v.s.portal(mux)
 	v.register(mux)
 	call := func(path string, in object, want int) object {
 		t.Helper()
@@ -71,10 +72,26 @@ func TestVendorLifecycle(t *testing.T) {
 		t.Fatal("incorrect support role")
 	}
 	call("customers", object{"businessName": "Blocked"}, 403)
+	req := httptest.NewRequest("GET", "/vendor/customers", nil)
+	req.Header.Set("Cookie", "pp_vendor=lifecycle")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, req)
+	if response.Code != 200 || !strings.Contains(response.Body.String(), "Read-only until") || strings.Contains(response.Body.String(), "Add customer") {
+		t.Fatal("support mode must be visibly read-only")
+	}
 	call("support/stop", object{}, 200)
 	call("support/owner/accounts", object{"customerId": "absent", "grantId": target, "reason": "Synthetic support test"}, 409)
+	profile := object{"name": "Synthetic Vendor", "tagline": "Fixture", "supportEmail": "contact@example.test", "website": "https://example.test", "logo": nil}
+	call("company", profile, 200)
+	if call("company", nil, 200)["name"] != "Synthetic Vendor" {
+		t.Fatal("company identity")
+	}
+	call("overview", nil, 200)
 	customer := call("customers", object{"businessName": "Synthetic"}, 200)["id"].(string)
 	call("customers/"+customer, object{"businessName": "Example"}, 200)
+	call("customers/"+customer+"/status", object{"status": "suspended", "reason": "Synthetic"}, 200)
+	call("customers/"+customer+"/status", object{"status": "active", "reason": "Synthetic"}, 200)
+	call("customers/"+customer+"/account", object{"supportRepId": target, "onboardingStatus": "training", "renewalStatus": "due_soon"}, 200)
 	call("customers/"+customer+"/notes", object{"body": "Test"}, 200)
 	issued := call("licenses", object{"customerId": customer, "type": "trial"}, 200)
 	license := issued["licenseId"].(string)
@@ -87,6 +104,10 @@ func TestVendorLifecycle(t *testing.T) {
 	call(path+"/convert", object{"type": "annual", "reason": "Test"}, 200)
 	call(path+"/terms", object{"maxDevices": 2, "maxBranches": 3, "reason": "Test"}, 200)
 	exec(`INSERT INTO installations(id,license_id,device_id,device_public_key,status) VALUES ('ins_11111111',$1,'dev_12345678901234567890123456',repeat('a',43),'active')`, license)
+	call("deployments/ins_11111111", object{"releaseChannel": "pilot", "role": "main", "branchCode": "T1", "counterCode": "D1", "reason": "Synthetic"}, 200)
+	if len(call("deployments?channel=pilot&customerId="+customer, nil, 200)["items"].([]any)) != 1 {
+		t.Fatal("deployment filter")
+	}
 	call("installations/ins_11111111/restriction", object{"restricted": true, "reason": "Test"}, 200)
 	exec(`INSERT INTO device_transfers(id,license_id,to_device_id,to_device_public_key,requested_via,status,reason) VALUES('trf_11111111',$1,'dev_12345678901234567890123457',repeat('b',43),'desktop','requested','Test')`, license)
 	call("transfers", nil, 200)
@@ -111,7 +132,7 @@ func TestVendorLifecycle(t *testing.T) {
 	}
 	call(path+"/renew", object{"extendDays": 1, "reason": "Test"}, 409)
 	call("audit?customerId="+customer, nil, 200)
-	for _, p := range []string{"customers/" + customer, path, "transfers", "audit"} {
+	for _, p := range []string{"customers/" + customer, path, "transfers", "audit", "company", "offline", "overview", "deployments"} {
 		req := httptest.NewRequest("GET", "/vendor/"+p, nil)
 		req.Header.Set("Cookie", "pp_vendor=lifecycle")
 		w := httptest.NewRecorder()

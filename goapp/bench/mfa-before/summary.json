@@ -1,0 +1,71 @@
+{
+  "epoch": 1798140581.6850939,
+  "elapsed": 90.17524969999795,
+  "idle_bytes": 211263488,
+  "backup_seconds": 4.957912600017153,
+  "stress_start": 30.0,
+  "recovery_start": 60.0,
+  "phases": {
+    "routine": {
+      "requests": 225,
+      "codes": {
+        "200": 225
+      },
+      "p50": 35,
+      "p95": 114,
+      "p99": 231
+    },
+    "stress": {
+      "requests": 1016,
+      "codes": {
+        "200": 961,
+        "503": 55
+      },
+      "p50": 310,
+      "p95": 1493,
+      "p99": 3430
+    },
+    "recovery": {
+      "requests": 142,
+      "codes": {
+        "200": 142
+      },
+      "p50": 162,
+      "p95": 1900,
+      "p99": 2874
+    }
+  },
+  "peak_bytes": 367915008,
+  "api_sha256": "15c5a7bd610926e37552bc1114146f046a30ce3d7af9f79c47265b019f750b99",
+  "vendor_sha256": "9c6f551184ad11a8a2ad6a3615faea02f8b1d3c1857d08d4890279efe2b40c72",
+  "checks": [
+    {
+      "instance": 1,
+      "sales": 323,
+      "events": 2785,
+      "paisa": 980803,
+      "stock": 19030,
+      "db_bytes": 13376535
+    },
+    {
+      "instance": 2,
+      "sales": 323,
+      "events": 2785,
+      "paisa": 980803,
+      "stock": 19030,
+      "db_bytes": 13392919
+    },
+    {
+      "instance": 3,
+      "sales": 322,
+      "events": 2777,
+      "paisa": 976770,
+      "stock": 19034,
+      "db_bytes": 13392919
+    }
+  ],
+  "limits": "536870912\n0\n100000 100000\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+  "restored_events": 2705,
+  "restore_seconds": 57.6063461000158,
+  "peak_after_restore": 384393216
+}

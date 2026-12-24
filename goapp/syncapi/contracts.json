@@ -525,5 +525,14 @@
       "sql": "SELECT seq, problem FROM sync_integrity_issues ORDER BY id LIMIT 20",
       "fmt": "Event %v: %v"
     }
+  ],
+  "localAudit": [
+    "auth.sign_in_failed",
+    "auth.authorization_failed",
+    "auth.locked_out"
+  ],
+  "appMeta": [
+    "receipt_prefix",
+    "returns_release_enabled"
   ]
 }

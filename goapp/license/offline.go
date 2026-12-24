@@ -61,7 +61,7 @@ func (w downloadWriter) Write(data []byte) (int, error) {
 		return 0, errors.New("invalid licence response")
 	}
 	if out.License == nil {
-		_ = authView.ExecuteTemplate(w.ResponseWriter, "failed", object{"message": out.Message})
+		_ = supportView.ExecuteTemplate(w.ResponseWriter, "error", object{"message": out.Message})
 		return len(data), nil
 	}
 	href := template.URL("data:application/json;base64," + base64.StdEncoding.EncodeToString(out.License))

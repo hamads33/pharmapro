@@ -13,10 +13,26 @@ export default tseslint.config(
       '**/test-results/**',
       '**/playwright-report/**',
       'docs/screenshots/**',
+      'goapp/assets/htmx.min.js',
+      'goapp/license/static/qr.min.js',
     ],
   },
   js.configs.recommended,
+  {
+    files: ['load-tests/k6-*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', open: 'readonly' } },
+  },
+  {
+    files: ['goapp/owner/*.js', 'goapp/license/static/vendor.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
   ...tseslint.configs.recommended,
+  {
+    // Playwright CLI run-code consumes a standalone callback expression.
+    files: ['goapp/owner/evidence/*.js'],
+    languageOptions: { globals: { ...globals.browser } },
+    rules: { '@typescript-eslint/no-unused-expressions': 'off' },
+  },
   {
     languageOptions: {
       ecmaVersion: 2023,

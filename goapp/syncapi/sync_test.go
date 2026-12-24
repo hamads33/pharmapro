@@ -1,6 +1,7 @@
 package syncapi
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCanonical(t *testing.T) {
@@ -16,7 +18,8 @@ func TestCanonical(t *testing.T) {
 		t.Fatal(got)
 	}
 }
-func TestSyncPostgres(t *testing.T) {
+func fixturePool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	url := os.Getenv("SYNC_TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("requires isolated PostgreSQL")
@@ -32,11 +35,17 @@ func TestSyncPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer p.Close()
+	t.Cleanup(p.Close)
 	if _, err = p.Exec(ctx, "create schema "+schema); err != nil {
 		t.Fatal(err)
 	}
-	defer p.Exec(ctx, "drop schema "+schema+" cascade")
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := p.Exec(ctx, "drop schema "+schema+" cascade"); err != nil {
+			t.Error(err)
+		}
+	})
 	for _, file := range []string{"0001_foundation", "0002_sync", "0005_rate_limits"} {
 		b, err := os.ReadFile("../../database/postgres/migrations/" + file + ".sql")
 		if err != nil {
@@ -46,6 +55,12 @@ func TestSyncPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	return p
+}
+
+func TestSyncPostgres(t *testing.T) {
+	ctx := t.Context()
+	p := fixturePool(t)
 	mux := http.NewServeMux()
 	Register(mux, p, nil)
 	token := ""
@@ -157,6 +172,9 @@ func TestSyncPostgres(t *testing.T) {
 			} else {
 				row[k] = "fixture"
 			}
+		}
+		if name == "app_meta" {
+			row["key"] = "receipt_prefix"
 		}
 		e := mk(len(all)+3, 1)
 		e["data"] = row

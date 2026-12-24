@@ -1,0 +1,139 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  line-height: 1.5;
+  font-family: system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+a {
+  color: #035e54;
+  text-underline-offset: 3px;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(0.88);
+}
+button:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #177cc9;
+  outline-offset: 3px;
+}
+nav {
+  padding: 1rem 0;
+  line-height: 2;
+}
+nav a {
+  white-space: nowrap;
+}
+main {
+  min-width: 0;
+}
+article,
+form,
+label,
+input,
+select,
+textarea,
+canvas,
+img {
+  min-width: 0;
+  max-width: 100%;
+}
+input,
+button,
+select,
+summary {
+  min-height: 44px;
+}
+input[type='checkbox'],
+input[type='hidden'] {
+  min-height: 0;
+}
+textarea {
+  width: 100%;
+}
+[role='alert']:not(:empty) {
+  border: 1px solid #b64138;
+  padding: 1rem;
+  border-radius: 0.6rem;
+  background: #fff1ed;
+  color: #771e18;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 700;
+}
+.brand img,
+#logo-preview {
+  height: 3.2rem;
+  width: auto;
+  object-fit: contain;
+}
+.support-notice {
+  background: #fff6db;
+  border-left: 0.4rem solid #b5760b;
+  padding: 1rem;
+}
+.skip-link {
+  position: absolute;
+  top: -20rem;
+}
+.skip-link:focus {
+  position: static;
+}
+@media (max-width: 42rem) {
+  form > label,
+  form > button,
+  form > label > input,
+  form > label > select {
+    width: 100%;
+  }
+  article h2 {
+    font-size: 1.2rem;
+  }
+  nav {
+    gap: 0.6rem;
+  }
+  nav a {
+    display: inline-block;
+    line-height: 2.5;
+  }
+}
+nav[aria-label='Vendor'] {
+  display: flex;
+  gap: 0.5rem 1.2rem;
+  flex-wrap: wrap;
+  align-items: center;
+  border-block: 1px solid #cad8df;
+  margin-top: 1.2rem;
+}
+.brand > button {
+  margin-left: auto;
+}
+.brand > span {
+  min-width: 0;
+}
+.brand small {
+  font-weight: 400;
+}
+nav[aria-label='Vendor'] a {
+  text-decoration: none;
+  font-weight: 500;
+}
+nav[aria-label='Vendor'] a:hover {
+  text-decoration: underline;
+}
+nav[aria-label='Vendor'] a[aria-current] {
+  color: #073e35;
+  font-weight: 700;
+  text-decoration: underline;
+}

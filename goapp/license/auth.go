@@ -161,7 +161,7 @@ func (v vendorAuth) register(m *http.ServeMux) {
 			m.HandleFunc(method+"/vendor/auth/"+op, func(w http.ResponseWriter, r *http.Request) { v.handle(w, r, op, true) })
 		}
 	}
-	m.HandleFunc("GET /vendor/{$}", loginPage)
+	v.navigation(m)
 }
 func (v vendorAuth) handle(w http.ResponseWriter, r *http.Request, op string, html bool) {
 	ctx := r.Context()
@@ -285,6 +285,15 @@ func (v vendorAuth) handle(w http.ResponseWriter, r *http.Request, op string, ht
 	case "password-token":
 		a.password(fields["token"], fields["password"])
 	case "logout":
+		var operator string
+		logoutErr := tx.QueryRow(ctx, "SELECT admin_id::text FROM vendor_sessions WHERE id_hash=$1 AND (impersonated_admin_id IS NOT NULL OR owner_support IS NOT NULL) FOR UPDATE", sum(session)).Scan(&operator)
+		if logoutErr == nil {
+			logoutErr = a.clearSupport(operator, "signed_out")
+		}
+		if logoutErr != nil && !errors.Is(logoutErr, pgx.ErrNoRows) {
+			unavailable(w)
+			return
+		}
 		if _, e = tx.Exec(ctx, "UPDATE vendor_sessions SET revoked_at=now() WHERE id_hash=$1 AND revoked_at IS NULL", sum(session)); e != nil {
 			unavailable(w)
 			return

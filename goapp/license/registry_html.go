@@ -2,11 +2,10 @@ package main
 
 import (
 	"html/template"
-	"strings"
 )
 
 func init() {
-	vendorPages.Funcs(template.FuncMap{"choices": strings.Fields})
+
 	template.Must(vendorPages.Parse(`
 {{define "overview"}}
 <h1>{{.company.name}}</h1><p>{{.company.tagline}}</p>
@@ -14,16 +13,7 @@ func init() {
 <p>{{.customers}} customers · {{.activeLicenses}} active licences · {{.activeComputers}} active computers</p><strong>{{.renewalsDue}} renewals due within 30 days</strong></article>
 <h2>Recent customers</h2>
 {{range .recentCustomers}}<section><a href="/vendor/customers/{{.id}}">{{.businessName}}</a> · {{.city}} · {{.status}}</section>{{end}}
-{{if index . "staff.manage"}}{{with .company}}
-<details><summary>Company settings</summary>
-<form method="post" hx-post="/vendor/company">
-<label>Name<input name="name" value="{{.name}}" maxlength="80" required></label>
-<label>Tagline<input name="tagline" value="{{.tagline}}" maxlength="140"></label>
-<label>Support email<input type="email" name="supportEmail" value="{{.supportEmail}}"></label>
-<label>HTTPS website<input type="url" name="website" value="{{.website}}"></label>
-<label>Logo data URL<textarea name="logo" maxlength="280000">{{or .logo ""}}</textarea></label>
-<button>Save company</button></form></details>
-{{end}}{{end}}
+{{if index . "staff.manage"}}<a href="/vendor/company">Company settings</a>{{end}}
 {{end}}
 {{define "account"}}
 {{if index . "customers.lifecycle"}}<details><summary>Customer status</summary><form method="post" hx-post="/vendor/customers/{{.customer.id}}/status">

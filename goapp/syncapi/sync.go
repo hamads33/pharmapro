@@ -14,15 +14,16 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"unicode/utf16"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type object = map[string]any
-type device struct{ id, installation string }
+type device struct {
+	id, installation string
+	credential       []byte
+}
 type fault struct {
 	status    int
 	code, msg string
@@ -41,9 +42,21 @@ var pairing = regexp.MustCompile("^[A-Z0-9]{4}-?[A-Z0-9]{4}-?[A-Z0-9]{4}$")
 func digest(s string) []byte { h := sha256.Sum256([]byte(s)); return h[:] }
 func random(n int) []byte    { b := make([]byte, n); rand.Read(b); return b }
 func secret() string         { return base64.RawURLEncoding.EncodeToString(random(32)) }
-func size(s string) int      { return len(utf16.Encode([]rune(s))) }
+func size(s string) int {
+	n := 0
+	for _, r := range s {
+		if r >= 0x10000 {
+			n++
+		}
+		n++
+	}
+	return n
+}
 
 func Register(mux *http.ServeMux, p *pgxpool.Pool, _ func(http.Handler) http.Handler) {
+	// One installation has a single writer. Bound in-memory parse buffers across
+	// concurrent retries and let waiting clients cancel without taking DB slots.
+	uploads := make(chan struct{}, 2)
 	for name, limit := range map[string]int64{"enroll": 4096, "device": 0, "status": 0, "rotate": 1024, "batches": 2 << 20, "reconcile": 64 << 10} {
 		method := "POST"
 		if limit == 0 {
@@ -52,7 +65,7 @@ func Register(mux *http.ServeMux, p *pgxpool.Pool, _ func(http.Handler) http.Han
 		mux.HandleFunc(method+" /sync/v1/"+name, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			result, err := dispatch(r.Context(), p, w, r, name, limit)
+			result, err := dispatch(r.Context(), p, w, r, name, limit, uploads)
 			if err != nil {
 				var f fault
 				if !errors.As(err, &f) {
@@ -72,33 +85,43 @@ func Register(mux *http.ServeMux, p *pgxpool.Pool, _ func(http.Handler) http.Han
 	}
 }
 
-func dispatch(ctx context.Context, p *pgxpool.Pool, w http.ResponseWriter, r *http.Request, name string, limit int64) (any, error) {
+func dispatch(ctx context.Context, p *pgxpool.Pool, w http.ResponseWriter, r *http.Request, name string, limit int64, uploads chan struct{}) (any, error) {
 	if p == nil {
 		return nil, fail(503, "unavailable", "The cloud database is not configured.")
 	}
 	if name == "status" {
 		return Freshness(ctx, p)
 	}
-	var body []byte
-	if limit > 0 {
-		var err error
-		body, err = io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if limit > 0 && r.ContentLength > limit {
+		return nil, fail(413, "invalid_request", "Request body is too large.")
+	}
+	readBody := func() ([]byte, error) {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 		if err != nil {
-			return nil, fail(413, "invalid_request", "Request body is too large.")
-		}
-		if !utf8.Valid(body) {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				return nil, fail(413, "invalid_request", "Request body is too large.")
+			}
 			return nil, invalid
 		}
+		if !validText(body) {
+			return nil, invalid
+		}
+		return body, nil
 	}
 	if name == "enroll" {
+		body, err := readBody()
+		if err != nil {
+			return nil, err
+		}
 		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 		return enroll(ctx, p, ip, body)
 	}
 	m := bearer.FindStringSubmatch(r.Header.Get("Authorization"))
-	if m == nil {
+	if m == nil || len(r.Header.Values("Authorization")) != 1 {
 		return nil, fail(401, "unauthorized", "A device credential is required.")
 	}
-	d := device{id: m[1]}
+	d := device{id: m[1], credential: digest(m[2])}
 	err := pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {
 		var current, pending []byte
 		var status string
@@ -109,7 +132,7 @@ func dispatch(ctx context.Context, p *pgxpool.Pool, w http.ResponseWriter, r *ht
 		if err != nil {
 			return err
 		}
-		h := digest(m[2])
+		h := d.credential
 		promote := subtle.ConstantTimeCompare(h, pending)
 		if subtle.ConstantTimeCompare(h, current)|promote == 0 {
 			return fail(401, "unauthorized", "Invalid device credential.")
@@ -126,6 +149,21 @@ func dispatch(ctx context.Context, p *pgxpool.Pool, w http.ResponseWriter, r *ht
 	})
 	if err != nil {
 		return nil, err
+	}
+	if name == "batches" {
+		select {
+		case uploads <- struct{}{}:
+			defer func() { <-uploads }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	var body []byte
+	if limit > 0 {
+		body, err = readBody()
+		if err != nil {
+			return nil, err
+		}
 	}
 	switch name {
 	case "device":
@@ -176,7 +214,7 @@ func enroll(ctx context.Context, p *pgxpool.Pool, ip string, b []byte) (any, err
 			PairingCode, InstallationID, DeviceName string
 			AppVersion                              *string
 		}
-		parseErr := json.Unmarshal(b, &in)
+		parseErr := decodeFields(b, map[string]any{"pairingCode": &in.PairingCode, "installationId": &in.InstallationID, "deviceName": &in.DeviceName, "appVersion": &in.AppVersion})
 		code := strings.ToUpper(strings.TrimSpace(in.PairingCode))
 		in.DeviceName = strings.TrimSpace(in.DeviceName)
 		hash := digest(strings.ReplaceAll(code, "-", ""))
@@ -229,4 +267,22 @@ func enroll(ctx context.Context, p *pgxpool.Pool, ip string, b []byte) (any, err
 		return nil, err
 	}
 	return result, refusal
+}
+
+// Authentication is separate from reading the upload. Hold a shared lock for
+// the mutation so a revoked or superseded credential cannot resume a slow body.
+func (d device) authorizeWrite(ctx context.Context, tx pgx.Tx) error {
+	var status string
+	var current []byte
+	err := tx.QueryRow(ctx, "select status,secret_hash from sync_devices where id=$1 and installation_id=$2 for share", d.id, d.installation).Scan(&status, &current)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if status != "active" {
+		return fail(403, "revoked", "This device has been revoked.")
+	}
+	if subtle.ConstantTimeCompare(current, d.credential) != 1 {
+		return fail(401, "unauthorized", "Invalid device credential.")
+	}
+	return nil
 }

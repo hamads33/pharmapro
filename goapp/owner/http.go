@@ -144,7 +144,7 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool, auth func(http.Handler) ht
 				defer func() { <-reads }()
 			case <-r.Context().Done():
 				return
-			case <-time.After(time.Second):
+			case <-time.After(2 * time.Second):
 				w.Header().Set("Retry-After", "2")
 				fail(503, "unavailable", "Reports are busy. Try again shortly.", "")
 				return
@@ -154,13 +154,22 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool, auth func(http.Handler) ht
 				if sub := tabs[r.URL.Path][q.Get("tab")]; sub != "" {
 					path = sub
 				}
-				if key := details[path]; key != "" && q.Get(key) != "" {
+				if key := details[route]; key != "" && q.Get(key) != "" {
 					id = q.Get(key)
-					path += "/{id}"
+					path = route + "/{id}"
 				}
-				for alias, k := range map[string]string{"g": "granularity", "batch": "filter", "held": "filter"} {
-					if q.Has(alias) {
-						q.Set(k, q.Get(alias))
+				switch path {
+				case "reports/series":
+					if q.Has("g") {
+						q.Set("granularity", q.Get("g"))
+					}
+				case "inventory/batches":
+					if q.Has("batch") {
+						q.Set("filter", q.Get("batch"))
+					}
+				case "quarantine":
+					if q.Has("held") {
+						q.Set("filter", q.Get("held"))
 					}
 				}
 			}
@@ -206,6 +215,7 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool, auth func(http.Handler) ht
 				return
 			}
 			if html {
+				data["cashierAllowed"] = cashier
 				render(w, r, path, p, data)
 				return
 			}

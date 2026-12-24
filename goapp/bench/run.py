@@ -19,6 +19,9 @@ seq = {i:0 for i in instances}
 ports = {}
 extended = len(sys.argv)>5
 vendor = pathlib.Path(sys.argv[5]).resolve() if extended and sys.argv[5]!='-' else None
+isolated = sys.argv[6:] == ['isolated']
+if isolated and (not vendor or count != 3 or not __debug__):
+    raise ValueError('isolated requires three stores, licensing and assertions')
 tls = None
 if extended:
     from extended import provision,restore
@@ -47,6 +50,9 @@ def launch(i):
              OWNER_MFA_KEY=secrets.token_hex(32),PUBLIC_ORIGIN=f'http://127.0.0.1:{ports[i]}',
              OWNER_COOKIE_SECURE='0',OWNER_MFA_REQUIRED='0',OWNER_CASHIER_REPORTS='1',
              GOMEMLIMIT='48MiB',GOMAXPROCS='1',PG_MIGRATIONS_DIR='/tmp/migrations')
+    if isolated:
+        env.update(NODE_ENV='production',OWNER_COOKIE_SECURE='1',OWNER_MFA_REQUIRED='1',
+                   PUBLIC_ORIGIN=f'https://127.0.0.1:{ports[i]}')
     flags=['-u','postgres']
     for k,v in env.items():
         flags.extend(['-e',k+'='+v])
@@ -60,7 +66,13 @@ def launch(i):
         INSERT INTO sync_installation(installation_id) VALUES('{i:032x}');
         INSERT INTO sync_devices(id,installation_id,name,secret_hash,status)
           VALUES('{i:032x}','{i:032x}','Fixture',sha256(convert_to('{devices[i]}','utf8')),'active');""")
+    if isolated:
+        execute('adduser','-D','-H',db)
+        flags[1]=db
     docker('exec','-d',*flags,name,'sh','-c',f'exec /tmp/api >/tmp/shop{i}.log 2>&1')
+    if isolated:
+        from enrollment import enroll
+        enroll(sys.modules[__name__], i)
     for _ in range(80):
         try:
             if request(i,'/owner/v1/auth/me')[0]!=200:
@@ -157,10 +169,10 @@ try:
     docker('cp',str(path.parent.parent/'database/postgres/migrations'),name+':/tmp/migrations')
     execute('chmod','755','/tmp/api')
     execute('sh','-ec','until pg_isready -h 127.0.0.1 -U postgres;do sleep .2;done')
-    if extended: tls=provision(docker,execute,query,name,instances,vendor)
+    if extended: tls=provision(docker,execute,query,name,instances,vendor,isolated)
     for i in instances: launch(i)
     docker('exec','-d',name,'sh','-c',monitor)
-    if sys.argv[6:]==['phased']:
+    if isolated or sys.argv[6:]==['phased']:
         import endurance
         endurance.run(sys.modules[__name__])
         sys.exit(0)

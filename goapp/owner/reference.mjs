@@ -32,6 +32,25 @@ try {
  cases['inventory/movements'+range]=await reports.movements(q);
  cases['quarantine?filter=all']=await reports.quarantine(q);
  cases['sync']=await reports.sync();
+ if(process.env.OWNER_FILTER_CASES==='1'){
+   const extra={};
+   for(const grain of ['week','month'])
+     extra['reports/series'+range+'&granularity='+grain]=await reports.series(from,to,grain);
+   extra['reports/top-medicines'+range+'&by=quantity&limit=15']={...status,items:await reports.topMedicines(from,to,'quantity',15)};
+   for(const filter of ['low','disabled','out','expired_only','in_stock'])
+     extra['inventory/products?filter='+filter]={...status,...await reports.products({...q,filter})};
+   for(const filter of ['expired','expiring'])
+     extra['inventory/batches?filter='+filter]={...status,...await reports.batches({...q,filter})};
+   for(const kind of ['opening','purchase','adjustment','sale','return_release'])
+     extra['inventory/movements'+range+'&kind='+kind]=await reports.movements({...q,kind});
+   extra['inventory/movements'+range+'&productId='+encodeURIComponent(pid)]=await reports.movements({...q,productId:pid});
+   extra['quarantine?filter=held']=await reports.quarantine({...q,filter:'held'});
+   for(const name of ['purchases','returns','sales']){
+     extra[name+range+'&page=2&pageSize=11']=await reports[name]({...q,page:2,pageSize:11});
+     extra[name+range+'&q=%25_']=await reports[name]({...q,q:'%_'});
+   }
+   await (await import('node:fs/promises')).writeFile(process.env.OWNER_FILTER_OUTPUT, JSON.stringify(extra),{mode:0o600});
+ }
  console.log(JSON.stringify(cases));
 }finally{await db.end()}
 

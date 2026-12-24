@@ -5,57 +5,68 @@
 <script src="/assets/owner.v1.js" defer></script><script src="/assets/htmx.min.js" defer></script></head>
 <body hx-history="false"><a href="#main" class="skip">Skip navigation</a>
 <header><b>✚ PharmaPro</b><nav aria-label="Owner dashboard">
-<a href="/">Overview</a><a href="/sales">Sales</a><a href="/reports">Reports</a><a href="/inventory">Inventory</a><a href="/purchases">Purchases</a><a href="/returns">Returns</a><a href="/sync">Sync &amp; data health</a><a href="/account">Account</a>
+<a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Overview</a><a href="/sales" {{if eq .Path "/sales"}}aria-current="page"{{end}}>Sales</a><a href="/reports" {{if eq .Path "/reports"}}aria-current="page"{{end}}>Reports</a><a href="/inventory" {{if eq .Path "/inventory"}}aria-current="page"{{end}}>Inventory</a><a href="/purchases" {{if eq .Path "/purchases"}}aria-current="page"{{end}}>Purchases</a><a href="/returns" {{if eq .Path "/returns"}}aria-current="page"{{end}}>Returns</a><a href="/sync" {{if eq .Path "/sync"}}aria-current="page"{{end}}>Sync<span> &amp; data health</span></a><a href="/account" {{if eq .Path "/account"}}aria-current="page"{{end}}>Account</a>
 </nav></header>
 <main id="main" tabindex="-1"><div role="alert" id="notice" hidden></div><section id="report" aria-live="polite" hx-boost="true" hx-target="#report" hx-push-url="true" hx-sync="this:replace">{{template "report" .}}</section></main>
 </body></html>{{end}}
 {{define "report"}}
 <small>OWNER DASHBOARD · {{.Data.today}} · PKT</small>
 <h1>{{.Title}}</h1>
+{{if and (eq .Title "Inventory") (not .Back)}}<p>Sellable stock excludes expired batches, disabled products and returned medicines held for review.</p>{{end}}
 {{with .Data.activeGrants}}<aside role="status">{{.}} temporary vendor support grant(s) active. <a href="/account/support" hx-boost="false">Review or revoke access</a></aside>{{end}}
 {{with .Data.freshness}}<aside class="{{.status}}"><strong>{{label .status}}</strong> · {{.detail}} {{with .lastBatchAt}} Last batch {{show "lastBatchAt" .}}{{end}}</aside>{{end}}
 {{range .Data.problems}}<p role="alert">{{.}}</p>{{end}}
 {{if .Back}}<a href="{{.Back}}">← Back to list</a>{{if .Original}} · <a href="{{.Original}}">Original receipt</a>{{end}}
 {{else}}
-<nav aria-label="Report views">
-{{if eq .Title "Inventory"}}<a href="/inventory">Medicines</a><a href="/inventory?tab=expiry">Expiry</a><a href="/inventory?tab=movements">Stock movements</a>
-{{else if eq .Title "Purchases"}}<a href="/purchases">Purchases</a><a href="/purchases?tab=suppliers">Suppliers</a>
-{{else if eq .Title "Returns"}}<a href="/returns">Returns</a><a href="/returns?tab=stock">Returned stock</a>{{end}}</nav>
+<nav class="tabs" aria-label="Report views">
+{{if eq .Title "Inventory"}}<a href="/inventory" {{if or (eq .Tab "") (eq .Tab "medicines")}}aria-current="page"{{end}}>Medicines</a><a href="/inventory?tab=expiry" {{if eq .Tab "expiry"}}aria-current="page"{{end}}>Expiry</a><a href="/inventory?tab=movements" {{if eq .Tab "movements"}}aria-current="page"{{end}}>Stock movements</a>
+{{else if eq .Title "Purchases"}}<a href="/purchases" {{if ne .Tab "suppliers"}}aria-current="page"{{end}}>Purchases</a><a href="/purchases?tab=suppliers" {{if eq .Tab "suppliers"}}aria-current="page"{{end}}>Suppliers</a>
+{{else if eq .Title "Returns"}}<a href="/returns" {{if ne .Tab "stock"}}aria-current="page"{{end}}>Returns</a><a href="/returns?tab=stock" {{if eq .Tab "stock"}}aria-current="page"{{end}}>Returned stock</a>{{end}}</nav>
 {{if or .From .Search .Choices}}
 {{if .Presets}}<nav class="presets" aria-label="Business date presets">{{range .Presets}}<a href="{{.Href}}">{{.Label}}</a>{{end}}</nav>{{end}}
 <form method="get" action="{{.Path}}">
 {{if .Tab}}<input type="hidden" name="tab" value="{{.Tab}}">{{end}}
 {{if .Product}}<input type="hidden" name="productId" value="{{.Product}}">{{end}}
-{{if .From}}<label>From<input name="from" type="date" value="{{.From}}" required></label><label>To<input name="to" type="date" value="{{.To}}" required></label>{{end}}
-{{if .Search}}<label>Search<input type="search" maxlength="60" name="q" value="{{.Q}}"></label>{{end}}
+{{if .From}}<label>From<input name="from" type="date" max="{{.Data.today}}" value="{{.From}}" required></label><label>To<input name="to" type="date" max="{{.Data.today}}" value="{{.To}}" required></label>{{end}}
+{{if .Search}}<label>{{.SearchLabel}}<input type="search" maxlength="60" name="q" value="{{.Q}}"></label>{{end}}
 {{range $k,$values:=.Choices}}<label>{{if eq $k "g"}}Interval{{else if eq $k "by"}}Rank by{{else}}{{label $k}}{{end}}<select name="{{$k}}">{{range $values}}<option value="{{.}}" {{if eq . (index $.Selected $k)}}selected{{end}}>{{label .}}</option>{{end}}</select></label>{{end}}
 <button>Apply filters</button><span class="htmx-indicator" role="status">Loading…</span></form>{{end}}{{end}}
+{{with .Summary}}<section class="cards" aria-label="Period totals">
+<article>Gross · {{.sales}} sales<strong>{{money .gross}}</strong></article>
+<article>Refunds<strong>{{money .refunds}}</strong></article>
+<article>Net sales<strong>{{money .net}}</strong></article>
+<article>Average sale<strong>{{money .average}}</strong>Gross divided by sales</article></section>{{end}}{{if .Summary}}{{template "chart" .}}{{end}}
 {{if .Data.sales}}
-<div class="cards"><article>Net sales<strong>{{money .Data.netSalesPaisa}}</strong></article>
+<div class="cards financial"><article>Net sales<strong>{{money .Data.netSalesPaisa}}</strong></article>
 <article>Gross · {{.Data.sales.count}} sales<strong>{{money .Data.sales.grossPaisa}}</strong></article>
 <article>Refunded · {{.Data.returns.refundCount}} refunds<strong>{{money .Data.returns.refundedPaisa}}</strong>{{.Data.returns.inventoryOnlyCount}} inventory only</article>
 <article>Net cash<strong>{{money .Data.cash.netPaisa}}</strong>In {{money .Data.cash.receivedPaisa}} · Out {{money .Data.cash.refundedPaisa}}</article></div>
-<a href="/reports?from={{.From}}&amp;to={{.To}}">Reports for this period →</a><h2>Stock today</h2><div class="cards">{{range $k,$v:=.Data.stock}}<article><a href="{{index $.StockLinks $k}}">{{label $k}}</a><strong>{{$v}}</strong></article>{{end}}</div>
-<h2>Stock valuation</h2><div class="cards">{{range $k,$v:=.Data.valuation}}{{if ne $k "method"}}<article>{{label $k}}<strong>{{show $k $v}}</strong></article>{{end}}{{end}}</div><p>{{.Data.valuation.method}}</p>
+{{template "chart" .}}<h2>Stock today</h2><div class="cards stock">{{range $k,$v:=.Data.stock}}<article><a href="{{index $.StockLinks $k}}">{{label $k}}</a><strong>{{$v}}</strong></article>{{end}}</div>
+<h2>Stock valuation</h2><div class="cards">{{range $k,$v:=.Data.valuation}}{{if ne $k "method"}}<article>{{label $k}}<strong>{{show $k $v}}</strong></article>{{end}}{{end}}</div>{{if .Data.valuation.unvaluedBatches}}<aside>Stock valuation excludes batches with missing receipt costs.</aside>{{end}}<p>{{.Data.valuation.method}}</p>
 {{end}}
-{{if eq .Title "Sync"}}<h2>Checkout computer</h2>
-{{with .Data.device}}{{.name}} · {{.status}} · Enrolled {{.enrolledAt}} · Last seen {{.lastSeenAt}}{{else}}No device{{end}}
+{{if eq .Title "Sync"}}<h2>Data received</h2>
+<p>{{if .Data.freshness.initialSyncComplete}}Initial sync complete{{else}}Initial sync incomplete{{end}}. Check the desktop Sync Center for changes still waiting to upload.</p>
+<h2>Checkout computer</h2>
+{{with .Data.device}}{{.name}} · {{.status}} · Enrolled {{show "enrolledAt" .enrolledAt}} · Last seen {{show "lastSeenAt" .lastSeenAt}}{{else}}No device{{end}}
 <p>Accepted through {{.Data.acceptedThroughSeq}} · Snapshot through {{.Data.snapshotThroughSeq}} · Issues {{.Data.integrityIssues}} · Rejected events {{.Data.rejectedEvents}}</p>
-<h2>Last reconciliation</h2>{{with .Data.lastReconciliation}}{{.checkedAt}} · {{if .matched}}Matched{{else}}Mismatch{{end}} through {{.throughSeq}}
-{{range .differences}}<p>{{.metric}} · Local {{.local}} · Cloud {{.cloud}}</p>{{end}}{{range .cloudProblems}}<p>{{.}}</p>{{end}}{{else}}Pending{{end}}{{end}}
+<h2>Last reconciliation</h2>{{with .Data.lastReconciliation}}{{show "checkedAt" .checkedAt}} · {{if .matched}}Matched{{else}}Mismatch{{end}} through {{.throughSeq}}
+{{range .differences}}<p>{{.metric}} · Local {{.local}} · Cloud {{.cloud}}</p>{{end}}{{range .cloudProblems}}<p>{{.}}</p>{{end}}{{else}}Pending{{end}}<p>Use “Compare with cloud” in the desktop Sync Center to check again.</p>{{end}}
 {{if eq .Tab "expiry"}}<p>Expiring batches have stock and expire within 90 days.</p>{{else if eq .Tab "stock"}}<p>Returned stock stays separate from sellable inventory until a decision at the pharmacy.</p>{{end}}
 {{if .Data.page}}<p>{{.Data.total}} records · Page {{.Data.page}} {{with .Data.totals}}· Gross {{money .grossPaisa}}{{end}}
 {{if eq .Title "Purchases"}}· Cost {{money .Data.totalCostPaisa}}{{end}}{{if eq .Data.refundedPaisa nil}}{{else}}· Refunded {{money .Data.refundedPaisa}}{{end}}</p>{{end}}
 {{range .Tables}}
-{{if eq .Title "Sales trend"}}<h2>{{$.Metric}}</h2>
-<p>{{if eq $.Title "Reports"}}Gross less refunds on the day paid. Weeks start on Monday. Negative net values appear in the table and plot at zero.{{else}}Refunds count on the day paid.{{end}}</p>
-<div class="chartbox"><output id="reading">Peak {{money $.Max}} · Focus or point to a bar for details</output>
-<div class="chart" aria-label="{{$.Metric}}" role="group">{{range $i,$bar:= $.Bars}}<meter min="0" max="{{if $.Max}}{{$.Max}}{{else}}1{{end}}" value="{{.Value}}" aria-label="{{.Label}}" tabindex="{{if $i}}-1{{else}}0{{end}}"></meter>{{end}}</div>
-<div class="ends"><span>{{$.From}}</span><span>{{$.To}}</span></div></div>
-{{else}}<h2>{{.Title}}</h2>{{end}}
+{{if eq .Title "Sales trend"}}<h2>Sales by period</h2>{{else}}<h2>{{.Title}}</h2>{{end}}
 {{$table:=.}}<div class="scroll" role="region" aria-label="{{.Title}}" tabindex="0">{{if .Rows}}
 <table><thead><tr>{{range .Columns}}<th scope="col">{{label .}}</th>{{end}}</tr></thead>
 <tbody>{{range $i,$x:=.Rows}}<tr>{{$link:=index $table.Links $i}}{{range $j,$text:=$x}}<td>{{if and $link (eq $j 0)}}<a href="{{$link}}">{{$text}}</a>{{else}}{{$text}}{{end}}</td>{{end}}</tr>{{end}}</tbody></table>
 {{else}}<p>No matching records.</p>{{end}}</div>{{end}}
+{{if and (eq .Title "Reports") (not .Cashier)}}<h2>Cashiers</h2><p>Cashier reports are disabled until the owner approves them.</p>{{end}}
 <nav aria-label="Pagination">{{if .Prev}}<a href="{{.Prev}}">← Previous</a>{{end}}{{if .Next}}<a href="{{.Next}}">Next →</a>{{end}}</nav>
+{{end}}
+
+{{define "chart"}}<div class="chart-title"><h2>{{.Metric}}</h2>{{if .Data.sales}}<a href="{{.ReportURL}}">Reports for this period →</a>{{end}}</div>
+<p>{{if eq $.Title "Reports"}}Gross less refunds on the day paid. Weeks start on Monday. Negative net values appear in the table and plot at zero.{{else}}Refunds count on the day paid.{{end}}</p>
+<div class="chartbox"><output id="reading">Peak {{money $.Max}} · Focus or point to a bar for details</output>
+<div class="chart" aria-label="{{$.Metric}}" role="group">{{range $i,$bar:= $.Bars}}<meter min="0" max="{{if $.Max}}{{$.Max}}{{else}}1{{end}}" value="{{.Value}}" aria-label="{{.Label}}" tabindex="{{if $i}}-1{{else}}0{{end}}"></meter>{{end}}</div>
+<div class="ends"><span>{{$.From}}</span><span>{{$.To}}</span></div></div>
 {{end}}

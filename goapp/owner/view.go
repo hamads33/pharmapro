@@ -7,10 +7,9 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
-	"time"
-
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -37,6 +36,9 @@ func static(m *http.ServeMux) {
 	}
 }
 func label(s string) string {
+	if text, ok := terms[s]; ok {
+		return text
+	}
 	var b strings.Builder
 	s = strings.TrimSuffix(s, "Paisa")
 	for i, r := range s {
@@ -70,6 +72,9 @@ func money(n any) string {
 	return sign + "Rs " + digits[:len(digits)-2] + "." + digits[len(digits)-2:] + strings.TrimRight(frac, "0")
 }
 func show(k string, x any) string {
+	if x == nil && (k == "costPerBasePaisa" || k == "valuePaisa") {
+		return "No cost"
+	}
 	if x == nil {
 		return "—"
 	}
@@ -79,9 +84,17 @@ func show(k string, x any) string {
 		}
 	}
 	if strings.HasSuffix(k, "Paisa") {
-		return money(x)
+		return displayMoney(x)
+	}
+	if k == "status" || k == "kind" || k == "stockAction" || k == "condition" || k == "reasonCode" {
+		return label(fmt.Sprint(x))
 	}
 	switch v := x.(type) {
+	case bool:
+		if v {
+			return "Yes"
+		}
+		return "No"
 	case []string:
 		return strings.Join(v, ", ")
 	case []row:
@@ -110,6 +123,10 @@ type table struct {
 	Links []string
 }
 type view struct {
+	Summary                                                  row
+	Cashier                                                  bool
+	ReportURL                                                string
+	SearchLabel                                              string
 	Presets                                                  []link
 	StockLinks                                               map[string]string
 	Original, Metric                                         string
@@ -123,7 +140,7 @@ type view struct {
 	Max                                                      int64
 }
 
-var tmpl = template.Must(template.New("owner").Funcs(template.FuncMap{"label": label, "show": show, "money": money}).Parse(markup))
+var tmpl = template.Must(template.New("owner").Funcs(template.FuncMap{"label": label, "show": show, "money": displayMoney}).Parse(markup))
 var columns = map[string]string{
 	"sales":               "receiptNo businessDate completedAt lineCount totalPaisa refundedPaisa returnCount cashierName",
 	"inventory/products":  "productName genericName status sellableBase baseUnitPlural lowStockThresholdBase nearestSellableExpiry onHandBase expiredBase quarantineBase sellableValuePaisa",
@@ -141,12 +158,15 @@ func render(w http.ResponseWriter, r *http.Request, path string, p params, data 
 	if date, err := time.Parse(time.DateOnly, fmt.Sprint(data["today"])); err == nil {
 		today = date
 	}
-	v := view{StockLinks: stockLinks, Title: label(strings.TrimPrefix(r.URL.Path, "/")), Path: r.URL.Path, Tab: q.Get("tab"), Data: data, Q: p.q, Choices: map[string][]string{}, Selected: map[string]string{"filter": p.filter, "kind": p.kind, "g": p.g, "by": p.by}, Max: 0, Product: p.product}
+	v := view{SearchLabel: searchLabels[path], Cashier: data["cashierAllowed"] == true, StockLinks: stockLinks, Title: label(strings.TrimPrefix(r.URL.Path, "/")), Path: r.URL.Path, Tab: q.Get("tab"), Data: data, Q: p.q, Choices: map[string][]string{}, Selected: map[string]string{"filter": p.filter, "kind": p.kind, "g": p.g, "by": p.by}, Max: 0, Product: p.product}
 	if v.Title == "" {
 		v.Title = "Overview"
 	}
 	add := func(title, cols string, items any, key string) {
 		xs, _ := items.([]row)
+		if !v.Cashier {
+			cols = strings.ReplaceAll(strings.ReplaceAll(cols, " cashierName", ""), " userName", "")
+		}
 		t := table{Title: title, Columns: strings.Fields(cols), Rows: make([][]string, len(xs)), Links: make([]string, len(xs))}
 
 		for i, x := range xs {
@@ -164,18 +184,17 @@ func render(w http.ResponseWriter, r *http.Request, path string, p params, data 
 				if key == "product" {
 					id = x["productId"]
 					dest = "/inventory"
-					if path != "inventory/products" {
+					if !strings.HasPrefix(path, "inventory/") {
 						args = url.Values{}
 					}
-					args.Del("tab")
 				}
 				if key == "ret" {
 					id = x.defaults("returnId", id)
 					dest = "/returns"
-					if path != "returns" {
+					if path != "returns" && path != "quarantine" {
 						args = url.Values{}
 					}
-					args.Del("tab")
+
 				}
 
 				if key == "q" {
@@ -241,6 +260,12 @@ func render(w http.ResponseWriter, r *http.Request, path string, p params, data 
 			v.Choices["by"] = strings.Fields("revenue quantity")
 		}
 		if path == "overview" || path == "reports/series" {
+			v.ReportURL = "/reports?from=" + p.from + "&to=" + p.to
+			a, _ := time.Parse(time.DateOnly, p.from)
+			b, _ := time.Parse(time.DateOnly, p.to)
+			if b.Sub(a) > 400*24*time.Hour {
+				v.ReportURL += "&g=week"
+			}
 			points := data.defaults("daily", data["points"]).([]row)
 			v.chart(points, path == "reports/series")
 			add("Sales trend", "bucket salesCount grossPaisa refundedPaisa netPaisa", points, "")
@@ -262,7 +287,7 @@ func render(w http.ResponseWriter, r *http.Request, path string, p params, data 
 			if path == "quarantine" {
 				key = "ret"
 			}
-			add(label(strings.Split(path, "/")[len(strings.Split(path, "/"))-1]), columns[path], data["items"], key)
+			add(label(path[strings.LastIndex(path, "/")+1:]), columns[path], data["items"], key)
 			page := func(n int) string { q.Set("page", strconv.Itoa(n)); return r.URL.Path + "?" + q.Encode() }
 			if p.page > 1 {
 				v.Prev = page(p.page - 1)
@@ -283,4 +308,17 @@ func render(w http.ResponseWriter, r *http.Request, path string, p params, data 
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(b.Bytes())
+}
+
+func displayMoney(n any) string {
+	s := money(n)
+	if n == nil {
+		return s
+	}
+	prefix, amount, _ := strings.Cut(s, " ")
+	whole, part, _ := strings.Cut(amount, ".")
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	return prefix + " " + whole + "." + part
 }

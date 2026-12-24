@@ -1,0 +1,17 @@
+app,file,rawBytes,gzip6Bytes
+legacy,index-5KwyOu-V.js,308589,95257
+legacy,index-DwfGln2I.css,30633,6846
+legacy,inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2,25960,25988
+legacy,inter-cyrillic-wght-normal-DqGufNeO.woff2,18748,18776
+legacy,inter-greek-ext-wght-normal-DlzME5K_.woff2,11232,11236
+legacy,inter-greek-wght-normal-CkhJZR-_.woff2,18996,19024
+legacy,inter-latin-ext-wght-normal-DO1Apj_S.woff2,85068,85116
+legacy,inter-latin-wght-normal-Dx4kXJAl.woff2,48256,48254
+legacy,inter-vietnamese-wght-normal-CBcvBZtf.woff2,10252,10275
+legacy,outfit-latin-ext-wght-normal-5oMg_0D4.woff2,14324,14347
+legacy,outfit-latin-wght-normal-CdKZfrg9.woff2,32272,32130
+legacy,TOTAL,604330,367249
+go,owner.css,5120,1753
+go,owner.js,1884,866
+go,../assets/htmx.min.js,51250,16604
+go,TOTAL,58254,19223
