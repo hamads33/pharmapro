@@ -105,6 +105,7 @@ describe('upgrade in place: v16 -> current keeps all pharmacy data', () => {
       'branch_update_installs',
       'branch_update_lock',
       'reference_links',
+      'supplier_demands',
       'update_history',
     ]);
     expect(

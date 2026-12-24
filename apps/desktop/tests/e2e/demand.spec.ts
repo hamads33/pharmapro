@@ -2,11 +2,12 @@ import { expect, test } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchDesktop } from './launch';
-import { setupAdmin, seedCatalog } from './seed';
+import { setupAdmin, seedCatalog, signIn } from './seed';
 test('prepare supplier demand and save a PDF', async () => {
   const info = test.info();
   const dir = info.outputPath('.');
-  const { page, app } = await launchDesktop({
+  test.setTimeout(120000);
+  const { page, app, userDataDir } = await launchDesktop({
     width: 1024,
     height: 640,
     env: { PHARMAPRO_E2E_PDF_DIR: dir },
@@ -63,7 +64,38 @@ test('prepare supplier demand and save a PDF', async () => {
     await expect(page.getByText('Demand PDF saved')).toBeVisible();
     const pdf = readdirSync(dir).find((name) => name.endsWith('.pdf'))!;
     expect(readFileSync(join(dir, pdf)).subarray(0, 4).toString()).toBe('%PDF');
+    await page.getByRole('button', { name: 'Save demand', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Demand history' })).toBeVisible();
   } finally {
     await app.close();
+  }
+  const next = await launchDesktop({
+    userDataDir,
+    width: 1024,
+    height: 640,
+    env: { PHARMAPRO_E2E_PDF_DIR: dir },
+  });
+  try {
+    const p = next.page;
+    await signIn(p, 'owner', 'owner-pass-1');
+    await p
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('button', { name: 'Purchases', exact: true })
+      .click();
+    await p.getByRole('button', { name: 'Demand history' }).click();
+    await p.getByLabel('Filter by supplier').selectOption({ label: 'Example Medical Supplies' });
+    await p.getByLabel('Search demands').fill('gauze');
+    await p.getByRole('button', { name: /Example Medical Supplies/ }).click();
+    await p.getByRole('button', { name: 'Edit demand' }).click();
+    await p.getByLabel('Quantity', { exact: true }).first().fill('9');
+    await p.getByRole('button', { name: 'Save changes' }).click();
+    await expect(p.getByText(/Version 2/)).toBeVisible();
+    await expect(p.getByRole('cell', { name: '9', exact: true })).toBeVisible();
+    await expect(p.getByRole('button', { name: 'Reprint' })).toBeEnabled();
+    await p.screenshot({ path: info.outputPath('history.png') });
+    await p.getByRole('button', { name: 'Export PDF' }).click();
+    await expect.poll(() => readdirSync(dir).filter((n) => n.endsWith('.pdf')).length).toBe(2);
+  } finally {
+    await next.app.close();
   }
 });

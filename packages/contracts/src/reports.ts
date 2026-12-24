@@ -131,35 +131,71 @@ export const SaveBrandingInput = z
   .strict();
 
 /** Branded A4 PDF documents. */
+const DemandBody = z
+  .object({
+    supplierId: z.uuid(),
+    notes: z.string().trim().max(400),
+    format: z.enum(['pdf', '58', '80']),
+    lines: z
+      .array(
+        z.union([
+          z
+            .object({
+              name: z.string().trim().min(1).max(480),
+              unit: z.string().trim().max(96),
+              quantity: z.number().int().min(1).max(999999),
+            })
+            .strict(),
+          z
+            .object({
+              productId: z.uuid(),
+              unitId: z.uuid(),
+              quantity: z.number().int().min(1).max(999999),
+            })
+            .strict(),
+        ]),
+      )
+      .min(1)
+      .max(200),
+  })
+  .strict();
+export const SaveDemandInput = DemandBody.extend({
+  id: z.uuid(),
+  revision: z.number().int().nonnegative(),
+});
+export const DemandSummary = z.object({
+  id: z.uuid(),
+  supplierId: z.uuid(),
+  supplierName: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  revision: z.number().int(),
+  lineCount: z.number().int(),
+  firstItem: z.string(),
+});
+export const SavedDemand = DemandSummary.extend({
+  notes: z.string(),
+  lines: z
+    .array(
+      z.object({
+        item: z.string().min(1).max(480),
+        unit: z.string().max(96),
+        quantity: z.number().int().positive().max(999999),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+export type SavedDemand = z.infer<typeof SavedDemand>;
 export const ExportDocumentInput = z
   .object({
     kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder', 'demand']),
-    demand: z
+    demand: DemandBody.optional(),
+    savedDemand: z
       .object({
-        supplierId: z.uuid(),
-        notes: z.string().trim().max(400),
+        id: z.uuid(),
+        revision: z.number().int().positive(),
         format: z.enum(['pdf', '58', '80']),
-        lines: z
-          .array(
-            z.union([
-              z
-                .object({
-                  name: z.string().trim().min(1).max(160),
-                  unit: z.string().trim().max(48),
-                  quantity: z.number().int().min(1).max(999999),
-                })
-                .strict(),
-              z
-                .object({
-                  productId: z.uuid(),
-                  unitId: z.uuid(),
-                  quantity: z.number().int().min(1).max(999999),
-                })
-                .strict(),
-            ]),
-          )
-          .min(1)
-          .max(200),
       })
       .strict()
       .optional(),

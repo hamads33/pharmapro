@@ -227,6 +227,16 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
     notes: '',
     isActive: true,
   },
+  listDemands: {},
+  getDemand: { id: '00000000-0000-4000-8000-000000000002' },
+  saveDemand: {
+    id: '00000000-0000-4000-8000-000000000003',
+    supplierId: '00000000-0000-4000-8000-000000000002',
+    revision: 0,
+    format: 'pdf',
+    notes: '',
+    lines: [{ name: 'Test', unit: 'pack', quantity: 2 }],
+  },
   listPurchases: {},
   getPurchase: { id },
   postPurchase: {

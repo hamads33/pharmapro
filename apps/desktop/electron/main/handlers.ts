@@ -1,3 +1,4 @@
+import { getDemand, listDemands, resolveDemand, saveDemand } from './services/demands';
 import type {
   AppInfo,
   Branding,
@@ -322,6 +323,10 @@ export function createBackend(deps: HandlerDeps): Backend {
     listSuppliers: (input) => need(suppliers).list(input),
     saveSupplier: (input, ctx) => need(suppliers).save(act(ctx), input),
 
+    listDemands: (input) => listDemands(need(db), input),
+    getDemand: (input) => getDemand(need(db), input.id),
+    saveDemand: (input, ctx) =>
+      saveDemand(need(db), act(ctx), input, need(suppliers), need(catalog)),
     listPurchases: (input) => need(purchasing).list(input),
     getPurchase: (input) => need(purchasing).get(input.id),
     postPurchase: (input, ctx) => {
@@ -434,26 +439,13 @@ export function createBackend(deps: HandlerDeps): Backend {
       if (input.kind === 'demand') {
         if (actor.role !== 'admin')
           throw new AppError('FORBIDDEN', 'Only administrators can prepare demands.');
-        const request = input.demand;
+        const request = input.savedDemand ?? input.demand;
         if (!request) throw new AppError('VALIDATION', 'Add a supplier and items.');
-        const supplier = need(suppliers).get(request.supplierId);
-        if (!supplier.isActive) throw new AppError('VALIDATION', 'Choose an active supplier.');
-        const seen = new Set<string>();
-        const lines = request.lines.map((line) => {
-          if ('name' in line)
-            return { item: line.name, unit: line.unit || 'Piece', quantity: line.quantity };
-          const p = need(catalog).getProduct(line.productId);
-          const u = p.units.find((unit) => unit.id === line.unitId);
-          if (!p.isActive || !u || seen.has(line.unitId))
-            throw new AppError('VALIDATION', 'Check for duplicate packs or unavailable products.');
-          seen.add(line.unitId);
-          return {
-            item: [p.brandName, p.strength, p.dosageForm, p.manufacturer].filter(Boolean).join(' '),
-            unit: u.label + (u.baseUnitsPerUnit > 1 ? ' × ' + u.baseUnitsPerUnit : ''),
-            quantity: line.quantity,
-          };
-        });
-        html = demandHtml(head, supplier.name, lines, request.notes, request.format);
+        const { supplierName, lines, notes } =
+          'id' in request
+            ? getDemand(d, request.id, request.revision)
+            : resolveDemand(request, need(suppliers), need(catalog));
+        html = demandHtml(head, supplierName, lines, notes, request.format);
         name = 'Supplier demand ' + today() + ' ' + ctx.now.getTime() + '.pdf';
         if (request.format !== 'pdf') {
           const printed = await need(deps.printDemand ?? null)(html);
@@ -461,7 +453,7 @@ export function createBackend(deps: HandlerDeps): Backend {
             writeAudit(d, {
               userId: actor.id,
               action: 'document.exported',
-              summary: 'Sent supplier demand to printer for ' + supplier.name,
+              summary: 'Sent supplier demand to printer for ' + supplierName,
               at: ctx.now,
             });
           return { path: null, printed };

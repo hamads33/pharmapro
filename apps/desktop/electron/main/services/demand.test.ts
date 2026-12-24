@@ -21,7 +21,7 @@ it('validates packs and quantities, escapes notes and leaves inventory unchanged
     [line, line],
     [{ ...manual, name: '  ' }],
     [{ ...manual, quantity: -1 }],
-    [{ ...manual, unit: 'a'.repeat(49) }],
+    [{ ...manual, unit: 'a'.repeat(97) }],
     [{ ...line, quantity: 0 }],
     [{ ...line, quantity: 1.5 }],
     [{ ...line, unitId: supplier.id }],
@@ -32,6 +32,22 @@ it('validates packs and quantities, escapes notes and leaves inventory unchanged
   }
   expect(savePdf).not.toHaveBeenCalled();
   await t.ok('exportDocument', { kind: 'demand', demand });
+  const id = crypto.randomUUID();
+  const saved = await t.ok('saveDemand', { ...demand, id, revision: 0 });
+  expect(saved.revision).toBe(1);
+  expect((await t.ok('listDemands', { supplierId: supplier.id, query: 'gauze' })).total).toBe(1);
+  expect((await t.ok('listDemands', { supplierId: crypto.randomUUID() })).total).toBe(0);
+  const updated = await t.ok('saveDemand', {
+    ...demand,
+    id,
+    revision: 1,
+    notes: 'Please deliver tomorrow',
+  });
+  expect(updated.revision).toBe(2);
+  expect((await t.call('saveDemand', { ...demand, id, revision: 1 })).ok).toBe(false);
+  expect((await t.ok('getDemand', { id })).notes).toBe('Please deliver tomorrow');
+  await t.ok('exportDocument', { kind: 'demand', savedDemand: { id, revision: 2, format: '58' } });
+  expect(printDemand.mock.calls[0]![0]).toContain('Please deliver tomorrow');
   const html = savePdf.mock.calls[0]![0];
   expect(html).toContain('Paramol');
   expect(html).toContain('Gauze &#60;sterile&#62;');

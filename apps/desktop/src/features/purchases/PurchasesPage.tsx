@@ -1,3 +1,5 @@
+import { DemandHistory } from './DemandHistory';
+import type { SavedDemand } from '@pharmapro/contracts';
 import { DemandForm } from './DemandForm';
 import { ClipboardList, PackagePlus, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -19,12 +21,20 @@ import { PurchaseForm } from './PurchaseForm';
 export function PurchasesPage() {
   const { isAdmin } = useAuth();
   const toast = useToast();
-  const [mode, setMode] = useState<'list' | 'new' | 'demand'>('list');
+  const [current, select] = useState<SavedDemand | null>(null);
+  const [mode, setMode] = useState<'list' | 'new' | 'history' | 'demand'>('list');
   const [query, setQuery] = useState('');
   const list = useIpcQuery('listPurchases', { query, limit: 200 }, { debounceMs: query ? 150 : 0 });
   const [detail, setDetail] = useState<PurchaseDetail | null>(null);
 
-  if (mode === 'demand' && isAdmin) return <DemandForm onBack={() => setMode('list')} />;
+  const showHistory = (d: SavedDemand | null) => {
+    select(d);
+    setMode('history');
+  };
+  if (mode === 'history' && isAdmin)
+    return <DemandHistory initial={current} onBack={() => setMode('list')} />;
+  if (mode === 'demand' && isAdmin)
+    return <DemandForm onSaved={showHistory} onBack={() => setMode('list')} />;
   if (mode === 'new' && isAdmin) {
     return (
       <PurchaseForm
@@ -42,9 +52,12 @@ export function PurchasesPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Purchases"
-        description="Stock received from suppliers. Posting an invoice adds stock by batch and expiry; posted invoices cannot be edited."
+        description="Only posted purchases add stock. Posted invoices cannot be edited."
         actions={
           <AdminOnly>
+            <Button variant="ghost" onClick={() => showHistory(null)}>
+              Demand history
+            </Button>
             <Button icon={<ClipboardList className="size-4" />} onClick={() => setMode('demand')}>
               New demand
             </Button>

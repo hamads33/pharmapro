@@ -144,6 +144,9 @@ import {
   Branding,
   DrapSearchInput,
   DrapSearchResult,
+  SaveDemandInput,
+  SavedDemand,
+  DemandSummary,
   ExportDocumentInput,
   ExportDocumentResult,
   ReportsOverview,
@@ -345,6 +348,18 @@ export const IPC_SCHEMAS = {
   listSuppliers: { input: SupplierListInput, output: SupplierList },
   saveSupplier: { input: SupplierInput, output: Supplier },
 
+  saveDemand: { input: SaveDemandInput, output: SavedDemand },
+  getDemand: { input: GetByIdInput, output: SavedDemand },
+  listDemands: {
+    input: z
+      .object({
+        supplierId: z.uuid().optional(),
+        query: z.string().trim().max(100).default(''),
+        offset: z.number().int().nonnegative().default(0),
+      })
+      .strict(),
+    output: z.object({ items: z.array(DemandSummary), total: z.number().int() }),
+  },
   listPurchases: { input: PurchaseListInput, output: PurchaseList },
   getPurchase: { input: GetByIdInput, output: PurchaseDetail },
   postPurchase: { input: PostPurchaseInput, output: PurchaseDetail },

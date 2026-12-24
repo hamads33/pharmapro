@@ -1,6 +1,6 @@
 import { ArrowLeft, PencilLine, ClipboardList, FileDown, Printer, Trash2 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import type { ProductDetail } from '@pharmapro/contracts';
+import type { SavedDemand, ProductDetail } from '@pharmapro/contracts';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { PageHeader } from '../../components/PageHeader';
@@ -26,7 +26,17 @@ const field =
 function pack(u: ProductDetail['units'][number]) {
   return u.label + (u.baseUnitsPerUnit > 1 ? ' × ' + u.baseUnitsPerUnit : '');
 }
-export function DemandForm({ onBack }: { onBack: () => void }) {
+export function DemandForm({
+  onBack,
+  saved,
+  onSaved,
+}: {
+  onBack: () => void;
+  saved?: SavedDemand;
+  onSaved: (d: SavedDemand) => void;
+}) {
+  const [id] = useState(() => saved?.id ?? crypto.randomUUID());
+  const [discard, confirmDiscard] = useState(false);
   const { user } = useAuth();
   const toast = useToast();
   const search = useRef<HTMLInputElement>(null);
@@ -43,10 +53,26 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
     resetPicker((k) => k + 1);
   }
   const suppliers = useIpcQuery('listSuppliers', { query: '', includeInactive: false });
-  const [draft, set] = useState(() => drafts.get(user.id) ?? blank);
+  const [initial] = useState<Draft>(() =>
+    saved
+      ? {
+          supplierId: saved.supplierId,
+          notes: saved.notes,
+          lines: saved.lines.map((l) => ({
+            unitId: crypto.randomUUID(),
+            product: null,
+            name: l.item,
+            unit: l.unit,
+            quantity: String(l.quantity),
+          })),
+        }
+      : (drafts.get(user.id) ?? blank),
+  );
+  const [draft, set] = useState(initial);
+  const dirty = JSON.stringify(initial) !== JSON.stringify(draft);
   useEffect(() => {
-    drafts.set(user.id, draft);
-  }, [draft, user.id]);
+    if (!saved) drafts.set(user.id, draft);
+  }, [draft, user.id, saved]);
   const { lines, notes, supplierId } = draft;
   const supplier = suppliers.data?.items.find((s) => s.id === supplierId);
   const [editor, setEditor] = useState(false);
@@ -68,27 +94,36 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
   ) {
     set((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   }
-  async function output(format: 'pdf' | '58' | '80') {
+  async function output(format: 'pdf' | '58' | '80' | 'save') {
     if (problem || busy) return;
     setBusy(true);
     try {
-      const r = await call('exportDocument', {
-        kind: 'demand',
-        demand: {
-          supplierId,
-          notes,
-          format,
-          lines: lines.map((l) =>
-            !l.product
-              ? { name: l.name.trim(), unit: l.unit.trim(), quantity: Number(l.quantity) }
-              : {
-                  productId: l.product.id,
-                  unitId: l.unitId,
-                  quantity: Number(l.quantity),
-                },
-          ),
-        },
-      });
+      const demand = {
+        supplierId,
+        notes,
+        format: format === 'save' ? ('pdf' as const) : format,
+        lines: lines.map((l) =>
+          !l.product
+            ? { name: l.name.trim(), unit: l.unit.trim(), quantity: Number(l.quantity) }
+            : {
+                productId: l.product.id,
+                unitId: l.unitId,
+                quantity: Number(l.quantity),
+              },
+        ),
+      };
+      if (format === 'save') {
+        const result = await call('saveDemand', { ...demand, id, revision: saved?.revision ?? 0 });
+        if (!result.ok) {
+          toast('error', result.error.message);
+          return;
+        }
+        if (!saved) drafts.delete(user.id);
+        toast('ok', saved ? 'Demand updated' : 'Demand saved');
+        onSaved(result.data);
+        return;
+      }
+      const r = await call('exportDocument', { kind: 'demand', demand });
       if (!r.ok) toast('error', r.error.message);
       else if (r.data.printed || r.data.path)
         toast('ok', r.data.printed ? 'Demand sent to printer' : 'Demand PDF saved');
@@ -99,12 +134,29 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        title="Supplier demand"
-        description="Request stock without posting a purchase. Your draft stays here until the app closes."
+        title={saved ? 'Edit demand' : 'Supplier demand'}
+        description={
+          saved
+            ? 'Changes update this demand only. Stock stays unchanged.'
+            : 'Save to demand history for later. Printing alone does not save a demand.'
+        }
         actions={
-          <Button icon={<ArrowLeft className="size-4" />} onClick={onBack}>
-            Purchases
-          </Button>
+          <>
+            <Button
+              disabled={busy}
+              icon={<ArrowLeft className="size-4" />}
+              onClick={() => (saved && dirty ? confirmDiscard(true) : onBack())}
+            >
+              {saved ? 'History' : 'Purchases'}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={busy || !!problem || (!!saved && !dirty)}
+              onClick={() => void output('save')}
+            >
+              {saved ? 'Save changes' : 'Save demand'}
+            </Button>
+          </>
         }
       />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(250px,30%)] gap-4 px-5 pb-4">
@@ -196,12 +248,12 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
                 {!l.product ? (
                   <>
                     <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-muted">
-                      Item name · manual
+                      {saved ? 'Item name' : 'Item name · manual'}
                       <input
                         autoFocus
                         onFocus={(e) => e.target.select()}
                         className={field + ' w-full font-semibold'}
-                        maxLength={160}
+                        maxLength={480}
                         value={l.name}
                         placeholder="e.g. Cotton rolls 100 g"
                         onChange={(e) => change(i, { name: e.target.value })}
@@ -211,7 +263,7 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
                       Pack or unit
                       <input
                         className={field + ' w-full'}
-                        maxLength={48}
+                        maxLength={96}
                         placeholder="Piece"
                         value={l.unit}
                         onChange={(e) => change(i, { unit: e.target.value })}
@@ -337,6 +389,21 @@ export function DemandForm({ onBack }: { onBack: () => void }) {
           </Button>
         </aside>
       </div>
+      <Dialog
+        open={discard}
+        onClose={() => confirmDiscard(false)}
+        title="Discard unsaved changes?"
+        footer={
+          <>
+            <Button onClick={() => confirmDiscard(false)}>Keep editing</Button>
+            <Button variant="danger" onClick={onBack}>
+              Discard changes
+            </Button>
+          </>
+        }
+      >
+        The saved demand will stay as it was.
+      </Dialog>
       {editor && (
         <SupplierEditor
           open
