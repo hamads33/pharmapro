@@ -65,39 +65,39 @@ bb235dbbc024,apps/api/src/db/migrate.ts,module,migrate.ts,,,,,UNVERIFIED
 7b2231c1c797,apps/api/src/owner/totp.ts,module,totp.ts,,,,,UNVERIFIED
 6c6274b86bde,apps/api/src/routes/attempt-limiter.ts,module,attempt-limiter.ts,,,,,UNVERIFIED
 384ae123004c,apps/api/src/routes/health.ts,module,health.ts,,,,,UNVERIFIED
-92f995b73971,apps/api/src/routes/health.ts,HTTP,GET /health/live,Probe,No business data,main.go,MUX,IMPLEMENTATION REVIEW REQUIRED
-f1c8ebd9f47d,apps/api/src/routes/health.ts,HTTP,GET /health,Probe,No business data,main.go,MUX,IMPLEMENTATION REVIEW REQUIRED
+92f995b73971,apps/api/src/routes/health.ts,HTTP,GET /health/live,Probe,No business data,main.go,MUX,TLS PROBE PASS 200 - see REHEARSAL.txt. Workflow review required
+f1c8ebd9f47d,apps/api/src/routes/health.ts,HTTP,GET /health,Probe,No business data,main.go,MUX,TLS PROBE PASS 200 - see REHEARSAL.txt. Workflow review required
 7ac924f26d36,apps/api/src/routes/owner.ts,module,owner.ts,,,,,UNVERIFIED
-c4a0596e413e,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
-f2d405ed1837,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
-362d75852f00,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/revoke,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
-f28613a8a0d3,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/login,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-4a9ae0618a33,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/logout,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-123912dc1b58,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/password-token,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-009a250f8c09,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/change-password,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-144198923205,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/verify,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-e54bf65de513,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/me,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-a87f116100af,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/setup,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-8fbc0e9726a2,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/enable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-097f648e80ea,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/disable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-94d009881a01,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/recovery-codes,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,IMPLEMENTATION REVIEW REQUIRED
-7b86d87eb96b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/overview,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-767670df49b0,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-1292dacd1545,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-50ef19932130,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/series,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-77505424e85b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/top-medicines,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-57682257aff8,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/cashiers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-f0971eaeb038,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-e4416a757945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-7138a1d522e7,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/batches,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-cf97f9275865,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/movements,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-d8abc70ef15a,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-841b00512dfc,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-a73b3fe6e229,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/suppliers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-41e84f5be945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-bb542526d6ef,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-e3fed1190fec,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/quarantine,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
-ded711d21955,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sync,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,IMPLEMENTATION REVIEW REQUIRED
+c4a0596e413e,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,TLS PROBE PASS 503 - see REHEARSAL.txt. Workflow review required
+f2d405ed1837,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/grants,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,TLS PROBE PASS 503 - see REHEARSAL.txt. Workflow review required
+362d75852f00,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/support/revoke,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,TLS PROBE PASS 503 - see REHEARSAL.txt. Workflow review required
+f28613a8a0d3,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/login,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+4a9ae0618a33,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/logout,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+123912dc1b58,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/password-token,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+009a250f8c09,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/change-password,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+144198923205,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/verify,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+e54bf65de513,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/auth/me,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+a87f116100af,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/setup,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+8fbc0e9726a2,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/enable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+097f648e80ea,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/disable,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+94d009881a01,apps/api/src/routes/owner.ts,HTTP,POST /owner/v1/auth/mfa/recovery-codes,Owner web and mobile,"Origin, CSRF, account status, session expiry, MFA",auth,AUTH,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+7b86d87eb96b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/overview,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+767670df49b0,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+1292dacd1545,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sales/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+50ef19932130,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/series,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+77505424e85b,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/top-medicines,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+57682257aff8,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/reports/cashiers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+f0971eaeb038,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+e4416a757945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/products/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+7138a1d522e7,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/batches,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+cf97f9275865,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/inventory/movements,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+d8abc70ef15a,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+841b00512dfc,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/purchases/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+a73b3fe6e229,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/suppliers,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+41e84f5be945,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+bb542526d6ef,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/returns/:id,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+e3fed1190fec,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/quarantine,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+ded711d21955,apps/api/src/routes/owner.ts,HTTP,GET /owner/v1/sync,Owner web and mobile,"Read only, MFA enrollment, integer paisa, cashier permission",owner,REPORTS,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
 04611d804c9b,apps/api/src/routes/owner.ts,path reference,/owner/v1,,,,,UNVERIFIED
 48f8c5bae5f9,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/change-password,,,,,UNVERIFIED
 8b5c37d1ca32,apps/api/src/routes/owner.ts,path reference,/owner/v1/auth/login,,,,,UNVERIFIED
@@ -129,15 +129,15 @@ f557b9278ba5,apps/api/src/routes/owner.ts,path reference,/owner/v1/sales,,,,,UNV
 24c21e549db0,apps/api/src/routes/owner.ts,path reference,/owner/v1/suppliers,,,,,UNVERIFIED
 9ca1e86b10d6,apps/api/src/routes/owner.ts,path reference,/owner/v1/sync,,,,,UNVERIFIED
 bb02c66b6b89,apps/api/src/routes/support.ts,module,support.ts,,,,,UNVERIFIED
-867fe17d2d90,apps/api/src/routes/support.ts,HTTP,POST /owner/v1/support/read,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,IMPLEMENTATION REVIEW REQUIRED
+867fe17d2d90,apps/api/src/routes/support.ts,HTTP,POST /owner/v1/support/read,Owner and vendor,"Nonproduction only, MFA, signed request and owner consent",support,SUP,TLS PROBE PASS 503 - see REHEARSAL.txt. Workflow review required
 e55be4da13a1,apps/api/src/routes/support.ts,path reference,/owner/v1/support/read,,,,,UNVERIFIED
 ad6fe639be93,apps/api/src/routes/sync.ts,module,sync.ts,,,,,UNVERIFIED
-edff511a976d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/enroll,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
-1638b503278f,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/batches,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
-bfdd9661861f,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/device,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
-c15a2217fa1b,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/rotate,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
-a3390ee4502d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/reconcile,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
-ee75f1c056d8,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/status,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,IMPLEMENTATION REVIEW REQUIRED
+edff511a976d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/enroll,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 400 - see REHEARSAL.txt. Workflow review required
+1638b503278f,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/batches,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+bfdd9661861f,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/device,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+c15a2217fa1b,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/rotate,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+a3390ee4502d,apps/api/src/routes/sync.ts,HTTP,POST /sync/v1/reconcile,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+ee75f1c056d8,apps/api/src/routes/sync.ts,HTTP,GET /sync/v1/status,Desktop POS,"Device identity, immutable events, ordered retries, integer paisa",syncapi,SYNC,TLS PROBE PASS 200 - see REHEARSAL.txt. Workflow review required
 8aefc2ebf506,apps/api/src/routes/sync.ts,path reference,/sync/v1,,,,,UNVERIFIED
 119545673e9d,apps/api/src/routes/sync.ts,path reference,/sync/v1/batches,,,,,UNVERIFIED
 698dadbcb459,apps/api/src/routes/sync.ts,path reference,/sync/v1/device,,,,,UNVERIFIED
@@ -210,7 +210,7 @@ d0a24c69a453,apps/license-admin/src/pages/Customer.tsx,screen/component,Customer
 6170c2c885e1,apps/license-admin/src/ui.tsx,screen/component,ui.tsx,Vendor,Permission specific,license,LIC,PARTIAL
 ddf730550c05,apps/license-admin/vite.config.ts,module,vite.config.ts,,,,,UNVERIFIED
 d1c9a889efc6,apps/license-server/src/app.ts,module,app.ts,,,,,UNVERIFIED
-f3b538f59478,apps/license-server/src/app.ts,HTTP,GET /health,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+f3b538f59478,apps/license-server/src/app.ts,HTTP,GET /health,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,TLS PROBE PASS 200 - see REHEARSAL.txt. Workflow review required
 a374164dff89,apps/license-server/src/auth/permissions.ts,module,permissions.ts,,,,,UNVERIFIED
 e6def30ff9d4,apps/license-server/src/auth/totp.ts,module,totp.ts,,,,,UNVERIFIED
 1bc28cd9ead1,apps/license-server/src/auth/vendor-auth.ts,module,vendor-auth.ts,,,,,UNVERIFIED
@@ -228,68 +228,68 @@ ef794116122e,apps/license-server/src/platform/owner-support.ts,module,owner-supp
 27c8ac8c4549,apps/license-server/src/platform/service.ts,module,service.ts,,,,,UNVERIFIED
 4069504abbd5,apps/license-server/src/routes/attempt-limiter.ts,module,attempt-limiter.ts,,,,,UNVERIFIED
 e6214bb4b6f2,apps/license-server/src/routes/public.ts,module,public.ts,,,,,UNVERIFIED
-abfbc44b1cee,apps/license-server/src/routes/public.ts,HTTP,GET /updates/v1/manifest/:channel,Desktop updater,Signed release and rollout channel,license/main.go,LIC,IMPLEMENTATION REVIEW REQUIRED
-d9aa580c95ab,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/activate,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-50ee432d60cb,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/refresh,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-99af8c84f4d3,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/transfer-request,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+abfbc44b1cee,apps/license-server/src/routes/public.ts,HTTP,GET /updates/v1/manifest/:channel,Desktop updater,Signed release and rollout channel,license/main.go,LIC,TLS PROBE PASS 404 - see REHEARSAL.txt. Workflow review required
+d9aa580c95ab,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/activate,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,TLS PROBE PASS 400 - see REHEARSAL.txt. Workflow review required
+50ee432d60cb,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/refresh,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,TLS PROBE PASS 400 - see REHEARSAL.txt. Workflow review required
+99af8c84f4d3,apps/license-server/src/routes/public.ts,HTTP,POST /license/v1/transfer-request,Desktop / probes,"Device proof, entitlement scope and signing key",license,LIC,TLS PROBE PASS 400 - see REHEARSAL.txt. Workflow review required
 0f5d6127b9f7,apps/license-server/src/routes/public.ts,path reference,/license/v1,,,,,UNVERIFIED
 1f06c9a46117,apps/license-server/src/routes/public.ts,path reference,/license/v1/activate,,,,,UNVERIFIED
 e87515fd6773,apps/license-server/src/routes/public.ts,path reference,/license/v1/refresh,,,,,UNVERIFIED
 a091a90b0f93,apps/license-server/src/routes/public.ts,path reference,/license/v1/transfer-request,,,,,UNVERIFIED
 209dd860d7f9,apps/license-server/src/routes/vendor.ts,module,vendor.ts,,,,,UNVERIFIED
-ac4c1103bff5,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-77caf8d6494d,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-f68b7b0565df,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/overview,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-5d3f5b241997,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/security,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-0a604de8b1f0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/login,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-4646da552bf9,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-01e150cf275b,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-64cc71ffa993,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup/confirm,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-7e42a78c06bb,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/password-token,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-ae6ea04366df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/logout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-1bf3168fae44,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/auth/me,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-baca3e7606df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/staff/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-01be64a05ea6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/stop,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-f684d487c8af,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/request,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-bbd1ca34e22e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/accounts,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-9d5ca5f69c39,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-3cb9e313e2b3,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/support/owner/view,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-62f86d512913,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-1b9cdd4636f4,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-687c847904a4,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-24c833dc2bd6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-02ee9d3d4482,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/notes,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-831ad8d82814,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-b069faef2f58,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/licenses/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-05f2afcf4786,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/renew,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-f5d25dcae270,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/convert,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-e0e9fd2d1254,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-761d2324d5ae,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/terms,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-c4fc248ea110,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/release,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-032638b0cc94,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/restriction,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-ad20bf62db82,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/entitlement,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-4d5552afb017,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/offline-activations,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-dd421542762c,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/transfers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-fefbfe69af0c,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/transfers/:id/decision,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-a41f5dcfea3a,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/audit,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-38915dfee520,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/admins,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-8c5428a3d595,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/signing-keys,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-735afbbc1df2,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-3fbbf754423e,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/deployments,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-a49a101d9aa8,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-70705d90bfb0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-f592b088202e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/role,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-30c076a1c6ba,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-5dff830f75b6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-dcfa0fa480ef,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/account,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-fdb2a1f72530,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/deployments/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-72a5433285bd,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-818cdd6efeaf,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/publish,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-b90c0c7484d1,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/rollout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-ab52e099e96f,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/pause,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-ac9edf0a9875,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/resume,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-22b436454c08,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
-4ff727bf7e3a,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/withdraw,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,IMPLEMENTATION REVIEW REQUIRED
+ac4c1103bff5,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 200 - see REHEARSAL.txt. Workflow review required
+77caf8d6494d,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/company,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+f68b7b0565df,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/overview,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+5d3f5b241997,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/security,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+0a604de8b1f0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/login,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+4646da552bf9,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+01e150cf275b,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+64cc71ffa993,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/mfa/setup/confirm,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+7e42a78c06bb,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/password-token,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+ae6ea04366df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/auth/logout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 403 - see REHEARSAL.txt. Workflow review required
+1bf3168fae44,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/auth/me,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+baca3e7606df,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/staff/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+01be64a05ea6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/stop,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+f684d487c8af,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/request,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+bbd1ca34e22e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/accounts,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+9d5ca5f69c39,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/support/owner/start,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+3cb9e313e2b3,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/support/owner/view,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+62f86d512913,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+1b9cdd4636f4,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+687c847904a4,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+24c833dc2bd6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+02ee9d3d4482,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/notes,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+831ad8d82814,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+b069faef2f58,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/licenses/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+05f2afcf4786,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/renew,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+f5d25dcae270,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/convert,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+e0e9fd2d1254,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+761d2324d5ae,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/licenses/:id/terms,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+c4fc248ea110,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/release,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+032638b0cc94,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/restriction,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+ad20bf62db82,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/installations/:id/entitlement,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+4d5552afb017,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/offline-activations,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+dd421542762c,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/transfers,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+fefbfe69af0c,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/transfers/:id/decision,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+a41f5dcfea3a,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/audit,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+38915dfee520,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/admins,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+8c5428a3d595,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/signing-keys,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+735afbbc1df2,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+3fbbf754423e,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/deployments,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+a49a101d9aa8,apps/license-server/src/routes/vendor.ts,HTTP,GET /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+70705d90bfb0,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+f592b088202e,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/role,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+30c076a1c6ba,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/staff/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+5dff830f75b6,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/status,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+dcfa0fa480ef,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/customers/:id/account,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+fdb2a1f72530,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/deployments/:id,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+72a5433285bd,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+818cdd6efeaf,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/publish,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+b90c0c7484d1,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/rollout,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+ab52e099e96f,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/pause,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+ac9edf0a9875,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/resume,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+22b436454c08,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/verify,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
+4ff727bf7e3a,apps/license-server/src/routes/vendor.ts,HTTP,POST /vendor/v1/releases/:id/withdraw,Vendor portal,"RBAC, MFA, audit and CSRF for writes",license,LIC,TLS PROBE PASS 401 - see REHEARSAL.txt. Workflow review required
 bcce03ff13f5,apps/license-server/src/server.ts,module,server.ts,,,,,UNVERIFIED
 1d4089aa1f61,apps/license-server/src/test-db.ts,module,test-db.ts,,,,,UNVERIFIED
 948445b52c3b,apps/license-server/src/test-db.ts,config,TEST_DATABASE_URL,,,,,UNVERIFIED

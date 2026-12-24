@@ -1,0 +1,117 @@
+isolation checks passed
+isolation checks passed
+isolation checks passed
+isolation checks passed
+previous TLS health x4 and mismatched host denial passed
+previous clean shutdown
+candidate TLS health x4 and mismatched host denial passed
+ROUTE 92f995b73971 one GET /health/live 200
+ROUTE f1c8ebd9f47d one GET /health 200
+ROUTE c4a0596e413e one GET /owner/v1/auth/support/grants 503
+ROUTE f2d405ed1837 one POST /owner/v1/auth/support/grants 503
+ROUTE 362d75852f00 one POST /owner/v1/auth/support/revoke 503
+ROUTE f28613a8a0d3 one POST /owner/v1/auth/login 403
+ROUTE 4a9ae0618a33 one POST /owner/v1/auth/logout 403
+ROUTE 123912dc1b58 one POST /owner/v1/auth/password-token 403
+ROUTE 009a250f8c09 one POST /owner/v1/auth/change-password 403
+ROUTE 144198923205 one POST /owner/v1/auth/mfa/verify 403
+ROUTE e54bf65de513 one GET /owner/v1/auth/me 401
+ROUTE a87f116100af one POST /owner/v1/auth/mfa/setup 403
+ROUTE 8fbc0e9726a2 one POST /owner/v1/auth/mfa/enable 403
+ROUTE 097f648e80ea one POST /owner/v1/auth/mfa/disable 403
+ROUTE 94d009881a01 one POST /owner/v1/auth/mfa/recovery-codes 403
+ROUTE 7b86d87eb96b one GET /owner/v1/overview 401
+ROUTE 767670df49b0 one GET /owner/v1/sales 401
+ROUTE 1292dacd1545 one GET /owner/v1/sales/00000000-0000-4000-8000-000000000001 401
+ROUTE 50ef19932130 one GET /owner/v1/reports/series 401
+ROUTE 77505424e85b one GET /owner/v1/reports/top-medicines 401
+ROUTE 57682257aff8 one GET /owner/v1/reports/cashiers 401
+ROUTE f0971eaeb038 one GET /owner/v1/inventory/products 401
+ROUTE e4416a757945 one GET /owner/v1/inventory/products/00000000-0000-4000-8000-000000000001 401
+ROUTE 7138a1d522e7 one GET /owner/v1/inventory/batches 401
+ROUTE cf97f9275865 one GET /owner/v1/inventory/movements 401
+ROUTE d8abc70ef15a one GET /owner/v1/purchases 401
+ROUTE 841b00512dfc one GET /owner/v1/purchases/00000000-0000-4000-8000-000000000001 401
+ROUTE a73b3fe6e229 one GET /owner/v1/suppliers 401
+ROUTE 41e84f5be945 one GET /owner/v1/returns 401
+ROUTE bb542526d6ef one GET /owner/v1/returns/00000000-0000-4000-8000-000000000001 401
+ROUTE e3fed1190fec one GET /owner/v1/quarantine 401
+ROUTE ded711d21955 one GET /owner/v1/sync 401
+ROUTE 867fe17d2d90 one POST /owner/v1/support/read 503
+ROUTE edff511a976d one POST /sync/v1/enroll 400
+ROUTE 1638b503278f one POST /sync/v1/batches 401
+ROUTE bfdd9661861f one GET /sync/v1/device 401
+ROUTE c15a2217fa1b one POST /sync/v1/rotate 401
+ROUTE a3390ee4502d one POST /sync/v1/reconcile 401
+ROUTE ee75f1c056d8 one GET /sync/v1/status 200
+ROUTE f3b538f59478 vendor GET /health 200
+ROUTE abfbc44b1cee vendor GET /updates/v1/manifest/stable 404
+ROUTE d9aa580c95ab vendor POST /license/v1/activate 400
+ROUTE 50ee432d60cb vendor POST /license/v1/refresh 400
+ROUTE 99af8c84f4d3 vendor POST /license/v1/transfer-request 400
+ROUTE ac4c1103bff5 vendor GET /vendor/v1/company 200
+ROUTE 77caf8d6494d vendor POST /vendor/v1/company 401
+ROUTE f68b7b0565df vendor GET /vendor/v1/overview 401
+ROUTE 5d3f5b241997 vendor POST /vendor/v1/staff/00000000-0000-4000-8000-000000000001/security 401
+ROUTE 0a604de8b1f0 vendor POST /vendor/v1/auth/login 403
+ROUTE 4646da552bf9 vendor POST /vendor/v1/auth/mfa/verify 403
+ROUTE 01e150cf275b vendor POST /vendor/v1/auth/mfa/setup 403
+ROUTE 64cc71ffa993 vendor POST /vendor/v1/auth/mfa/setup/confirm 403
+ROUTE 7e42a78c06bb vendor POST /vendor/v1/auth/password-token 403
+ROUTE ae6ea04366df vendor POST /vendor/v1/auth/logout 403
+ROUTE 1bf3168fae44 vendor GET /vendor/v1/auth/me 401
+ROUTE baca3e7606df vendor POST /vendor/v1/support/staff/start 401
+ROUTE 01be64a05ea6 vendor POST /vendor/v1/support/stop 401
+ROUTE f684d487c8af vendor POST /vendor/v1/support/owner/request 401
+ROUTE bbd1ca34e22e vendor POST /vendor/v1/support/owner/accounts 401
+ROUTE 9d5ca5f69c39 vendor POST /vendor/v1/support/owner/start 401
+ROUTE 3cb9e313e2b3 vendor GET /vendor/v1/support/owner/view 401
+ROUTE 62f86d512913 vendor GET /vendor/v1/customers 401
+ROUTE 1b9cdd4636f4 vendor POST /vendor/v1/customers 401
+ROUTE 687c847904a4 vendor GET /vendor/v1/customers/00000000-0000-4000-8000-000000000001 401
+ROUTE 24c833dc2bd6 vendor POST /vendor/v1/customers/00000000-0000-4000-8000-000000000001 401
+ROUTE 02ee9d3d4482 vendor POST /vendor/v1/customers/00000000-0000-4000-8000-000000000001/notes 401
+ROUTE 831ad8d82814 vendor POST /vendor/v1/licenses 401
+ROUTE b069faef2f58 vendor GET /vendor/v1/licenses/00000000-0000-4000-8000-000000000001 401
+ROUTE 05f2afcf4786 vendor POST /vendor/v1/licenses/00000000-0000-4000-8000-000000000001/renew 401
+ROUTE f5d25dcae270 vendor POST /vendor/v1/licenses/00000000-0000-4000-8000-000000000001/convert 401
+ROUTE e0e9fd2d1254 vendor POST /vendor/v1/licenses/00000000-0000-4000-8000-000000000001/status 401
+ROUTE 761d2324d5ae vendor POST /vendor/v1/licenses/00000000-0000-4000-8000-000000000001/terms 401
+ROUTE c4fc248ea110 vendor POST /vendor/v1/installations/00000000-0000-4000-8000-000000000001/release 401
+ROUTE 032638b0cc94 vendor POST /vendor/v1/installations/00000000-0000-4000-8000-000000000001/restriction 401
+ROUTE ad20bf62db82 vendor POST /vendor/v1/installations/00000000-0000-4000-8000-000000000001/entitlement 401
+ROUTE 4d5552afb017 vendor POST /vendor/v1/offline-activations 401
+ROUTE dd421542762c vendor GET /vendor/v1/transfers 401
+ROUTE fefbfe69af0c vendor POST /vendor/v1/transfers/00000000-0000-4000-8000-000000000001/decision 401
+ROUTE a41f5dcfea3a vendor GET /vendor/v1/audit 401
+ROUTE 38915dfee520 vendor GET /vendor/v1/admins 401
+ROUTE 8c5428a3d595 vendor GET /vendor/v1/signing-keys 401
+ROUTE 735afbbc1df2 vendor GET /vendor/v1/staff 401
+ROUTE 3fbbf754423e vendor GET /vendor/v1/deployments 401
+ROUTE a49a101d9aa8 vendor GET /vendor/v1/releases 401
+ROUTE 70705d90bfb0 vendor POST /vendor/v1/staff 401
+ROUTE f592b088202e vendor POST /vendor/v1/staff/00000000-0000-4000-8000-000000000001/role 401
+ROUTE 30c076a1c6ba vendor POST /vendor/v1/staff/00000000-0000-4000-8000-000000000001/status 401
+ROUTE 5dff830f75b6 vendor POST /vendor/v1/customers/00000000-0000-4000-8000-000000000001/status 401
+ROUTE dcfa0fa480ef vendor POST /vendor/v1/customers/00000000-0000-4000-8000-000000000001/account 401
+ROUTE fdb2a1f72530 vendor POST /vendor/v1/deployments/00000000-0000-4000-8000-000000000001 401
+ROUTE 72a5433285bd vendor POST /vendor/v1/releases 401
+ROUTE 818cdd6efeaf vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/publish 401
+ROUTE b90c0c7484d1 vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/rollout 401
+ROUTE ab52e099e96f vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/pause 401
+ROUTE ac9edf0a9875 vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/resume 401
+ROUTE 22b436454c08 vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/verify 401
+ROUTE 4ff727bf7e3a vendor POST /vendor/v1/releases/00000000-0000-4000-8000-000000000001/withdraw 401
+Unexpected responses: 0
+Truncated backup rejected
+one encrypted restore matched
+two encrypted restore matched
+three encrypted restore matched
+vendor encrypted restore matched
+candidate clean shutdown
+previous TLS health x4 and mismatched host denial passed
+previous clean shutdown
+Previous version reopened all four databases without data drift
+oom 0
+oom_kill 0
+oom_group_kill 0

@@ -1,6 +1,6 @@
 # Release decision
 
-Hold deployment. Local branch migration/go-htmx. The Go implementation was built from the source now in b9d44bed21d89f4091480251af0906cb7c8c0d5e. The role rehearsal is at d4603c72fba2d3b29043eb487bad60a232dc5527. BUILD-SHA256SUMS identifies the Linux test archive contents. SHA256SUMS identifies the earlier 8a3d3fd endurance build, before the support forms changed. No deployment or publication is authorized.
+Hold deployment. [Latest checks and package identifiers](LATEST.md) supersede earlier results below. Local branch migration/go-htmx. The Go implementation was built from the source now in b9d44bed21d89f4091480251af0906cb7c8c0d5e. The role rehearsal is at d4603c72fba2d3b29043eb487bad60a232dc5527. BUILD-SHA256SUMS identifies the Linux test archive contents. SHA256SUMS identifies the earlier 8a3d3fd endurance build, before the support forms changed. No deployment or publication is authorized.
 
 | Gate | Decision | Evidence still needed |
 |---|---|---|
@@ -11,9 +11,9 @@ Hold deployment. Local branch migration/go-htmx. The Go implementation was built
 | Data and financial integrity | BLOCKED | Synthetic figures matched. Rehearse historical upgrade and rollback on representative scrubbed restores |
 | Security | BLOCKED | Role separation passed. Complete [security review](SECURITY_REVIEW.md) and dependency assessment |
 | Resource target | BLOCKED | 24-hour service quota passed. Full host overhead and live licensing mix unverified |
-| Endurance | PASS | [Both 24-hour trials](RESOURCE_BENCHMARK.md) completed with verified restores and reconciliation |
-| Operations | BLOCKED | Encrypted remote recovery, systemd upgrade and reversal unverified |
-| CI/build | FAIL | Linux builds pass. Original clock-dependent tests and lint fail. Isolated fixture reruns passed. Platform checks remain |
+| Endurance | BLOCKED for latest | Earlier builds passed. [Both 24-hour trials](RESOURCE_BENCHMARK.md) completed with verified restores and reconciliation |
+| Operations | BLOCKED | Local encrypted restore and Go rollback passed. Off-site recovery, live systemd and historical rollback outstanding |
+| CI/build | BLOCKED | Build, typecheck and lint pass with seven lint warnings. Clock-dependent fixture reruns passed. Native platform checks remain |
 
 ## Rehearse in isolation
 

@@ -1,0 +1,11 @@
+pharmapro-owner-apk-3bb328262afc67d52f185220fe4140829b51d9e5.zip app-release.apk 8885aec438c38098623c351680c4b3b85b429318fb8d425a6bd3c415831aded2 True
+PharmaPro-POS-Setup-0.1.0-x64.exe 16bd35c70970fbffbeb25d92d1a9e525f91144fdd88fde96d3b208591ed5f463
+PharmaPro-POS-TestData-Setup-x64-69910ad301317ff40891d29fc892ac50100b501c.zip PharmaPro-POS-TestData-Setup-0.1.53-x64.exe 81bcdb0ae2e318eb2ec2ba18939aa171c41890d1ba9e6447f1403dc1a6c4c533 True
+PharmaPro-POS-TestData-Setup-x64-8f6b0fa28ec4dcf7d564789b3e7d79f1180c2992.zip PharmaPro-POS-TestData-Setup-0.1.0-x64.exe 399e715582c7e5b1ac86335069b3b4f70644816596f9db06935b3e443762cc87 True
+PharmaPro-POS-TestData-Setup-x64-b79468430dbb52d3dbe5c94079443d809bfa6283.zip PharmaPro-POS-TestData-Setup-0.1.0-x64.exe f1d8a5fdd9ebd2d4c5cf3e5e816e17943f259de50335465cddf33a7794021d35 True
+PharmaPro-POS-Setup-0.1.0-x64.exe 2df19048a4b05d5b3f95eaa17c043eed7ea7b16d91ff270710d7d3053e5264ca 2090784 ['/sync/v1/batches', '/sync/v1/device', '/sync/v1/enroll', '/sync/v1/reconcile', '/sync/v1/rotate']
+PharmaPro-POS-TestData-Setup-x64-69910ad301317ff40891d29fc892ac50100b501c.zip 85010eebe11e3eebd0425c2c0ea7811907619dbad81d55c40ec9f5858cd3172d 5067932 ['/license/v1/activate', '/license/v1/refresh', '/license/v1/transfer-request', '/sync/v1/batches', '/sync/v1/device', '/sync/v1/enroll', '/sync/v1/reconcile', '/sync/v1/rotate', '/updates/v1/manifest/']
+PharmaPro-POS-TestData-Setup-x64-8f6b0fa28ec4dcf7d564789b3e7d79f1180c2992.zip 8818e880bfe72484a74e2229d79e9e257354d1283f1e1376657f034dd4472a6f 2167990 ['/license/v1/activate', '/license/v1/refresh', '/license/v1/transfer-request', '/sync/v1/batches', '/sync/v1/device', '/sync/v1/enroll', '/sync/v1/reconcile', '/sync/v1/rotate']
+PharmaPro-POS-TestData-Setup-x64-b79468430dbb52d3dbe5c94079443d809bfa6283.zip a017b38dee1ef5b35bc8fcf81d3649355b0396913971d1e6e5375feba5c1aeab 4863054 ['/license/v1/activate', '/license/v1/refresh', '/license/v1/transfer-request', '/sync/v1/batches', '/sync/v1/device', '/sync/v1/enroll', '/sync/v1/reconcile', '/sync/v1/rotate']
+Signer #1 certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c

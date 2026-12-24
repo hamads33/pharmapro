@@ -50,3 +50,11 @@ ELECTRON5,calendar and second volume,3,0,0,0,CLIENT_RETEST.txt,includes fresh re
 MOBILE5,patched Linux mobile API,3,0,0,0,CLIENT_RETEST.txt,source only
 OWNER5,patched owner,57,0,0,0,CLIENT_RETEST.txt,36 routes plus 17 differential plus 4 units
 CHROME5,vendor browser smoke,1,0,0,0,CLIENT_RETEST.md,seeded session
+FINAL-IT,Go integration,38,0,0,0,LATEST_INTEGRATION.txt,excludes four grant checks
+FINAL-OWNER,owner,86,0,0,0,LATEST_OWNER.txt,excludes parent groups
+FINAL-TLS,public and negative routes,97,0,0,0,REHEARSAL.txt,HTTP status checks
+FINAL-RESTORE,encrypted databases,4,0,0,0,REHEARSAL.txt,local destination
+FINAL-LINT,lint,1,0,0,0,LATEST.md,seven warnings
+FINAL-LOAD,isolated MFA,1,1,0,0,LATEST.md,earlier surge had 55 errors
+FINAL-SOAK,newest binary,0,0,1,0,LATEST.md,24 hours unavailable inside deadline
+FINAL-HISTORICAL,69910ad desktop sync,22,0,0,0,HISTORICAL_DESKTOP.txt,clock and launcher adapters

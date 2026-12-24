@@ -15,7 +15,7 @@ Use an isolated baseline checkout with locked dependencies, built Electron outpu
 ```sh
 python goapp/bench/desktop.py "$LEGACY" --fixture-clock --legacy
 python goapp/bench/desktop.py "$LEGACY" --fixture-clock
-python goapp/bench/calendar.py "$LEGACY"
+python goapp/bench/period_fixture.py "$LEGACY"
 cd "$LEGACY/apps/desktop"
 pnpm exec vitest run fixture-sales.test.ts legacy-clock.review.test.ts --maxWorkers=1 --minWorkers=1 --testTimeout=120000 --hookTimeout=120000
 pnpm exec vitest run go-clock.review.test.ts --maxWorkers=1 --minWorkers=1 --testTimeout=120000 --hookTimeout=120000
