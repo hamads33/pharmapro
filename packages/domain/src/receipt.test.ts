@@ -313,6 +313,8 @@ describe('classic invoice thermal style', () => {
     ])
       expect(t).toContain(s);
     expect(html).toContain('Receipt barcode');
+    expect(t).toContain('Software Developed by Behtreen Softwares (+92-325-5871059)');
+    expect(html.indexOf('(+92-325-5871059)')).toBeLessThan(html.indexOf('Receipt barcode'));
   });
   it('handles fully deferred sales and large values on 58 mm', () => {
     const html = receiptHtml(
