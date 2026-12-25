@@ -1,3 +1,4 @@
+import { ReminderBell } from './Notifications';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon } from '../Icon';
@@ -68,6 +69,7 @@ export function Home({
             Overview
           </T>
         </View>
+        <ReminderBell api={api} me={me} onPress={() => open('notifications')} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open account"
@@ -172,6 +174,24 @@ export function Home({
             </T>
           </Card>
           <Stock report={cur} open={open} />
+          <Pressable
+            onPress={() => open('demands')}
+            accessibilityRole="button"
+            accessibilityLabel="Prepare supplier demand"
+          >
+            <Card style={s.between}>
+              <Icon name="clipboard" />
+              <View style={s.flex}>
+                <T w="semibold" size={17}>
+                  Supplier demands
+                </T>
+                <T color={C.subtle} size={13}>
+                  Prepare a request or review saved lists
+                </T>
+              </View>
+              <Icon name="chevron-right" />
+            </Card>
+          </Pressable>
           <Card style={s.group}>
             <View style={s.between}>
               <T w="semibold" size={19}>

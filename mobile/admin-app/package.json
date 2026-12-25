@@ -1,0 +1,35 @@
+{
+  "name": "behtreen-admin",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "description": "Private Behtreen staff console for PharmaPro",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "tsc --noEmit",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "5.0.5",
+    "expo": "53.0.26",
+    "expo-asset": "11.1.7",
+    "expo-font": "13.3.2",
+    "expo-secure-store": "14.2.4",
+    "expo-splash-screen": "0.30.10",
+    "expo-status-bar": "2.2.3",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-web": "0.20.0",
+    "react-native-webview": "13.13.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.14",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}

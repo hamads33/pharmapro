@@ -22,6 +22,9 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   }, deps);
   useEffect(() => {
     void run();
+    return () => {
+      seq.current++;
+    };
   }, [run]);
   return { data, error, busy, reload: run };
 }

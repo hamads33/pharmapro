@@ -17,3 +17,11 @@ Run npm ci, npm run typecheck and npm test from this directory. Set OWNER_API_UR
 Use npx expo start for development. Use npx expo export --platform android for a Hermes bundle or npx expo export --platform web for a browser build. Browser access needs the API to accept the preview origin.
 
 For local Android testing with the Android SDK and Java installed, run npx expo prebuild --platform android and then gradlew.bat assembleRelease from android on Windows. The default debug signing key is for testing only. Distribution requires the appropriate private signing key. An exported JS bundle alone cannot be installed as an APK.
+
+## Mobile tools
+
+Use More to manage supplier demands. Add catalogue or custom items, review suggested pack quantities, save by supplier, edit, duplicate, print or share a PDF. A demand is a draft. It does not send an order, post a purchase or change stock. Sales, returns and purchase detail views can export A4 records. Share these files only with authorized people.
+
+Use Alerts & reminders to set the expiry window and custom reminders. Scheduled phone alerts require permission and use generic text. Open the app to check current inventory. The app stores demands and preferences locally per account and server. Browser previews use tab storage. These records do not sync to desktop or other phones. Back up important demands as PDFs before uninstalling.
+
+Selling, scanning, receipt configuration, printer setup and staff administration stay outside the owner app. Behtreen staff use the separate admin-app package.

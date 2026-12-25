@@ -258,8 +258,41 @@ export function Bars({
 
 export function Loading() {
   return (
-    <View style={{ paddingVertical: 60, alignItems: 'center' }}>
-      <ActivityIndicator color={C.accent} size="large" />
+    <View
+      accessible
+      accessibilityLabel="Loading records"
+      accessibilityState={{ busy: true }}
+      style={{ paddingVertical: 18, gap: 12 }}
+    >
+      <ActivityIndicator color={C.accent} />
+      {[0, 1, 2].map((i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: 'white',
+            borderRadius: 16,
+            padding: 16,
+          }}
+        >
+          <View style={{ height: 34, width: 34, borderRadius: 12, backgroundColor: '#ECEEF2' }} />
+          <View style={{ flex: 1, gap: 7 }}>
+            <View
+              style={{
+                height: 10,
+                width: i === 1 ? '48%' : '68%',
+                borderRadius: 6,
+                backgroundColor: '#E7E9EE',
+              }}
+            />
+            <View
+              style={{ height: 8, width: '32%', borderRadius: 5, backgroundColor: '#F0F1F4' }}
+            />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

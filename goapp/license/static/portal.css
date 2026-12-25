@@ -137,3 +137,211 @@ nav[aria-label='Vendor'] a[aria-current] {
   font-weight: 700;
   text-decoration: underline;
 }
+
+@media (max-width: 48rem) {
+  html body {
+    padding: 1rem clamp(0.75rem, 4vw, 1.5rem) calc(2rem + env(safe-area-inset-bottom));
+    background: #f2f6f8;
+  }
+  body h1,
+  body h2 {
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    margin: 1.2rem 0 0.7rem;
+    font-size: 1.55rem;
+  }
+  body h2 {
+    font-size: 1.15rem;
+    margin-top: 0.4rem;
+  }
+  body article,
+  main > details,
+  main > form {
+    background: white;
+    border: 1px solid #dbe5e9;
+    padding: 1rem;
+    border-radius: 0.95rem;
+    margin: 0.85rem 0;
+    box-shadow: 0 3px 10px #19354806;
+  }
+  main > details {
+    padding-block: 0.4rem;
+  }
+  body details[open] > summary {
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid #dbe5e9;
+  }
+  .brand img {
+    max-width: 22%;
+    height: 2.6rem;
+  }
+  .brand > button {
+    flex-shrink: 0;
+    width: auto;
+  }
+  /* Role-dependent links. Collapse the plain text separators between groups. */
+  body nav[aria-label='Vendor'] {
+    font-size: 0;
+    gap: 0.35rem;
+    padding: 0.75rem 0;
+    margin-top: 0.85rem;
+    border-color: #dbe5e9;
+  }
+  nav[aria-label='Vendor'] :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 6.4rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.35rem;
+    line-height: 1.2;
+    font-size: 0.85rem;
+    white-space: normal;
+    text-align: center;
+    background: white;
+    color: #184a47;
+    border: 1px solid #dbe5e9;
+    border-radius: 0.7rem;
+  }
+  nav[aria-label='Vendor'] a[aria-current] {
+    background: #085f54;
+    border-color: #085f54;
+    color: white;
+    text-decoration: none;
+  }
+  body form {
+    gap: 0.85rem;
+    align-items: stretch;
+  }
+  body form > :is(label, button, input, select) {
+    width: 100%;
+  }
+  body label {
+    color: #334e60;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  body :is(input, select, textarea, button) {
+    border-radius: 0.65rem;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+  body :is(input, select, textarea) {
+    width: 100%;
+    margin-top: 0.3rem;
+    background: white;
+    border: 1px solid #889ea9;
+    color: #152f42;
+  }
+  body input[type='checkbox'] {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0.6rem 0.4rem 0.6rem 0;
+    accent-color: #085f54;
+  }
+  body input[type='hidden'] {
+    display: none;
+  }
+  body button {
+    border-color: #085f54;
+    font-weight: 600;
+    padding-inline: 0.9rem;
+  }
+  body pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* Keep the column headings available to assistive technology. */
+  #results thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #results table,
+  #results tbody {
+    display: block;
+    background: transparent;
+  }
+  #results tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 0.85rem;
+    margin-bottom: 0.75rem;
+    background: white;
+    border: 1px solid #dbe5e9;
+    border-radius: 0.9rem;
+  }
+  #results td {
+    padding: 0.2rem 0;
+    border: none;
+    min-width: 0;
+  }
+  #results td:first-child {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid #e3eaee;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.35rem;
+  }
+  #results td a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+  }
+  #results td:not(:first-child) {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  #results td::before {
+    color: #526878;
+    font-weight: 400;
+  }
+  #results td:nth-child(2)::before {
+    content: 'Status';
+  }
+  #results td:nth-child(3)::before {
+    content: 'Licences';
+  }
+  #results td:nth-child(4)::before {
+    content: 'Active devices';
+  }
+  #results td:nth-child(5)::before {
+    content: 'Next expiry (UTC)';
+  }
+  form.htmx-request button:not([type='button'])::after,
+  button.htmx-request::after {
+    content: '';
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 0.45rem;
+    width: 0.8em;
+    height: 0.8em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: portal-spin 0.8s linear infinite;
+  }
+}
+@keyframes portal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  form.htmx-request button:not([type='button'])::after,
+  button.htmx-request::after {
+    animation: none;
+  }
+}

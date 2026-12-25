@@ -6,6 +6,8 @@ import { AppState, BackHandler, Pressable, View, ScrollView } from 'react-native
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { OwnerApi, OwnerMe } from './src/api';
 import type { RangeId } from './src/format';
+import { Demands } from './src/screens/Demands';
+import { Notifications } from './src/screens/Notifications';
 import { Home } from './src/screens/Home';
 import { Sales } from './src/screens/Sales';
 import { Stock } from './src/screens/Stock';
@@ -28,6 +30,7 @@ const groups: [string, [string, string, IconName][]][] = [
   [
     'Purchasing',
     [
+      ['demands', 'Supplier demands', 'clipboard'],
       ['purchases', 'Purchase invoices', 'file-text'],
       ['suppliers', 'Suppliers', 'truck'],
     ],
@@ -41,7 +44,13 @@ const groups: [string, [string, string, IconName][]][] = [
       ['expiring', 'Expiry watch', 'clock'],
     ],
   ],
-  ['Administration', [['account', 'Account & sync', 'user']]],
+  [
+    'Preferences',
+    [
+      ['notifications', 'Alerts & reminders', 'bell'],
+      ['account', 'Account & sync', 'user'],
+    ],
+  ],
 ];
 export default function App() {
   const [ready, error] = useFonts({
@@ -119,7 +128,7 @@ function Main() {
   };
   return (
     <View style={{ flex: 1, width: '100%', maxWidth: 780, alignSelf: 'center' }}>
-      {history.length > 2 && (
+      {(history.length > 2 || (history.length === 2 && !tabs.some((t) => t[0] === page))) && (
         <Pressable
           accessibilityRole="button"
           onPress={back}
@@ -144,6 +153,10 @@ function Main() {
           <Stock api={api} initial={page} />
         ) : page === 'reports' ? (
           <Reports initial={range} api={api} me={me} />
+        ) : page === 'demands' ? (
+          <Demands api={api} me={me} />
+        ) : page === 'notifications' ? (
+          <Notifications api={api} me={me} />
         ) : page === 'account' ? (
           <Account api={api} me={me} onSignOut={signOut} />
         ) : page === 'purchases' || page === 'suppliers' ? (
@@ -184,7 +197,7 @@ function Main() {
                 </Card>
               </View>
             ))}
-            <T color={C.subtle}>Signed in as {me.account.displayName} · Read only</T>
+            <T color={C.subtle}>Signed in as {me.account.displayName} · Owner access</T>
           </ScrollView>
         )}
       </View>

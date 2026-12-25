@@ -1,3 +1,4 @@
+import { ExportRecord } from '../ExportRecord';
 import { useState } from 'react';
 import {
   View,
@@ -535,6 +536,7 @@ function InvoiceSheet({ api, id, close }: { api: OwnerApi; id: string; close: ()
                 <Pair label={d.invoiceDate} value={money(d.totalCostPaisa)} emphasis />
                 {!!d.notes && <T color={C.muted}>{d.notes}</T>}
               </Card>
+              <ExportRecord record={d} />
               {d.lines.map((l) => (
                 <Card key={l.lineNo} style={s.stack}>
                   <T w="semibold" size={16}>

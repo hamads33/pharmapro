@@ -1,3 +1,4 @@
+import { ExportRecord } from '../ExportRecord';
 import { Icon } from '../Icon';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -57,7 +58,7 @@ type Line = {
   unitPricePaisa: number;
   batches: Array<{ batchNo: string; expiryDate: string; quantityBase: number }>;
 };
-type Sale = SaleRow & {
+export type Sale = SaleRow & {
   subtotalPaisa: number;
   tenderedPaisa: number;
   changePaisa: number;
@@ -71,7 +72,7 @@ type Sale = SaleRow & {
   }>;
   returns: Array<Pick<ReturnRow, 'id' | 'returnNo' | 'businessDate' | 'kind' | 'refundPaisa'>>;
 };
-type Refund = ReturnRow & {
+export type Refund = ReturnRow & {
   lines: Array<Line & { refundPaisa: number; condition: string; stockAction: string }>;
   quarantine: Lot[];
 };
@@ -444,6 +445,7 @@ function Drill({ api, target, open }: { api: OwnerApi; target: Target; open: Ope
           {sale && d.cashierName ? ' · ' + d.cashierName : ''}
         </T>
       </GradientCard>
+      <ExportRecord record={d} />
       {!sale && (
         <Card style={st.line}>
           <T w="semibold">{readable(d.reasonCode)}</T>
