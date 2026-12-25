@@ -45,7 +45,13 @@ test('custom single day and date range on Reports and Sales history', async () =
     await choose('From', '2026-10-10');
     await pop.getByLabel('To', { exact: true }).click();
     const calendar = pop.getByRole('dialog', { name: 'Calendar' });
-    await calendar.getByRole('button', { name: 'Previous month' }).click();
+    for (
+      let i = 0;
+      i < 24 && !(await calendar.getByRole('button', { name: '2026-10-01', exact: true }).count());
+      i++
+    ) {
+      await calendar.getByRole('button', { name: 'Previous month' }).click();
+    }
     await expect(calendar.getByRole('button', { name: '2026-10-01', exact: true })).toBeDisabled();
     await calendar.getByRole('button', { name: '2026-10-15', exact: true }).click();
     await expect(pop.getByText('1–15 Oct 2026 · 6 days')).toHaveCount(0); // 10–15 Oct

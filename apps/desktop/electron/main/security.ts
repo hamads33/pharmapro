@@ -1,14 +1,16 @@
 import type { BrowserWindowConstructorOptions } from 'electron';
 
 /** Renderer origins that may talk to the main process. */
-export function createTrustedUrlCheck(devServerUrl: string | undefined) {
+export function createTrustedUrlCheck(devServerUrl: string | undefined, rendererFileUrl?: string) {
   const devOrigin = devServerUrl ? new URL(devServerUrl).origin : null;
   return (url: string): boolean => {
     if (!url) return false;
     try {
       const parsed = new URL(url);
-      if (devOrigin && parsed.origin === devOrigin) return true;
-      return parsed.protocol === 'file:' && parsed.pathname.endsWith('/renderer/index.html');
+      if (devOrigin && devOrigin !== 'null') return parsed.origin === devOrigin;
+      parsed.hash = '';
+      parsed.search = '';
+      return parsed.protocol === 'file:' && parsed.href === rendererFileUrl;
     } catch {
       return false;
     }

@@ -22,6 +22,14 @@ function register() {
 const trusted: InvokeEventLike = { senderFrame: { url: 'http://localhost:5173/' } };
 
 describe('IPC registration', () => {
+  it('trusts only the bundled renderer file outside development', () => {
+    const bundled = 'file:///C:/PharmaPro%20POS/resources/app.asar/out/renderer/index.html';
+    const trustedFile = createTrustedUrlCheck(undefined, bundled);
+    expect(trustedFile(bundled + '#settings')).toBe(true);
+    expect(trustedFile('file:///C:/Temp/renderer/index.html')).toBe(false);
+    expect(trustedFile('https://localhost:5173')).toBe(false);
+  });
+
   it('registers exactly the contract channels', () => {
     const { registered } = register();
     expect([...registered.keys()].sort()).toEqual(

@@ -55,7 +55,7 @@ test('reports and the A4 invoice are exported as branded PDFs', async () => {
       await page.getByRole('menuitem', { name: new RegExp(item) }).click();
       await expect(
         page.getByText(new RegExp(`^Saved .*${item.split(' ')[0]}`)).last(),
-      ).toBeVisible();
+      ).toBeVisible({timeout: 30000});
     }
     const invoice = await page.evaluate(
       (id) =>

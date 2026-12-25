@@ -54,6 +54,16 @@ export function ready(s: Preferences) {
     s.plans.every((r) => r.name.trim() && validDate(r.date) && validTime(r.time))
   );
 }
+export function dismiss(s: Preferences, key: string) {
+  // Keep the latest acknowledgement for each reminder, including overdue one-offs.
+  const ids = new Set(['expiry', ...s.plans.map((r) => r.id)]);
+  const latest = new Map<string, string>();
+  for (const event of [...s.dismissed, key]) {
+    const id = event.split('/')[0]!;
+    if (ids.has(id)) latest.set(id, event);
+  }
+  return { ...s, dismissed: [...latest.values()] };
+}
 export function due(s: Preferences, now: Date) {
   const today = karachiToday(now);
   const events: { key: string; title: string; date: string; time: string }[] = [];

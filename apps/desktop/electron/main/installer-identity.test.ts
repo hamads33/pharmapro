@@ -35,9 +35,16 @@ describe('Windows installer identity never changes', () => {
 
   it('the data folder (%APPDATA%\\PharmaPro POS) is fixed and not tied to branding', () => {
     const main = read('electron/main/index.ts');
-    expect(main).toContain(
-      "const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' : 'PharmaPro POS';",
+    const practice = read('electron-builder.practice.yml');
+    expect(value(practice, 'productName')).toBe('PharmaPro Practice');
+    expect(value(practice, 'appId')).toBe('pk.pharmapro.pos.practice');
+    expect(value(practice, 'guid')).toBe('3eb2ec38-8c30-42a0-8956-252a5b46e33a');
+    expect(main.replace(/\s+/g, ' ')).toContain(
+      "const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' " +
+        ": app.isPackaged && app.getName() === 'PharmaPro Practice' " +
+        "? 'PharmaPro Practice' : 'PharmaPro POS';",
     );
+    expect(main).toContain("join(app.getPath('appData'), APP_NAME)");
     expect(main).toMatch(/app\.setPath\(\s*'userData'/);
     // Only one PharmaPro process may write the database.
     expect(main).toContain('app.requestSingleInstanceLock()');

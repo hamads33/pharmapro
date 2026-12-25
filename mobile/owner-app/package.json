@@ -1,6 +1,6 @@
 {
   "name": "pharmapro-owner",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "main": "index.ts",
   "description": "PharmaPro Owner: read-only Android companion for pharmacy owners (sales, stock, expiry, sync).",

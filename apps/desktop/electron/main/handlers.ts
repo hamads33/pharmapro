@@ -139,7 +139,7 @@ export function createBackend(deps: HandlerDeps): Backend {
   const auth = db
     ? new AuthService(db, { now, ...(deps.scrypt ? { scrypt: deps.scrypt } : {}) })
     : null;
-  const catalog = db ? new CatalogService(db, today) : null;
+  const catalog = db ? new CatalogService(db, today, now) : null;
   const org = db ? new OrganizationService(db) : null;
   const shifts = db && auth ? new ShiftService(db, auth) : null;
   const reports = db ? new ReportsService(db, today) : null;

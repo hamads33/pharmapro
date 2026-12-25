@@ -32,6 +32,27 @@ const text = (html: string) =>
     .replace(/\s+/g, ' ');
 
 describe('80 mm receipt (PRT-02)', () => {
+  for (const layout of ['classic', 'standard'] as const) {
+    it('prints uppercase descriptions and packs in ' + layout, () => {
+      const data = sale();
+      const item = {
+        ...data.items[0]!,
+        description: 'cotton rolls 100 g / sterile gauze 10 cm / Dettol 250 mL / vitamin C 500 mg',
+        unitLabel: 'small pack',
+      };
+      const output = text(
+        receiptHtml(
+          { ...data, items: [item] },
+          { ...DEFAULT_RECEIPT_FORMAT, design: { ...DEFAULT_RECEIPT_DESIGN, layout } },
+        ),
+      );
+      expect(output).toContain(
+        'COTTON ROLLS 100 g / STERILE GAUZE 10 cm / DETTOL 250ml / VITAMIN C 500 mg',
+      );
+      expect(output).toContain('SMALL PACK');
+      expect(item.description).toContain('cotton rolls');
+    });
+  }
   it('contains identity, receipt number, Pakistan date/time, cashier, lines, totals, cash and change', () => {
     const t = text(receiptHtml(sale()));
     for (const s of [
@@ -41,9 +62,9 @@ describe('80 mm receipt (PRT-02)', () => {
       'Receipt 7C54-000123',
       'Date 21/10/2026 10:05 AM',
       'Cashier Ayesha',
-      '1. Calcivit-D Forte Effervescent Chewable 600 mg + 400 IU Effervescent tablet',
-      '1 × Tube @ 685.00 685.00',
-      '2 × Strip @ 30.00 60.00',
+      '1. CALCIVIT-D FORTE EFFERVESCENT CHEWABLE 600 mg + 400 IU EFFERVESCENT TABLET',
+      '1 × TUBE @ 685.00 685.00',
+      '2 × STRIP @ 30.00 60.00',
       'TOTAL Rs 15,245.00',
       'Cash received 16,000.00',
       'Change 755.00',
@@ -71,7 +92,7 @@ describe('80 mm receipt (PRT-02)', () => {
       }),
     );
     expect(html).not.toMatch(/<script>|<img/);
-    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
+    expect(html).toContain('&lt;SCRIPT&gt;X&lt;/SCRIPT&gt;');
   });
 
   it('marks reprints and test receipts visibly, without changing amounts', () => {
@@ -179,7 +200,7 @@ describe('return receipt (M2B-2)', () => {
       'Recorded by Bilal &lt;Cashier&gt;',
       'Authorised by Ayesha Owner',
       'Reason: Damaged or defective — box crushed',
-      '2 × Strip @ 30.00 60.00',
+      '2 × STRIP @ 30.00 60.00',
       'REFUND Rs 60.00',
       'not resold automatically',
     ])
@@ -358,7 +379,7 @@ describe('classic invoice thermal style', () => {
     );
     expect(text(html)).toContain('Twenty-Eight Thousand One Hundred Sixty Only');
     expect(text(html)).not.toMatch(/Paid|Change/);
-    expect(html).toContain('&lt;Box&gt;');
+    expect(html).toContain('&lt;BOX&gt;');
     const wide = receiptHtml(
       sale({
         items: [

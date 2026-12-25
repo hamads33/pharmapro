@@ -2,7 +2,7 @@
   "expo": {
     "name": "Behtreen Admin",
     "slug": "behtreen-admin",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -20,12 +20,14 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "versionCode": 2
     },
     "plugins": [
       "expo-secure-store",
       "expo-font",
       "expo-asset"
-    ]
+    ],
+    "newArchEnabled": false
   }
 }

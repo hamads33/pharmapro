@@ -82,6 +82,16 @@ describe('local demands', () => {
     expect(updated).toHaveLength(2);
     await expect(saveDemand(adapter, key, d!)).rejects.toThrow('changed');
   });
+  it('refuses to overwrite damaged indices and duplicate demand IDs', async () => {
+    const { adapter, data } = store();
+    const record = revise([], draft)[0];
+    data.set('demo.saved.0', JSON.stringify([record, record]));
+    for (const head of ['', 'saved:1:extra', 'saved:1']) {
+      data.set('demo', head);
+      await expect(saveDemand(adapter, 'demo', draft)).rejects.toThrow();
+      expect(data.get('demo')).toBe(head);
+    }
+  });
   it('retains the previous complete revision if a save fails', async () => {
     const { adapter } = store();
     const [d] = await saveDemand(adapter, 'demo', draft);

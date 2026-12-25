@@ -17,7 +17,7 @@ import { C, F } from '../theme';
 import { Icon } from '../Icon';
 import { Button, Card, Loading, ErrorBox, FadeIn, Segmented, T, Badge } from '../ui';
 import { useLoad } from '../useLoad';
-import { at, defaults, due, expiring, ready, scope } from './reminders';
+import { at, defaults, dismiss, due, expiring, ready, scope } from './reminders';
 import type { Preferences, Plan } from './reminders';
 
 type Props = { api: OwnerApi; me: OwnerMe };
@@ -241,8 +241,17 @@ export function Notifications(props: Props) {
         try {
           await schedule(key, next);
         } catch (e) {
+          // Keep the toggle consistent with native state and allow failed cleanup to be retried.
+          try {
+            await schedule(key, { ...next, phone: false });
+            await persist(key, { ...next, phone: false });
+          } catch {
+            await persist(key, { ...next, phone: true });
+            notice('Could not clear all phone alerts. Turn off phone alerts and save again.');
+            return;
+          }
           notice(
-            'Saved in the app. Phone alerts may be incomplete. ' +
+            'Saved in the app. Phone alerts are off. ' +
               (e instanceof Error ? e.message : 'Please retry.'),
           );
         }
@@ -287,9 +296,7 @@ export function Notifications(props: Props) {
               <Pressable
                 accessibilityRole="button"
                 disabled={busy}
-                onPress={() =>
-                  void save({ ...saved, dismissed: [...saved.dismissed.slice(-29), e.key] }, e.key)
-                }
+                onPress={() => void save(dismiss(saved, e.key), e.key)}
                 style={st.small}
               >
                 <T w="medium">Dismiss</T>

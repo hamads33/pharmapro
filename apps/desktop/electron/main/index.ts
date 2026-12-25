@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   app,
   BrowserWindow,
@@ -132,8 +132,9 @@ function secretStore(): SecretStore {
   return new UnavailableSecretStore();
 }
 const here = dirname(fileURLToPath(import.meta.url));
-const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
-const isTrustedUrl = createTrustedUrlCheck(devServerUrl);
+const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
+const rendererFile = join(here, '../renderer/index.html');
+const isTrustedUrl = createTrustedUrlCheck(devServerUrl, pathToFileURL(rendererFile).href);
 
 app.setName(APP_NAME);
 // Pakistan date conventions (dd/mm/yyyy) for built-in date inputs.
@@ -202,7 +203,7 @@ function createMainWindow(): BrowserWindow {
   });
 
   if (devServerUrl) void win.loadURL(devServerUrl);
-  else void win.loadFile(join(here, '../renderer/index.html'));
+  else void win.loadFile(rendererFile);
   return win;
 }
 

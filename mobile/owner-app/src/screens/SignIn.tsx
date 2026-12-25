@@ -50,7 +50,9 @@ export function SignIn({ onDone }: { onDone: (api: OwnerApi, me: OwnerMe) => voi
       try {
         base = normaliseServer(server);
       } catch {
-        setMessage('Enter the dashboard address, for example pharmapro.example.pk');
+        setMessage(
+          'Enter the HTTPS dashboard address only, for example https://pharmapro.example.pk',
+        );
         return;
       }
       const api = new OwnerApi(base);

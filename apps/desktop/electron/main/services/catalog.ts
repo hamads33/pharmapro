@@ -79,6 +79,7 @@ export class CatalogService {
   constructor(
     private readonly db: LocalDatabase,
     private readonly today: () => IsoDate,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   private product(id: string): ProductRow | undefined {
@@ -605,14 +606,14 @@ export class CatalogService {
   }
 
   /**
-   * Checkout workspace content (read-only): up to 12 quick picks (best sellers by base quantity
-   * over the last 30 days, topped up alphabetically), the 5 latest sales and up to 6 products
+   * Checkout workspace content (read-only): up to 24 quick picks (best sellers by base quantity
+   * over the last 30 days, topped up alphabetically), the 8 latest sales and up to 8 products
    * at or below their low-stock threshold. Nothing is hard-coded.
    */
   quickPicks(): QuickPicks {
     /** Enough rows to fill a 1920x1080 screen; the list scrolls below that. */
     const PICKS = 24;
-    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const since = new Date(this.now().getTime() - 30 * 86_400_000).toISOString();
     const sold = all<{ id: string }>(
       this.db,
       `SELECT i.product_id AS id FROM sale_items i JOIN sales s ON s.id = i.sale_id

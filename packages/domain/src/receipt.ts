@@ -3,6 +3,17 @@ import { displayNameText } from './display-name';
 import { formatPaisa, paisa } from './money';
 import { DISPLAY_TIME_ZONE } from './time';
 
+// Change only printed names. Keep measurement symbols distinct (especially µg vs mg).
+function receiptWords(value: string): string {
+  return value.replace(/(\d)\s+ml\b/gi, '$1ml').replace(/\p{L}+/gu, (word) => {
+    if (/^ml$/i.test(word)) return 'ml';
+    if (/^(?:mg|mcg|ug|µg|μg|g|gm|kg|cm|mm|mmol|ng|nm|kcal)$/i.test(word))
+      return word.toLowerCase();
+    if (/^(?:mEq|mmHg|mIU|pH|L|l|µL|μL|µl|μl|m)$/.test(word)) return word;
+    return word.toUpperCase();
+  });
+}
+
 /**
  * 80 mm (or 58 mm) thermal receipt (PRD PRT-02). Pure and deterministic: the same function
  * produces the HTML document that the main process sends to the Windows printer driver AND the
@@ -356,9 +367,9 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
     for (const [index, item] of data.items.entries()) {
       const description =
         (d.showItemNumbers ? index + 1 + '. ' : '') +
-        e(displayNameText(item.description)) +
-        '<small> · ' +
-        e(item.unitLabel) +
+        e(receiptWords(displayNameText(item.description))) +
+        '<small> ' +
+        e(receiptWords(item.unitLabel)) +
         '</small>';
       if (
         !fits(price(item.unitPricePaisa)) ||
@@ -385,8 +396,8 @@ ${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
     parts.push('<ol class="items">');
     data.items.forEach((item, i) => {
       parts.push(`<li class="item">
-<p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(displayNameText(item.description))}</p>
-<div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${price(item.unitPricePaisa)}</span></span><span class="num">${price(item.lineTotalPaisa)}</span></div>
+<p class="item-name">${d.showItemNumbers ? `${i + 1}. ` : ''}${e(receiptWords(displayNameText(item.description)))}</p>
+<div class="item-row"><span>${item.quantity} × ${e(receiptWords(item.unitLabel))} @ <span class="num">${price(item.unitPricePaisa)}</span></span><span class="num">${price(item.lineTotalPaisa)}</span></div>
 </li>`);
     });
     parts.push('</ol>');
@@ -450,7 +461,7 @@ body {line-height:${d.compact ? 1.06 : 1.15}}
 .item-table th:nth-child(2){width:13%}
 .item-table th:nth-child(3),.item-table th:nth-child(4){width:${narrow ? 26.5 : 23.5}%}
 .item-table td:nth-child(2){text-align:center}
-.item-table small{font-size:inherit}
+.item-table small{display:block;font-size:inherit}
 .item-table tbody th{text-align:left}
 .item-table tr:last-child{font-weight:${d.showSummary ? 'bold' : 'normal'}}
 .totals{padding:4px 3px 0;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
@@ -578,8 +589,8 @@ export function returnReceiptHtml(
   parts.push('<ol class="items">');
   data.items.forEach((item, i) => {
     parts.push(`<li class="item">
-<p class="item-name">${i + 1}. ${e(displayNameText(item.description))}</p>
-<div class="item-row"><span>${item.quantity} × ${e(item.unitLabel)} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.refundPaisa)}</span></div>
+<p class="item-name">${i + 1}. ${e(receiptWords(displayNameText(item.description)))}</p>
+<div class="item-row"><span>${item.quantity} × ${e(receiptWords(item.unitLabel))} @ <span class="num">${money(item.unitPricePaisa)}</span></span><span class="num">${money(item.refundPaisa)}</span></div>
 </li>`);
   });
   parts.push('</ol>');

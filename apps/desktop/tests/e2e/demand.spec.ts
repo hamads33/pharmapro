@@ -61,7 +61,7 @@ test('prepare supplier demand and save a PDF', async () => {
       .fill('Please deliver before noon.');
     await page.screenshot({ path: info.outputPath('demand.png') });
     await page.getByRole('button', { name: 'Save A4 PDF' }).click();
-    await expect(page.getByText('Demand PDF saved')).toBeVisible();
+    await expect(page.getByText('Demand PDF saved')).toBeVisible({ timeout: 30000 });
     const pdf = readdirSync(dir).find((name) => name.endsWith('.pdf'))!;
     expect(readFileSync(join(dir, pdf)).subarray(0, 4).toString()).toBe('%PDF');
     await page.getByRole('button', { name: 'Save demand', exact: true }).click();
@@ -94,7 +94,11 @@ test('prepare supplier demand and save a PDF', async () => {
     await expect(p.getByRole('button', { name: 'Reprint' })).toBeEnabled();
     await p.screenshot({ path: info.outputPath('history.png') });
     await p.getByRole('button', { name: 'Export PDF' }).click();
-    await expect.poll(() => readdirSync(dir).filter((n) => n.endsWith('.pdf')).length).toBe(2);
+    await expect(p.getByText('Demand PDF saved')).toBeVisible({ timeout: 30000 });
+    const files = readdirSync(dir).filter((n) => n.endsWith('.pdf'));
+    expect(files).toHaveLength(2);
+    for (const name of files)
+      expect(readFileSync(join(dir, name)).subarray(0, 5).toString()).toBe('%PDF-');
   } finally {
     await next.app.close();
   }

@@ -2,13 +2,13 @@
   "expo": {
     "name": "PharmaPro Owner",
     "slug": "pharmapro-owner",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5F5F5",
     "android": {
       "package": "pk.pharmapro.owner",
-      "versionCode": 2,
+      "versionCode": 3,
       "edgeToEdgeEnabled": true,
       "permissions": [],
       "blockedPermissions": [
@@ -17,12 +17,14 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#14141F"
-      }
+      },
+      "allowBackup": false
     },
     "plugins": [
       "expo-notifications",
@@ -39,6 +41,7 @@
         }
       ]
     ],
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false
   }
 }

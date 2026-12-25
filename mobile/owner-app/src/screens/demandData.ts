@@ -94,9 +94,10 @@ export function storageScope(server: string, account: string) {
   return 'demands.1.' + encode(server) + '.' + encode(account);
 }
 function keys(scope: string, head: string | null) {
-  if (!head) return [];
-  const [key, count] = head.split(':');
+  if (head === null) return [];
+  const [key, count, extra] = head.split(':');
   if (
+    extra !== undefined ||
     !key ||
     !/^[a-z0-9]+$/.test(key) ||
     !count ||
@@ -109,7 +110,7 @@ function keys(scope: string, head: string | null) {
 }
 export async function readHistory(storage: StorageAdapter, scope: string) {
   const head = await storage.get(scope);
-  if (!head) return [] as Demand[];
+  if (head === null) return [] as Demand[];
   const pieces: string[] = [];
   for (const k of keys(scope, head)) {
     const part = await storage.get(k);
@@ -119,10 +120,12 @@ export async function readHistory(storage: StorageAdapter, scope: string) {
   const history: Demand[] = JSON.parse(pieces.join(''));
   if (
     !Array.isArray(history) ||
+    new Set(history.map((d) => d.id)).size !== history.length ||
     history.some(
       (d) =>
         !d.id ||
-        !Number.isInteger(d.version) ||
+        !Number.isSafeInteger(d.version) ||
+        d.version < 1 ||
         !Number.isFinite(Date.parse(d.updated)) ||
         demandProblem(d),
     )

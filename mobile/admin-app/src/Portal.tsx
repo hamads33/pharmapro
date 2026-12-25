@@ -25,6 +25,14 @@ export default function Portal({
     });
     return () => handler.remove();
   }, [close, error]);
+  useEffect(() => {
+    if (error || progress >= 1) return;
+    const timer = setTimeout(() => {
+      ref.current?.stopLoading();
+      setError(true);
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [error, progress, attempt]);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, gap: 10 }}>
@@ -62,6 +70,7 @@ export default function Portal({
             title="Return to sign-in"
             onPress={() => {
               back.current = false;
+              setProgress(0);
               retry(attempt + 1);
               setError(false);
             }}
@@ -89,9 +98,11 @@ export default function Portal({
             }
           }}
           onLoadProgress={(e) => setProgress(e.nativeEvent.progress)}
+          onRenderProcessGone={() => setError(true)}
+          onContentProcessDidTerminate={() => setError(true)}
           onError={() => setError(true)}
           onHttpError={(e) => {
-            if (e.nativeEvent.statusCode >= 500) setError(true);
+            if (e.nativeEvent.statusCode >= 500 || e.nativeEvent.statusCode === 404) setError(true);
           }}
         />
       )}

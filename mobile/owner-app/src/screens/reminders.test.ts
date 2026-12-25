@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scope, defaults, ready, due, expiring } from './reminders';
+import { scope, defaults, dismiss, ready, due, expiring } from './reminders';
 import type { Plan } from './reminders';
 import type { BatchRow } from '../api';
 const plan: Plan = {
@@ -38,6 +38,19 @@ describe('owner reminders', () => {
     expect(due(s, new Date('2027-01-01T04:00Z')).map((e) => e.key)).toEqual([
       'abc/2026-12-25/09:00',
     ]);
+  });
+  it('keeps a completed one-off dismissed after many daily reviews', () => {
+    let prefs = dismiss(
+      { ...settings, plans: [{ ...plan, repeat: 'once' }] },
+      'abc/2026-12-25/09:00',
+    );
+    for (let i = 0; i < 45; i++)
+      prefs = dismiss(
+        prefs,
+        'expiry/' + new Date(Date.UTC(2027, 0, i + 1)).toISOString().slice(0, 10) + '/09:00',
+      );
+    expect(prefs.dismissed).toHaveLength(2);
+    expect(due(prefs, new Date('2027-02-14T07:00Z'))).toEqual([]);
   });
   it('rejects bad dates, time and limits', () => {
     expect(ready(settings)).toBe(true);

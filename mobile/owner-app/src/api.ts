@@ -120,7 +120,15 @@ export class ApiError extends Error {
 export function normaliseServer(input: string): string {
   let s = input.trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  if (!/^https?:\/\/[^/?#@\\\s]+$/i.test(s)) throw Error('Enter only the server address.');
   const u = new URL(s);
+  if (
+    u.protocol === 'http:' &&
+    !/^(localhost|\[::1\]|(?:127|10)\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
+      u.hostname,
+    )
+  )
+    throw Error('Use HTTPS for a public dashboard.');
   return `${u.protocol}//${u.host}`;
 }
 
@@ -147,6 +155,7 @@ export class OwnerApi {
       if (this.csrf) headers['x-csrf-token'] = this.csrf;
     }
     let res: Response;
+    let text: string;
     try {
       res = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
@@ -154,7 +163,10 @@ export class OwnerApi {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
         credentials: 'include',
+        redirect: 'error',
       });
+      if (res.status === 401 && method === 'GET') this.onExpired?.();
+      text = await res.text();
     } catch {
       throw new ApiError(0, 'network', 'Cannot reach the server. Check the internet connection.');
     } finally {
@@ -165,14 +177,12 @@ export class OwnerApi {
       const pair = setCookie.split(';')[0] ?? '';
       this.cookie = pair.endsWith('=') ? null : pair;
     }
-    const text = await res.text();
     let data: unknown = null;
     try {
       data = text ? JSON.parse(text) : null;
     } catch {
       throw new ApiError(res.status, 'bad_response', 'The server sent an unexpected answer.');
     }
-    if (res.status === 401 && method === 'GET') this.onExpired?.();
     if (!res.ok) {
       const e = (data ?? {}) as { error?: string; message?: string };
       throw new ApiError(

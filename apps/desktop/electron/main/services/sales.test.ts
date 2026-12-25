@@ -108,6 +108,10 @@ describe('completing a cash sale (SAL-01…SAL-04)', () => {
     expect(after.picks[0]!.id).toBe(product.id);
     expect(after.picks.length).toBeLessThanOrEqual(12);
     expect(after.recentSales).toHaveLength(1);
+    t.setNow('2026-11-20T05:00:00Z');
+    expect((await t.ok('getQuickPicks')).source).toBe('sales');
+    t.setNow('2026-11-20T05:00:00.001Z');
+    expect((await t.ok('getQuickPicks')).source).toBe('alphabetical');
   });
 
   it('writes header, line snapshots, FEFO allocation, movements, payment, print job, outbox and audit atomically', async () => {
