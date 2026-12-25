@@ -101,7 +101,7 @@ describe('printing after commit (PRT-03, PRT-04)', () => {
     const html = t.printer.printed[0]!.html;
     expect(html).toContain(sale.receiptNo);
     expect(html).toContain('Shifa Pharmacy');
-    expect(html).toContain('2 × Strip @');
+    expect(html).toContain('2 × STRIP @');
     expect(t.printer.printed[0]!.printerName).toBe(SIMULATED_PRINTER_NAME);
     expect(
       t.db.prepare('SELECT outcome, simulated, printer_name FROM print_attempts').all(),

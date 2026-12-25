@@ -33,6 +33,15 @@ const text = (html: string) =>
 
 describe('80 mm receipt (PRT-02)', () => {
   for (const layout of ['classic', 'standard'] as const) {
+    it('uses a walk-in label only for unnamed customers in ' + layout, () => {
+      const fmt = { ...DEFAULT_RECEIPT_FORMAT, design: { ...DEFAULT_RECEIPT_DESIGN, layout } };
+      for (const customerName of [null, '', '   ']) {
+        expect(text(receiptHtml(sale({ customerName }), fmt))).toContain('Walk-in Customer');
+      }
+      const named = text(receiptHtml(sale({ customerName: '  Ali & Sons  ' }), fmt));
+      expect(named).toContain('Ali &amp; Sons');
+      expect(named).not.toContain('Walk-in Customer');
+    });
     it('prints uppercase descriptions and packs in ' + layout, () => {
       const data = sale();
       const item = {

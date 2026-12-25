@@ -297,6 +297,7 @@ export function receiptHtml(
   const units = data.items.reduce((n, i) => n + i.quantity, 0);
   const base = format.fontSize === 'large' ? 13.5 : 12;
   const classic = d.layout === 'classic';
+  const customer = e(data.customerName?.trim() || 'Walk-in Customer');
   const narrow = receiptContentWidthMm(format) < 62;
   const price = (v: number) => (classic ? money(v).replace(/\.00$/, '') : money(v));
   const parts: string[] = ['<header class="head">'];
@@ -344,7 +345,7 @@ export function receiptHtml(
     const credit = data.onAccountPaisa ?? 0;
     const method = credit > 0 ? (credit >= data.totalPaisa ? 'Khata' : 'Cash + khata') : 'Cash';
     parts.push(
-      `<div class="invoice"><div><b>Date:</b> ${day}</div><div><b>Invoice No:</b> ${e(data.receiptNumber)}</div><div><b>Pay Mode:</b> ${method}</div><div><b>Time:</b> ${time}</div><div><b>Cust:</b> ${e(data.customerName || '–')}</div>${d.showCashier ? `<div><b>Cashier:</b> ${e(data.cashierName)}</div>` : ''}</div>`,
+      `<div class="invoice"><div><b>Date:</b> ${day}</div><div><b>Invoice No:</b> ${e(data.receiptNumber)}</div><div><b>Pay Mode:</b> ${method}</div><div><b>Time:</b> ${time}</div><div class="parties"><span><b>Cust:</b> ${customer}</span>${d.showCashier ? `<span><b>Cashier:</b> ${e(data.cashierName)}</span>` : ''}</div></div>`,
     );
   } else {
     parts.push('<hr class="rule solid">');
@@ -352,7 +353,7 @@ export function receiptHtml(
 <dt>Receipt</dt><dd class="num">${e(data.receiptNumber)}</dd>
 <dt>Date</dt><dd class="num">${e(formatReceiptDateTime(data.issuedAtUtc))}</dd>
 ${d.showCashier ? `<dt>Cashier</dt><dd>${e(data.cashierName)}</dd>` : ''}
-${data.customerName ? `<dt>Customer</dt><dd>${e(data.customerName)}</dd>` : ''}
+<dt>Customer</dt><dd>${customer}</dd>
 </dl>`);
     parts.push('<hr class="rule">');
   }
@@ -453,7 +454,9 @@ body {line-height:${d.compact ? 1.06 : 1.15}}
 .shop {font-size:${{ normal: 19, large: 26, xl: 32 }[d.shopNameSize] * (narrow ? 0.75 : 1)}px;text-transform:uppercase;line-height:1.06;margin-bottom:3px}
 .shop-line{font-size:${d.sectionSizes?.header ?? (narrow ? 11.5 : 13)}px;margin-top:2px}
 .invoice{display:grid;grid-template-columns:${narrow ? '1fr' : '44% 1fr'};gap:2px 4px;margin:5px 0 4px;font-size:${d.sectionSizes?.meta ?? (narrow ? 11.5 : 12)}px}
-.invoice div{min-width:0}
+.invoice div{min-width:0;overflow-wrap:anywhere}
+.invoice .parties{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px}
+.parties span{max-width:100%}
 .item-table{font-size:${d.sectionSizes?.items ?? (narrow ? 11.5 : base)}px}
 .item-table thead th {font-size:inherit;white-space:normal}
 .item-table th,.item-table td{padding:${narrow ? '2px 1px' : '3px 2px'}}
