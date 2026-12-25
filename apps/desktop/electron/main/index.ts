@@ -7,6 +7,7 @@ import {
   dialog,
   ipcMain,
   nativeImage,
+  Notification,
   safeStorage,
   session,
   shell,
@@ -44,7 +45,8 @@ import type { LocalDatabase } from './db/sqlite';
 import { UpdateService } from './services/updates/update-service';
 import { ReferenceService } from './services/reference/reference-service';
 import { UpdatesController } from './services/updates/updates-controller';
-import { loadUpdateConfig } from './services/updates/update-config';
+import { CUSTOMER_CHANNEL, loadUpdateConfig } from './services/updates/update-config';
+import { monitorReleases } from './services/updates/release-monitor';
 import { checkAuthenticode } from './services/updates/authenticode';
 import { PROTOCOL_VERSION } from './lan/protocol';
 import { spawn } from 'node:child_process';
@@ -407,7 +409,7 @@ void app.whenReady().then(() => {
     getBackend: () => backend,
     maintenanceEnabled:
       loadUpdateConfig(process.env, join(userData, 'updates'), undefined, app.isPackaged).config
-        .mode === 'development',
+        .mode !== 'disabled',
     licensing: licenseService,
     ...(!app.isPackaged && process.env['PHARMAPRO_LAN_PORT']
       ? { port: Number(process.env['PHARMAPRO_LAN_PORT']) }
@@ -429,7 +431,7 @@ void app.whenReady().then(() => {
       version: app.getVersion(),
       schemaVersion: SQLITE_MIGRATIONS.length,
       deviceId: licenseService!.deviceId(),
-      channel: 'internal',
+      channel: app.isPackaged ? CUSTOMER_CHANNEL : 'internal',
       role: lan!.topology().isMainCounter ? 'main' : 'standalone',
       counterProtocols: Array.from(
         {
@@ -597,13 +599,36 @@ function runtimeUpdater(
     maintenance,
     coordination,
     backup,
-    fetch: async (url) => {
-      const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(600_000) });
+    fetch: async (url, size) => {
+      const r = await fetch(url, {
+        redirect: 'error',
+        headers: { 'Cache-Control': 'no-store' },
+        signal: AbortSignal.timeout(size ? 600_000 : 15_000),
+      });
+      const read = async () => {
+        const limit = size ?? 128 * 1024;
+        const reader = r.body?.getReader();
+        if (!reader) throw new Error('Empty update response.');
+        const data = Buffer.alloc(limit);
+        let received = 0;
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) return data.subarray(0, received);
+            if (received + part.value.length > limit) throw new Error('Oversize update response.');
+            data.set(part.value, received);
+            received += part.value.length;
+          }
+        } finally {
+          await reader.cancel().catch(() => {});
+        }
+      };
+      if (!r.ok) await r.body?.cancel();
       return {
         ok: r.ok,
         status: r.status,
-        json: () => r.json() as Promise<unknown>,
-        bytes: async () => new Uint8Array(await r.arrayBuffer()),
+        json: async () => JSON.parse((await read()).toString('utf8')) as unknown,
+        bytes: read,
       };
     },
     checkPublisher: checkAuthenticode,
@@ -624,6 +649,17 @@ function runtimeUpdater(
       }),
   });
   svc.confirmAfterRestart(app.getVersion());
+  const stop = monitorReleases(svc, (version) => {
+    if (Notification.isSupported())
+      new Notification({
+        title: 'PharmaPro update available',
+        body:
+          'Version ' +
+          version +
+          ' is available. Ask an administrator to review Settings → Updates.',
+      }).show();
+  });
+  app.once('before-quit', stop);
   return new UpdatesController(svc, {
     installed,
     warning,
@@ -695,7 +731,7 @@ async function startCounterMode(userData: string, initial: ClientConfig) {
       version: app.getVersion(),
       schemaVersion: SQLITE_MIGRATIONS.length,
       deviceId: licenseService!.deviceId(),
-      channel: 'internal',
+      channel: app.isPackaged ? CUSTOMER_CHANNEL : 'internal',
       role: 'client',
       mainProtocol,
     });

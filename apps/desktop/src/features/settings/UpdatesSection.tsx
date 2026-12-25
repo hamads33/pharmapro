@@ -1,5 +1,5 @@
 import { Download, RefreshCw, ShieldCheck, Usb } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { useAuth } from '../../lib/auth';
@@ -37,12 +37,19 @@ const REASON: Record<string, string> = {
 };
 const mb = (n: number) => `${(n / 1_048_576).toFixed(1)} MB`;
 
-/** Settings › Updates (administrators). Customer builds show "not enabled". */
+/** Settings › Updates (administrators). */
 export function UpdatesSection() {
   const { isAdmin } = useAuth();
   const q = useIpcQuery('getUpdateStatus', undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const { reload } = q;
+  const watch = isAdmin && q.data?.mode === 'production' && !busy;
+  useEffect(() => {
+    if (!watch) return;
+    const timer = window.setInterval(reload, 15_000);
+    return () => window.clearInterval(timer);
+  }, [watch, reload]);
   if (!isAdmin)
     return (
       <Notice tone="warning" title="Administrators only">
@@ -96,8 +103,12 @@ export function UpdatesSection() {
         </div>
         {disabled ? (
           <Notice className="mt-4" title="Automatic updates are not enabled in this version">
-            Your vendor installs new versions with the signed installer. Your data stays on this
-            computer; a backup is made before every upgrade.
+            Contact your provider for a verified installer. Back up this computer before upgrading.
+          </Notice>
+        ) : v.mode === 'production' ? (
+          <Notice className="mt-4" title="Provider updates">
+            PharmaPro checks for signed releases every 15 minutes. Review the release notes and
+            download the update. Open a maintenance window before choosing Back up and install.
           </Notice>
         ) : (
           <Notice className="mt-4" tone="warning" title="Development update trust">

@@ -15,6 +15,7 @@ it.each([
   'https://a..b',
 ])('rejects invalid origins %s', (v) => expect(server(v)).toBeNull());
 it('keeps all shortcuts in the vendor app', () => {
+  expect(areas.map(([path]) => path)).toEqual(expect.arrayContaining(['releases', 'company']));
   for (const [route] of areas) expect(allowed(base, base + '/vendor/#/' + route)).toBe(true);
 });
 it.each([

@@ -1,7 +1,7 @@
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { SessionUser } from '@pharmapro/contracts';
+import type { SessionUser, SignInBanner } from '@pharmapro/contracts';
 import { call } from '../lib/bridge';
 import { useBranding } from '../lib/branding';
 import { Button } from './Button';
@@ -16,6 +16,7 @@ export function AuthFrame({
   title,
   subtitle,
   wide = false,
+  placement,
   children,
 }: {
   icon: ReactNode;
@@ -23,9 +24,27 @@ export function AuthFrame({
   subtitle: string;
   /** A wider card (two-column form) for longer forms such as first-run setup. */
   wide?: boolean;
+  placement?: 'signin' | 'signup';
   children: ReactNode;
 }) {
   const { branding } = useBranding();
+  const [ad, setAd] = useState<SignInBanner | null>(null);
+  useEffect(() => {
+    if (!placement) return;
+    let active = true;
+    async function refresh() {
+      const result = await call('getSignInBanner').catch(() => null);
+      if (active) setAd(result?.ok ? result.data : null);
+    }
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 300000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [placement]);
+  const banner =
+    placement && ad && (ad.placement === placement || ad.placement === 'both') ? ad : null;
   // Split screen: a branded panel beside the form. When the window is short, the page scrolls
   // from the top instead of cutting the top off.
   return (
@@ -55,18 +74,40 @@ export function AuthFrame({
               </p>
             </div>
           </div>
-          <div className="relative">
-            <p className="text-[34px] leading-tight font-light">
-              Fast checkout.
-              <br />
-              Every batch and expiry in check.
-            </p>
-            <ul className="mt-6 space-y-2 text-sm text-on-night/70">
-              <li>• Works offline: sales never wait for the internet</li>
-              <li>• FEFO stock, expiry alerts and returns built in</li>
-              <li>• Encrypted backups and cloud sync when you choose</li>
-            </ul>
-          </div>
+          {banner ? (
+            <section
+              aria-label="Advertisement"
+              className="relative my-6 min-w-0 [overflow-wrap:anywhere]"
+            >
+              <p className="mb-4 text-xs tracking-widest text-on-night/70 uppercase">
+                Advertisement · Behtreen Softwares
+              </p>
+              {banner.artwork && (
+                <img
+                  src={banner.artwork}
+                  alt=""
+                  className="mb-5 max-h-[28vh] w-full rounded-2xl object-contain"
+                />
+              )}
+              <h2 className="text-[30px] leading-tight font-semibold">{banner.headline}</h2>
+              <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-on-night/80">
+                {banner.message}
+              </p>
+            </section>
+          ) : (
+            <div className="relative">
+              <p className="text-[34px] leading-tight font-light">
+                Fast checkout.
+                <br />
+                Every batch and expiry in check.
+              </p>
+              <ul className="mt-6 space-y-2 text-sm text-on-night/70">
+                <li>• Works offline: sales never wait for the internet</li>
+                <li>• FEFO stock, expiry alerts and returns built in</li>
+                <li>• Encrypted backups and cloud sync when you choose</li>
+              </ul>
+            </div>
+          )}
           <p className="relative text-xs text-on-night/40">Your records stay on this computer.</p>
         </aside>
         <div className="flex flex-1 items-center justify-center py-6">
@@ -145,6 +186,7 @@ export function FirstRunSetup({ onDone }: { onDone: (user: SessionUser) => void 
   return (
     <AuthFrame
       icon={<ShieldCheck aria-hidden />}
+      placement="signup"
       title="Create the administrator account"
       subtitle="First-time setup. The administrator manages products, stock, purchases and staff accounts."
       wide
@@ -256,6 +298,7 @@ export function SignInScreen({
   return (
     <AuthFrame
       icon={locked ? <Lock aria-hidden /> : <KeyRound aria-hidden />}
+      {...(!locked ? { placement: 'signin' as const } : {})}
       title={locked ? 'Screen locked' : 'Sign in to start a shift'}
       subtitle="Sales, stock changes and purchases are recorded under your name."
     >

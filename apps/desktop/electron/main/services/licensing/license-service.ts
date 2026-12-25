@@ -18,6 +18,7 @@ import type {
   SignedLicense,
   TrustedKeys,
 } from '@pharmapro/licensing';
+import { SignInBanner } from '@pharmapro/contracts';
 import type { LicenseStatus } from '@pharmapro/contracts';
 import { AppError } from '../../errors';
 import type { SecretStore } from '../cloud/secret-store';
@@ -96,6 +97,51 @@ export class LicenseService {
 
   constructor(private readonly o: LicenseServiceOptions) {
     mkdirSync(o.dir, { recursive: true, mode: 0o700 });
+  }
+
+  // Public, anonymous request. No branch identifiers, session or user input.
+  private bannerRequest?: Promise<SignInBanner | null>;
+  private bannerAfter = 0;
+  signInBanner(): Promise<SignInBanner | null> {
+    if (this.bannerRequest && Date.now() < this.bannerAfter) return this.bannerRequest;
+    this.bannerAfter = Date.now() + 60000;
+    this.bannerRequest = this.readBanner();
+    return this.bannerRequest;
+  }
+  private async readBanner(): Promise<SignInBanner | null> {
+    if (!this.o.serverUrl) return null;
+    try {
+      const base = new URL(this.o.serverUrl);
+      const local =
+        this.o.allowInsecureHttp &&
+        base.protocol === 'http:' &&
+        ['127.0.0.1', 'localhost'].includes(base.hostname);
+      if ((base.protocol !== 'https:' && !local) || base.username || base.password) return null;
+      const f = this.o.fetch ?? fetch;
+      const result = await f(new URL('/vendor/v1/banner', base).href, {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!result.ok || !result.body) return null;
+      const reader = result.body.getReader();
+      const pieces: Uint8Array[] = [];
+      let bytes = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((bytes += value.length) > 280000) {
+          await reader.cancel();
+          return null;
+        }
+        pieces.push(value);
+      }
+      const parsed = SignInBanner.safeParse(JSON.parse(Buffer.concat(pieces).toString('utf8')));
+      return parsed.success ? parsed.data : null;
+    } catch {
+      return null;
+    }
   }
 
   private now() {

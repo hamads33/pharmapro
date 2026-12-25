@@ -95,6 +95,11 @@ func companySettings(u vendorTx, in object) (object, error) {
 	if len(profile) == 0 {
 		return nil, missing
 	}
+	banner, err := bannerSettings(u)
+	if err != nil {
+		return nil, err
+	}
+	profile[0]["banner"] = banner
 	return object{"company": profile[0]}, nil
 }
 func offlinePage(u vendorTx, in object) (object, error) { return object{}, nil }
@@ -112,6 +117,25 @@ func init() {
 {{end}}
 {{define "company"}}
 <h1>Company branding</h1>
+{{with .banner}}
+<article id="signin-banner">
+<h2>Desktop side banner</h2>
+<p>Show an advertisement beside the sign-in form, first-time setup, or both. Connected counters check every five minutes. Keep passwords and private details out of this public message.</p>
+<form method="post" hx-post="/vendor/company/banner">
+<label>Show on<select name="placement">
+<option value="off" {{if eq .placement "off"}}selected{{end}}>Off · keep draft</option>
+<option value="signin" {{if eq .placement "signin"}}selected{{end}}>Sign in</option>
+<option value="signup" {{if eq .placement "signup"}}selected{{end}}>First-time setup</option>
+<option value="both" {{if eq .placement "both"}}selected{{end}}>Both screens</option></select></label>
+<label>Headline<input name="headline" value="{{.headline}}" maxlength="64" placeholder="New services for your pharmacy"></label>
+<label>Message<textarea name="message" maxlength="200" rows="3">{{.message}}</textarea></label>
+<label>Show through (Pakistan date, optional)<input type="date" name="through" value="{{.through}}"></label>
+<input type="hidden" name="artwork" value="{{.artwork}}">
+<label>Optional artwork · PNG or JPEG, up to 200 KB, 1920 px per side<input type="file" id="ad-file" accept="image/png,image/jpeg"></label>
+<img id="ad-preview" alt="Advertisement preview" {{if .preview}}src="{{.preview}}"{{else}}hidden{{end}}>
+<button type="button" id="ad-remove">Remove image</button><p id="ad-error" role="alert"></p>
+<button type="submit">Apply banner settings</button></form></article>
+{{end}}
 <article><form method="post" hx-post="/vendor/company">
 <label>Company name<input name="name" value="{{.name}}" maxlength="80" required></label>
 <label>Tagline<input name="tagline" value="{{.tagline}}" maxlength="140"></label>

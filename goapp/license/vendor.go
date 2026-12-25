@@ -233,6 +233,8 @@ func (v vendorAuth) business(m *http.ServeMux) {
 		}
 	}
 	m.HandleFunc("GET /vendor/v1/company", v.profile)
+	m.HandleFunc("GET /vendor/v1/banner", v.publicBanner)
+	register("POST", "company/banner", "staff.manage", 850000, "headline message placement through artwork", updateBanner)
 	m.HandleFunc("GET /vendor/brand-logo", v.logo)
 	register("GET", "company", "staff.manage", 0, "", companySettings)
 	register("GET", "offline", "licenses.manage", 0, "", offlinePage)

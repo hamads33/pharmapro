@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scope, defaults, dismiss, ready, due, expiring } from './reminders';
+import { expiryCutoff, scope, defaults, dismiss, ready, due, expiring } from './reminders';
 import type { Plan } from './reminders';
 import type { BatchRow } from '../api';
 const plan: Plan = {
@@ -12,6 +12,18 @@ const plan: Plan = {
 };
 const settings = { ...defaults, plans: [plan] };
 describe('owner reminders', () => {
+  it('uses calendar months and inclusive fixed dates without drifting', () => {
+    expect(expiryCutoff('2028-01-31', { days: 90, window: { mode: 'months', months: 1 } })).toBe(
+      '2028-02-29',
+    );
+    expect(expiryCutoff('2026-12-31', { days: 90, window: { mode: 'months', months: 2 } })).toBe(
+      '2027-02-28',
+    );
+    expect(expiryCutoff('2026-12-31', { days: 1 })).toBe('2027-01-01');
+    expect(
+      expiryCutoff('2026-12-31', { days: 1, window: { mode: 'date', date: '2026-10-31' } }),
+    ).toBe('2026-10-31');
+  });
   it('isolates owners, origins and ports', () => {
     expect(scope('https://a:44', '1')).not.toBe(scope('https://a', '1'));
     expect(scope('https://a', '1')).not.toBe(scope('https://a', '2'));
@@ -58,6 +70,8 @@ describe('owner reminders', () => {
       { time: '24:00' },
       { days: 0 },
       { days: 731 },
+      { window: { mode: 'months' as const, months: 25 } },
+      { window: { mode: 'date' as const, date: '2026-02-29' } },
       { plans: [{ ...plan, date: '2026-02-29' }] },
     ])
       expect(ready({ ...settings, ...p })).toBe(false);
@@ -65,8 +79,11 @@ describe('owner reminders', () => {
   it('includes expired and cutoff-day batches only with positive stock', () => {
     const rows = [-4, 0, 45, 46].map((daysToExpiry) => ({
       daysToExpiry,
+      expiryDate: new Date(Date.UTC(2026, 0, 1 + daysToExpiry)).toISOString().slice(0, 10),
       onHandBase: 1,
     })) as BatchRow[];
-    expect(expiring([...rows, { ...rows[0]!, onHandBase: 0 }], 45)).toEqual(rows.slice(0, 3));
+    expect(expiring([...rows, { ...rows[0]!, onHandBase: 0 }], '2026-02-15')).toEqual(
+      rows.slice(0, 3),
+    );
   });
 });

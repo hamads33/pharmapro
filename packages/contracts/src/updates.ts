@@ -11,9 +11,9 @@ export const MaintenanceControlInput = z
   })
   .strict();
 
-/** Settings › Updates (Phase 3). Customer builds report mode 'disabled'. */
+/** Settings › Updates. Unsigned pilot builds have no production update trust. */
 export const UpdatesView = z.object({
-  mode: z.enum(['disabled', 'development']),
+  mode: z.enum(['disabled', 'development', 'production']),
   state: z.enum(['disabled', 'idle', 'no_update', 'available', 'downloading', 'ready', 'failed']),
   detail: z.string().nullable(),
   currentVersion: z.string(),

@@ -24,8 +24,7 @@ import { all, run } from '../../db/query';
 import type { LocalDatabase } from '../../db/sqlite';
 
 /**
- * Secure desktop updates (Phase 3). Development/staging only: production remote updates are
- * DISABLED (no production release key is trusted, and `mode` is 'disabled' in customer builds).
+ * Packaged updates require explicit build-time release and publisher pins.
  *
  * Trust chain for one update:
  *   1. Signed release manifest (Ed25519 release key from THIS build's trust set) → which version,
@@ -39,7 +38,7 @@ import type { LocalDatabase } from '../../db/sqlite';
  *      backup is made first.
  * The installer is the SAME NSIS installer (same appId and upgrade GUID), run in update mode.
  */
-export type UpdateMode = 'disabled' | 'development';
+export type UpdateMode = 'disabled' | 'development' | 'production';
 
 export interface PublisherCheck {
   /** 'valid': chain trusted by Windows. 'untrusted_root': signed, but root not trusted. */
@@ -68,7 +67,10 @@ export interface UpdateDeps {
   db: LocalDatabase;
   config: UpdateConfig;
   installed: () => InstalledState;
-  fetch: (url: string) => Promise<{
+  fetch: (
+    url: string,
+    expectedSize?: number,
+  ) => Promise<{
     ok: boolean;
     status: number;
     json: () => Promise<unknown>;
@@ -119,6 +121,7 @@ const sha512 = (b: Uint8Array) => createHash('sha512').update(b).digest('base64'
 export class UpdateService {
   private status: UpdateStatus;
   private installing = false;
+  private checking = false;
   private installerStarted = false;
   /** End of the maintenance window an administrator opened (null = none). */
   private windowUntil: Date | null = null;
@@ -137,7 +140,16 @@ export class UpdateService {
 
   private disabledReason(): UpdateStatus | null {
     const c = this.d.config;
-    if (c.packaged !== false || c.mode === 'disabled')
+    if (
+      c.mode === 'disabled' ||
+      (c.mode === 'development' && c.packaged !== false) ||
+      (c.mode === 'production' &&
+        (c.packaged !== true ||
+          !c.publisher?.requireTrustedRoot ||
+          !c.publisher.thumbprints.length ||
+          !c.feedUrl?.startsWith('https://') ||
+          c.trustedReleaseKeys !== PRODUCTION_RELEASE_KEYS))
+    )
       return { state: 'disabled', reason: 'Automatic updates are not enabled in this version.' };
     if (!c.feedUrl || Object.keys(c.trustedReleaseKeys).length === 0 || !c.publisher)
       return { state: 'disabled', reason: 'This build has no update trust configured.' };
@@ -166,7 +178,7 @@ export class UpdateService {
    * release may be offered to the whole branch. Recorded in the update history.
    */
   async openMaintenanceWindow(minutes: number, by: string): Promise<Date> {
-    if (this.mode !== 'development') throw new UpdateError('disabled', 'Updates disabled.');
+    if (this.mode === 'disabled') throw new UpdateError('disabled', 'Updates disabled.');
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 240)
       throw new UpdateError('invalid', 'A maintenance window is 5 to 240 minutes.');
     const lease = await this.d.coordination.open(minutes, by);
@@ -241,8 +253,18 @@ export class UpdateService {
   }
 
   async check(): Promise<UpdateStatus> {
+    if (this.checking) throw new UpdateError('busy', 'A release check is in progress.');
     if (this.installing || this.installerStarted)
       throw new UpdateError('busy', 'An update installation is in progress.');
+    this.checking = true;
+    try {
+      return await this.checkFeed();
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  private async checkFeed(): Promise<UpdateStatus> {
     const off = this.disabledReason();
     if (off) return (this.status = off);
     if (this.status.state === 'downloading')
@@ -261,7 +283,10 @@ export class UpdateService {
     }
     if (!res.ok)
       return (this.status = { state: 'no_update', reason: `Update server error (${res.status}).` });
-    const v = verifyReleaseManifest(await res.json(), this.d.config.trustedReleaseKeys);
+    const v = verifyReleaseManifest(
+      await res.json().catch(() => null),
+      this.d.config.trustedReleaseKeys,
+    );
     if (!v.ok) {
       this.record('verify_failed', { channel: s.channel }, `manifest ${v.reason}`);
       return (this.status = {
@@ -283,12 +308,19 @@ export class UpdateService {
       this.record('not_offered', v.manifest, decision.reason);
       return (this.status = { state: 'no_update', reason: decision.reason });
     }
+    if (
+      this.status.state === 'ready' &&
+      this.status.manifest.sequence === v.manifest.sequence &&
+      this.status.manifest.channel === v.manifest.channel
+    )
+      return this.status;
     this.record('offered', v.manifest);
     return (this.status = { state: 'available', manifest: v.manifest });
   }
 
   /** Download with retries; keeps the file only if size and SHA-512 match the signed manifest. */
   async download(onProgress?: (received: number, total: number) => void): Promise<UpdateStatus> {
+    if (this.checking) throw new UpdateError('busy', 'A release check is in progress.');
     if (this.status.state !== 'available')
       throw new UpdateError('no_update', 'Check for an update first.');
     const m = this.status.manifest;
@@ -317,7 +349,7 @@ export class UpdateService {
     for (let attempt = 1; attempt <= 3; attempt++) {
       this.status = { state: 'downloading', manifest: m, received: 0, total: m.artifact.size };
       try {
-        const res = await this.d.fetch(m.artifact.url);
+        const res = await this.d.fetch(m.artifact.url, m.artifact.size);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const bytes = await res.bytes();
         this.status = {
@@ -388,11 +420,11 @@ export class UpdateService {
     return reasons;
   }
 
-  /** Development only: verified backup, then run the same NSIS installer in update mode. */
+  /** Explicit admin action only. Verify the backup before starting the NSIS installer. */
   async install(): Promise<{ started: boolean; reasons: string[] }> {
-    if (this.mode !== 'development')
+    if (this.mode === 'disabled')
       return { started: false, reasons: ['Automatic installation is disabled in this version.'] };
-    if (this.installing || this.installerStarted)
+    if (this.checking || this.installing || this.installerStarted)
       return { started: false, reasons: ['An update installation is already in progress.'] };
     if (this.status.state !== 'ready')
       return { started: false, reasons: ['No verified update is ready.'] };
@@ -438,6 +470,12 @@ export class UpdateService {
         this.record('install_refused', m, `backup failed: ${b.detail}`);
         return { started: false, reasons: [`A verified backup could not be made: ${b.detail}`] };
       }
+      // A provider may have paused or withdrawn this version during download or backup.
+      if (this.mode === 'production' && (await this.checkFeed()).state !== 'ready')
+        return {
+          started: false,
+          reasons: ['The provider could not confirm this release. Check for updates again.'],
+        };
       // Backup is asynchronous: a payment, print, or LAN connection may have started while
       // it ran, and a maintenance window may have expired. Check again before restarting.
       const afterBackup = this.installBlockers();
@@ -514,7 +552,7 @@ export class UpdateService {
     manifestJson: unknown,
     installerFile: string,
   ): Promise<{ ok: boolean; detail: string; manifest?: ReleaseManifest }> {
-    if (this.mode !== 'development') return { ok: false, detail: 'Updates disabled.' };
+    if (this.mode === 'disabled') return { ok: false, detail: 'Updates disabled.' };
     const v = verifyReleaseManifest(manifestJson, this.d.config.trustedReleaseKeys);
     if (!v.ok) {
       this.record('offline_rejected', null, `manifest ${v.reason}`);

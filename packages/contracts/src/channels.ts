@@ -163,6 +163,7 @@ export const IPC_METHODS = {
   getReportsOverview: { channel: 'reports:overview', access: 'signed_in' },
   getReorderList: { channel: 'reports:reorder', access: 'admin' },
   // Branding is public so the sign-in screen can show the pharmacy's name and logo.
+  getSignInBanner: { channel: 'branding:signin-banner', access: 'public' },
   getBranding: { channel: 'branding:get', access: 'public' },
   exportDocument: { channel: 'documents:export', access: 'signed_in' },
   searchDrapList: { channel: 'drap:search', access: 'signed_in' },

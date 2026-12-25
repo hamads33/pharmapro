@@ -1,6 +1,6 @@
 import { Bell, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ReminderSettings } from '@pharmapro/contracts';
+import { ReminderSettings, expiryCutoff } from '@pharmapro/contracts';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth';
 import { call } from '../../lib/bridge';
@@ -78,6 +78,7 @@ export function NotificationSettings() {
     return <p>{center.status === 'error' ? center.error.message : 'Loading notifications…'}</p>;
   const s = edit ?? data.settings;
   const due = data.due.filter((r) => !read(user.id).includes(r.key));
+  const mode = s.window?.mode ?? 'days';
   const valid = ReminderSettings.safeParse(s).success;
   async function save() {
     if (!valid || busy) return;
@@ -113,7 +114,10 @@ export function NotificationSettings() {
         </Button>
       </div>
       {!valid && (
-        <p role="alert">Choose 1–730 days and complete each reminder’s name, date and time.</p>
+        <p role="alert">
+          Choose a valid cutoff date, 1-24 months or 1–730 days and complete each reminder’s name,
+          date and time.
+        </p>
       )}
       {edit && edit.revision !== data.settings.revision && (
         <Button onClick={() => set(null)}>Load newer settings and discard edits</Button>
@@ -148,15 +152,74 @@ export function NotificationSettings() {
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            Days before expiry
-            <input
-              type="number"
-              min={1}
-              max={730}
-              className={field + ' w-36'}
-              value={s.days || ''}
-              onChange={(e) => set({ ...s, days: Number(e.target.value) })}
-            />
+            Alert window
+            <select
+              className={field}
+              value={mode}
+              onChange={(e) => {
+                const { window: previous, ...base } = s;
+                const next = {
+                  ...base,
+                  days: s.days >= 1 && s.days <= 730 && Number.isInteger(s.days) ? s.days : 90,
+                };
+                set(
+                  e.target.value === 'months'
+                    ? { ...next, window: { mode: 'months', months: 3 } }
+                    : e.target.value === 'date'
+                      ? {
+                          ...next,
+                          window: {
+                            mode: 'date',
+                            date: valid ? expiryCutoff(data.today, s) : data.today,
+                          },
+                        }
+                      : next,
+                );
+              }}
+            >
+              <option value="days">Days</option>
+              <option value="months">Calendar months</option>
+              <option value="date">Exact date</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {s.window?.mode === 'date' ? (
+              <>
+                Include expiry through
+                <input
+                  type="date"
+                  className={field}
+                  value={s.window.date}
+                  onChange={(e) => set({ ...s, window: { mode: 'date', date: e.target.value } })}
+                />
+              </>
+            ) : s.window?.mode === 'months' ? (
+              <>
+                Months before expiry
+                <input
+                  type="number"
+                  min={1}
+                  max={24}
+                  className={field + ' w-36'}
+                  value={s.window.months || ''}
+                  onChange={(e) =>
+                    set({ ...s, window: { mode: 'months', months: Number(e.target.value) } })
+                  }
+                />
+              </>
+            ) : (
+              <>
+                Days before expiry
+                <input
+                  type="number"
+                  min={1}
+                  max={730}
+                  className={field + ' w-36'}
+                  value={s.days || ''}
+                  onChange={(e) => set({ ...s, days: Number(e.target.value) })}
+                />
+              </>
+            )}
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Alert time
@@ -169,8 +232,9 @@ export function NotificationSettings() {
           </label>
         </div>
         <p className="text-sm text-ink-muted">
-          Includes expired batches that still have stock. Inventory reports keep their standard
-          window.
+          {valid && <strong>Through {expiryCutoff(data.today, s)} inclusive. </strong>}
+          {mode === 'date' ? 'This cutoff stays fixed. ' : 'The cutoff moves daily. '}Only batches
+          with stock are included.
         </p>
         {data.total > 0 && (
           <details>

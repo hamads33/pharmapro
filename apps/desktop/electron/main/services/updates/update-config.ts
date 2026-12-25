@@ -1,6 +1,47 @@
 import { readFileSync } from 'node:fs';
 import type { UpdateConfig } from './update-service';
 import { PRODUCTION_RELEASE_KEYS } from './update-service';
+import { LICENSE_SERVER_URL, PRODUCTION_TRUSTED_KEYS } from '../licensing/policy';
+
+// Public build inputs only. An unsigned build has no pins and never polls the server.
+export const PRODUCTION_PUBLISHER_THUMBPRINTS: string[] = [];
+export const CUSTOMER_CHANNEL: 'stable' | 'pilot' = 'stable';
+
+export function productionConfig(
+  updatesDir: string,
+  feedUrl: string,
+  keys: Record<string, string>,
+  thumbprints: string[],
+): UpdateConfig | null {
+  let origin: string;
+  try {
+    const url = new URL(feedUrl);
+    if (url.protocol !== 'https:' || url.origin !== feedUrl.replace(/\/$/, '')) return null;
+    origin = url.origin;
+  } catch {
+    return null;
+  }
+  if (!thumbprints.length || thumbprints.some((t) => !/^[0-9a-f]{40}$/i.test(t))) return null;
+  if (!Object.keys(keys).length) return null;
+  for (const [id, key] of Object.entries(keys)) {
+    if (
+      !/^rel_prod_[A-Za-z0-9_-]{1,55}$/.test(id) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(key) ||
+      Buffer.from(key, 'base64url').toString('base64url') !== key ||
+      id in PRODUCTION_TRUSTED_KEYS ||
+      Object.values(PRODUCTION_TRUSTED_KEYS).includes(key)
+    )
+      return null;
+  }
+  return {
+    mode: 'production',
+    packaged: true,
+    feedUrl: origin,
+    trustedReleaseKeys: keys,
+    updatesDir,
+    publisher: { requireTrustedRoot: true, thumbprints: thumbprints.map((t) => t.toUpperCase()) },
+  };
+}
 
 /**
  * Update trust for this build. Customer builds: DISABLED (no production release key exists yet,
@@ -71,7 +112,18 @@ export function loadUpdateConfig(
     publisher: null,
     updatesDir,
   };
-  if (isPackaged) return { config: disabled, warning: null };
+  if (isPackaged) {
+    const pinned =
+      process.platform === 'win32' && process.arch === 'x64'
+        ? productionConfig(
+            updatesDir,
+            LICENSE_SERVER_URL,
+            PRODUCTION_RELEASE_KEYS,
+            PRODUCTION_PUBLISHER_THUMBPRINTS,
+          )
+        : null;
+    return { config: pinned ?? disabled, warning: null };
+  }
   if (env['PHARMAPRO_UPDATE_TRUST'] !== 'development') return { config: disabled, warning: null };
   const file = env['PHARMAPRO_UPDATE_TRUST_FILE'];
   if (!file)

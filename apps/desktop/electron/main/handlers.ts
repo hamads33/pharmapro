@@ -415,6 +415,7 @@ export function createBackend(deps: HandlerDeps): Backend {
 
     getReportsOverview: (input) => need(reports).overview(input),
     getReorderList: () => need(reports).reorder(),
+    getSignInBanner: () => licensing?.signInBanner() ?? null,
     getBranding: () => readBranding(db),
     getReferenceStatus: () => need(deps.reference ?? null).status(),
     searchReference: (input) => need(deps.reference ?? null).search(input),

@@ -8,6 +8,16 @@ test('admin schedules a reminder and dismisses it', async () => {
     await setupAdmin(page);
     await page.getByRole('button', { name: 'Notifications, 0 due' }).click();
     await page.getByLabel('Days before expiry').fill('45');
+    await page.getByLabel('Alert window').selectOption('months');
+    await page.getByLabel('Months before expiry').fill('6');
+    await expect(page.getByText(/cutoff moves daily/)).toBeVisible();
+    if (process.env['OUT_DIR'])
+      await page.screenshot({ path: process.env['OUT_DIR'] + '/Expiry-months.png' });
+    await page.getByLabel('Alert window').selectOption('date');
+    await page.getByLabel('Include expiry through').fill('2028-02-29');
+    await expect(page.getByText('Through 2028-02-29 inclusive.')).toBeVisible();
+    if (process.env['OUT_DIR'])
+      await page.screenshot({ path: process.env['OUT_DIR'] + '/Expiry-date.png' });
     await page.getByRole('button', { name: 'Add reminder' }).click();
     await page.getByLabel('Reminder name').fill('Follow up with supplier');
     await page.getByLabel('Reminder time').fill('00:00');

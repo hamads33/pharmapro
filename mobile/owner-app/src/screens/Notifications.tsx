@@ -17,7 +17,7 @@ import { C, F } from '../theme';
 import { Icon } from '../Icon';
 import { Button, Card, Loading, ErrorBox, FadeIn, Segmented, T, Badge } from '../ui';
 import { useLoad } from '../useLoad';
-import { at, defaults, dismiss, due, expiring, ready, scope } from './reminders';
+import { at, defaults, dismiss, due, expiryCutoff, expiring, ready, scope } from './reminders';
 import type { Preferences, Plan } from './reminders';
 
 type Props = { api: OwnerApi; me: OwnerMe };
@@ -122,7 +122,7 @@ export function ReminderBell(props: Props & { onPress: () => void }) {
     </Pressable>
   );
 }
-function BatchReview({ api, days }: { api: OwnerApi; days: number }) {
+function BatchReview({ api, cutoff }: { api: OwnerApi; cutoff: string }) {
   const [page, setPage] = useState(1);
   const query = useLoad(
     () => api.read<Page<BatchRow>>('inventory/batches', { filter: 'in_stock', page, pageSize: 25 }),
@@ -131,7 +131,7 @@ function BatchReview({ api, days }: { api: OwnerApi; days: number }) {
   const data = query.data;
   if (query.error) return <ErrorBox message={query.error} onRetry={query.reload} />;
   if (query.busy || !data) return <Loading />;
-  const rows = expiring(data.items, days);
+  const rows = expiring(data.items, cutoff);
   const status = freshnessLabel(data.freshness);
   return (
     <Card style={st.card}>
@@ -222,6 +222,8 @@ export function Notifications(props: Props) {
   if (!settings || !s) return <Loading />;
   const saved = settings;
   const valid = ready(s);
+  const mode = s.window?.mode ?? 'days';
+  const cutoff = expiryCutoff(karachiToday(), saved);
   function update(p: Partial<Preferences>) {
     setDraft({ ...s!, ...p });
     notice('');
@@ -318,17 +320,58 @@ export function Notifications(props: Props) {
             </View>
             {s.review && (
               <>
+                <Segmented<'days' | 'months' | 'date'>
+                  value={mode}
+                  options={[
+                    ['days', 'Days'],
+                    ['months', 'Months'],
+                    ['date', 'Exact date'],
+                  ]}
+                  onChange={(m) =>
+                    update({
+                      days: s.days >= 1 && s.days <= 730 ? s.days : 90,
+                      window:
+                        m === 'date'
+                          ? { mode: 'date', date: valid ? expiryCutoff(karachiToday(), s) : cutoff }
+                          : m === 'months'
+                            ? { mode: 'months', months: 3 }
+                            : undefined,
+                    })
+                  }
+                />
                 <View style={st.row}>
-                  <Field
-                    label="Days ahead"
-                    value={String(s.days || '')}
-                    placeholder="90"
-                    max={3}
-                    numeric
-                    change={(v) => {
-                      if (/^\d*$/.test(v)) update({ days: Number(v) });
-                    }}
-                  />
+                  {s.window?.mode === 'date' ? (
+                    <Field
+                      label="Include through"
+                      value={s.window.date}
+                      max={10}
+                      placeholder="YYYY-MM-DD"
+                      change={(date) => update({ window: { mode: 'date', date } })}
+                    />
+                  ) : s.window?.mode === 'months' ? (
+                    <Field
+                      label="Calendar months"
+                      value={String(s.window.months || '')}
+                      max={2}
+                      numeric
+                      placeholder="3"
+                      change={(v) => {
+                        if (/^\d*$/.test(v))
+                          update({ window: { mode: 'months', months: Number(v) } });
+                      }}
+                    />
+                  ) : (
+                    <Field
+                      label="Days ahead"
+                      value={String(s.days || '')}
+                      placeholder="90"
+                      max={3}
+                      numeric
+                      change={(v) => {
+                        if (/^\d*$/.test(v)) update({ days: Number(v) });
+                      }}
+                    />
+                  )}
                   <Field
                     label="Time · 24 hour"
                     value={s.time}
@@ -337,8 +380,9 @@ export function Notifications(props: Props) {
                   />
                 </View>
                 <T color={C.subtle} size={13}>
-                  A daily check-in, even if stock is clear. The list below includes expired stock
-                  and uses your saved window.
+                  {valid && 'Through ' + expiryCutoff(karachiToday(), s) + ' inclusive. '}
+                  {mode === 'date' ? 'Fixed cutoff. ' : 'Moves daily. '}Daily check-in even if stock
+                  is clear. The list uses your saved settings.
                 </T>
               </>
             )}
@@ -486,12 +530,14 @@ export function Notifications(props: Props) {
           )}
         </View>
         {!valid ? (
-          <T color={C.warn}>Use 1–730 days, a name, YYYY-MM-DD and 24-hour HH:MM.</T>
+          <T color={C.warn}>
+            Use a valid date, 1-24 months or 1–730 days, a name, YYYY-MM-DD and 24-hour HH:MM.
+          </T>
         ) : (
           <Button busy={busy} label="Save reminders" onPress={() => void save(s)} />
         )}
         {!!message && <T color={C.muted}>{message}</T>}
-        {saved.review && <BatchReview key={saved.days} days={saved.days} api={props.api} />}
+        {saved.review && <BatchReview key={cutoff} cutoff={cutoff} api={props.api} />}
       </FadeIn>
     </ScrollView>
   );

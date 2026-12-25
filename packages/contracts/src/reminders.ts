@@ -4,6 +4,12 @@ export const ReminderSettings = z
   .object({
     revision: z.number().int().nonnegative(),
     enabled: z.boolean(),
+    window: z
+      .discriminatedUnion('mode', [
+        z.object({ mode: z.literal('months'), months: z.number().int().min(1).max(24) }).strict(),
+        z.object({ mode: z.literal('date'), date: z.iso.date() }).strict(),
+      ])
+      .optional(),
     days: z.number().int().min(1).max(730),
     time,
     custom: z
@@ -24,6 +30,24 @@ export const ReminderSettings = z
   .strict()
   .refine((s) => new Set(s.custom.map((r) => r.id)).size === s.custom.length);
 export type ReminderSettings = z.infer<typeof ReminderSettings>;
+
+// The last day of the target month is the ceiling, so Jan 31 + 1 month stays in February.
+export function expiryCutoff(
+  today: string,
+  s: {
+    days: number;
+    window?: { mode: 'months'; months: number } | { mode: 'date'; date: string } | undefined;
+  },
+) {
+  if (s.window?.mode === 'date') return s.window.date;
+  const end = new Date(today + 'T00:00:00Z');
+  if (s.window?.mode === 'months') {
+    const day = end.getUTCDate();
+    end.setUTCMonth(end.getUTCMonth() + s.window.months + 1, 0);
+    end.setUTCDate(Math.min(day, end.getUTCDate()));
+  } else end.setUTCDate(end.getUTCDate() + s.days);
+  return end.toISOString().slice(0, 10);
+}
 export const NotificationCenter = z.object({
   settings: ReminderSettings,
   today: z.string(),

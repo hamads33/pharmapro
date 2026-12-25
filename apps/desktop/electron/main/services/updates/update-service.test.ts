@@ -2,7 +2,8 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { monitorReleases } from './release-monitor';
 import { b64u, rawPublicKey, sha512Base64, signReleaseManifest } from '@pharmapro/licensing';
 import type { InstalledState, ReleaseManifest } from '@pharmapro/licensing';
 import { makeBackend } from '../../test/fixtures';
@@ -176,6 +177,42 @@ function harness(
 }
 
 describe('secure desktop updates (development trust; production disabled)', () => {
+  it('does not accept development trust on a packaged PC', async () => {
+    const h = harness({ config: { packaged: true } });
+    expect((await h.svc.check()).state).toBe('disabled');
+    expect(h.events()).toEqual([]);
+  });
+
+  it('rechecks preserve an unchanged staged file, but do not automatically launch it', async () => {
+    const h = harness();
+    await h.svc.check();
+    const downloaded = await h.svc.download();
+    expect(downloaded.state).toBe('ready');
+    expect(await h.svc.check()).toBe(downloaded);
+    expect(h.launched).toEqual([]);
+  });
+
+  it('discovers one offer per release, skips disabled clients and stops polling on quit', async () => {
+    const notify = vi.fn();
+    const check = vi.fn(async () => ({ state: 'available' as const, manifest: manifest() }));
+    const client = { current: () => ({ state: 'idle' as const }), check };
+    vi.useFakeTimers();
+    try {
+      monitorReleases({ ...client, mode: 'disabled' }, notify);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(check).not.toHaveBeenCalled();
+      const stop = monitorReleases({ ...client, mode: 'production' }, notify);
+      await vi.advanceTimersByTimeAsync(16 * 60_000);
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith('0.1.40');
+      stop();
+      await vi.advanceTimersByTimeAsync(16 * 60_000);
+      expect(check).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('customer builds are disabled: no mode, no trust, nothing fetched', async () => {
     const { svc } = harness({ config: { mode: 'disabled' } });
     expect((await svc.check()).state).toBe('disabled');

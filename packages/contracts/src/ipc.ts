@@ -262,6 +262,18 @@ export const SyncStatus = z.object({
 });
 export type SyncStatus = z.infer<typeof SyncStatus>;
 
+export const SignInBanner = z
+  .object({
+    headline: z.string().trim().min(1).max(64),
+    message: z.string().max(200),
+    artwork: z
+      .string()
+      .max(270000)
+      .regex(/^(?:data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2})?$/),
+    placement: z.enum(['signin', 'signup', 'both']),
+  })
+  .strict();
+export type SignInBanner = z.infer<typeof SignInBanner>;
 const NoInput = z.undefined();
 
 export const EnrollSyncInput = z.object({
@@ -428,6 +440,7 @@ export const IPC_SCHEMAS = {
   adjustCustomerBalance: { input: AdjustCustomerBalanceInput, output: CustomerStatement },
   getReportsOverview: { input: ReportsOverviewInput, output: ReportsOverview },
   getReorderList: { input: NoInput, output: ReorderList },
+  getSignInBanner: { input: NoInput, output: SignInBanner.nullable() },
   getBranding: { input: NoInput, output: Branding },
   exportDocument: { input: ExportDocumentInput, output: ExportDocumentResult },
   searchDrapList: { input: DrapSearchInput, output: DrapSearchResult },

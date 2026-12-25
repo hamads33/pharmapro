@@ -85,7 +85,12 @@ export default function App() {
             <ImageBackground
               source={require('./assets/night.png')}
               imageStyle={{ borderRadius: 22 }}
-              style={{ padding: 26, borderRadius: 22, overflow: 'hidden', backgroundColor: '#171717' }}
+              style={{
+                padding: 26,
+                borderRadius: 22,
+                overflow: 'hidden',
+                backgroundColor: '#171717',
+              }}
             >
               <View
                 style={{
@@ -157,7 +162,7 @@ export default function App() {
                 </Text>
               </Pressable>
             </View>
-            {['Client management', 'Operations'].map((section, index) => (
+            {['Client management', 'Operations', 'Publishing'].map((section, index) => (
               <View key={section} style={{ gap: 8 }}>
                 <Text style={{ fontFamily: 'Medium', color: muted, fontSize: 14 }}>{section}</Text>
                 <View

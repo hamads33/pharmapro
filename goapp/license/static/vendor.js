@@ -43,44 +43,53 @@
       });
     document.head.append(script);
   });
-  const file = document.querySelector('#logo-file');
-  if (file) {
-    const preview = document.querySelector('#logo-preview');
-    const data = file.form.elements.logo;
-    const message = document.querySelector('#logo-error');
-    const save = file.form.querySelector('button[type=submit]');
-    const update = (value) => {
-      data.value = value;
-      if (value) preview.src = value;
-      else preview.removeAttribute('src');
-      preview.hidden = !value;
-    };
-    file.addEventListener('change', () => {
-      const selected = file.files[0];
-      if (!selected) return;
-      if (!/^image\/(png|jpeg|webp)$/.test(selected.type) || selected.size > 200000) {
-        message.textContent = 'Use a PNG, WebP or JPEG file up to 200 KB.';
+  for (const id of ['logo', 'ad']) {
+    const file = document.getElementById(id + '-file');
+    if (file) {
+      const preview = document.getElementById(id + '-preview');
+      const data = file.form.elements[id === 'logo' ? 'logo' : 'artwork'];
+      const message = document.getElementById(id + '-error');
+      const save = file.form.querySelector('button[type=submit]');
+      const update = (value) => {
+        data.value = value;
+        if (value) preview.src = value;
+        else preview.removeAttribute('src');
+        preview.hidden = !value;
+      };
+      file.addEventListener('change', () => {
+        const selected = file.files[0];
+        if (!selected) return;
+        if (
+          !/^image\/(png|jpeg|webp)$/.test(selected.type) ||
+          (id === 'ad' && selected.type === 'image/webp') ||
+          selected.size > 200000
+        ) {
+          message.textContent =
+            id === 'ad'
+              ? 'Use a PNG or JPEG up to 200 KB.'
+              : 'Use a PNG, WebP or JPEG file up to 200 KB.';
+          file.value = '';
+          return;
+        }
+        message.textContent = '';
+        const reader = new FileReader();
+        save.disabled = true;
+        reader.onload = () => {
+          if (file.files[0] === selected) update(reader.result);
+        };
+        reader.onerror = () => {
+          message.textContent = 'Could not read the image.';
+        };
+        reader.onloadend = () => {
+          save.disabled = false;
+        };
+        reader.readAsDataURL(selected);
+      });
+      document.getElementById(id + '-remove').addEventListener('click', () => {
         file.value = '';
-        return;
-      }
-      message.textContent = '';
-      const reader = new FileReader();
-      save.disabled = true;
-      reader.onload = () => {
-        if (file.files[0] === selected) update(reader.result);
-      };
-      reader.onerror = () => {
-        message.textContent = 'Could not read the image.';
-      };
-      reader.onloadend = () => {
-        save.disabled = false;
-      };
-      reader.readAsDataURL(selected);
-    });
-    document.querySelector('#logo-remove').addEventListener('click', () => {
-      file.value = '';
-      update('');
-    });
+        update('');
+      });
+    }
   }
   function showError(event) {
     const xhr = event.detail.xhr;

@@ -83,6 +83,24 @@ func TestVendorLifecycle(t *testing.T) {
 	call("support/owner/accounts", object{"customerId": "absent", "grantId": target, "reason": "Synthetic support test"}, 409)
 	profile := object{"name": "Synthetic Vendor", "tagline": "Fixture", "supportEmail": "contact@example.test", "website": "https://example.test", "logo": nil}
 	call("company", profile, 200)
+	ad := object{"headline": "Seasonal offer", "message": "Public promotion", "artwork": "", "placement": "signin", "through": ""}
+	call("company/banner", ad, 200)
+	if call("banner", nil, 200)["headline"] != "Seasonal offer" {
+		t.Fatal("missing banner")
+	}
+	ad["through"] = "2001-01-01"
+	call("company/banner", ad, 200)
+	if len(call("banner", nil, 200)) != 0 {
+		t.Fatal("expired ad visible")
+	}
+	ad["through"] = ""
+	ad["placement"] = "off"
+	call("company/banner", ad, 200)
+	if len(call("banner", nil, 200)) != 0 {
+		t.Fatal("draft exposed")
+	}
+	ad["artwork"] = "data:image/png;base64,AAAA"
+	call("company/banner", ad, 400)
 	if call("company", nil, 200)["name"] != "Synthetic Vendor" {
 		t.Fatal("company identity")
 	}
@@ -147,5 +165,6 @@ func TestVendorLifecycle(t *testing.T) {
 	}
 	exec("INSERT INTO vendor_admins(email,display_name,role) VALUES ('backup@example.test','Backup','super_admin')")
 	exec("UPDATE vendor_admins SET role='auditor' WHERE email='lifecycle@example.test'")
+	call("company/banner", ad, 403)
 	call("licenses", object{"customerId": customer, "type": "trial"}, 403)
 }

@@ -11,6 +11,7 @@ export type Plan = {
   active: boolean;
 };
 export type Preferences = {
+  window?: { mode: 'months'; months: number } | { mode: 'date'; date: string } | undefined;
   days: number;
   review: boolean;
   time: string;
@@ -27,6 +28,23 @@ export const defaults: Preferences = {
   dismissed: [],
 };
 
+// The last day of the target month is the ceiling, so Jan 31 + 1 month stays in February.
+export function expiryCutoff(
+  today: string,
+  s: {
+    days: number;
+    window?: { mode: 'months'; months: number } | { mode: 'date'; date: string } | undefined;
+  },
+) {
+  if (s.window?.mode === 'date') return s.window.date;
+  const end = new Date(today + 'T00:00:00Z');
+  if (s.window?.mode === 'months') {
+    const day = end.getUTCDate();
+    end.setUTCMonth(end.getUTCMonth() + s.window.months + 1, 0);
+    end.setUTCDate(Math.min(day, end.getUTCDate()));
+  } else end.setUTCDate(end.getUTCDate() + s.days);
+  return end.toISOString().slice(0, 10);
+}
 export function scope(server: string, account: string) {
   // SecureStore keys accept only letters, digits, dots, underscores and hyphens.
   return (
@@ -47,6 +65,13 @@ export function at(date: string, time: string) {
 }
 export function ready(s: Preferences) {
   return (
+    (s.window === undefined ||
+      (s.window?.mode === 'date'
+        ? validDate(s.window.date)
+        : s.window?.mode === 'months' &&
+          Number.isInteger(s.window.months) &&
+          s.window.months >= 1 &&
+          s.window.months <= 24)) &&
     Number.isInteger(s.days) &&
     s.days >= 1 &&
     s.days <= 730 &&
@@ -69,7 +94,7 @@ export function due(s: Preferences, now: Date) {
   const events: { key: string; title: string; date: string; time: string }[] = [];
   if (s.review && at(today, s.time) <= +now)
     events.push({
-      key: 'expiry/' + today + '/' + s.time,
+      key: 'expiry/' + today + '/' + s.time + (s.window ? '/' + expiryCutoff(today, s) : ''),
       title: 'Review expiry and expired stock',
       date: today,
       time: s.time,
@@ -86,6 +111,6 @@ export function due(s: Preferences, now: Date) {
     .filter((e) => !s.dismissed.includes(e.key))
     .sort((a, b) => at(a.date, a.time) - at(b.date, b.time));
 }
-export function expiring(rows: BatchRow[], days: number) {
-  return rows.filter((b) => b.onHandBase > 0 && b.daysToExpiry <= days);
+export function expiring(rows: BatchRow[], cutoff: string) {
+  return rows.filter((b) => b.onHandBase > 0 && b.expiryDate <= cutoff);
 }

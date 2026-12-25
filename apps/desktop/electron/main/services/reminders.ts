@@ -1,4 +1,4 @@
-import { ReminderSettings } from '@pharmapro/contracts';
+import { ReminderSettings, expiryCutoff } from '@pharmapro/contracts';
 import { karachiToday } from '@pharmapro/domain';
 import { one, all, transaction, run } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
@@ -46,8 +46,9 @@ export function notificationCenter(db: LocalDatabase, now: Date) {
   });
   const due: { key: string; title: string; when: string }[] = [];
   const where =
-    ' FROM stock_batches b JOIN stock_balances s ON s.batch_id=b.id JOIN products p ON p.id=b.product_id WHERE s.quantity_base>0 AND b.expiry_date<=date(?,?)';
-  const args = [today, '+' + settings.days + ' days'];
+    ' FROM stock_batches b JOIN stock_balances s ON s.batch_id=b.id JOIN products p ON p.id=b.product_id WHERE s.quantity_base>0 AND b.expiry_date<=?';
+  const cutoff = expiryCutoff(today, settings);
+  const args = [cutoff];
   const total = settings.enabled
     ? one<{ n: number }>(db, 'SELECT count(*) AS n' + where, ...args)!.n
     : 0;
@@ -62,8 +63,13 @@ export function notificationCenter(db: LocalDatabase, now: Date) {
     : [];
   if (total && time >= settings.time)
     due.push({
-      key: 'expiry/' + today + '/' + settings.time + '/' + settings.days,
-      title: total + ' stocked batches expired or due within ' + settings.days + ' days',
+      key:
+        'expiry/' + today + '/' + settings.time + '/' + (settings.window ? cutoff : settings.days),
+      title:
+        total +
+        (total === 1 ? ' stocked batch' : ' stocked batches') +
+        ' expiring on or before ' +
+        cutoff,
       when: today + ' ' + settings.time,
     });
   for (const r of settings.custom) {

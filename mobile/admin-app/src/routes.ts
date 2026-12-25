@@ -29,4 +29,6 @@ export const areas = [
   ['overview', 'Overview', 'Check service activity', 'activity'],
   ['deployments', 'Deployments', 'Review installations', 'server'],
   ['audit', 'Audit log', 'Trace staff actions', 'list'],
+  ['releases', 'Software updates', 'Verify releases and manage staged rollouts', 'download-cloud'],
+  ['company', 'Company & sign-in ads', 'Manage branding and sign-in advertising', 'image'],
 ] as const;
