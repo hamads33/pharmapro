@@ -59,11 +59,7 @@ var vendorPages = template.Must(template.New("page").Funcs(template.FuncMap{"cho
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vendor records · PharmaPro</title><meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0}'>
 <script defer src="/assets/htmx.min.js"></script><script defer src="/vendor/static/vendor.js"></script><link rel="stylesheet" href="/vendor/static/portal.css">
-<style>body{margin:0 auto;max-width:62rem;padding:4vw;background:#f4f7f9;color:#152f42;font:1rem/1.5 system-ui;overflow-wrap:anywhere}
-form,nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}input,button,select,textarea{display:block;font:inherit;border:1px solid #789;border-radius:.4rem;padding:.5rem;max-width:100%;box-sizing:border-box}button{background:#085f54;color:white;cursor:pointer}
-a,summary{color:#07584d}summary{cursor:pointer;font-weight:600;padding:.6rem 0}
-article{padding:1.2rem;border:1px solid #dae1e7;background:white;border-radius:.7rem;margin:1rem 0}
-section{border-top:1px solid #d2dde3;padding:.7rem 0}small{display:block;color:#495c6d}code{font-size:1.1rem}</style></head>
+</head>
 <body hx-history="false" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.CSRF}}"}' hx-target="#notice">
 <a class="skip-link" href="#content">Skip to content</a><header class="brand">{{if .withLogo}}<img alt="" src="/vendor/brand-logo">{{end}}<span>{{.brand}}<small>{{.operator}} · {{.roleLabel}}</small></span></header><nav aria-label="Vendor">{{if index . "staff.manage"}}<a href="/vendor/support">Support</a><a href="/vendor/company">Company</a>{{end}}{{if index . "licenses.manage"}}<a href="/vendor/offline">Offline activation</a>{{end}} <a href="/vendor/customers">Customers</a><a href="/vendor/overview">Overview</a> <a href="/vendor/deployments">Deployments</a> <a href="/vendor/transfers">Transfers</a><a href="/vendor/staff">Staff</a><a href="/vendor/releases">Releases</a>{{if index . "audit.read"}}<a href="/vendor/audit">Audit</a>{{end}}<button hx-post="/vendor/auth/logout">Sign out</button></nav>
 {{with .support}}<aside class="support-notice">Viewing as {{.targetName}} · Read-only until {{.until}}. <a href="/vendor/support">End support session</a></aside>{{end}}

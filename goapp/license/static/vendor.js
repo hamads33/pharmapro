@@ -114,3 +114,49 @@
 for (const link of document.querySelectorAll('nav[aria-label="Vendor"] a')) {
   if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
 }
+
+// Keep the server-rendered permission checks and all links intact on small screens.
+const navigation = document.querySelector('nav[aria-label="Vendor"]');
+if (navigation) {
+  const icons = {
+    overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    customers:
+      'M3 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3 M6 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M17 4q6 3 0 6 M19 14q3 1 3 6',
+    staff: 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+    transfers: 'M3 7h18l-5-5 M21 17H3l5 5',
+    releases: 'M12 3v12m-5-5 5 5 5-5 M3 15v6h18v-6',
+    deployments: 'M2 4h20v13H2z M12 17v4 M7 21h10',
+    support: 'M3 14v-3a9 9 0 0 1 18 0v7q0 4-8 4 M3 12h4v6H3z M17 12h4v6h-4z',
+    company: 'M4 21V3h16v18z M8 8h2m4 0h2m-8 4h2m4 0h2 M10 21v-5h4v5',
+    offline: 'M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6',
+    audit: 'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5',
+  };
+  for (const link of navigation.querySelectorAll('a')) {
+    const d = icons[link.pathname.split('/').pop()];
+    if (!d) continue;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+    link.prepend(svg);
+  }
+  const menu = document.createElement('details');
+  menu.className = 'menu';
+  const summary = document.createElement('summary');
+  const current = navigation.querySelector('[aria-current]');
+  summary.textContent = current ? 'Menu · ' + current.textContent : 'Menu';
+  menu.append(summary);
+  const narrow = matchMedia('(max-width: 48rem)');
+  function adaptNavigation() {
+    if (narrow.matches) {
+      navigation.before(menu);
+      menu.append(navigation);
+    } else if (menu.isConnected) {
+      menu.replaceWith(navigation);
+    }
+  }
+  adaptNavigation();
+  narrow.addEventListener('change', adaptNavigation);
+}

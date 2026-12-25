@@ -1,86 +1,117 @@
+@font-face {
+  font-family: Outfit;
+  src: url('Outfit-300.ttf') format('truetype');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url('Outfit-400.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url('Outfit-500.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url('Outfit-600.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url('Outfit-700.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
 body {
-  line-height: 1.5;
-  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 66rem;
+  padding: 2rem;
+  background: #f5f5f5;
+  color: #0a0a0a;
+  font:
+    400 1rem/1.45 Outfit,
+    system-ui,
+    sans-serif;
   overflow-wrap: anywhere;
 }
-a {
-  color: #035e54;
-  text-underline-offset: 3px;
-}
-button,
-summary {
-  cursor: pointer;
-}
-button:hover {
-  filter: brightness(0.88);
-}
-button:disabled {
-  opacity: 0.68;
-  cursor: wait;
-}
-:focus-visible {
-  outline: 3px solid #177cc9;
-  outline-offset: 3px;
-}
-nav {
-  padding: 1rem 0;
-  line-height: 2;
-}
-nav a {
-  white-space: nowrap;
-}
-main {
-  min-width: 0;
-}
-article,
+main,
 form,
 label,
 input,
 select,
 textarea,
 canvas,
-img {
+img,
+button,
+.brand span {
   min-width: 0;
   max-width: 100%;
 }
-input,
-button,
-select,
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 1rem 0;
+}
+h1 {
+  font-size: 1.875rem;
+}
+h2 {
+  font-size: 1.2rem;
+}
+small {
+  display: block;
+  font-weight: 400;
+  color: #676767;
+  font-size: 0.86rem;
+}
+a,
 summary {
-  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 3px;
 }
-input[type='checkbox'],
-input[type='hidden'] {
-  min-height: 0;
+pre {
+  white-space: pre-wrap;
 }
-textarea {
-  width: 100%;
+code {
+  font-size: 0.95rem;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:hover {
+  background: #333;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #3774be;
+  outline-offset: 2px;
 }
 [role='alert']:not(:empty) {
-  border: 1px solid #b64138;
-  padding: 1rem;
-  border-radius: 0.6rem;
   background: #fff1ed;
   color: #771e18;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  font-weight: 700;
-}
-.brand img,
-#logo-preview {
-  height: 3.2rem;
-  width: auto;
-  object-fit: contain;
+  border: 1px solid #b64138;
+  padding: 1rem;
+  border-radius: 1rem;
 }
 .support-notice {
   background: #fff6db;
-  border-left: 0.4rem solid #b5760b;
+  border-left: 4px solid #b5760b;
   padding: 1rem;
 }
 .skip-link {
@@ -90,171 +121,281 @@ textarea {
 .skip-link:focus {
   position: static;
 }
-@media (max-width: 42rem) {
-  form > label,
-  form > button,
-  form > label > input,
-  form > label > select {
-    width: 100%;
-  }
-  article h2 {
-    font-size: 1.2rem;
-  }
-  nav {
-    gap: 0.6rem;
-  }
-  nav a {
-    display: inline-block;
-    line-height: 2.5;
-  }
-}
-nav[aria-label='Vendor'] {
+.brand {
   display: flex;
-  gap: 0.5rem 1.2rem;
-  flex-wrap: wrap;
   align-items: center;
-  border-block: 1px solid #cad8df;
-  margin-top: 1.2rem;
+  gap: 0.85rem;
+  font-weight: 600;
+  font-size: 1.3rem;
 }
-.brand > button {
+.brand img,
+#logo-preview {
+  height: 3rem;
+  width: auto;
+  max-width: 25%;
+  object-fit: contain;
+}
+.brand button {
   margin-left: auto;
+  flex-shrink: 0;
 }
-.brand > span {
-  min-width: 0;
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
 }
-.brand small {
-  font-weight: 400;
-}
-nav[aria-label='Vendor'] a {
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.94rem;
   text-decoration: none;
   font-weight: 500;
+  background: white;
+  border-radius: 2rem;
+  padding: 0.6rem 1rem;
 }
-nav[aria-label='Vendor'] a:hover {
-  text-decoration: underline;
+nav a:hover,
+nav a[aria-current] {
+  color: white;
+  background: #0a0a0a;
 }
-nav[aria-label='Vendor'] a[aria-current] {
-  color: #073e35;
+article,
+main > details,
+main > form,
+.support > form,
+#stage,
+.menu {
+  background: white;
+  border: 1px solid #e4e4e4;
+  border-radius: 1.15rem;
+  padding: 1.15rem;
+  margin: 1rem 0;
+  box-shadow: 0 1px 2px #00000006;
+}
+article section {
+  border-top: 1px solid #e5e5e5;
+  padding: 0.8rem 0;
+}
+summary {
+  min-height: 44px;
+  padding: 0.65rem 0;
+  font-weight: 500;
+}
+main > details,
+.menu {
+  padding-block: 0.35rem;
+}
+details[open] > summary {
+  border-bottom: 1px solid #e5e5e5;
+  margin-bottom: 0.8rem;
+}
+form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 0.8rem 0;
+}
+label {
+  font-size: 0.88rem;
+  color: #383838;
+  font-weight: 500;
+  flex: 1 1 12rem;
+}
+input,
+button,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 0.75rem 1rem;
+  font:
+    500 1rem/1.3 Outfit,
+    system-ui,
+    sans-serif;
+  border: none;
+  border-radius: 0.8rem;
+  background: #f5f5f5;
+  color: #111;
+  margin-top: 0.3rem;
+}
+input[type='hidden'] {
+  display: none;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  vertical-align: middle;
+  margin: 0.7rem 0.5rem 0.7rem 0;
+  accent-color: #111;
+}
+button {
+  background: #0a0a0a;
+  color: white;
+  border-radius: 2rem;
+  width: auto;
+  font-weight: 600;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 1.25rem;
+}
+form button {
+  min-height: 50px;
+}
+.support {
+  max-width: 44rem;
+}
+.support form,
+.auth form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  background: white;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+td,
+th {
+  padding: 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid #e5e5e5;
+}
+th {
+  font-weight: 500;
+  color: #666;
+}
+#results {
+  overflow: auto;
+}
+.auth {
+  max-width: 29rem;
+  padding: clamp(24px, 8vh, 80px) 18px;
+}
+.auth .brand {
+  background: linear-gradient(120deg, #262626, #0a0a0a);
+  color: white;
+  border-radius: 22px;
+  display: block;
+  padding: 26px;
+  font-weight: 300;
+  font-size: 34px;
+  line-height: 1.26;
+  letter-spacing: -0.7px;
+}
+.auth .brand strong {
+  display: block;
+  font-weight: 600;
+}
+.auth .brand small {
+  color: #bdbdbd;
+  font-size: 13px;
+  letter-spacing: normal;
+  margin-top: 8px;
+}
+.auth .brand img,
+.mark {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  border-radius: 14px;
+  background: white;
+  color: #111;
+  font-size: 18px;
   font-weight: 700;
-  text-decoration: underline;
 }
-
+#stage {
+  border: none;
+  box-shadow: none;
+  padding: 20px;
+  border-radius: 22px;
+}
+#stage h1 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+#stage label {
+  font-size: 13px;
+}
+#stage input,
+#stage button {
+  font-size: 15px;
+  width: 100%;
+}
+#stage button {
+  min-height: 52px;
+}
+#stage details {
+  font-size: 0.88rem;
+  color: #555;
+}
 @media (max-width: 48rem) {
-  html body {
-    padding: 1rem clamp(0.75rem, 4vw, 1.5rem) calc(2rem + env(safe-area-inset-bottom));
-    background: #f2f6f8;
+  body,
+  body.auth {
+    padding: 24px 18px calc(2rem + env(safe-area-inset-bottom));
   }
-  body h1,
-  body h2 {
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-    margin: 1.2rem 0 0.7rem;
-    font-size: 1.55rem;
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
-  body h2 {
-    font-size: 1.15rem;
-    margin-top: 0.4rem;
-  }
-  body article,
-  main > details,
-  main > form {
-    background: white;
-    border: 1px solid #dbe5e9;
-    padding: 1rem;
-    border-radius: 0.95rem;
-    margin: 0.85rem 0;
-    box-shadow: 0 3px 10px #19354806;
-  }
-  main > details {
-    padding-block: 0.4rem;
-  }
-  body details[open] > summary {
-    margin-bottom: 0.65rem;
-    border-bottom: 1px solid #dbe5e9;
-  }
-  .brand img {
-    max-width: 22%;
-    height: 2.6rem;
-  }
-  .brand > button {
-    flex-shrink: 0;
-    width: auto;
-  }
-  /* Role-dependent links. Collapse the plain text separators between groups. */
-  body nav[aria-label='Vendor'] {
-    font-size: 0;
-    gap: 0.35rem;
-    padding: 0.75rem 0;
-    margin-top: 0.85rem;
-    border-color: #dbe5e9;
-  }
-  nav[aria-label='Vendor'] :is(a, button) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 6.4rem;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0.35rem;
-    line-height: 1.2;
-    font-size: 0.85rem;
-    white-space: normal;
-    text-align: center;
-    background: white;
-    color: #184a47;
-    border: 1px solid #dbe5e9;
-    border-radius: 0.7rem;
-  }
-  nav[aria-label='Vendor'] a[aria-current] {
-    background: #085f54;
-    border-color: #085f54;
-    color: white;
-    text-decoration: none;
-  }
-  body form {
-    gap: 0.85rem;
-    align-items: stretch;
-  }
-  body form > :is(label, button, input, select) {
+  form button {
     width: 100%;
   }
-  body label {
-    color: #334e60;
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-  body :is(input, select, textarea, button) {
-    border-radius: 0.65rem;
-    min-width: 0;
-    max-width: 100%;
+  .menu summary {
     font-size: 1rem;
-    font-weight: 400;
+    font-weight: 500;
   }
-  body :is(input, select, textarea) {
-    width: 100%;
-    margin-top: 0.3rem;
+  .menu[open] > summary {
+    margin: 0;
+  }
+  nav {
+    display: block;
+    margin: 0;
+  }
+  nav a {
+    border-radius: 0;
+    padding: 0;
+    min-height: 58px;
+    gap: 14px;
+    font-size: 1rem;
+  }
+  nav a + a {
+    border-top: 1px solid #e5e5e5;
+  }
+  nav a::after {
+    content: '';
+    margin-left: auto;
+    border: solid #666;
+    border-width: 1.5px 1.5px 0 0;
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    margin-right: 8px;
+  }
+  nav a:hover,
+  nav a[aria-current] {
     background: white;
-    border: 1px solid #889ea9;
-    color: #152f42;
+    color: #111;
+    font-weight: 700;
   }
-  body input[type='checkbox'] {
-    width: 1.25rem;
-    height: 1.25rem;
-    display: inline-block;
-    vertical-align: middle;
-    margin: 0.6rem 0.4rem 0.6rem 0;
-    accent-color: #085f54;
+  nav a[aria-current]::after {
+    background: #111;
+    border: 0;
+    border-radius: 50%;
   }
-  body input[type='hidden'] {
-    display: none;
-  }
-  body button {
-    border-color: #085f54;
-    font-weight: 600;
-    padding-inline: 0.9rem;
-  }
-  body pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  nav button {
+    width: 100%;
+    margin: 0.6rem 0;
   }
   /* Keep the column headings available to assistive technology. */
   #results thead {
@@ -276,7 +417,7 @@ nav[aria-label='Vendor'] a[aria-current] {
     padding: 0.85rem;
     margin-bottom: 0.75rem;
     background: white;
-    border: 1px solid #dbe5e9;
+    border: 1px solid #e4e4e4;
     border-radius: 0.9rem;
   }
   #results td {
@@ -286,7 +427,7 @@ nav[aria-label='Vendor'] a[aria-current] {
   }
   #results td:first-child {
     grid-column: 1 / -1;
-    border-bottom: 1px solid #e3eaee;
+    border-bottom: 1px solid #e5e5e5;
     padding-bottom: 0.55rem;
     margin-bottom: 0.35rem;
   }
@@ -305,7 +446,7 @@ nav[aria-label='Vendor'] a[aria-current] {
     font-size: 0.9rem;
   }
   #results td::before {
-    color: #526878;
+    color: #676767;
     font-weight: 400;
   }
   #results td:nth-child(2)::before {
@@ -320,19 +461,19 @@ nav[aria-label='Vendor'] a[aria-current] {
   #results td:nth-child(5)::before {
     content: 'Next expiry (UTC)';
   }
-  form.htmx-request button:not([type='button'])::after,
-  button.htmx-request::after {
-    content: '';
-    display: inline-block;
-    vertical-align: middle;
-    margin-left: 0.45rem;
-    width: 0.8em;
-    height: 0.8em;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: portal-spin 0.8s linear infinite;
-  }
+}
+form.htmx-request button:not([type='button'])::after,
+button.htmx-request::after {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 0.45rem;
+  width: 0.8em;
+  height: 0.8em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: portal-spin 0.8s linear infinite;
 }
 @keyframes portal-spin {
   to {
@@ -343,5 +484,20 @@ nav[aria-label='Vendor'] a[aria-current] {
   form.htmx-request button:not([type='button'])::after,
   button.htmx-request::after {
     animation: none;
+  }
+}
+nav svg {
+  display: none;
+}
+@media (max-width: 48rem) {
+  nav svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    width: 20px;
+    height: 20px;
   }
 }

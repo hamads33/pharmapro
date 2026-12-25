@@ -66,8 +66,8 @@ var supportView = template.Must(template.New("support").Parse(`<!doctype html><h
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"historyCacheSize":0}'>
 <title>Support access · PharmaPro</title><script defer src="/assets/htmx.min.js"></script><script defer src="/vendor/static/vendor.js"></script><link rel="stylesheet" href="/vendor/static/portal.css">
-<style>body{max-width:44rem;margin:auto;padding:4vw;color:#163244;background:#f4f7f9;font:1rem/1.55 system-ui;overflow-wrap:anywhere}article,form{background:white;padding:1.2rem;margin-block:1rem;border-radius:1rem}input,button,select{font:inherit;padding:.6rem;display:block;margin:.4rem 0;width:100%;box-sizing:border-box}button{background:#085f54;color:white;border:none;border-radius:.4rem}input[type=checkbox]{display:inline;width:auto}</style></head>
-<body hx-history="false" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.csrf}}"}' hx-target="#result">
+</head>
+<body class="support" hx-history="false" hx-headers='{"X-Requested-With":"pharmapro-license-admin","X-CSRF-Token":"{{.csrf}}"}' hx-target="#result">
 <h1>Support access</h1>
 {{with .current}}<article><h2>Read-only session for {{.targetName}}</h2><p>{{.reason}}</p><p>Expires {{.until}}</p>
 <button hx-post="/vendor/support/stop">End support session</button>

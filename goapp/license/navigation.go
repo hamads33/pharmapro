@@ -35,6 +35,9 @@ func (v vendorAuth) navigation(m *http.ServeMux) {
 		if strings.HasSuffix(name, ".css") {
 			mime = "text/css; charset=utf-8"
 		}
+		if strings.HasSuffix(name, ".ttf") {
+			mime = "font/ttf"
+		}
 		w.Header().Set("Content-Type", mime)
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

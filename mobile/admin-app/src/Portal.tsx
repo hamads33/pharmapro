@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { WebView } from 'react-native-webview';
-import { View, Text, Button, BackHandler } from 'react-native';
+import { View, Text, Button, Pressable, BackHandler } from 'react-native';
 import { allowed } from './routes';
 export default function Portal({
   base,
@@ -28,8 +28,20 @@ export default function Portal({
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, gap: 10 }}>
-        <Button color="#093E36" title="Home" onPress={close} />
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'Bold', color: '#093E36' }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={close}
+          style={{
+            paddingHorizontal: 18,
+            minHeight: 44,
+            justifyContent: 'center',
+            backgroundColor: '#0A0A0A',
+            borderRadius: 999,
+          }}
+        >
+          <Text style={{ color: 'white', fontFamily: 'Bold' }}>Home</Text>
+        </Pressable>
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: 'Bold', color: '#0A0A0A' }}>
           {base}
         </Text>
       </View>
@@ -37,7 +49,7 @@ export default function Portal({
         style={{
           height: 3,
           width: ((progress === 1 ? 0 : Math.max(5, progress * 100)) + '%') as `${number}%`,
-          backgroundColor: '#129768',
+          backgroundColor: '#262626',
         }}
       />
       {error ? (
