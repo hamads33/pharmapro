@@ -1,5 +1,7 @@
 # Windows 0.1.5 release validation
 
+Client onboarding remains pending. The archived Go licensing test binary passed both TestVendorAuth and TestVendorLifecycle on disposable PostgreSQL 16 with migrations through v5. This covered MFA setup and returning login, customer creation, licence issuance and role restrictions. The production staff account still requires private password and MFA setup by its account holder. Verify issuance through the authenticated SSH-only staff portal before onboarding a client. The Windows candidate remains unsigned and the fresh-guest interactive run remains open.
+
 The December 29 UTC run started from a clean `migration/go-htmx` checkout matching GitHub at `17c6b88`. The tested package was built from `03739aa`. The live Go licensing deployment was already running.
 
 | Gate | Result | Evidence |
