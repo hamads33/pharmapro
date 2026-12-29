@@ -15,3 +15,7 @@ sudo /opt/ppgo9/certbot-ip/bin/certbot renew --dry-run --non-interactive \
 ```
 
 For a release smoke test on Windows, set `PACKAGED_APP` to the unpacked executable and run `packaged-smoke.spec.ts`. Set `PHARMAPRO_E2E_RELEASE_LICENCE` to a short-lived, single-device QA licence to also test activation, setup and checkout in an isolated profile. Expire the QA licence after the test and keep its value out of logs and Git. The test uses the release's real HTTPS endpoint and public verification key.
+
+For the refresh and suspension gate, also set `PHARMAPRO_E2E_LICENCE_GATE_DIR` to a new, empty local directory. Run the test from `apps/desktop` with `node_modules/.bin/playwright.cmd test packaged-smoke.spec.ts`. Supply the licence through the process environment and clear it after the run. The test creates `ready-to-suspend` only after the active online refresh succeeds. Suspend that same disposable licence through Behtreen Admin over SSH, then create the empty `suspended` marker within five minutes. The test refreshes again, checks the suspended state and warning, and verifies the backup button stays enabled. Retire the test licence even if the run fails.
+
+See [clean Windows installation acceptance](WINDOWS_CLEAN_INSTALL_ACCEPTANCE.md) for the separate NSIS gate and [Windows 0.1.5 release validation](WINDOWS_015_RELEASE_VALIDATION.md) for the recorded outcomes.

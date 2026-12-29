@@ -5,11 +5,12 @@ import {
   mkdtempSync,
   readdirSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { _electron as electron, expect, test } from '@playwright/test';
+import { _electron as electron, expect, test, type Page } from '@playwright/test';
 
 /**
  * Opt-in smoke test of a PACKAGED build (electron-builder output; asar; app.isPackaged = true):
@@ -18,8 +19,42 @@ import { _electron as electron, expect, test } from '@playwright/test';
  * This exercises the packaged runtime, not the installer or its shortcuts.
  */
 const exe = process.env['PACKAGED_APP'];
+const licenceGateDir = process.env['PHARMAPRO_E2E_LICENCE_GATE_DIR'];
 test.skip(!exe, 'set PACKAGED_APP to a packaged executable');
 test.skip(!['linux', 'win32'].includes(process.platform), 'No isolated profile on this platform');
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+
+async function checkLiveSuspension(page: Page, gateDir: string) {
+  const sections = page.getByRole('navigation', { name: 'Settings sections' });
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: 'Settings', exact: true })
+    .click();
+  await sections.getByRole('button', { name: 'Licence', exact: true }).click();
+  const refresh = page.getByRole('button', { name: 'Check for renewal now' });
+  const state = page.getByTestId('license-state').first();
+  const active = /^(Activated|Renewal due)$/;
+  await expect(state).toHaveText(active);
+  await refresh.click();
+  await expect(page.getByText('Licence checked with PharmaPro.', { exact: true })).toBeVisible();
+  await expect(state).toHaveText(active);
+
+  // The operator suspends just the disposable QA licence after observing this marker.
+  writeFileSync(join(gateDir, 'ready-to-suspend'), '', { flag: 'wx' });
+  await expect
+    .poll(() => existsSync(join(gateDir, 'suspended')), {
+      timeout: 300_000,
+      message: 'Wait for the operator to suspend the disposable licence and signal completion',
+    })
+    .toBe(true);
+  await refresh.click();
+  await expect(state).toHaveText('Suspended');
+  await expect(page.getByTestId('license-banner')).toContainText(
+    'records, reports, returns and backups keep working',
+  );
+  await sections.getByRole('button', { name: 'Backup', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Back up now' })).toBeEnabled();
+}
 
 // Windows resolves roaming AppData via Known Folders, ignoring HOME and XDG_CONFIG_HOME.
 // Wrap the unmodified archive in a disposable copy. Redirect AppData before importing any
@@ -57,6 +92,12 @@ function isolatedWindowsBuild(executable: string, home: string) {
 }
 
 test('packaged build: installed-mode data location, development overrides ignored, schema migrated', async () => {
+  const licenceKey = process.env['PHARMAPRO_E2E_RELEASE_LICENCE'];
+  if (licenceGateDir) {
+    if (!licenceKey || readdirSync(licenceGateDir).length !== 0)
+      throw new Error('Live suspension requires a disposable licence and an empty gate directory');
+    test.setTimeout(420_000);
+  }
   const home = mkdtempSync(join(tmpdir(), 'pharmapro-packaged-home-'));
   const ignored = join(home, 'ignored');
   mkdirSync(ignored);
@@ -88,13 +129,20 @@ test('packaged build: installed-mode data location, development overrides ignore
     const page = await app.firstWindow();
     await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue without activating' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Create the administrator account' })).toHaveCount(0);
-    const licenceKey = process.env['PHARMAPRO_E2E_RELEASE_LICENCE'];
+    await expect(
+      page.getByRole('heading', { name: 'Create the administrator account' }),
+    ).toHaveCount(0);
     if (licenceKey) {
-      await page.getByRole('textbox', { name: 'Licence key', exact: true }).fill(licenceKey);
+      try {
+        await page.getByRole('textbox', { name: 'Licence key', exact: true }).fill(licenceKey);
+      } catch {
+        throw new Error('Could not enter the disposable licence into the activation form');
+      }
       await page.getByRole('button', { name: 'Activate', exact: true }).click();
       await page.getByRole('button', { name: 'Continue to pharmacy set-up' }).click();
-      await expect(page.getByRole('heading', { name: 'Create the administrator account' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Create the administrator account' }),
+      ).toBeVisible();
     }
     const info = await app.evaluate(({ app: a }) => ({
       packaged: a.isPackaged,
@@ -121,7 +169,9 @@ test('packaged build: installed-mode data location, development overrides ignore
     await expect(page.getByTestId('db-status')).toContainText('schema v20');
     // No simulated printer in an installed build.
     await expect(page.getByText('PharmaPro Simulated Receipt Printer')).toHaveCount(0);
+    if (licenceGateDir) await checkLiveSuspension(page, licenceGateDir);
   } finally {
     await app.close();
+    if (licenceGateDir) rmSync(home, { recursive: true, force: true, maxRetries: 5 });
   }
 });
