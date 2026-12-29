@@ -1,3 +1,5 @@
+> **December 2026 release update.** See the [current PharmaPro handover](CURRENT_HANDOVER.md) for the Go/HTMX deployment, enforced Windows activation, validation evidence and remaining release gates.
+
 # Authoritative implementation status
 
 **Current backup decision:** Owner selected Cloudflare R2 for backups on 2026-11-06; no Cloudflare account exists yet. Account/bucket creation, custody, retention and off-site restore verification remain pending. Update-artifact hosting is not approved by this backup choice. See [R2 setup](M7C_R2_BACKUP_SETUP.md).

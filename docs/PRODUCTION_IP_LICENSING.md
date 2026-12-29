@@ -1,3 +1,5 @@
+> **December 2026 release update.** See the [current PharmaPro handover](CURRENT_HANDOVER.md) for the Go/HTMX deployment, enforced Windows activation, validation evidence and remaining release gates.
+
 # Production licensing over the public IP
 
 PharmaPro POS 0.1.5 uses `https://13.206.45.239` for activation, refresh and transfer requests. The installed build requires a signed activation and trusts the public key in `apps/desktop/electron/main/services/licensing/policy.ts`. Keep the corresponding private key on the licensing server. Keep the staff and Owner interfaces on their existing SSH tunnel.
@@ -13,4 +15,3 @@ sudo /opt/ppgo9/certbot-ip/bin/certbot renew --dry-run --non-interactive \
 ```
 
 For a release smoke test on Windows, set `PACKAGED_APP` to the unpacked executable and run `packaged-smoke.spec.ts`. Set `PHARMAPRO_E2E_RELEASE_LICENCE` to a short-lived, single-device QA licence to also test activation, setup and checkout in an isolated profile. Expire the QA licence after the test and keep its value out of logs and Git. The test uses the release's real HTTPS endpoint and public verification key.
-

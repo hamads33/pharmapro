@@ -1,3 +1,5 @@
+> **December 2026 release update.** See the [current PharmaPro handover](CURRENT_HANDOVER.md) for the Go/HTMX deployment, enforced Windows activation, validation evidence and remaining release gates.
+
 # Final release gate — authoritative audit refresh
 
 Audit date: 2026-11-06. Source baseline: `b47d07d`. **PRODUCTION DEPLOYMENT IS PROHIBITED.** No owner production authorization or complete mandatory acceptance evidence was located. Automated passes do not grant production approval.
