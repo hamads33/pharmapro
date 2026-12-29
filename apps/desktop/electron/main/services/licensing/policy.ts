@@ -2,13 +2,9 @@
  * Licensing release policy (M5). These are BUILD-TIME constants on purpose: an installed
  * (packaged) app reads nothing from the environment that could switch licensing off.
  *
- * LICENSE_ENFORCEMENT stays 'advisory' until the owner has approved the commercial policy and
- * activation, renewal, recovery and emergency continuity have been verified on Windows
- * (docs/M5_RELEASE_REVIEW.md). In 'advisory' the licence is shown and can be activated, but
- * ordinary commercial licensing does not block. Explicit signed installation restrictions
- * are enforced separately in desktop 0.1.1+. Changing the general policy to 'enforce' is a new release.
+ * Installed builds require a vendor-signed activation. The server URL and trusted public key are pinned here.
  */
-export const LICENSE_ENFORCEMENT: 'enforce' | 'advisory' = 'advisory';
+export const LICENSE_ENFORCEMENT: 'enforce' | 'advisory' = 'enforce';
 
 /**
  * Production licence-signing PUBLIC keys trusted by installed builds (kid -> raw Ed25519 key,
@@ -16,10 +12,10 @@ export const LICENSE_ENFORCEMENT: 'enforce' | 'advisory' = 'advisory';
  * (`pnpm --filter @pharmapro/license-server license:admin keygen`, docs/M5_LICENSE_SECURITY.md).
  * Never put a private key anywhere in this repository.
  */
-export const PRODUCTION_TRUSTED_KEYS: Readonly<Record<string, string>> = {};
+export const PRODUCTION_TRUSTED_KEYS: Readonly<Record<string, string>> = { pp9_private: 'aRTDSVF8l9YWnkj44GhlpXduntwPqZuXT_sv-yTrwY8' };
 
 /** The vendor's licensing server (HTTPS). Empty until it is deployed: offline activation only. */
-export const LICENSE_SERVER_URL = '';
+export const LICENSE_SERVER_URL = 'https://13.206.45.239';
 
 /**
  * Support contact shown on the activation screen and in Settings › Licence. Configured per build

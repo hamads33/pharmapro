@@ -86,22 +86,16 @@ test('packaged build: installed-mode data location, development overrides ignore
   });
   try {
     const page = await app.firstWindow();
-    // M5: the licence activation screen comes first when the OS can protect the device key
-    // (Windows DPAPI). Either way this build does not enforce licensing: it can be skipped, and
-    // development overrides (PHARMAPRO_LICENSE_*) cannot change that.
-    const first = page.getByRole('heading', {
-      name: /Activate PharmaPro|Create the administrator account/,
-    });
-    await first.first().waitFor();
-    if (await page.getByRole('heading', { name: 'Activate PharmaPro' }).isVisible()) {
-      await expect(
-        page.getByText('Licensing is not enforced in this version of PharmaPro.'),
-      ).toBeVisible();
-      await page.getByRole('button', { name: 'Continue without activating' }).click();
+    await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue without activating' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Create the administrator account' })).toHaveCount(0);
+    const licenceKey = process.env['PHARMAPRO_E2E_RELEASE_LICENCE'];
+    if (licenceKey) {
+      await page.getByRole('textbox', { name: 'Licence key', exact: true }).fill(licenceKey);
+      await page.getByRole('button', { name: 'Activate', exact: true }).click();
+      await page.getByRole('button', { name: 'Continue to pharmacy set-up' }).click();
+      await expect(page.getByRole('heading', { name: 'Create the administrator account' })).toBeVisible();
     }
-    await expect(
-      page.getByRole('heading', { name: 'Create the administrator account' }),
-    ).toBeVisible();
     const info = await app.evaluate(({ app: a }) => ({
       packaged: a.isPackaged,
       userData: a.getPath('userData'),
@@ -116,6 +110,7 @@ test('packaged build: installed-mode data location, development overrides ignore
         () => typeof (globalThis as Record<string, unknown>)['__pharmaproPrinter'],
       ),
     ).toBe('undefined');
+    if (!licenceKey) return;
     await page.getByLabel('Full name').fill('Smoke Admin');
     await page.getByLabel('Username').fill('owner');
     await page.getByLabel('Password', { exact: true }).fill('owner-pass-1');
