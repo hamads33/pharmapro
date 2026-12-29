@@ -38,3 +38,24 @@ describe('owner API safeguards', () => {
     await expect(api.me()).rejects.toThrow('Cannot reach');
   });
 });
+it('respects the owner busy gate for GET and never retries login', async () => {
+  vi.useFakeTimers();
+  try {
+    const busy = () =>
+      new Response('{"error":"unavailable"}', { status: 503, headers: { 'Retry-After': '2' } });
+    const fetchImpl = vi
+      .fn(async () => busy())
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(new Response('{"items":[]}'));
+    const api = new OwnerApi('https://shop.example', fetchImpl);
+    const result = api.read('inventory/products');
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toEqual({ items: [] });
+    await expect(api.login('demo', 'demo')).rejects.toMatchObject({ status: 503 });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});

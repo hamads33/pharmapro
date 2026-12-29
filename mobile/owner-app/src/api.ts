@@ -157,14 +157,43 @@ export class OwnerApi {
     let res: Response;
     let text: string;
     try {
-      res = await this.fetchImpl(`${this.baseUrl}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: controller.signal,
-        credentials: 'include',
-        redirect: 'error',
-      });
+      const send = () =>
+        this.fetchImpl(`${this.baseUrl}${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: controller.signal,
+          credentials: 'include',
+          redirect: 'error',
+        });
+      res = await send();
+      // Respect owner report backpressure once within the original timeout. Never replay POSTs.
+      if (
+        method === 'GET' &&
+        res.status === 503 &&
+        res.headers.get('Retry-After') === '2' &&
+        this.timeoutMs > 2000
+      ) {
+        await res.text();
+        await new Promise<void>((resolve, reject) => {
+          const signal = controller.signal;
+          if (signal.aborted) {
+            reject(Error('timeout'));
+            return;
+          }
+          const delay = setTimeout(resolve, 2000);
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(delay);
+              reject(Error('timeout'));
+            },
+            { once: true },
+          );
+        });
+        if (controller.signal.aborted) throw Error('timeout');
+        res = await send();
+      }
       if (res.status === 401 && method === 'GET') this.onExpired?.();
       text = await res.text();
     } catch {
