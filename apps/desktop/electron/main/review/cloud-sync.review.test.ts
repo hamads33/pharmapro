@@ -974,6 +974,9 @@ describe.skipIf(!testDb)(
      * in the live journal.
      */
     async function longScenario() {
+      // The sync triggers stamp new events with SQLite's clock. Advance that clock with
+      // the simulated sales so a 75-day history isn't recorded in one real-world minute.
+      let now = '2026-10-21T05:00:00.000Z';
       const db = await freshDatabase();
       const name = new URL(db.url).pathname.slice(1);
       await db.pool.end();
@@ -984,6 +987,11 @@ describe.skipIf(!testDb)(
         await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       });
       const { t } = desktop();
+      t.db.function('strftime', (format, source) => {
+        if (format !== '%Y-%m-%dT%H:%M:%fZ' || source !== 'now')
+          throw new Error('Unexpected timestamp expression in the sync fixture.');
+        return now;
+      });
       const { other } = await history(t, 3);
       let api = await apiOn(db.url);
       const pairingPool = createPool(db.url);
@@ -995,9 +1003,10 @@ describe.skipIf(!testDb)(
       await admin(`CREATE DATABASE ${snap} TEMPLATE ${name}`);
       api = await apiOn(db.url);
       t.db.prepare('UPDATE sync_state SET api_url = ?').run(api.base);
-      const day0 = Date.parse('2026-10-21T05:00:00Z');
+      const day0 = Date.parse(now);
       for (const d of [3, 12, 24, 33, 41, 52, 60, 68, 75]) {
-        t.setNow(new Date(day0 + d * 86_400_000).toISOString());
+        now = new Date(day0 + d * 86_400_000).toISOString();
+        t.setNow(now);
         await sell(t, other.id, other.unitIds.tab);
         await saleWithRefund(t, other.id, other.unitIds.tab, other.unitIds.strip);
         await drain(t);
