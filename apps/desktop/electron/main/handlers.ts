@@ -41,6 +41,7 @@ import { payloadHash } from './services/ledger';
 import { ReportsService } from './services/reports';
 import { getCounterSettings, saveCounterSettings } from './services/counterSettings';
 import { readBranding, saveBranding } from './services/branding';
+import type { ClientBranding } from './services/client-branding';
 import { readAppearance, saveAppearance } from './services/appearance';
 import { DrapReference } from './services/drap-reference';
 import { writeAudit } from './services/audit';
@@ -82,6 +83,7 @@ export interface HandlerDeps {
   practice?: boolean;
   savePdf?: (html: string, suggestedName: string) => Promise<string | null>;
   /** Branding changed: the main process updates the window title and icon. */
+  clientBranding?: ClientBranding;
   onBrandingChanged?: (b: Branding) => void;
   /** A new PC joins a branch as an extra counter (M6B); restarts the app in counter mode. */
   join?: (input: { address: string; code: string }) => Promise<IpcResult<'joinBranch'>>;
@@ -135,7 +137,11 @@ export function createBackend(deps: HandlerDeps): Backend {
   const today = () => karachiToday(now());
   const db = deps.db;
   const auth = db
-    ? new AuthService(db, { now, ...(deps.scrypt ? { scrypt: deps.scrypt } : {}) })
+    ? new AuthService(db, {
+        now,
+        ...(deps.clientBranding ? { clientBranding: deps.clientBranding } : {}),
+        ...(deps.scrypt ? { scrypt: deps.scrypt } : {}),
+      })
     : null;
   const catalog = db ? new CatalogService(db, today, now) : null;
   const org = db ? new OrganizationService(db) : null;
@@ -200,6 +206,7 @@ export function createBackend(deps: HandlerDeps): Backend {
     setupFirstAdmin: async (input) => {
       licensing?.assertCommercialUse('first-time setup');
       const r = await need(auth).setupFirstAdmin(input);
+      if (deps.clientBranding) deps.onBrandingChanged?.(readBranding(db));
       licensing?.sessionStarted(now());
       const file = deps.testCatalog?.();
       if (file && catalog && !db?.prepare('SELECT 1 FROM products LIMIT 1').get())

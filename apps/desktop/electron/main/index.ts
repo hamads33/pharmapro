@@ -53,6 +53,7 @@ import { PROTOCOL_VERSION } from './lan/protocol';
 import { spawn } from 'node:child_process';
 import { loadTestCatalog } from './services/test-catalog';
 import { readBranding } from './services/branding';
+import { readClientBranding } from './services/client-branding';
 import { DrapReference } from './services/drap-reference';
 import { AppError } from './errors';
 import { BranchClient } from './lan/client';
@@ -353,7 +354,9 @@ void app.whenReady().then(() => {
     dir: join(userData, 'reference'),
     db: () => database?.db ?? null,
   });
+  const clientBranding = app.isPackaged ? readClientBranding(process.resourcesPath) : undefined;
   const backend = createBackend({
+    ...(clientBranding ? { clientBranding } : {}),
     reference,
     licensing: licenseService,
     lan: {

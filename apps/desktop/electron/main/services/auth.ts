@@ -33,7 +33,10 @@ interface UserRow {
   created_at: string;
 }
 
+import { applyClientBranding, type ClientBranding } from './client-branding';
+
 export interface AuthOptions {
+  clientBranding?: ClientBranding;
   now: () => Date;
   scrypt?: ScryptParams;
   maxFailedAttempts?: number;
@@ -117,6 +120,8 @@ export class AuthService {
         now,
         now,
       );
+      if (this.options.clientBranding)
+        applyClientBranding(this.db, this.options.clientBranding, id, now);
       writeAudit(this.db, {
         userId: id,
         action: 'user.setup_first_admin',
