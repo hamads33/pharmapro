@@ -72,13 +72,10 @@ const byId = new Map(ALL_NAV.map((n) => [n.id, n]));
 export function NavigationRail({
   current,
   onNavigate,
-  logo,
   onLock,
 }: {
   current: PageId;
   onNavigate: (id: PageId) => void;
-  /** The pharmacy's logo (data URL) from Settings › Branding, or null for the PharmaPro mark. */
-  logo?: string | null;
   onLock: () => void;
 }) {
   const renderItem = (item: NavItem) => {
@@ -116,11 +113,7 @@ export function NavigationRail({
       <div className="flex min-h-0 w-[60px] flex-1 flex-col justify-between overflow-y-auto rounded-[16px] bg-night py-2.5 [scrollbar-width:none]">
         <div>
           <div className="mx-auto mb-1.5 flex size-9 items-center justify-center overflow-hidden text-on-night">
-            {logo ? (
-              <img src={logo} alt="" className="size-full rounded-[14px] object-cover" />
-            ) : (
-              <img src={mark} alt="" className="size-9 object-contain" />
-            )}
+            <img src={mark} alt="" className="size-9 object-contain" />
           </div>
           {GROUPS.map((g, i) => (
             <div key={g.label}>

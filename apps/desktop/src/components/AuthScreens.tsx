@@ -64,7 +64,7 @@ export function AuthFrame({
             className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-accent-500 opacity-10 blur-3xl"
           />
           <div className="relative flex items-center gap-3">
-            {!branding.logo && !branding.appName ? (
+            {!branding.appName ? (
               <div>
                 <img
                   src={wordmark}
@@ -78,11 +78,7 @@ export function AuthFrame({
             ) : (
               <>
                 <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-on-night/10 text-xl">
-                  {branding.logo ? (
-                    <img src={branding.logo} alt="" className="size-full object-cover" />
-                  ) : (
-                    <img src={mark} alt="" className="size-full object-contain" />
-                  )}
+                  <img src={mark} alt="" className="size-full object-contain" />
                 </div>
                 <div className="leading-tight">
                   <p className="text-lg font-semibold">{branding.appName ?? DISPLAY_NAME}</p>
@@ -136,11 +132,7 @@ export function AuthFrame({
                 aria-hidden
                 className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-night text-on-night"
               >
-                {branding.logo ? (
-                  <img src={branding.logo} alt="" className="size-full object-cover" />
-                ) : (
-                  <img src={mark} alt="" className="size-full object-contain" />
-                )}
+                <img src={mark} alt="" className="size-full object-contain" />
               </div>
               <div className="leading-tight">
                 <p className="text-[15px] font-semibold text-ink">

@@ -242,7 +242,6 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
         <NavigationRail
           current={page}
           onNavigate={navigate}
-          logo={branding.logo}
           onLock={() => void lock()}
         />
         <div className="flex min-w-0 flex-1 flex-col">

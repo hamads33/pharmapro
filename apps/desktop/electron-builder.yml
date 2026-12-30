@@ -50,7 +50,7 @@ nsis:
   perMachine: false # installs for the Windows user; data stays in %APPDATA%\PharmaPro POS
   allowElevation: false
   allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
+  createDesktopShortcut: false
   createStartMenuShortcut: true
   shortcutName: Behtreen POS
   uninstallDisplayName: Behtreen POS ${version}

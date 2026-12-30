@@ -7,7 +7,6 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
-  nativeImage,
   Notification,
   safeStorage,
   session,
@@ -570,15 +569,13 @@ async function savePdf(
   }
 }
 
-/** The pharmacy's own name and logo on the window and taskbar (Settings › Branding). */
+/** The pharmacy can customize the title. Windows always uses the POS icon. */
 function applyBranding(b: Branding) {
   const win = mainWindow;
   if (!win) return;
   win.setTitle(b.appName ?? displayName);
-  if (b.logo) {
-    const icon = nativeImage.createFromDataURL(b.logo);
-    if (!icon.isEmpty()) win.setIcon(icon);
-  }
+  const icon = windowIcon();
+  if (icon) win.setIcon(icon);
 }
 
 function runtimeUpdater(
