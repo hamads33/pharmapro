@@ -92,6 +92,7 @@ import {
   SaveReturnsPolicyInput,
 } from './returns';
 import { IntegrationState } from './status';
+import { CounterSettings, CounterChange } from './counterSettings';
 import { QuickPicks } from './catalog';
 import { Appearance, AppearanceState } from './appearance';
 import {
@@ -356,6 +357,14 @@ export const IPC_SCHEMAS = {
   listProducts: { input: ProductListInput, output: ProductList },
   getProduct: { input: GetByIdInput, output: ProductDetail },
   checkBarcode: { input: CheckBarcodeInput, output: BarcodeAvailability },
+  setProductRack: {
+    input: GetByIdInput.extend({ rack: z.string().trim().max(40) }),
+    output: z.boolean(),
+  },
+  listRetailTypes: { input: z.object({}), output: z.array(z.string()) },
+  getCounterSettings: { input: z.object({}), output: CounterSettings },
+  saveCounterSettings: { input: CounterChange, output: CounterSettings },
+  listRacks: { input: z.object({}), output: z.array(z.string()) },
   saveProduct: { input: ProductInput, output: ProductDetail },
 
   listSuppliers: { input: SupplierListInput, output: SupplierList },

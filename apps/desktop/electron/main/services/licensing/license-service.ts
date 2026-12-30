@@ -177,7 +177,7 @@ export class LicenseService {
     if (this.o.secrets.kind === 'unavailable')
       throw new AppError(
         'UNAVAILABLE',
-        'This computer cannot protect the licence key (Windows data protection is unavailable). Contact PharmaPro support.',
+        'This computer cannot protect the licence key (Windows data protection is unavailable). Contact Behtreen POS support.',
       );
     const pair = generateDeviceKeyPair();
     const record: DeviceFile = {
@@ -384,14 +384,14 @@ export class LicenseService {
     const s = this.status();
     if (s.commercialUse || s.shiftContinuity) return;
     const why: Record<string, string> = {
-      activation_required: 'PharmaPro is not activated on this computer',
-      expired: 'The PharmaPro licence has expired',
-      suspended: 'The PharmaPro licence is suspended',
-      revoked: 'The PharmaPro licence has been cancelled',
+      activation_required: 'Behtreen POS is not activated on this computer',
+      expired: 'The Behtreen POS licence has expired',
+      suspended: 'The Behtreen POS licence is suspended',
+      revoked: 'The Behtreen POS licence has been cancelled',
     };
     throw new AppError(
       'LICENSE_REQUIRED',
-      `${why[s.state] ?? 'The PharmaPro licence does not allow this'}, so ${what} is not possible. Your records, backups, reports and returns are not affected. An administrator can activate or renew the licence in Settings › Licence.`,
+      `${why[s.state] ?? 'The Behtreen POS licence does not allow this'}, so ${what} is not possible. Your records, backups, reports and returns are not affected. An administrator can activate or renew the licence in Settings › Licence.`,
     );
   }
 
@@ -405,13 +405,13 @@ export class LicenseService {
       throw new AppError(
         'VALIDATION',
         r.reason === 'untrusted_key'
-          ? 'This licence file was not issued for this version of PharmaPro. Contact PharmaPro support.'
-          : 'This is not a valid PharmaPro licence file (it may be damaged or edited).',
+          ? 'This licence file was not issued for this version of Behtreen POS. Contact Behtreen POS support.'
+          : 'This is not a valid Behtreen POS licence file (it may be damaged or edited).',
       );
     if (r.payload.deviceId !== d.deviceId || r.payload.devicePublicKey !== d.publicKey)
       throw new AppError(
         'VALIDATION',
-        'This licence file belongs to another computer. Create an activation request on THIS computer and send it to PharmaPro support.',
+        'This licence file belongs to another computer. Create an activation request on THIS computer and send it to Behtreen POS support.',
       );
     const state = this.readState().body;
     if ((state.sequences[r.payload.licenseId] ?? 0) > r.payload.sequence)
@@ -473,7 +473,7 @@ export class LicenseService {
     try {
       json = JSON.parse(text);
     } catch {
-      throw new AppError('VALIDATION', 'This is not a valid PharmaPro licence file.');
+      throw new AppError('VALIDATION', 'This is not a valid Behtreen POS licence file.');
     }
     return this.accept(json);
   }
@@ -530,7 +530,7 @@ export class LicenseService {
       );
     throw new AppError(
       'CONFLICT',
-      msg ?? 'The licence could not be activated. Contact PharmaPro support.',
+      msg ?? 'The licence could not be activated. Contact Behtreen POS support.',
     );
   }
 

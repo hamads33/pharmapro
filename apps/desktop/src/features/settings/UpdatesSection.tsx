@@ -88,7 +88,7 @@ export function UpdatesSection() {
           <div>
             <h2 className="text-base font-semibold text-ink">Software updates</h2>
             <p className="text-sm text-ink-muted">
-              PharmaPro {v.currentVersion} · channel <b>{v.channel}</b> ·{' '}
+              Behtreen POS {v.currentVersion} · channel <b>{v.channel}</b> ·{' '}
               {v.role === 'main' ? 'main counter' : 'this computer'}
             </p>
           </div>
@@ -107,7 +107,7 @@ export function UpdatesSection() {
           </Notice>
         ) : v.mode === 'production' ? (
           <Notice className="mt-4" title="Provider updates">
-            PharmaPro checks for signed releases every 15 minutes. Review the release notes and
+            Behtreen POS checks for signed releases every 15 minutes. Review the release notes and
             download the update. Open a maintenance window before choosing Back up and install.
           </Notice>
         ) : (
@@ -168,7 +168,7 @@ export function UpdatesSection() {
                       () => call('installUpdate'),
                       (r: { started: boolean; reasons: string[] }) =>
                         r.started
-                          ? 'Backup made. The installer is starting; PharmaPro will restart.'
+                          ? 'Backup made. The installer is starting; Behtreen POS will restart.'
                           : r.reasons.join(' '),
                     )
                   }

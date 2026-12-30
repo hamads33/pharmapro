@@ -61,8 +61,8 @@ export const PurchaseLine = z.object({
   quantity: z.number().int(),
   baseQuantity: z.number().int(),
   baseUnitPlural: z.string(),
-  unitCostPaisa: z.number().int(),
-  lineCostPaisa: z.number().int(),
+  unitCostPaisa: z.number().int().nullable(),
+  lineCostPaisa: z.number().int().nullable(),
   batchNo: z.string(),
   expiryDate: IsoDate,
 });
@@ -74,7 +74,7 @@ export const PurchaseDetail = z.object({
   supplierInvoiceNo: z.string(),
   invoiceDate: IsoDate,
   notes: z.string().nullable(),
-  totalCostPaisa: z.number().int(),
+  totalCostPaisa: z.number().int().nullable(),
   postedAt: z.string(),
   postedByName: z.string(),
   lines: z.array(PurchaseLine),
@@ -90,7 +90,7 @@ export const PurchaseListItem = z.object({
   supplierInvoiceNo: z.string(),
   invoiceDate: IsoDate,
   lineCount: z.number().int(),
-  totalCostPaisa: z.number().int(),
+  totalCostPaisa: z.number().int().nullable(),
   postedAt: z.string(),
   postedByName: z.string(),
 });
@@ -111,6 +111,7 @@ export const ProductStockInput = z.object({
   ...PageInput,
 });
 export const ProductStockRow = z.object({
+  rack: z.string().optional(),
   productId: Id,
   productName: z.string(),
   genericName: z.string().nullable(),

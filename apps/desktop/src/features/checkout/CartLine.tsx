@@ -63,7 +63,7 @@ export function CartLine({
       <div className="relative flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p
-            className="line-clamp-2 text-[15px] leading-6 font-medium text-ink"
+            className="line-clamp-2 text-base leading-6 font-semibold text-ink"
             title={`${name} ${line.product.dosageForm}`}
           >
             <ProductName
@@ -74,19 +74,29 @@ export function CartLine({
         </div>
         <MoneyAmount
           value={lineTotal(line)}
-          className="shrink-0 pt-px text-[15px] font-medium whitespace-nowrap text-ink"
+          className="shrink-0 pt-px text-base font-semibold whitespace-nowrap text-ink"
           symbolClassName="text-[13px]"
         />
       </div>
-      <div className="relative mt-2 flex items-center gap-2">
+      <div className="relative mt-1 flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 @[20rem]:flex-row @[20rem]:items-center @[20rem]:gap-2">
-          <span className="max-w-full truncate text-[13px] text-ink-subtle">{unitNote}</span>
+          <span className="max-w-full truncate text-[13px] text-ink-subtle">
+            {line.product.rack && (
+              <strong
+                title={line.product.rack}
+                className="mr-1 inline-block max-w-16 truncate align-bottom text-ink"
+              >
+                {line.product.rack}
+              </strong>
+            )}
+            {unitNote}
+          </span>
           <span className="max-w-full truncate text-[13px] text-ink-subtle tabular">
             @ {formatPaisa(paisa(line.unit.pricePaisa))}
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 rounded-xl bg-surface-sunken px-1 py-0.5">
             <button
               type="button"
               aria-label={`Decrease quantity of ${name}`}

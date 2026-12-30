@@ -1,3 +1,7 @@
+import type { Receipt } from '../products/Receiving';
+import { ProductEditor } from '../products/ProductEditor';
+import { useAuth } from '../../lib/auth';
+import type { ProductDetail } from '@pharmapro/contracts';
 import { ArrowLeft, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PurchaseDetail, Supplier } from '@pharmapro/contracts';
@@ -35,6 +39,31 @@ export function PurchaseForm({
   onPosted: (p: PurchaseDetail) => void;
 }) {
   const toast = useToast();
+  const { isAdmin } = useAuth();
+  const [adding, setAdding] = useState<string | null>(null);
+  const [pickerKey, refreshPicker] = useState(0);
+  const posting = useRef(false);
+  function addLine(product: ProductDetail, unitId: string | null, receipt?: Receipt) {
+    if (!product.isActive || !product.units.length) {
+      toast('warn', 'Product unavailable for receiving. Select an active product.');
+      return;
+    }
+    const largest = [...product.units].sort((a, b) => b.baseUnitsPerUnit - a.baseUnitsPerUnit)[0]!;
+    const line: DraftLine = {
+      key: newId(),
+      product,
+      unitId: unitId ?? largest.id,
+      quantity: '',
+      batchNo: '',
+      expiry: '',
+      unitCost: '',
+      ...receipt,
+    };
+    setDraft((d) => ({ ...d, lines: [...d.lines, line] }));
+    errors.clear('lines');
+    setFocusLine(line.key);
+  }
+
   const [draft, setDraftState] = useState<PurchaseDraft>(() => draftStore.load());
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -121,8 +150,11 @@ export function PurchaseForm({
   };
 
   const post = async () => {
+    if (posting.current) return;
+    posting.current = true;
     setBusy(true);
     const r = await call('postPurchase', build().input);
+    posting.current = false;
     setBusy(false);
     setConfirm(false);
     if (!r.ok) {
@@ -232,29 +264,25 @@ export function PurchaseForm({
           </section>
 
           <section aria-label="Items" className="rounded-2xl bg-surface shadow-md">
-            <div className="border-b border-line p-3">
-              <ProductPicker
-                inputRef={pickerRef}
-                label="Add medicine to this purchase"
-                placeholder="Scan a pack barcode or type a medicine name to add a line"
-                onPick={(product, unitId) => {
-                  const largest = [...product.units].sort(
-                    (a, b) => b.baseUnitsPerUnit - a.baseUnitsPerUnit,
-                  )[0]!;
-                  const line: DraftLine = {
-                    key: newId(),
-                    product,
-                    unitId: unitId ?? largest.id,
-                    quantity: '',
-                    batchNo: '',
-                    expiry: '',
-                    unitCost: '',
-                  };
-                  setDraft((d) => ({ ...d, lines: [...d.lines, line] }));
-                  errors.clear('lines');
-                  setFocusLine(line.key);
-                }}
-              />
+            <div className="flex items-center gap-3 border-b border-line p-3">
+              <div className="min-w-0 flex-1">
+                <ProductPicker
+                  key={pickerKey}
+                  inputRef={pickerRef}
+                  label="Add medicine to this purchase"
+                  placeholder="Scan a pack barcode or type a product name to add a line"
+                  onPick={addLine}
+                />
+              </div>
+              {isAdmin && (
+                <Button
+                  variant="primary"
+                  icon={<Plus aria-hidden />}
+                  onClick={() => setAdding(pickerRef.current?.value ?? '')}
+                >
+                  Add product
+                </Button>
+              )}
             </div>
             <div className="overflow-x-auto">
               <div className="min-w-[52rem]" role="table" aria-label="Purchase lines">
@@ -266,7 +294,7 @@ export function PurchaseForm({
                   )}
                 >
                   <span role="columnheader">#</span>
-                  <span role="columnheader">Medicine</span>
+                  <span role="columnheader">Product</span>
                   <span role="columnheader">Unit</span>
                   <span role="columnheader" className="text-right">
                     Qty
@@ -285,8 +313,8 @@ export function PurchaseForm({
                 </div>
                 {draft.lines.length === 0 ? (
                   <EmptyState icon={<Plus aria-hidden />} title="No lines yet" className="py-8">
-                    Scan each medicine on the invoice (or type its name), then enter quantity,
-                    batch, expiry and cost.
+                    Scan each product on the invoice (or type its name), then enter quantity, batch,
+                    expiry and cost.
                   </EmptyState>
                 ) : (
                   draft.lines.map((l, i) => (
@@ -353,11 +381,49 @@ export function PurchaseForm({
           {draft.lines.length === 1 ? 'line' : 'lines'}, total{' '}
           <strong className="text-ink tabular">{formatPaisa(paisa(totals.total))}</strong>.
         </p>
+        <ul className="my-3 max-h-56 divide-y divide-line overflow-auto">
+          {draft.lines.map((l) => {
+            const u = l.product.units.find((x) => x.id === l.unitId);
+            const cost = parseRupees(l.unitCost);
+            return (
+              <li key={l.key} className="flex justify-between gap-3 py-2">
+                <span className="flex-1">{productTitle(l.product)}</span>
+                <span>
+                  {l.quantity} × {u?.label}
+                </span>
+                <strong>
+                  {cost !== null && formatPaisa(multiplyPaisa(cost, Number(l.quantity)))}
+                </strong>
+              </li>
+            );
+          })}
+        </ul>
         <p>
           Stock is added immediately. A posted purchase cannot be edited; mistakes are corrected
           with a stock adjustment.
         </p>
       </ConfirmDialog>
+      {adding !== null && isAdmin && (
+        <ProductEditor
+          open
+          product={null}
+          readOnly={false}
+          purchase={{ query: adding, invoice: draft.invoiceNo, lines: draft.lines.length }}
+          onClose={() => {
+            setAdding(null);
+            requestAnimationFrame(() => pickerRef.current?.focus());
+          }}
+          onSaved={(item, _, unit, receipt) => {
+            setAdding(null);
+            refreshPicker((k) => k + 1);
+            if (!item.isActive || !item.units.length) {
+              toast('warn', 'Product saved. Enable it in Products before receiving.');
+              return;
+            }
+            addLine(item, unit ?? item.defaultUnitId, receipt);
+          }}
+        />
+      )}
       <SupplierEditor
         key={Math.abs(supplierEditor)}
         open={supplierEditor > 0}
@@ -429,6 +495,10 @@ function LineRow({
             {base !== null
               ? `= ${base.toLocaleString('en-US')} ${line.product.baseUnitPlural}`
               : (line.product.genericName ?? '')}
+            {line.product.rack && ' · Rack ' + line.product.rack}
+            {unit.isSellable &&
+              unit.pricePaisa !== null &&
+              ' · Sell ' + formatPaisa(paisa(unit.pricePaisa)) + '/' + unit.label}
           </p>
         </span>
         <span role="cell">

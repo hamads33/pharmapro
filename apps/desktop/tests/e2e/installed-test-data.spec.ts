@@ -33,10 +33,10 @@ test('installed test-data edition: own data folder, catalogue preloaded and sell
     expect(info.name).toBe('PharmaPro POS Test Data');
     expect(info.userData).toMatch(/[\\/]PharmaPro POS Test Data$/);
     await page
-      .getByRole('heading', { name: /Activate PharmaPro|Create the administrator account/ })
+      .getByRole('heading', { name: /Activate Behtreen POS|Create the administrator account/ })
       .first()
       .waitFor();
-    if (await page.getByRole('heading', { name: 'Activate PharmaPro' }).isVisible())
+    if (await page.getByRole('heading', { name: 'Activate Behtreen POS' }).isVisible())
       await page.getByRole('button', { name: 'Continue without activating' }).click();
     await page.getByLabel('Full name').fill('Test Admin');
     await page.getByLabel('Username').fill('owner');

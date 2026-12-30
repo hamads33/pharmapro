@@ -1,6 +1,10 @@
+import { CounterSection } from '../features/settings/CounterSection';
 import { NotificationSettings } from '../features/settings/Notifications';
 import { useAuth } from '../lib/auth';
 import {
+  Boxes,
+  Star,
+  Hash,
   Bell,
   RefreshCw,
   Building2,
@@ -57,6 +61,9 @@ export type SettingsSection =
   | 'branding'
   | 'shift'
   | 'profile'
+  | 'racks'
+  | 'numbering'
+  | 'picks'
   | 'receipt'
   | 'scanner'
   | 'printer'
@@ -74,6 +81,9 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: LucideIcon }> 
   { id: 'organization', label: 'Organization & branch', icon: Network },
   { id: 'profile', label: 'Pharmacy profile', icon: Building2 },
   { id: 'branding', label: 'Appearance & branding', icon: Palette },
+  { id: 'racks', label: 'Racks & shelves', icon: Boxes },
+  { id: 'picks', label: 'Quick picks', icon: Star },
+  { id: 'numbering', label: 'Receipt numbering', icon: Hash },
   { id: 'receipt', label: 'Receipt layout', icon: ReceiptText },
   { id: 'scanner', label: 'Barcode scanner', icon: ScanBarcode },
   { id: 'printer', label: 'Receipt printer', icon: Printer },
@@ -115,7 +125,9 @@ export function SettingsPage({
           className="m-3 mr-0 w-60 shrink-0 overflow-y-auto rounded-[16px] bg-surface p-3 shadow-md"
         >
           <ul className="space-y-0.5">
-            {SECTIONS.filter((s) => isAdmin || s.id !== 'notifications').map((s) => (
+            {SECTIONS.filter(
+              (s) => isAdmin || !['notifications', 'racks', 'picks', 'numbering'].includes(s.id),
+            ).map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
@@ -138,6 +150,9 @@ export function SettingsPage({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="max-w-3xl space-y-4 px-6 py-5">
             {section === 'notifications' && isAdmin && <NotificationSettings />}
+            {isAdmin && (section === 'racks' || section === 'picks' || section === 'numbering') && (
+              <CounterSection key={section} section={section} />
+            )}
             {section === 'profile' && <PharmacyProfileSection onSaved={onProfileChanged} />}
             {section === 'receipt' && <ReceiptLayoutSection onSaved={onDevicesChanged} />}
             {section === 'account' && (
@@ -214,8 +229,8 @@ function ScannerSection({ devices }: { devices: Loadable<DeviceStatus> }) {
       <p className="text-sm text-ink-subtle">{scanner?.detail ?? 'Reading scanner status…'}</p>
       <Notice title="Scanner input test">
         Click the box and scan a barcode. This shows exactly what the scanner typed and whether the
-        check digit is valid. It does not certify the scanner; 2D / GS1 DataMatrix decoding is
-        pending D-04.
+        check digit is valid. This test checks keyboard input only. It cannot verify 2D or GS1
+        DataMatrix scanning.
       </Notice>
       <form
         onSubmit={(e) => {
@@ -264,7 +279,7 @@ function DiagnosticsSection({
 }) {
   const rows: Array<[string, string]> = [];
   if (app.state === 'loaded') {
-    rows.push(['App version', `${app.value.appVersion} (${app.value.milestone})`]);
+    rows.push(['App version', app.value.appVersion]);
     rows.push(['Electron', app.value.electronVersion]);
     rows.push(['Platform', app.value.platform]);
     rows.push(['Build', app.value.isPackaged ? 'Installed' : 'Development']);
@@ -273,10 +288,7 @@ function DiagnosticsSection({
     const db = database.value;
     rows.push(['Database file', db.path ?? 'Unknown']);
     if (db.state === 'ready') {
-      rows.push([
-        'Schema version',
-        `v${db.schemaVersion} · ${db.appliedMigrations.map((m) => `${m.version} ${m.name}`).join(', ')}`,
-      ]);
+      rows.push(['Local database', 'Ready']);
       rows.push(['Journal mode', db.journalMode.toUpperCase()]);
       rows.push(['Foreign keys', db.foreignKeys ? 'Enforced' : 'OFF — problem']);
       rows.push(['SQLite', db.sqliteVersion]);

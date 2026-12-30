@@ -12,6 +12,9 @@ import { latestPackPrice } from './referencePrice';
 export interface ReferencePick {
   medicineId: string;
   packId: string;
+  description: string;
+  ingredient?: string | null;
+  acceptPrice?: boolean;
   eligiblePricePaisa: number | null;
   medicine: {
     brandName: string | null;
@@ -29,17 +32,36 @@ const s = (v: unknown) => (typeof v === 'string' && v.length ? v : null);
 /**
  * Pick the exact reference pack. The pharmacy can accept a matching DRAP price or enter its own.
  */
-export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void }) {
-  const [q, setQ] = useState('');
+type PickerProps = {
+  onPick: (p: ReferencePick) => void;
+  initial?: string;
+  onUse?: (id: string, code?: string) => void;
+  onQuery?: (query: string) => void;
+  inspect?: boolean;
+};
+export function ReferencePicker({ onPick, initial = '', onUse, onQuery, inspect }: PickerProps) {
+  const [q, setQ] = useState(initial);
+  const [registration, enableRegistration] = useState(false);
   const [form, setForm] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const term = q.trim();
+  const numeric = /^\d+$/.test(term);
+  const local = useIpcQuery(
+    'listProducts',
+    { query: term, status: 'all', limit: 8 },
+    { debounceMs: 150 },
+  );
   const res = useIpcQuery(
     'searchReference',
-    { query: term.length >= 2 ? term : '', form: form || null, offset: 0 },
+    {
+      query: term.length >= 2 && (!numeric || registration) ? term : '',
+      form: form || null,
+      offset: 0,
+    },
     { debounceMs: 200 },
   );
   const data = res.data;
+  const localRows = local.status === 'ready' ? local.data.items : [];
   // The first-run copy of the reference can still be running when this opens (slow disks,
   // antivirus scanning the new file): keep asking until it is ready or reports a problem.
   const preparing = !data || data.status.state === 'preparing';
@@ -50,7 +72,16 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
     return () => clearInterval(t);
   }, [preparing, reload]);
   if (open)
-    return <ReferenceDetail medicineId={open} onBack={() => setOpen(null)} onPick={onPick} />;
+    return (
+      <ReferenceDetail
+        key={open}
+        inspect={inspect}
+        onUse={onUse}
+        medicineId={open}
+        onBack={() => setOpen(null)}
+        onPick={onPick}
+      />
+    );
   const status = data?.status;
   return (
     <div>
@@ -59,7 +90,11 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
           <TextField
             label="Brand, generic, company or registration number"
             value={q}
-            onChange={setQ}
+            onChange={(v) => {
+              setQ(v);
+              enableRegistration(false);
+              onQuery?.(v);
+            }}
             autoComplete="off"
             hint={
               status?.state === 'ready'
@@ -84,7 +119,49 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
           </select>
         </label>
       </div>
-      {term.length >= 2 && data && res.status === 'ready' && (
+      {numeric && !registration && (
+        <Button size="sm" variant="secondary" onClick={() => enableRegistration(true)}>
+          Look up as registration number
+        </Button>
+      )}
+      {term && !inspect && (
+        <div className="mt-3 space-y-2">
+          <strong className="text-sm">In your pharmacy</strong>
+          {localRows.map((x) => (
+            <div
+              key={x.id}
+              className="flex items-center justify-between gap-3 border-b border-line py-2 text-sm"
+            >
+              <div>
+                {x.brandName} {x.strength} {x.dosageForm}
+                <p className="text-xs text-ink-subtle">
+                  {x.manufacturer} {x.rack} ·{' '}
+                  {!x.isActive
+                    ? 'Disabled'
+                    : x.eligibleBase
+                      ? x.eligibleBase + ' ' + x.baseUnitPlural
+                      : x.onHandBase
+                        ? 'Expired'
+                        : 'Out of stock'}
+                </p>
+              </div>
+              {onUse && x.isActive && (
+                <Button variant="secondary" size="sm" onClick={() => onUse(x.id, term)}>
+                  Use existing
+                </Button>
+              )}
+            </div>
+          ))}
+          {local.status === 'ready' && !localRows.length && (
+            <p className="text-xs">No local match</p>
+          )}
+          <strong className="block text-sm">Medicine catalogue</strong>
+        </div>
+      )}
+      {res.status === 'error' && (
+        <p role="alert">Catalogue unavailable. Local search and manual entry remain available.</p>
+      )}
+      {term.length >= 2 && (!numeric || registration) && data && res.status === 'ready' && (
         <ul
           aria-label="Reference matches"
           className="mt-2 max-h-72 overflow-y-auto rounded-[16px] bg-surface"
@@ -118,7 +195,7 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
                   </span>
                 </span>
                 <span className="text-right text-[13px] text-ink-subtle tabular">
-                  {m.packCount} {m.packCount === 1 ? 'pack' : 'packs'}
+                  {m.packCount} {m.packCount === 1 ? 'pack' : 'packs'} · Check pack
                 </span>
               </button>
             </li>
@@ -136,13 +213,18 @@ export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void
 
 function ReferenceDetail({
   medicineId,
+  inspect,
+  onUse,
   onBack,
   onPick,
 }: {
   medicineId: string;
+  inspect?: boolean | undefined;
+  onUse?: PickerProps['onUse'];
   onBack: () => void;
   onPick: (p: ReferencePick) => void;
 }) {
+  const [accepted, accept] = useState<string | null>(null);
   const [d, setD] = useState<ReferenceMedicine | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -150,7 +232,15 @@ function ReferenceDetail({
       r.ok ? setD(r.data) : setError(r.error.message),
     );
   }, [medicineId]);
-  if (error) return <p className="text-sm text-danger-700">{error}</p>;
+  if (error)
+    return (
+      <div>
+        <p className="text-sm text-danger-700">{error}</p>
+        <Button size="sm" variant="ghost" onClick={onBack}>
+          Back to results
+        </Button>
+      </div>
+    );
   if (!d) return <p className="text-sm text-ink-subtle">Loading…</p>;
   const m = d.medicine;
   const ingredients =
@@ -228,9 +318,28 @@ function ReferenceDetail({
                       : 'No confirmed DRAP price for this pack. Enter the price manually.'}
                   </p>
                 </div>
+                {price && !inspect && !linked && (
+                  <label className="flex max-w-44 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={accepted === id}
+                      onChange={(e) => accept(e.target.checked ? id : null)}
+                    />
+                    Use {formatPaisa(paisa(price.amountPaisa))} for this pack
+                  </label>
+                )}
                 {linked ? (
                   <span className="inline-flex shrink-0 items-center gap-1 text-[13px] text-ok-700">
                     <Link2 aria-hidden className="size-4" /> Linked: {linked}
+                    {onUse && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onUse(d.links.find((l) => l.packId === id)!.productId)}
+                      >
+                        Use existing
+                      </Button>
+                    )}
                   </span>
                 ) : (
                   <Button
@@ -238,8 +347,20 @@ function ReferenceDetail({
                     variant="secondary"
                     onClick={() =>
                       onPick({
+                        ingredient:
+                          ingredients.length === 1 &&
+                          ingredients[0]?.['name'] &&
+                          ingredients[0]['name'].toLowerCase() ===
+                            s(m['generic_name'])?.toLowerCase() &&
+                          !openIssues.length
+                            ? ingredients[0]['name']
+                            : null,
                         medicineId,
                         packId: id,
+                        description:
+                          [s(p['pack_description_raw']), ...contents].filter(Boolean).join(' · ') ||
+                          'Listed pack',
+                        acceptPrice: accepted === id,
                         eligiblePricePaisa: price?.amountPaisa ?? null,
                         medicine: {
                           brandName: s(m['brand_name']),
@@ -253,7 +374,7 @@ function ReferenceDetail({
                       })
                     }
                   >
-                    Use this pack
+                    {inspect ? 'Inspect pack' : 'Use this pack'}
                   </Button>
                 )}
               </div>
@@ -262,7 +383,9 @@ function ReferenceDetail({
         })}
       </ul>
       <p className="text-[13px] text-ink-subtle">
-        Check the pack and confirm your selling price before saving.
+        {inspect
+          ? 'Reference only. No items are added to the bill.'
+          : 'Check the pack and confirm your selling price before saving.'}
       </p>
     </div>
   );

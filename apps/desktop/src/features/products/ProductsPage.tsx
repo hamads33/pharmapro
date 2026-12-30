@@ -1,3 +1,4 @@
+import { RackEditor } from './Rack';
 import { Pill, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ProductDetail, ProductListItem } from '@pharmapro/contracts';
@@ -40,10 +41,11 @@ export function ProductsPage() {
     else toast('warn', r.error.message);
   };
 
+  const [rackItem, setRackItem] = useState<ProductListItem | null>(null);
   const columns: ListColumn<ProductListItem>[] = [
     {
       key: 'name',
-      header: 'Medicine',
+      header: 'Product',
       render: (p) => (
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink">
@@ -100,6 +102,30 @@ export function ProductsPage() {
         ),
     },
     {
+      key: 'rack',
+      header: 'Rack',
+      width: '7rem',
+      render: (p) =>
+        isAdmin ? (
+          <button
+            type="button"
+            className="max-w-full truncate rounded-md border border-line px-2 py-1 text-xs"
+            title={p.rack}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setRackItem(p);
+            }}
+          >
+            {p.rack || '+ Set rack'}
+          </button>
+        ) : (
+          <span className="block truncate" title={p.rack}>
+            {p.rack || '—'}
+          </span>
+        ),
+    },
+    {
       key: 'stock',
       header: 'Sellable stock',
       width: '11rem',
@@ -112,7 +138,11 @@ export function ProductsPage() {
             className="text-[13px]"
             title={`${p.eligibleBase} ${p.baseUnitPlural} sellable of ${p.onHandBase} on hand`}
           >
-            {formatStock(p.eligibleBase, p.units, p.baseUnitPlural)}
+            {formatStock(
+              p.eligibleBase,
+              p.units.filter((u) => u.isSellable),
+              p.baseUnitPlural,
+            )}
             {p.eligibleBase < p.onHandBase && (
               <span className="block text-xs text-danger-700">
                 +{p.onHandBase - p.eligibleBase} expired
@@ -134,7 +164,7 @@ export function ProductsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Products"
-        description="Medicine catalog: names, generic ingredients, pack sizes, prices and barcodes."
+        description="Medicines and other products, pack sizes, prices and barcodes."
         actions={
           <AdminOnly note="Viewing only — administrator edits products">
             <Button
@@ -153,7 +183,7 @@ export function ProductsPage() {
             label="Search products"
             value={query}
             onChange={setQuery}
-            placeholder="Name, generic, SKU or barcode"
+            placeholder="Name, generic, SKU, barcode or rack"
           />
           <Segmented
             label="Product status"
@@ -202,12 +232,23 @@ export function ProductsPage() {
             >
               {query || status !== 'active'
                 ? 'Try a different search or filter.'
-                : 'Add each medicine once with its pack sizes, prices and barcodes.'}
+                : 'Add each product once with its pack sizes, prices and barcodes.'}
             </EmptyState>
           }
         />
       </div>
+      {rackItem && (
+        <RackEditor
+          item={rackItem}
+          close={() => setRackItem(null)}
+          saved={() => {
+            list.reload();
+            setRackItem(null);
+          }}
+        />
+      )}
       <ProductEditor
+        onView={(item) => setEditor((e) => ({ open: true, key: e.key + 1, product: item }))}
         key={editor.key}
         open={editor.open}
         product={editor.product}

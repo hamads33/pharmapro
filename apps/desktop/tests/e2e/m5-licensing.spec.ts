@@ -104,7 +104,7 @@ test.afterEach(async () => {
 
 test('a new installation must be activated before set-up; a wrong key is refused clearly; the right key activates online', async () => {
   ({ app, page } = await launchDesktop({ width: 1366, height: 768, env: env() }));
-  await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Activate Behtreen POS' })).toBeVisible();
   await expect(page.getByTestId('license-state')).toHaveText('Not activated');
   // Enforcing build: no way around activation.
   await expect(page.getByRole('button', { name: 'Continue without activating' })).toHaveCount(0);
@@ -165,7 +165,7 @@ test('offline activation: request on the PC, signed file from the vendor, loaded
     height: 768,
     env: { ...env(), PHARMAPRO_LICENSE_SERVER_URL: '' },
   }));
-  await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Activate Behtreen POS' })).toBeVisible();
   await page.getByRole('tab', { name: 'Activation file (offline)' }).click();
   await page.getByLabel('Name for this computer (optional)').fill('Back office');
   await page.getByRole('button', { name: 'Create activation request' }).click();

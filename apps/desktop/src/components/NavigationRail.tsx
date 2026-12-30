@@ -1,3 +1,4 @@
+import mark from '../../assets/icon.svg';
 import {
   BookUser,
   Boxes,
@@ -118,17 +119,7 @@ export function NavigationRail({
             {logo ? (
               <img src={logo} alt="" className="size-full rounded-[14px] object-cover" />
             ) : (
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                className="size-7"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" />
-              </svg>
+              <img src={mark} alt="" className="size-9 object-contain" />
             )}
           </div>
           {GROUPS.map((g, i) => (

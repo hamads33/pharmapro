@@ -178,7 +178,10 @@ export function InventoryPage() {
                 render: (r) => (
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{r.productName}</p>
-                    <p className="truncate text-xs text-ink-subtle">{r.genericName ?? '—'}</p>
+                    <p className="truncate text-xs text-ink-subtle">
+                      {r.rack && <strong>Rack {r.rack} · </strong>}
+                      {r.genericName ?? '—'}
+                    </p>
                   </div>
                 ),
               },

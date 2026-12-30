@@ -293,7 +293,7 @@ export class BackupService {
       const extra = input.extraDirectory;
       if (!/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(extra))
         throw new AppError('VALIDATION', 'Enter a full folder path', {
-          extraDirectory: 'Enter a full folder path, e.g. E:\\PharmaPro backups',
+          extraDirectory: 'Enter a full folder path, e.g. E:\\Behtreen POS backups',
         });
       if (extra.startsWith(this.o.backupDir) || this.o.dbPath.startsWith(extra))
         throw new AppError('VALIDATION', 'Choose a different folder', {
@@ -1014,7 +1014,7 @@ export class BackupService {
     if (!readJson<PendingRestore>(join(this.o.stateDir, PENDING_RESTORE_FILE)))
       throw new AppError('CONFLICT', 'No restore is waiting.');
     if (!this.o.relaunch)
-      throw new AppError('UNAVAILABLE', 'Close and reopen PharmaPro to finish the restore.');
+      throw new AppError('UNAVAILABLE', 'Close and reopen Behtreen POS to finish the restore.');
     this.o.relaunch();
   }
 

@@ -85,7 +85,7 @@ export function explainFsError(error: unknown, where: string): { code: string; m
   if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS')
     return {
       code: 'no_permission',
-      message: `PharmaPro is not allowed to write to ${where}. Choose another folder or ask whoever manages this PC to allow it.`,
+      message: `Behtreen POS is not allowed to write to ${where}. Choose another folder or ask whoever manages this PC to allow it.`,
     };
   if (code === 'ENOENT' || code === 'ENOTDIR')
     return {

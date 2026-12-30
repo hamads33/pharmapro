@@ -37,13 +37,19 @@ test('fresh install asks for the first administrator, then opens checkout', asyn
   await expect(search()).toBeFocused();
 });
 
-test('renderer stays isolated and the database is migrated to schema v20', async () => {
+test('renderer stays isolated and the database is migrated to schema v21', async () => {
   const surface = await page.evaluate(() => ({
     require: typeof (window as unknown as { require?: unknown }).require,
     process: typeof (window as unknown as { process?: unknown }).process,
   }));
+  const status = await page.evaluate(() =>
+    (
+      window as unknown as { pharmacy: { getDatabaseStatus: () => Promise<unknown> } }
+    ).pharmacy.getDatabaseStatus(),
+  );
+  expect(status).toMatchObject({ ok: true, data: { state: 'ready', schemaVersion: 21 } });
   expect(surface).toEqual({ require: 'undefined', process: 'undefined' });
-  await expect(page.getByTestId('db-status')).toContainText('schema v20');
+  await expect(page.getByTestId('db-status')).toHaveText('Offline ready');
   expect(existsSync(join(userDataDir, 'data', 'pharmapro.sqlite'))).toBe(true);
 });
 

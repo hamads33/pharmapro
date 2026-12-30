@@ -196,7 +196,7 @@ describe('M5 desktop licence (real files)', () => {
       return { ...lic, payload: b64u(Buffer.from(JSON.stringify(p))) };
     };
     expect(() => s.accept(edit((p) => (p.expiresAt = '2099-01-01T00:00:00.000Z')))).toThrow(
-      /not a valid PharmaPro licence/,
+      /not a valid Behtreen POS licence/,
     );
     expect(() => s.accept(edit((p) => (p.licenseId = 'lic_OTHER00001')))).toThrow(/not a valid/);
     const other = service();

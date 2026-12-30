@@ -94,7 +94,7 @@ export function isSellable(p: CheckoutProduct): boolean {
   return p.eligibleBaseQuantity > 0;
 }
 
-function baseUnitsInCart(lines: CartLine[], productId: string, excludeLineId?: string): number {
+export function baseUnitsInCart(lines: CartLine[], productId: string, excludeLineId?: string): number {
   return lines
     .filter((l) => l.product.id === productId && l.id !== excludeLineId)
     .reduce((sum, l) => sum + toBaseUnits(l.quantity, asUnit(l.unit)), 0);

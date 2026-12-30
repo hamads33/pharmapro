@@ -1,3 +1,4 @@
+import { DISPLAY_NAME } from '../../../brand';
 import type { Branding, IpcParsedInput } from '@pharmapro/contracts';
 import { one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
@@ -47,7 +48,7 @@ export function saveBranding(
     writeAudit(db, {
       userId: ctx.actor.id,
       action: 'branding.saved',
-      summary: `Branding updated (${input.appName ?? 'PharmaPro'}${input.accentHex ? `, colour ${input.accentHex}` : ''}${input.logo ? ', logo' : ''})`,
+      summary: `Branding updated (${input.appName ?? DISPLAY_NAME}${input.accentHex ? `, colour ${input.accentHex}` : ''}${input.logo ? ', logo' : ''})`,
       at: ctx.now,
     });
   });

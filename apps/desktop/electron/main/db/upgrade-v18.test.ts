@@ -104,6 +104,7 @@ describe('upgrade in place: v16 -> current keeps all pharmacy data', () => {
     expect(newTables.sort()).toEqual([
       'branch_update_installs',
       'branch_update_lock',
+      'product_racks',
       'reference_links',
       'supplier_demands',
       'update_history',

@@ -21,7 +21,11 @@ describe('Windows installer identity never changes', () => {
     expect(value(y, 'guid')).toBe('5eb4de3b-9a3c-5a8d-9166-d66654701095');
     expect(value(y, 'perMachine')).toBe('false');
     expect(value(y, 'deleteAppDataOnUninstall')).toBe('false');
-    expect(value(y, 'shortcutName')).toBe('PharmaPro POS');
+    expect(value(y, 'shortcutName')).toBe('Behtreen POS');
+    expect(value(y, 'uninstallDisplayName')).toBe('Behtreen POS ${version}');
+    expect(value(y, 'artifactName')).toBe('PharmaPro-POS-Setup-${version}-${arch}.${ext}');
+    expect(value(y, 'signExecutable')).toBe('false');
+    expect(read('assets/display-name.nsh')).not.toContain('/redef PRODUCT_FILENAME');
     const pkg = JSON.parse(read('package.json')) as { productName: string };
     expect(pkg.productName).toBe('PharmaPro POS');
   });

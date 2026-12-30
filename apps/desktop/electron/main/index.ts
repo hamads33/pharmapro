@@ -1,3 +1,4 @@
+import { DISPLAY_NAME } from '../../brand';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -138,6 +139,7 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 const rendererFile = join(here, '../renderer/index.html');
 const isTrustedUrl = createTrustedUrlCheck(devServerUrl, pathToFileURL(rendererFile).href);
 
+const displayName = APP_NAME === 'PharmaPro POS' ? DISPLAY_NAME : APP_NAME;
 app.setName(APP_NAME);
 // Pakistan date conventions (dd/mm/yyyy) for built-in date inputs.
 app.commandLine.appendSwitch('lang', 'en-GB');
@@ -183,7 +185,7 @@ function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 640,
     show: false,
-    title: APP_NAME,
+    title: displayName,
     ...(windowIcon() ? { icon: windowIcon()! } : {}),
     backgroundColor: '#f3f4f6',
     autoHideMenuBar: true,
@@ -278,8 +280,8 @@ void app.whenReady().then(() => {
     secrets,
     chooseFile: async () => {
       const r = await dialog.showOpenDialog({
-        title: 'Choose an encrypted PharmaPro backup',
-        filters: [{ name: 'PharmaPro encrypted backup', extensions: ['ppbak'] }],
+        title: 'Choose an encrypted Behtreen POS backup',
+        filters: [{ name: 'Behtreen POS encrypted backup', extensions: ['ppbak'] }],
         properties: ['openFile'],
       });
       return r.canceled ? null : (r.filePaths[0] ?? null);
@@ -318,8 +320,8 @@ void app.whenReady().then(() => {
     dbHighWater: () => (database?.db ? readClockHighWater(database.db) : null),
     chooseFile: async () => {
       const r = await dialog.showOpenDialog({
-        title: 'Choose the PharmaPro licence file',
-        filters: [{ name: 'PharmaPro licence', extensions: ['pplic', 'json'] }],
+        title: 'Choose the Behtreen POS licence file',
+        filters: [{ name: 'Behtreen POS licence', extensions: ['pplic', 'json'] }],
         properties: ['openFile'],
       });
       return r.canceled ? null : (r.filePaths[0] ?? null);
@@ -363,6 +365,7 @@ void app.whenReady().then(() => {
     updates: () => updates,
     onBrandingChanged: (b) => applyBranding(b),
     printDemand: async (html) => (await savePdf(html, '', true)) !== null,
+    practice: APP_NAME !== 'PharmaPro POS',
     savePdf: (html, name) => savePdf(html, name),
     // Every installer ships the DRAP list as a reference (development reads the repository copy).
     drap: new DrapReference(
@@ -377,7 +380,7 @@ void app.whenReady().then(() => {
     testCatalog: () => (TEST_CATALOG_FILE ? loadTestCatalog(TEST_CATALOG_FILE) : null),
     db: database.db,
     appInfo: (): AppInfo => ({
-      appName: APP_NAME,
+      appName: displayName,
       appVersion: app.getVersion(),
       electronVersion: process.versions.electron,
       platform: process.platform,
@@ -512,6 +515,8 @@ async function savePdf(
 ): Promise<string | null> {
   const win = new BrowserWindow({
     show: false,
+    title: displayName,
+    ...(windowIcon() ? { icon: windowIcon()! } : {}),
     webPreferences: { javascript: false, sandbox: true, contextIsolation: true },
   });
   // A temporary file, not a data: URL: Chromium refuses URLs over 2 MB, and a stock report
@@ -566,7 +571,7 @@ async function savePdf(
 function applyBranding(b: Branding) {
   const win = mainWindow;
   if (!win) return;
-  win.setTitle(b.appName ?? APP_NAME);
+  win.setTitle(b.appName ?? displayName);
   if (b.logo) {
     const icon = nativeImage.createFromDataURL(b.logo);
     if (!icon.isEmpty()) win.setIcon(icon);
@@ -652,7 +657,8 @@ function runtimeUpdater(
   const stop = monitorReleases(svc, (version) => {
     if (Notification.isSupported())
       new Notification({
-        title: 'PharmaPro update available',
+        title: 'Behtreen POS update available',
+        ...(windowIcon() ? { icon: windowIcon()! } : {}),
         body:
           'Version ' +
           version +
@@ -665,8 +671,8 @@ function runtimeUpdater(
     warning,
     chooseInstaller: async () => {
       const r = await dialog.showOpenDialog({
-        title: 'Choose the PharmaPro update installer',
-        filters: [{ name: 'PharmaPro installer', extensions: ['exe'] }],
+        title: 'Choose the Behtreen POS update installer',
+        filters: [{ name: 'Behtreen POS installer', extensions: ['exe'] }],
         properties: ['openFile'],
       });
       return r.canceled ? null : (r.filePaths[0] ?? null);
@@ -694,7 +700,7 @@ async function startCounterMode(userData: string, initial: ClientConfig) {
   const printer: PrinterDriver = simulated ? new SimulatedPrinterDriver() : windowsDriver;
   let config = initial;
   const appInfo = (): AppInfo => ({
-    appName: APP_NAME,
+    appName: displayName,
     appVersion: app.getVersion(),
     electronVersion: process.versions.electron,
     platform: process.platform,

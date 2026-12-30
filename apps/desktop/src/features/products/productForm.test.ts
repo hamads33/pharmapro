@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   autoPlural,
   emptyForm,
+  startPack,
+  suggestedContainer,
   formFromDrap,
   formFromReference,
   referenceUnits,
@@ -10,6 +12,23 @@ import {
 } from './productForm';
 
 describe('product form', () => {
+  it('starts blank and suggests only the physical selling container', () => {
+    expect(emptyForm()).toMatchObject({ dosageForm: '', units: [], barcodes: [] });
+    expect(
+      ['Tablet', 'Capsule', 'Syrup', 'Drops', 'Suspension', 'Cream', 'Ointment', 'Injection'].map(
+        suggestedContainer,
+      ),
+    ).toEqual(['Tablet', 'Capsule', 'Bottle', 'Bottle', 'Bottle', 'Tube', 'Tube', '']);
+    const f = startPack(emptyForm(), ['Tablet', 'Strip', 'Box']);
+    f.units[1]!.factor = '10';
+    f.units[2]!.factor = '100';
+    f.units[2]!.price = '500';
+    expect(suggestPrice(f, f.units[0]!.id)).toBe(500);
+    expect(suggestPrice(f, f.units[1]!.id)).toBe(5000);
+    f.units[1]!.price = '48';
+    f.units[2]!.factor = '200';
+    expect(toInput(f).input.units[1]!.pricePaisa).toBe(4800);
+  });
   it('derives plural base-unit names', () => {
     expect(autoPlural('Tablet')).toBe('tablets');
     expect(autoPlural('Sachet')).toBe('sachets');
@@ -18,7 +37,7 @@ describe('product form', () => {
   });
 
   it('suggests proportional prices from the nearest priced unit, only on request', () => {
-    const f = emptyForm();
+    const f = startPack(emptyForm(), ['Tablet', 'Strip']);
     f.units[0]!.price = '3.50';
     f.units[1]!.factor = '10';
     expect(suggestPrice(f, f.units[1]!.id)).toBe(3_500);
@@ -26,7 +45,7 @@ describe('product form', () => {
   });
 
   it('flags unparseable numbers on the same paths the server uses', () => {
-    const f = emptyForm();
+    const f = startPack(emptyForm(), ['Tablet', 'Strip']);
     f.units[1]!.factor = '';
     f.units[0]!.price = '12.345';
     const { errors } = toInput(f);
@@ -37,7 +56,7 @@ describe('product form', () => {
   });
 
   it('converts the low-stock threshold to base units', () => {
-    const f = emptyForm();
+    const f = startPack(emptyForm(), ['Tablet', 'Strip']);
     f.units[1]!.factor = '10';
     f.lowStockQty = '3';
     f.lowStockUnitId = f.units[1]!.id;

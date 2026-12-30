@@ -11,7 +11,7 @@ import type {
 
 /**
  * Pre-release checklist for an administrator (Settings › Diagnostics). Only what this computer can
- * check right now is ever "passed". Windows, hardware, HTTPS staging and cloud backups stay
+ * check right now is ever "passed". Windows, hardware, Secure cloud connection and cloud backups stay
  * pending until a person verifies them on the real equipment (docs/WINDOWS_VERIFICATION.md), and
  * production deployment is always reported as prohibited in this build.
  */
@@ -40,7 +40,7 @@ export function readiness(input: {
           group: 'automated',
           label: 'Local database',
           state: 'passed',
-          detail: `Opens, passes SQLite's quick check, schema version ${input.database.schemaVersion}.`,
+          detail: 'The database opened and passed its integrity check.',
         }
       : {
           id: 'database',
@@ -217,7 +217,7 @@ export function readiness(input: {
           label: 'Automatic backups',
           state: b ? 'passed' : 'incomplete',
           detail: b
-            ? `Every ${b.settings.intervalHours} hours while PharmaPro is open; keeps ${b.settings.keepCount}.`
+            ? `Every ${b.settings.intervalHours} hours while Behtreen POS is open; keeps ${b.settings.keepCount}.`
             : 'Backup service not running.',
         },
   );
@@ -228,7 +228,7 @@ export function readiness(input: {
           group: 'configuration',
           label: 'Cloud sync',
           state: 'incomplete',
-          detail: 'Not paired with the cloud (needs hosting, decision Q-49).',
+          detail: 'This computer is not connected to cloud sync.',
         }
       : input.sync.credentialProtection !== 'os'
         ? {
@@ -282,8 +282,8 @@ export function readiness(input: {
       state: l.mode === 'enforce' ? 'unverified' : 'prohibited',
       detail:
         l.mode === 'enforce'
-          ? 'Enforcing build: activation, renewal, recovery and emergency continuity must be verified on Windows (docs/M5_RELEASE_REVIEW.md).'
-          : 'Advisory build: licences are shown but nothing is blocked, until the owner approves the commercial policy and Windows verification is done (docs/M5_RELEASE_REVIEW.md).',
+          ? 'Licence enforcement is active. Activation and recovery still need verification on Windows.'
+          : 'Licence status is displayed without restricting access.',
     });
     add({
       id: 'license_support',
@@ -292,7 +292,7 @@ export function readiness(input: {
       state: l.support.configured ? 'passed' : 'incomplete',
       detail: l.support.configured
         ? `${l.support.phone} · ${l.support.email} · ${l.support.hours}`
-        : 'Not configured: set SUPPORT_CONTACT for this build before a commercial release (DECISIONS Q-79).',
+        : 'Licence support contact details are unavailable.',
     });
   }
 
@@ -304,22 +304,22 @@ export function readiness(input: {
     state: 'windows_pending',
     detail:
       input.appInfo.isPackaged && input.appInfo.platform === 'win32'
-        ? 'Installed build on Windows: complete docs/WINDOWS_VERIFICATION.md (runtime, DPAPI, backup restore W-57…W-63).'
-        : `This is a ${input.appInfo.isPackaged ? 'packaged' : 'development'} build on ${input.appInfo.platform}. Windows verification has not been done (docs/WINDOWS_VERIFICATION.md).`,
+        ? 'Windows installation and backup recovery still need verification.'
+        : 'Windows installation has not been verified.',
   });
   add({
     id: 'scanner',
     group: 'hardware',
     label: 'Barcode scanner (iTech IT-5)',
     state: 'hardware_unverified',
-    detail: 'Physical scanner not verified with this app (W-15…W-20).',
+    detail: 'Scanner operation has not been verified.',
   });
   add({
     id: 'printer',
     group: 'hardware',
     label: 'Receipt printer (XP-T80Q)',
     state: 'hardware_unverified',
-    detail: `Physical printing not verified (W-21…W-24, W-39…W-47). Current status: ${input.devices.printer.label}.`,
+    detail: `Physical printing has not been verified. Current status: ${input.devices.printer.label}.`,
   });
   add({
     id: 'https',
@@ -327,24 +327,22 @@ export function readiness(input: {
     label: 'HTTPS staging',
     state: 'unverified',
     detail: input.sync.connection?.apiUrl.startsWith('https://')
-      ? `Paired over HTTPS (${new URL(input.sync.connection.apiUrl).host}); staging not signed off (W-52).`
-      : 'No HTTPS staging cloud has been verified (W-52, Q-49).',
+      ? `Paired over HTTPS (${new URL(input.sync.connection.apiUrl).host}). Verification is incomplete.`
+      : 'A secure cloud connection has not been verified.',
   });
   add({
     id: 'cloud_backup',
     group: 'cloud',
     label: 'Cloud database backups',
     state: 'unverified',
-    detail:
-      'Managed PostgreSQL backups / point-in-time recovery and a test restore are operator tasks (Q-57, docs/DISASTER_RECOVERY.md).',
+    detail: 'Contact support to confirm cloud backups and recovery have been tested.',
   });
   add({
     id: 'production',
     group: 'release',
     label: 'Production deployment',
     state: 'prohibited',
-    detail:
-      'Prohibited in this build: needs the items above, owner sign-off and the installer milestone.',
+    detail: 'This version is not approved for live use.',
   });
   return { checkedAt: input.now.toISOString(), readyForProduction: false, items };
 }

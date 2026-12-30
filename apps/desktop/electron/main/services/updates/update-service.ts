@@ -604,7 +604,7 @@ export class UpdateService {
       };
     }
     this.record('offline_verified', m);
-    return { ok: true, detail: `Verified PharmaPro ${m.version}.`, manifest: m };
+    return { ok: true, detail: `Verified Behtreen POS ${m.version}.`, manifest: m };
   }
 }
 

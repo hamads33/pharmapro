@@ -72,7 +72,7 @@ export function BackupSection() {
               {!status.settings.enabled
                 ? 'Automatic backups are off'
                 : status.nextDueAt
-                  ? `${formatDateTime(status.nextDueAt)} or later, while PharmaPro is open`
+                  ? `${formatDateTime(status.nextDueAt)} or later, while Behtreen POS is open`
                   : '—'}
             </dd>
             <dt className="text-ink-subtle">Restore tested</dt>
@@ -228,7 +228,7 @@ function BackupSettingsForm({ status, onSaved }: { status: BackupStatus; onSaved
             checked={form.enabled}
             onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
           />
-          Back up automatically while PharmaPro is open
+          Back up automatically while Behtreen POS is open
         </label>
         <div className="grid grid-cols-3 gap-3">
           <FormField
@@ -255,7 +255,7 @@ function BackupSettingsForm({ status, onSaved }: { status: BackupStatus; onSaved
         </div>
         <FormField
           label="Extra copy to folder (optional)"
-          placeholder="E:\PharmaPro backups"
+          placeholder="E:\Behtreen POS backups"
           value={form.extraDirectory}
           onChange={(e) => setForm({ ...form, extraDirectory: e.target.value })}
           hint={
@@ -316,7 +316,7 @@ export function RestorePanel({
               Restore of {pending.file} is waiting for a restart
             </p>
             <p className="text-ink-muted">
-              Chosen by {pending.stagedBy} at {formatDateTime(pending.stagedAt)}. When PharmaPro
+              Chosen by {pending.stagedBy} at {formatDateTime(pending.stagedAt)}. When Behtreen POS
               restarts, the current database is moved aside (kept, not deleted) and the backup takes
               its place. Sales recorded after the backup was made will not be in the restored
               database.
@@ -349,8 +349,8 @@ export function RestorePanel({
                     {!b.intact
                       ? 'File missing or changed — cannot be restored'
                       : b.summary
-                        ? `${b.summary.sales.toLocaleString('en-US')} sales, last receipt ${b.summary.lastReceiptNo ?? '—'}, schema v${b.summary.schemaVersion}`
-                        : 'Older schema copy'}
+                        ? `${b.summary.sales.toLocaleString('en-US')} sales, last receipt ${b.summary.lastReceiptNo ?? '—'}`
+                        : 'Older backup'}
                     {b.restoreTest
                       ? b.restoreTest.ok
                         ? ' · restore tested'
@@ -482,7 +482,7 @@ function ImportEncrypted({ onImported }: { onImported: () => void }) {
             label="Backup file (.ppbak)"
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="E:\PharmaPro backups\pharmapro-backup-….ppbak"
+            placeholder="E:\Behtreen POS backups\pharmapro-backup-….ppbak"
           />
           <Button
             type="button"
@@ -556,7 +556,7 @@ function PassphraseForm({ status, onSaved }: { status: BackupStatus; onSaved: ()
         <Notice tone="warning">
           With a passphrase, copies to the extra folder are encrypted and can be restored on any
           computer with the passphrase. Write it down and keep it away from the PC: without it an
-          encrypted copy can NOT be recovered by anyone, including PharmaPro support.
+          encrypted copy can NOT be recovered by anyone, including Behtreen POS support.
         </Notice>
         <FormField
           label="Your password"

@@ -1,3 +1,5 @@
+import { DISPLAY_NAME } from '../../../brand';
+import mark from '../../../assets/icon.svg';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
@@ -21,7 +23,7 @@ function readLogo(file: File): Promise<string> {
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL('image/png'));
     };
-    img.onerror = () => reject(new Error('This file is not an image PharmaPro can read.'));
+    img.onerror = () => reject(new Error('This file is not an image Behtreen POS can read.'));
     img.src = url;
   });
 }
@@ -145,11 +147,11 @@ function BrandingForm() {
               {form.logo ? (
                 <img src={form.logo} alt="" className="size-full object-cover" />
               ) : (
-                <span aria-hidden>✳</span>
+                <img src={mark} alt="" className="size-full object-contain" />
               )}
             </div>
             <div>
-              <p className="font-semibold">{form.appName ?? 'PharmaPro'}</p>
+              <p className="font-semibold">{form.appName ?? DISPLAY_NAME}</p>
               <p className="text-xs text-on-night/60">{form.tagline ?? 'Pharmacy POS'}</p>
             </div>
           </div>

@@ -244,6 +244,25 @@ describe('recording a return against a completed sale', () => {
     });
   });
 
+  it('uses the saved format for returns while retaining the original receipt and independent sequence', async () => {
+    await stock('A', '2027-01-31', 50);
+    const sold = await sell([line('strip', 3)]);
+    const [strips] = await itemIds(sold.id);
+    await t.ok('saveCounterSettings', {
+      kind: 'number',
+      prefix: 'RX',
+      separator: '-',
+      digits: 4,
+      includeYear: false,
+      nextNumber: 100,
+      expectedNext: 2,
+    });
+    const result = await t.ok('completeReturn', returnInput(sold.id, [rline(strips!, 1)], 3_200));
+    expect(result.returnNo).toBe('RX-R0001');
+    expect(result.originalReceiptNo).toBe(sold.receiptNo);
+    expect((await t.ok('getCounterSettings', {})).numbering.nextNumber).toBe(100);
+  });
+
   it('enforces the remaining quantity across all previous partial returns', async () => {
     await stock('A', '2027-01-31', 15);
     await stock('B', '2027-06-30', 100);
@@ -935,7 +954,7 @@ describe('policy blocks (safe defaults while the owner has not decided)', () => 
     t.db.exec('PRAGMA ignore_check_constraints = OFF');
 
     const lookup = await t.ok('getSaleForReturn', { saleId: sold.id });
-    expect(lookup.blockedReason).toContain('Q-38');
+    expect(lookup.blockedReason).toContain('blocked for sales that include a discount or tax');
     expect(
       await t.call('completeReturn', returnInput(sold.id, [rline(strips!, 1)], 3_200)),
     ).toMatchObject({ ok: false, error: { code: 'BLOCKED' } });

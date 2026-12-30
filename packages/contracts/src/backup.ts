@@ -165,7 +165,7 @@ export const ImportBackupInput = z.object({
     .trim()
     .min(3)
     .max(1000)
-    .regex(/\.ppbak$/i, 'Choose an encrypted PharmaPro backup (.ppbak)'),
+    .regex(/\.ppbak$/i, 'Choose an encrypted Behtreen POS backup (.ppbak)'),
   passphrase: z.string().min(1, 'Enter the recovery passphrase').max(256),
 });
 

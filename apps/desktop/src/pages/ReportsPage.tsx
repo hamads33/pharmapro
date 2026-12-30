@@ -1,15 +1,17 @@
+import { Dialog } from '../components/Dialog';
 import {
   ArrowDownRight,
   ArrowUpRight,
   CalendarClock,
   Download,
   PackageX,
-  ShoppingCart,
   TriangleAlert,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Artwork } from '../features/products/Artwork';
+import { ProductEditor } from '../features/products/ProductEditor';
+import { useState, useEffect, useRef } from 'react';
 import { formatPaisa, karachiToday, paisa } from '@pharmapro/domain';
-import type { ReportPeriod, ReportsOverview } from '@pharmapro/contracts';
+import type { ReportPeriod, ReportsOverview, ProductDetail } from '@pharmapro/contracts';
 import { Button } from '../components/Button';
 import { PeriodPicker, rangeLabel } from '../components/PeriodPicker';
 import type { PeriodValue } from '../components/PeriodPicker';
@@ -21,12 +23,6 @@ import { useAuth } from '../lib/auth';
 import { useToast } from '../components/Toast';
 
 const money = (p: number) => formatPaisa(paisa(p));
-const compact = (p: number) => {
-  const rs = p / 100;
-  if (rs >= 1_000_000) return `Rs ${(rs / 1_000_000).toFixed(1)}M`;
-  if (rs >= 1_000) return `Rs ${(rs / 1_000).toFixed(1)}k`;
-  return `Rs ${rs.toFixed(0)}`;
-};
 type Preset = Exclude<ReportPeriod, 'custom'>;
 type Range = { period: ReportPeriod; from: string | null; to: string | null };
 const PERIODS: Array<{ id: Preset; label: string }> = [
@@ -54,374 +50,184 @@ function Change({ now, before }: { now: number; before: number }) {
   );
 }
 
-/** Revenue bars per day/month; the hovered (or last) bar is highlighted with a tooltip. */
-function SalesChart({ data }: { data: ReportsOverview }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(1, ...data.series.map((s) => s.revenuePaisa));
-  const focus = hover ?? data.series.length - 1;
-  const showEvery = data.series.length > 16 ? 3 : 1;
-  return (
-    <section className="rounded-[16px] bg-surface p-5 shadow-md" aria-label="Sales analytics">
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-[15px] font-medium">Sales analytics</h2>
-          <p className="mt-0.5 flex items-center gap-3 text-xs text-ink-subtle">
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="size-2 rounded-full bg-accent-500" /> Sales
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="stripes size-2.5 rounded-sm bg-accent-100" /> Refunds
-            </span>
-          </p>
-        </div>
-      </div>
-      <div className="relative mt-4 flex h-56 items-end gap-1.5" role="list">
-        {data.series.map((s, i) => {
-          const h = Math.max(3, Math.round((s.revenuePaisa / max) * 100));
-          const r = s.refundsPaisa ? Math.max(3, Math.round((s.refundsPaisa / max) * 100)) : 0;
-          const active = i === focus;
-          return (
-            <div
-              key={s.date}
-              role="listitem"
-              aria-label={`${s.label}: ${money(s.revenuePaisa)} in ${s.salesCount} sales, refunds ${money(s.refundsPaisa)}`}
-              className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-            >
-              {active && (
-                <div
-                  className={cx(
-                    'absolute z-10 rounded-xl bg-night px-3 py-2 text-[11px] whitespace-nowrap text-on-night shadow-lg',
-                    i > data.series.length * 0.6
-                      ? 'right-0'
-                      : i < data.series.length * 0.3
-                        ? 'left-0'
-                        : '',
-                  )}
-                  style={{ bottom: `${h + 6}%` }}
-                >
-                  <p className="font-medium">{s.label}</p>
-                  <p className="text-on-night/70">
-                    {money(s.revenuePaisa)} · {s.salesCount} sales
-                  </p>
-                  {s.refundsPaisa > 0 && (
-                    <p className="text-on-night/70">Refunds {money(s.refundsPaisa)}</p>
-                  )}
-                </div>
-              )}
-              <div className="stripes relative flex h-full w-full max-w-9 items-end justify-center gap-0.5 rounded-[10px] bg-surface-muted">
-                <div
-                  className={cx(
-                    'animate-bar w-full rounded-[10px] transition-colors',
-                    active ? 'bg-accent-600' : 'bg-accent-200 hover:bg-accent-500',
-                  )}
-                  style={{ height: `${h}%` }}
-                />
-                {r > 0 && (
-                  <div
-                    className="stripes w-1.5 rounded-full bg-accent-100"
-                    style={{ height: `${r}%` }}
-                  />
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex gap-1.5 text-[11px] text-ink-subtle">
-        {data.series.map((s, i) => (
-          <span key={s.date} className="min-w-0 flex-1 truncate text-center">
-            {i % showEvery === 0 ? (data.period === 'year' ? s.label : s.label.split(' ')[0]) : ''}
-          </span>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function StatCards({ data }: { data: ReportsOverview }) {
-  const maxBar = Math.max(1, ...data.series.slice(-10).map((s) => s.salesCount));
-  return (
-    <div className="flex flex-col gap-4">
-      <section
-        className="lift rounded-[16px] bg-night p-5 text-on-night shadow-lg"
-        aria-label="Bills"
-      >
-        <p className="text-[15px] text-on-night/80">Bills</p>
-        <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
-          {data.salesCount.toLocaleString('en-US')}
-          <Change now={data.salesCount} before={data.previousSalesCount} />
-        </p>
-        <p className="mt-1 text-xs text-on-night/60">
-          {data.previousSalesCount.toLocaleString('en-US')} in the previous period · average{' '}
-          {money(data.averageBillPaisa)}
-        </p>
-        <div className="mt-4 flex h-12 gap-2">
-          <div className="stripes flex flex-1 items-center rounded-xl border border-white/30 px-2 text-xs">
-            {data.returnsCount} returns
-          </div>
-          <div className="flex flex-[2] items-center justify-end rounded-xl bg-surface px-3 text-sm font-medium text-night">
-            {money(data.refundsPaisa)} refunded
-          </div>
-        </div>
-      </section>
-      <section className="lift rounded-[16px] bg-night p-6 text-on-night" aria-label="Revenue">
-        <p className="text-[15px] text-on-night/90">Revenue</p>
-        <p className="mt-2 flex items-baseline gap-2 text-4xl font-light tabular">
-          {compact(data.revenuePaisa)}
-          <span className="rounded-full bg-on-night/80 px-1.5">
-            <Change now={data.revenuePaisa} before={data.previousRevenuePaisa} />
-          </span>
-        </p>
-        <p className="mt-1 text-xs text-on-night/80">
-          {money(data.previousRevenuePaisa)} in the previous period
-        </p>
-        <div className="mt-4 flex h-14 items-end gap-1.5" aria-hidden>
-          {data.series.slice(-10).map((s) => (
-            <div
-              key={s.date}
-              className="flex-1 rounded-md bg-on-night/90"
-              style={{ height: `${Math.max(8, (s.salesCount / maxBar) * 100)}%` }}
-            />
-          ))}
-        </div>
-      </section>
-      <section
-        className="lift rounded-[16px] bg-[linear-gradient(135deg,var(--color-sand-from)_0%,var(--color-sand-to)_100%)] p-6 text-on-sand shadow-[inset_0_0_0_1px_var(--color-line)]"
-        aria-label="Stock alerts"
-      >
-        <p className="text-[15px]">Stock alerts</p>
-        <ul className="mt-3 space-y-2 text-sm">
-          <li className="flex items-center gap-2">
-            <TriangleAlert aria-hidden className="size-4 text-warn-600" />
-            <span className="flex-1">Low stock products</span>
-            <strong className="tabular">{data.stock.lowStock}</strong>
-          </li>
-          <li className="flex items-center gap-2">
-            <CalendarClock aria-hidden className="size-4 text-warn-600" />
-            <span className="flex-1">Batches expiring in 90 days</span>
-            <strong className="tabular">{data.stock.nearExpiryBatches}</strong>
-          </li>
-          <li className="flex items-center gap-2">
-            <PackageX aria-hidden className="size-4 text-danger-600" />
-            <span className="flex-1">Expired batches still in stock</span>
-            <strong className="tabular">{data.stock.expiredBatches}</strong>
-          </li>
-        </ul>
-      </section>
-    </div>
-  );
-}
-
-const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
-function ExportMenu({ range }: { range: Range }) {
+const choices = [
+  [
+    'Sales & financial',
+    [
+      ['sales', 'Sales report', 'Invoices, products and cashiers'],
+      ['profit', 'Profit & loss', 'Batch costs and gross margin'],
+      ['summary', 'Business summary', 'Earnings, cash and stock alerts'],
+      ['returns', 'Returns & refunds', 'Refund destinations and stock'],
+      ['shifts', 'Shift reconciliation', 'Drawer counts and variances'],
+    ],
+  ],
+  [
+    'Inventory',
+    [
+      ['stock', 'Stock & expiry report', 'Current quantities and expiry bands'],
+      ['valuation', 'Stock valuation', 'Current cost and potential gain'],
+      ['reorder', 'Reorder list', 'Suggested purchases by supplier'],
+      ['performance', 'Product performance', 'Sales volume and gross profit'],
+    ],
+  ],
+  [
+    'Accounts',
+    [
+      ['suppliers', 'Supplier report', 'Purchases and invoice history'],
+      ['customers', 'Customer balances', 'Current balances and collections'],
+    ],
+  ],
+] as const;
+function ExportMenu({ range, scope }: { range: Range; scope: string }) {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { isAdmin } = useAuth();
   const toast = useToast();
-  const run = async (kind: 'sales' | 'stock' | 'suppliers' | 'reorder') => {
+  const [period, setPeriod] = useState('Overview selection');
+  const [aggregation, setAggregation] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const today = karachiToday(new Date());
+  const shift = (d: string, n: number) =>
+    new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
+  const monday = shift(today, -((new Date(today).getUTCDay() + 6) % 7));
+  const month = today.slice(0, 7) + '-01',
+    last = shift(month, -1);
+  const [from, setFrom] = useState(range.from ?? today),
+    [to, setTo] = useState(range.to ?? today);
+  const dates: Record<string, string[]> = {
+    Today: [today, today],
+    Yesterday: [shift(today, -1), shift(today, -1)],
+    'This week': [monday, today],
+    'Last week': [shift(monday, -7), shift(monday, -1)],
+    'This month': [month, today],
+    'Last month': [last.slice(0, 7) + '-01', last],
+    'This year': [today.slice(0, 4) + '-01-01', today],
+    'Custom range': [from, to],
+  };
+  const datesForPeriod = dates[period];
+  const run = async (kind: (typeof choices)[number][1][number][0]) => {
     setOpen(false);
-    const r = await call('exportDocument', { kind, ...range });
+    const selection = datesForPeriod
+      ? { period: 'custom' as const, from: datesForPeriod[0]!, to: datesForPeriod[1]! }
+      : range;
+    setBusy(true);
+    const r = await call('exportDocument', { kind, ...selection, aggregation }).finally(() =>
+      setBusy(false),
+    );
     if (!r.ok) toast('warn', r.error.message);
     else if (r.data.path) toast('ok', `Saved ${r.data.path}`);
   };
+  const list = (
+    <div role="menu">
+      {choices.map(([group, items], i) => {
+        const Icon = [ArrowUpRight, PackageX, CalendarClock][i]!;
+        return !isAdmin && i ? null : (
+          <div key={group}>
+            {isAdmin && (
+              <h3 className="mt-4 mb-1 flex items-center gap-2 text-sm font-semibold">
+                <Icon className="size-4" />
+                {group}
+              </h3>
+            )}
+            <div className={isAdmin ? 'grid grid-cols-2 gap-1' : ''}>
+              {items
+                .filter(([k]) => isAdmin || k === 'sales')
+                .map(([k, t, d]) => (
+                  <button
+                    role="menuitem"
+                    key={k}
+                    onClick={() => void run(k)}
+                    className="rounded-xl px-3 py-2 text-left hover:bg-surface-muted focus:bg-surface-muted"
+                  >
+                    <span className="block text-sm font-medium">{t}</span>
+                    <span className="block text-xs text-ink-subtle">{d}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
   return (
     <div className="relative">
       <Button
         variant="primary"
         icon={<Download aria-hidden className="size-4" />}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setPeriod('Overview selection');
+          setOpen(!open);
+        }}
+        disabled={busy}
         aria-expanded={open}
       >
         Export PDF
       </Button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl bg-surface p-1.5 shadow-lg"
-        >
-          {(
-            [
-              ['sales', 'Sales report', 'Totals, days, products, cashiers'],
-              ['stock', 'Stock & expiry report', 'On hand, low stock, expiring batches'],
-              ['suppliers', 'Supplier report', 'Purchases and invoices by supplier'],
-              ['reorder', 'Reorder list', 'What to buy next, grouped by supplier'],
-            ] as const
-          ).map(([k, t, d]) => (
-            <button
-              key={k}
-              type="button"
-              role="menuitem"
-              onClick={() => void run(k)}
-              className="block w-full rounded-xl px-3 py-2 text-left hover:bg-surface-muted"
-            >
-              <span className="block text-sm font-medium">{t}</span>
-              <span className="block text-xs text-ink-subtle">{d}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function ReportsPage() {
-  const [pick, setPick] = useState<PeriodValue<Preset>>({ preset: 'month' });
-  const range: Range =
-    pick.preset === 'custom'
-      ? { period: 'custom', from: pick.from, to: pick.to }
-      : { period: pick.preset, from: null, to: null };
-  const { isAdmin } = useAuth();
-  const q = useIpcQuery('getReportsOverview', range);
-  const d = q.data;
-  return (
-    <div className="h-full overflow-y-auto px-6 pt-4 pb-6">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[32px] leading-tight font-normal tracking-tight">Overview</h1>
-          <p className="text-sm text-ink-subtle">
-            {d && (
-              <span className="font-medium text-ink tabular">{rangeLabel(d.from, d.to)} · </span>
-            )}
-            Sales, returns and stock of this branch, from its saved records.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <PeriodPicker
-            presets={PERIODS}
-            value={pick}
-            onChange={setPick}
-            today={karachiToday(new Date())}
-          />
-          <ExportMenu range={range} />
-        </div>
-      </header>
-      {q.status === 'error' && <p className="text-danger-700">{q.error.message}</p>}
-      {d && (
-        <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <SalesChart data={d} />
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-              <section
-                className="rounded-[16px] bg-surface p-5 shadow-md"
-                aria-label="Sales by cashier"
-              >
-                <h2 className="text-[15px] font-medium">Sales by cashier</h2>
-                <ul className="mt-3 space-y-3">
-                  {d.byCashier.length === 0 && (
-                    <li className="text-sm text-ink-subtle">No sales in this period.</li>
-                  )}
-                  {d.byCashier.map((c) => (
-                    <li key={c.name}>
-                      <div className="flex justify-between text-sm">
-                        <span>{c.name}</span>
-                        <span className="tabular">{money(c.revenuePaisa)}</span>
-                      </div>
-                      <div className="mt-1 h-2 rounded-full bg-surface-sunken">
-                        <div
-                          className="h-2 rounded-full bg-accent-500"
-                          style={{
-                            width: `${d.revenuePaisa ? (c.revenuePaisa / d.revenuePaisa) * 100 : 0}%`,
-                          }}
-                        />
-                      </div>
-                    </li>
+      {open &&
+        (isAdmin ? (
+          <Dialog
+            open
+            onClose={() => setOpen(false)}
+            title="Export PDF"
+            width="max-w-xl"
+            variant="sheet"
+            description="Choose a report. Inventory snapshots always use current stock."
+          >
+            <div className="flex gap-3 text-sm">
+              <label>
+                Report period
+                <select
+                  className="block rounded-lg bg-surface-muted p-2"
+                  value={period}
+                  onChange={(ev) => setPeriod(ev.target.value)}
+                >
+                  {['Overview selection', ...Object.keys(dates)].map((k) => (
+                    <option key={k}>{k}</option>
                   ))}
-                </ul>
-              </section>
-              <section
-                className="rounded-[16px] bg-surface p-5 shadow-md"
-                aria-label="Last activity"
-              >
-                <h2 className="text-[15px] font-medium">Last activity</h2>
-                <ul className="mt-2 divide-y divide-line">
-                  {d.recent.length === 0 && (
-                    <li className="py-3 text-sm text-ink-subtle">No sales yet.</li>
-                  )}
-                  {d.recent.map((r) => (
-                    <li key={r.saleId} className="flex items-center gap-3 py-2.5">
-                      <span
-                        aria-hidden
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-700"
-                      >
-                        {initials(r.cashierName)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm">{r.cashierName}</p>
-                        <p
-                          className={cx('text-xs', r.returned ? 'text-danger-600' : 'text-ok-600')}
-                        >
-                          {r.returned ? 'Part returned' : 'Paid'}
-                        </p>
-                      </div>
-                      <span className="text-xs text-ink-subtle tabular">#{r.receiptNo}</span>
-                      <span className="w-24 text-right text-sm tabular">{money(r.totalPaisa)}</span>
-                      <span className="hidden w-32 text-right text-xs text-ink-subtle 2xl:inline">
-                        {formatDateTime(r.completedAt)}
-                      </span>
-                    </li>
+                </select>
+              </label>
+              <label>
+                Sales & earnings trends
+                <select
+                  className="block rounded-lg bg-surface-muted p-2"
+                  value={aggregation}
+                  onChange={(ev) => setAggregation(ev.target.value as typeof aggregation)}
+                >
+                  {['daily', 'weekly', 'monthly'].map((k) => (
+                    <option key={k} value={k}>
+                      {k[0]!.toUpperCase() + k.slice(1)}
+                    </option>
                   ))}
-                </ul>
-              </section>
+                </select>
+              </label>
             </div>
-            <section className="rounded-[16px] bg-surface p-5 shadow-md" aria-label="Product sales">
-              <h2 className="text-[15px] font-medium">Product sales</h2>
-              <table className="mt-3 w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-ink-subtle">
-                    <th className="pb-2 font-normal">Item</th>
-                    <th className="pb-2 text-right font-normal">Sold</th>
-                    <th className="pb-2 text-right font-normal">Revenue</th>
-                    <th className="pb-2 text-right font-normal">In stock</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.topProducts.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="py-3 text-ink-subtle">
-                        No sales in this period.
-                      </td>
-                    </tr>
-                  )}
-                  {d.topProducts.map((p) => (
-                    <tr key={p.productId} className="border-t border-line">
-                      <td className="py-2.5">
-                        <span className="flex items-center gap-3">
-                          <span
-                            aria-hidden
-                            className="flex size-9 items-center justify-center rounded-xl bg-surface-sunken text-xs font-semibold text-ink-muted"
-                          >
-                            {initials(p.name)}
-                          </span>
-                          <span>
-                            <span className="block">{p.name}</span>
-                            {p.genericName && (
-                              <span className="block text-xs text-ink-subtle">{p.genericName}</span>
-                            )}
-                          </span>
-                        </span>
-                      </td>
-                      <td className="text-right tabular">
-                        {p.quantityBase.toLocaleString('en-US')} {p.basePlural}
-                      </td>
-                      <td className="text-right tabular">{money(p.revenuePaisa)}</td>
-                      <td className="text-right tabular">{p.onHandBase.toLocaleString('en-US')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+            {period === 'Custom range' ? (
+              <div className="my-2 flex gap-2">
+                <input
+                  aria-label="From"
+                  type="date"
+                  value={from}
+                  max={to}
+                  onChange={(ev) => setFrom(ev.target.value)}
+                />
+                <input
+                  aria-label="Through"
+                  type="date"
+                  min={from}
+                  max={today}
+                  value={to}
+                  onChange={(ev) => setTo(ev.target.value)}
+                />
+              </div>
+            ) : (
+              <p className="mt-2 text-xs">{datesForPeriod?.join(' – ') ?? scope}</p>
+            )}
+            {list}
+          </Dialog>
+        ) : (
+          <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl bg-surface p-1.5 shadow-lg">
+            {list}
           </div>
-          <StatCards data={d} />
-          {isAdmin && <ReorderCard />}
-        </div>
-      )}
+        ))}
     </div>
   );
 }
@@ -432,88 +238,593 @@ const REASON_LABEL = {
   running_low: { text: 'Runs out soon', cls: 'bg-accent-50 text-accent-700' },
 } as const;
 
-/** What to buy next (administrators): from reorder levels and the last 30 days of sales. */
-function ReorderCard() {
-  const q = useIpcQuery('getReorderList', undefined);
-  const items = q.data?.items ?? [];
+const card =
+  'min-w-0 rounded-[20px] bg-surface px-5 py-4 2xl:px-7 2xl:py-6 [overflow-wrap:anywhere]';
+const heading = 'text-xl 2xl:text-2xl font-semibold tracking-tight';
+const muted = 'text-sm 2xl:text-base text-ink-subtle';
+const row = 'flex items-baseline justify-between gap-3';
+const count = (n: number, word: string) =>
+  n.toLocaleString('en-US') + ' ' + word + (n === 1 ? '' : 's');
+function quantity(n: number, plural: string) {
+  const singular = plural.replace(/boxes$/i, 'box').replace(/(?<!s)s$/i, '');
+  return n.toLocaleString('en-US') + ' ' + (n === 1 ? singular : plural);
+}
+function SalesChart({ data: d }: { data: ReportsOverview }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...d.series.flatMap((s) => [s.revenuePaisa, s.refundsPaisa]));
+  const step = 10 ** Math.floor(Math.log10(max));
+  const ceiling = Math.ceil(max / step) * step;
+  const active = d.series.filter((s) => s.salesCount || s.refundsPaisa);
+  const selected = hover === null ? (active.length === 1 ? active[0] : undefined) : d.series[hover];
+  const empty = !d.salesCount && !d.returnsCount && !d.refundsPaisa;
+  return (
+    <section aria-label="Gross sales" className={cx(card, 'flex flex-col', !empty && 'flex-1')}>
+      <div className={row}>
+        <h2 className="text-lg font-semibold">Gross sales</h2>
+        {!empty && (
+          <div className="flex items-center gap-2 text-xs text-ink-subtle">
+            <span className="size-2 rounded-full bg-ink" />
+            Gross sales
+            <span className="ml-3 size-2 rounded-full bg-ink/45" />
+            Refunds
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
+        <div>
+          <p className="text-[clamp(30px,3.2vw,52px)] leading-tight font-semibold tracking-tight tabular">
+            {money(d.revenuePaisa)}
+          </p>
+          <p className={cx(muted, 'flex flex-wrap items-center gap-2')}>
+            Previous period <span>{money(d.previousRevenuePaisa)}</span>
+            <Change now={d.revenuePaisa} before={d.previousRevenuePaisa} />
+          </p>
+        </div>
+        {selected && (
+          <div className="ml-auto text-right text-sm tabular">
+            <b>
+              {selected.label} · {count(selected.salesCount, 'bill')}
+            </b>
+            <p className={muted}>
+              {money(selected.revenuePaisa)} gross · {money(selected.refundsPaisa)} refunded
+            </p>
+          </div>
+        )}
+      </div>
+      {empty ? (
+        <div role="status" className="mt-4 border-t border-line pt-4">
+          <p className="font-medium">No sales or returns in this period</p>
+          <p className={muted}>Choose another date range to see earlier activity.</p>
+        </div>
+      ) : (
+        <div
+          role="list"
+          aria-label="Gross sales and refunds"
+          className="relative mt-6 mb-6 ml-16 flex min-h-[112px] 2xl:min-h-[205px] flex-1"
+        >
+          {[0, 0.5, 1].map((t) => (
+            <div
+              key={t}
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 border-t border-line"
+              style={{ bottom: t * 100 + '%' }}
+            >
+              <span className="absolute right-full whitespace-nowrap mr-2 -translate-y-1/2 text-xs text-ink-subtle tabular">
+                {((ceiling * t) / 100).toLocaleString('en-US', {
+                  notation: ceiling >= 100000000 ? 'compact' : 'standard',
+                  maximumFractionDigits: 3,
+                })}
+              </span>
+            </div>
+          ))}
+          {d.series.map((s, i) => {
+            const label =
+              i === 0 ||
+              i === d.series.length - 1 ||
+              ((i + 1) % Math.ceil(d.series.length / 6) === 0 &&
+                d.series.length - i > Math.ceil(d.series.length / 12) &&
+                i > 1);
+            return (
+              <div
+                role="listitem"
+                tabIndex={0}
+                key={s.date}
+                aria-label={
+                  s.label +
+                  ': ' +
+                  money(s.revenuePaisa) +
+                  ' gross, ' +
+                  count(s.salesCount, 'bill') +
+                  ', refunds ' +
+                  money(s.refundsPaisa)
+                }
+                onFocus={() => setHover(i)}
+                onBlur={() => setHover(null)}
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
+                className="relative flex min-w-0 flex-1 items-end justify-center focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                {s.revenuePaisa > 0 && (
+                  <span
+                    data-bar="gross"
+                    className="w-[57%] max-w-10 rounded-t bg-ink"
+                    style={{ height: (s.revenuePaisa / ceiling) * 100 + '%' }}
+                  />
+                )}
+                {s.refundsPaisa > 0 && (
+                  <span
+                    data-bar="refund"
+                    className="w-[32%] max-w-5 rounded-t bg-ink/45"
+                    style={{ height: (s.refundsPaisa / ceiling) * 100 + '%' }}
+                  />
+                )}
+                {label && (
+                  <span
+                    className={cx(
+                      'absolute top-full mt-2 text-xs whitespace-nowrap text-ink-subtle',
+                      i === 0 ? 'left-0' : i === d.series.length - 1 ? 'right-0' : '',
+                    )}
+                  >
+                    {s.label}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+function Activity({ data: d }: { data: ReportsOverview }) {
+  if (!d.recent.length && !d.byCashier.length && !d.salesCount && !d.returnsCount) return null;
+  return (
+    <section className={card}>
+      <div className={row}>
+        <h2 className={heading}>Latest activity</h2>
+        <span className={muted}>All dates · latest {count(d.recent.length, 'bill')}</span>
+      </div>
+      <ul className="mt-2 max-h-44 divide-y divide-line overflow-auto text-sm">
+        {!d.recent.length && <li className={muted}>No recent activity</li>}
+        {d.recent.map((r) => (
+          <li
+            key={r.saleId}
+            className="grid grid-cols-[1.15fr_1.5fr_1fr_auto] items-center gap-3 py-2 2xl:py-4 2xl:text-base"
+          >
+            <span className="tabular" title={formatDateTime(r.completedAt)}>
+              #{r.receiptNo}
+            </span>
+            <span>{r.cashierName}</span>
+            <span className={r.returned ? 'text-danger-700' : ''}>
+              {r.returned ? 'Return recorded' : 'Paid'}
+            </span>
+            <b className="tabular">{money(r.totalPaisa)}</b>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1 grid grid-cols-[1fr_3fr] gap-3 border-t border-line pt-3 text-sm">
+        <h3 className="font-semibold">Sales by cashier</h3>
+        <ul className="max-h-36 space-y-1 overflow-auto">
+          {!d.byCashier.length && <li className={muted}>No cashier sales in this period</li>}
+          {d.byCashier.map((c, i) => (
+            <li key={i} className={row}>
+              <span>
+                {c.name} · {count(c.salesCount, 'bill')}
+              </span>
+              <b className="tabular">{money(c.revenuePaisa)}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+function Stats({ data: d }: { data: ReportsOverview }) {
   return (
     <section
-      className="lift rounded-[16px] bg-surface p-5 shadow-sm"
+      aria-label="Bill summary"
+      className="rounded-[20px] bg-night px-5 py-4 2xl:px-7 2xl:py-6 text-on-night tabular [overflow-wrap:anywhere]"
+    >
+      <div className="grid grid-cols-[1fr_1.55fr] gap-2 text-sm">
+        <p>
+          Bills
+          <strong className="mt-1 block text-2xl 2xl:my-3 2xl:text-3xl">
+            {d.salesCount.toLocaleString('en-US')}
+          </strong>
+        </p>
+        <p>
+          Average bill
+          <strong className="mt-1 block text-2xl 2xl:my-3 2xl:text-3xl">
+            {d.salesCount ? money(d.averageBillPaisa) : '—'}
+          </strong>
+        </p>
+      </div>
+      <div className="mt-2 flex flex-wrap justify-between gap-2 border-t border-on-night/20 pt-2 text-sm font-medium">
+        <span>{count(d.returnsCount, 'return')}</span>
+        <span>{money(d.refundsPaisa)} refunded</span>
+      </div>
+      <div className="mt-1 flex items-center gap-2 text-xs text-on-night/80">
+        Previous period · {count(d.previousSalesCount, 'bill')}
+        <Change now={d.salesCount} before={d.previousSalesCount} />
+      </div>
+    </section>
+  );
+}
+function Alerts({ stock: s }: { stock: ReportsOverview['stock'] }) {
+  return (
+    <section className={card}>
+      <div className={row}>
+        <h2 className={heading}>Stock alerts</h2>
+        <span className={muted}>Current stock</span>
+      </div>
+      {!s.lowStock && !s.nearExpiryBatches && !s.expiredBatches ? (
+        <p className={cx(muted, 'mt-2')}>No stock alerts</p>
+      ) : (
+        <ul className="mt-2 text-sm">
+          {(
+            [
+              [PackageX, 'Expired batches still in stock', s.expiredBatches],
+              [CalendarClock, 'Expiring within 90 days', s.nearExpiryBatches],
+              [TriangleAlert, 'Low-stock products', s.lowStock],
+            ] as const
+          ).map(([Icon, label, n], i) => (
+            <li
+              key={label}
+              className={cx(
+                '-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 2xl:py-3 2xl:text-base',
+                n > 0 && (i === 0 ? 'bg-danger-50 text-danger-700' : 'bg-warn-50 text-warn-700'),
+              )}
+            >
+              <Icon aria-hidden className={cx('size-4 shrink-0', !n && 'invisible')} />
+              <span className="flex-1">{label}</span>
+              <b>{n}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+function NewBranch({ refresh }: { refresh: () => void }) {
+  const list = useIpcQuery('listProducts', { query: '', status: 'all', limit: 1 });
+  const [open, setOpen] = useState(false);
+  if (list.status !== 'ready' || list.data.total) return null;
+  return (
+    <div className="mt-3">
+      <Button variant="primary" onClick={() => setOpen(true)}>
+        Add your first product
+      </Button>
+      {open && (
+        <ProductEditor
+          open
+          product={null}
+          readOnly={false}
+          onClose={() => setOpen(false)}
+          onSaved={() => {
+            setOpen(false);
+            refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+function Products({
+  data: d,
+  admin,
+  refresh,
+}: {
+  data: ReportsOverview;
+  admin: boolean;
+  refresh: () => void;
+}) {
+  return (
+    <section className={card}>
+      <div className={row}>
+        <h2 className={heading}>Product sales</h2>
+        {!!d.topProducts.length && (
+          <span className={muted}>
+            {d.topProducts.length === 8
+              ? 'Top 8 by gross sales'
+              : count(d.topProducts.length, 'product')}
+          </span>
+        )}
+      </div>
+      {!d.topProducts.length ? (
+        <div className="mt-4">
+          <p className={muted}>No products sold in this period</p>
+          {admin && !d.stock.activeProducts && <NewBranch refresh={refresh} />}
+        </div>
+      ) : (
+        <table className="mt-3 w-full table-fixed text-right text-sm 2xl:text-base 2xl:[&_td]:py-4 tabular">
+          <thead className="text-xs text-ink-subtle uppercase">
+            <tr>
+              <th className="w-[40%] py-2 text-left font-normal">Product</th>
+              <th className="font-normal">Sold</th>
+              <th className="w-[24%] font-normal">Gross sales</th>
+              <th className="font-normal">In stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.topProducts.map((p) => (
+              <tr key={p.productId} className="border-t border-line">
+                <td className="py-2 text-left">
+                  <div className="flex items-center gap-2">
+                    <UnitArt id={p.productId} />
+                    <div>
+                      <strong className="text-base font-semibold">{p.name}</strong>
+                      {p.genericName && <p className={muted}>{p.genericName}</p>}
+                    </div>
+                  </div>
+                </td>
+                <td>{quantity(p.quantityBase, p.basePlural)}</td>
+                <td className="font-semibold">{money(p.revenuePaisa)}</td>
+                <td>{p.onHandBase.toLocaleString('en-US')}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-ink text-base font-semibold">
+              <td colSpan={2} className="pt-4 text-left">
+                Gross sales · all products
+              </td>
+              <td className="pt-4">{money(d.revenuePaisa)}</td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </section>
+  );
+}
+function UnitArt({ id }: { id: string }) {
+  const node = useRef<HTMLSpanElement>(null);
+  const [item, setItem] = useState<ProductDetail | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!node.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void call('getProduct', { id }).then((r) => {
+          if (active && r.ok) setItem(r.data);
+        });
+      }
+    });
+    observer.observe(node.current);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [id]);
+  return (
+    <span ref={node} className="block size-12 2xl:size-18 shrink-0">
+      {item?.id === id && (
+        <Artwork
+          product={{ ...item, retailUnit: item.units.find((u) => u.baseUnitsPerUnit === 1)?.label }}
+          className="size-full"
+        />
+      )}
+    </span>
+  );
+}
+function Retry({ section, reload }: { section: string; reload: () => void }) {
+  return (
+    <div role="alert" className={row}>
+      <span>Couldn’t load {section}</span>
+      <Button variant="secondary" onClick={reload}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+function ReorderCard({ preview, view }: { preview: boolean; view: () => void }) {
+  const q = useIpcQuery('getReorderList', undefined);
+  const d = q.status === 'ready' ? q.data : null;
+  return (
+    <section
+      id="reorder-panel"
+      tabIndex={-1}
+      className={card}
       data-testid="reorder-list"
       aria-labelledby="reorder-title"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-night text-on-night">
-            <ShoppingCart aria-hidden className="size-5" />
-          </span>
-          <div>
-            <h2 id="reorder-title" className="text-lg font-semibold">
-              Reorder list
-            </h2>
-            <p className="text-xs text-ink-subtle">
-              Out of stock, below reorder level, or under 14 days left at the last 30 days' rate.
-            </p>
-          </div>
-        </div>
-        {q.data && q.data.estimatedTotalPaisa > 0 && (
-          <p className="text-sm text-ink-subtle">
-            Estimated{' '}
-            <span className="font-semibold text-ink">{money(q.data.estimatedTotalPaisa)}</span>
-          </p>
-        )}
-      </div>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-ink-subtle">
-            <th className="py-2 font-medium">Medicine</th>
-            <th className="font-medium">Supplier</th>
-            <th className="text-right font-medium">On hand</th>
-            <th className="text-right font-medium">Sold 30 d</th>
-            <th className="text-right font-medium">Order</th>
-          </tr>
-        </thead>
-        <tbody>
-          {q.status === 'ready' && items.length === 0 && (
-            <tr>
-              <td colSpan={5} className="py-3 text-ink-subtle">
-                Nothing needs ordering right now.
-              </td>
-            </tr>
-          )}
-          {items.slice(0, 12).map((i) => (
-            <tr key={i.productId} className="border-t border-line">
-              <td className="py-2.5">
-                <span className="block font-medium">{i.name}</span>
-                <span
-                  className={cx(
-                    'mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                    REASON_LABEL[i.reason].cls,
-                  )}
-                >
-                  {REASON_LABEL[i.reason].text}
-                  {i.daysOfCover !== null && i.reason === 'running_low'
-                    ? ` · ${i.daysOfCover} days left`
-                    : ''}
-                </span>
-              </td>
-              <td className="text-ink-muted">{i.lastSupplier ?? '—'}</td>
-              <td className="text-right tabular">
-                {i.onHandBase.toLocaleString('en-US')} {i.basePlural}
-              </td>
-              <td className="text-right tabular">{i.soldLast30Base.toLocaleString('en-US')}</td>
-              <td className="text-right font-semibold tabular">
-                {i.suggestedBase.toLocaleString('en-US')} {i.basePlural}
-              </td>
-            </tr>
+      <div className={row}>
+        <h2 className={heading} id="reorder-title">
+          Reorder list
+        </h2>
+        {d &&
+          d.items.length > 0 &&
+          (preview ? (
+            <button type="button" onClick={view} className="text-sm font-medium hover:underline">
+              View list →
+            </button>
+          ) : (
+            <span className={muted}>{count(d.items.length, 'product')}</span>
           ))}
-        </tbody>
-      </table>
-      {items.length > 12 && (
-        <p className="mt-2 text-xs text-ink-subtle">
-          {items.length - 12} more in the PDF (Export PDF › Reorder list).
-        </p>
+      </div>
+      {q.status === 'error' ? (
+        <Retry section="reorder list" reload={q.reload} />
+      ) : !d ? (
+        <p role="status">Loading reorder list…</p>
+      ) : !d.items.length ? (
+        <p className={cx(muted, 'mt-3')}>No products need reordering.</p>
+      ) : (
+        <>
+          {!preview && (
+            <p className="mt-1 text-xs text-ink-subtle">
+              Out of stock, below reorder level or under 14 days left.
+              {d.estimatedTotalPaisa > 0 && ' Estimated cost ' + money(d.estimatedTotalPaisa)}
+            </p>
+          )}
+          <ul className="divide-y divide-line">
+            {(preview ? d.items.slice(0, 1) : d.items).map((i) => {
+              const units = (n: number) => quantity(n, i.basePlural);
+              const days =
+                i.daysOfCover === null ? 'Not enough sales history' : count(i.daysOfCover, 'day');
+              return (
+                <li key={i.productId} className="pt-3 pb-4 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <UnitArt id={i.productId} />
+                    <div>
+                      <strong>{i.name}</strong>
+                      <p className={muted}>
+                        {preview
+                          ? units(i.onHandBase) + ' left · ' + days
+                          : (i.lastSupplier ?? 'Supplier unassigned')}
+                      </p>
+                    </div>
+                  </div>
+                  {!preview && (
+                    <>
+                      <span
+                        className={cx(
+                          'my-2 inline-block rounded-md px-2 py-1 text-xs',
+                          REASON_LABEL[i.reason].cls,
+                        )}
+                      >
+                        {REASON_LABEL[i.reason].text}
+                      </span>
+                      <dl className="space-y-2 text-sm 2xl:space-y-5 2xl:text-base tabular">
+                        {[
+                          ['On hand', units(i.onHandBase)],
+                          ['Sold in the last 30 days', units(i.soldLast30Base)],
+                          ['Estimated time left', days],
+                        ].map(([label, value]) => (
+                          <div className={row} key={label}>
+                            <dt className="text-ink-subtle">{label}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </>
+                  )}
+                  <div
+                    className={cx(
+                      row,
+                      'mt-3 text-sm 2xl:mt-6 2xl:text-base',
+                      preview ? 'ml-15' : 'rounded-xl bg-surface-sunken p-3',
+                    )}
+                  >
+                    <span>Suggested order</span>
+                    <strong className={preview ? 'text-base' : 'text-xl'}>
+                      {units(i.suggestedBase)}
+                    </strong>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </section>
+  );
+}
+export function ReportsPage() {
+  const [pick, setPick] = useState<PeriodValue<Preset>>({ preset: 'month' });
+  const range: Range =
+    pick.preset === 'custom'
+      ? { period: 'custom', from: pick.from, to: pick.to }
+      : { period: pick.preset, from: null, to: null };
+  const { isAdmin } = useAuth();
+  const [products, setProducts] = useState(false);
+  const q = useIpcQuery('getReportsOverview', range);
+  const d = q.status === 'ready' ? q.data : null;
+  const tabs = ['Summary', isAdmin ? 'Product sales & reorder' : 'Product sales'];
+  const [revision, refresh] = useState(0);
+  return (
+    <div className="h-full overflow-y-auto px-6 pb-5">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-baseline gap-5">
+          <h1 className="text-[32px] font-semibold tracking-tight">Overview</h1>
+          {d && <span className={muted}>{rangeLabel(d.from, d.to)}</span>}
+        </div>
+        <div className="flex items-center gap-3">
+          <PeriodPicker
+            presets={PERIODS}
+            value={pick}
+            onChange={setPick}
+            today={karachiToday(new Date())}
+          />
+          <ExportMenu range={range} scope={d ? d.from + ' – ' + d.to : ''} />
+        </div>
+      </header>
+      <div
+        role="tablist"
+        aria-label="Overview"
+        className="mb-4 flex gap-7 border-b border-line-strong"
+      >
+        {tabs.map((name, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={'overview-tab-' + i}
+            aria-selected={Number(products) === i}
+            tabIndex={Number(products) === i ? 0 : -1}
+            aria-controls="overview-content"
+            key={i}
+            onClick={() => setProducts(!!i)}
+            onKeyDown={(e) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+              e.preventDefault();
+              const next = e.key === 'Home' ? false : e.key === 'End' ? true : !products;
+              setProducts(next);
+              document.getElementById('overview-tab-' + Number(next))?.focus();
+            }}
+            className={cx(
+              'border-b-[3px] py-2.5 font-semibold focus-visible:outline-2',
+              Number(products) === i ? 'border-ink' : 'border-transparent text-ink-subtle',
+            )}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        tabIndex={0}
+        aria-labelledby={'overview-tab-' + Number(products)}
+        id="overview-content"
+        className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]"
+      >
+        <div aria-live="polite" className="flex min-w-0 flex-col gap-4 lg:self-stretch">
+          {q.status === 'error' ? (
+            <div className={card}>
+              <Retry section="sales and stock" reload={q.reload} />
+            </div>
+          ) : !d ? (
+            <p role="status">Loading sales and stock…</p>
+          ) : products ? (
+            <Products
+              data={d}
+              admin={isAdmin}
+              refresh={() => {
+                q.reload();
+                refresh((v) => v + 1);
+              }}
+            />
+          ) : (
+            <>
+              <SalesChart key={d.from + d.to} data={d} />
+              <Activity data={d} />
+            </>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4" aria-live="polite">
+          {d && !products && <Stats data={d} />}
+          {d && <Alerts stock={d.stock} />}
+          {isAdmin && (
+            <ReorderCard
+              key={revision}
+              preview={!products}
+              view={() => {
+                setProducts(true);
+                requestAnimationFrame(() => document.getElementById('reorder-panel')?.focus());
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

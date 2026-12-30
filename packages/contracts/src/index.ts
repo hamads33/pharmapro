@@ -1,4 +1,5 @@
 export * from './status';
+export * from './counterSettings';
 export * from './channels';
 export * from './common';
 export * from './auth';

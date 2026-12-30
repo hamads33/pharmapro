@@ -31,6 +31,7 @@ export function CustomersPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const list = useIpcQuery('listCustomers', { query, filter }, { debounceMs: 150 });
   const items = list.data?.items ?? [];
+  const pendingBalance = list.status === 'error' ? 'Unavailable' : '…';
   const current = selected ?? items[0]?.id ?? null;
 
   return (
@@ -53,7 +54,7 @@ export function CustomersPage() {
           <div className="rounded-2xl bg-night p-4 text-on-night">
             <p className="text-xs text-on-night/60">Total owed to the pharmacy</p>
             <p className="text-3xl font-semibold tracking-tight tabular" data-testid="total-owed">
-              {rs(list.data?.totalOwedPaisa ?? 0)}
+              {list.status === 'ready' ? rs(list.data.totalOwedPaisa) : pendingBalance}
             </p>
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-full bg-surface-muted px-3">
@@ -113,7 +114,7 @@ export function CustomersPage() {
                       c.balancePaisa > 0 ? 'text-danger-700' : 'text-ink-subtle',
                     )}
                   >
-                    {c.balancePaisa === 0 ? '—' : rs(c.balancePaisa)}
+                    {list.status !== 'ready' ? pendingBalance : c.balancePaisa === 0 ? '—' : rs(c.balancePaisa)}
                   </span>
                 </button>
               </li>
@@ -167,7 +168,8 @@ function Statement({
 }) {
   const q = useIpcQuery('getCustomerStatement', { customerId });
   const [paying, setPaying] = useState<'payment' | 'adjust' | null>(null);
-  const s = q.data;
+  if (q.status === 'error') return <section>Could not load the customer statement.</section>;
+  const s = q.status === 'ready' ? q.data : null;
   if (!s) return <section className="rounded-[16px] bg-surface p-6 shadow-sm">Loading…</section>;
   const c = s.customer;
   const room = c.creditLimitPaisa - c.balancePaisa;

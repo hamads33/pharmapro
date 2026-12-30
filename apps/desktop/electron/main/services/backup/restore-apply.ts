@@ -63,7 +63,7 @@ export function applyPendingRestore(o: ApplyRestoreOptions): ApplyRestoreResult 
         renameSync(pendingPath, join(o.stateDir, `restore-cancelled-${Date.now()}.json`));
         return {
           state: 'blocked',
-          message: `The chosen backup ${p.file} is missing or has changed since it was chosen, so it was NOT restored. Close and reopen PharmaPro to continue with the current database.`,
+          message: `The chosen backup ${p.file} is missing or has changed since it was chosen, so it was NOT restored. Close and reopen Behtreen POS to continue with the current database.`,
         };
       }
       const replacedDir = join(
@@ -128,7 +128,7 @@ export function applyPendingRestore(o: ApplyRestoreOptions): ApplyRestoreResult 
     if ((error as { failpoint?: boolean }).failpoint) throw error; // simulated crash (tests)
     return {
       state: 'blocked',
-      message: `The restore could not finish (${(error as Error).message}). Nothing was deleted; restart PharmaPro to try again or contact support.`,
+      message: `The restore could not finish (${(error as Error).message}). Nothing was deleted; restart Behtreen POS to try again or contact support.`,
     };
   }
 }

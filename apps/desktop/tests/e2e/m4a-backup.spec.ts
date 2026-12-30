@@ -158,7 +158,7 @@ test('a damaged database stops the app safely and can be restored without signin
   for (let i = 4096 * 2; i < 4096 * 2 + 3000; i++) bytes[i] = 0x5a;
   writeFileSync(dbFile, bytes);
   ({ app, page } = await launchDesktop({ width: 1366, height: 768, userDataDir }));
-  await expect(page.getByText('PharmaPro cannot start')).toBeVisible();
+  await expect(page.getByText('Behtreen POS cannot start')).toBeVisible();
   await expect(page.getByRole('alert').first()).toContainText(/damaged|could not be opened/);
   await expect(page.getByRole('list', { name: 'Backups' })).toBeVisible();
   await shot('04-damaged-database');

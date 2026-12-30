@@ -69,27 +69,22 @@ const priceText = (p: number | null) =>
   p === null ? '' : formatPaisa(paisa(p), { symbol: null }).replace(/,/g, '');
 
 export function emptyForm(): ProductForm {
-  const base = newId();
-  const strip = newId();
   return {
     id: newId(),
     isNew: true,
     brandName: '',
     strength: '',
-    dosageForm: 'Tablet',
+    dosageForm: '',
     genericName: '',
     manufacturer: '',
     sku: '',
-    baseUnitPlural: 'tablets',
+    baseUnitPlural: '',
     pluralEdited: false,
-    units: [
-      { id: base, label: 'Tablet', factor: '1', price: '', sellable: true, inUse: false },
-      { id: strip, label: 'Strip', factor: '', price: '', sellable: true, inUse: false },
-    ],
-    defaultUnitId: strip,
+    units: [],
+    defaultUnitId: '',
     barcodes: [],
     lowStockQty: '',
-    lowStockUnitId: base,
+    lowStockUnitId: '',
     isActive: true,
   };
 }
@@ -336,4 +331,32 @@ export function formFromReference(
     units,
     basePlural,
   );
+}
+
+export function startPack(f: ProductForm, labels: string[]): ProductForm {
+  const units = labels.map((label, i) => ({
+    id: newId(),
+    label,
+    factor: i ? '' : '1',
+    price: '',
+    sellable: true,
+    inUse: false,
+  }));
+  const base = units[0];
+  return {
+    ...f,
+    units,
+    baseUnitPlural: autoPlural(base?.label ?? ''),
+    pluralEdited: false,
+    barcodes: [],
+    defaultUnitId: base?.id ?? '',
+    lowStockUnitId: base?.id ?? '',
+  };
+}
+
+export function suggestedContainer(form: string) {
+  if (['Syrup', 'Suspension', 'Drops', 'Lotion'].includes(form)) return 'Bottle';
+  if (['Cream', 'Ointment', 'Gel'].includes(form)) return 'Tube';
+  if (form === 'Injection' || !form) return '';
+  return ['Tablet', 'Capsule', 'Sachet', 'Inhaler', 'Suppository'].includes(form) ? form : 'Unit';
 }

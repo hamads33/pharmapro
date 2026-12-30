@@ -1,3 +1,4 @@
+import { allocateNumber } from './counterSettings';
 import { randomUUID } from 'node:crypto';
 import type {
   IpcParsedInput,
@@ -65,7 +66,7 @@ const RELEASE_KEY = 'returns_release_enabled';
 /** Why returns against a sale cannot be recorded at all (safe default while policy is open). */
 function saleBlockedReason(s: Pick<SaleRow, 'discount_paisa' | 'tax_paisa'>): string | null {
   if (s.discount_paisa !== 0 || s.tax_paisa !== 0)
-    return 'This sale had a discount or tax. How refunds share a discount or tax is not decided yet (DECISIONS Q-38), so returns against it are blocked.';
+    return 'Returns are blocked for sales that include a discount or tax.';
   return null;
 }
 
@@ -390,14 +391,7 @@ export class ReturnsService {
           `The refund is ${formatPaisa(paisa(refund))}, not ${formatPaisa(paisa(input.expectedRefundPaisa))}. Review the return and try again.`,
         );
 
-      const seq = one<{ value: number }>(
-        this.db,
-        "UPDATE sequences SET value = value + 1 WHERE name = 'return' RETURNING value",
-      )!.value;
-      const prefix =
-        one<{ value: string }>(this.db, "SELECT value FROM app_meta WHERE key = 'receipt_prefix'")
-          ?.value ?? 'PP';
-      const returnNo = `${prefix}-R${String(seq).padStart(6, '0')}`;
+      const { seq, number: returnNo } = allocateNumber(this.db, today, true);
       const at = ctx.now.toISOString();
 
       run(
@@ -861,10 +855,7 @@ export class ReturnsService {
       b.push(
         'Releasing returns to sellable stock is switched off until the owner approves (Returns › Returned stock)',
       );
-    if (lot.serialized === 1)
-      b.push(
-        'Serialized (2D) packs are never released back to sale (traceability policy pending, D-03)',
-      );
+    if (lot.serialized === 1) b.push('Serialized (2D) packs cannot be returned to sale.');
     if (lot.condition !== 'sealed_intact')
       b.push(
         `Recorded as "${RETURN_CONDITION_LABELS[lot.condition as keyof typeof RETURN_CONDITION_LABELS] ?? lot.condition}" when returned`,

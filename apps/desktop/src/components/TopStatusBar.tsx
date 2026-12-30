@@ -1,3 +1,4 @@
+import { DISPLAY_NAME } from '../../brand';
 import { NotificationBell } from '../features/settings/Notifications';
 import { Cloud, MonitorSmartphone, Printer, ScanBarcode } from 'lucide-react';
 import type { SessionUser } from '@pharmapro/contracts';
@@ -176,7 +177,7 @@ export function TopStatusBar({
             title ? 'truncate text-sm text-ink-subtle' : 'truncate text-base text-ink-muted'
           }
         >
-          {pharmacyName || appName || 'PharmaPro POS'}
+          {pharmacyName || appName || DISPLAY_NAME}
           <span className="tabular">
             {' '}
             · {formatKarachiDate(now)} · {formatKarachiTime(now)}

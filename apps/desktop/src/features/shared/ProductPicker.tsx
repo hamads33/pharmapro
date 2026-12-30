@@ -58,12 +58,18 @@ export function ProductPicker({
       );
       return;
     }
+    const current = ++seq.current;
     const r = await call('getProduct', { id: item.id });
+    if (current !== seq.current) return;
     if (!r.ok) {
       setMessage(r.error.message);
       return;
     }
     const barcodeUnit = r.data.barcodes.find((b) => b.code === typed.trim())?.unitId ?? null;
+    if (!r.data.isActive) {
+      setMessage('This product is disabled.');
+      return;
+    }
     onPick(r.data, barcodeUnit);
     setQuery('');
     setItems([]);
@@ -74,9 +80,11 @@ export function ProductPicker({
   /** Enter after a scan: look up immediately rather than waiting for the debounce. */
   const submit = async () => {
     const typed = query;
+    const current = ++seq.current;
     if (!typed.trim()) return;
     if (open && items[active]) return pick(items[active], typed);
     const r = await call('listProducts', { query: typed.trim(), status: 'active', limit: 12 });
+    if (current !== seq.current) return;
     return pick(r.ok ? r.data.items[0] : undefined, typed);
   };
 
@@ -103,6 +111,9 @@ export function ProductPicker({
           value={query}
           placeholder={placeholder}
           onChange={(e) => {
+            seq.current++;
+            setItems([]);
+            setOpen(false);
             setQuery(e.target.value);
             setMessage(null);
           }}
@@ -163,6 +174,7 @@ export function ProductPicker({
                   <span className="font-normal text-ink-subtle">{item.dosageForm}</span>
                 </p>
                 <p className="truncate text-xs text-ink-subtle">
+                  {item.rack && <strong>Rack {item.rack} · </strong>}
                   {item.genericName ?? '—'} · {item.units.map((u) => u.label).join(' / ')}
                 </p>
               </li>

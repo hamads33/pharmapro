@@ -67,23 +67,23 @@ export function licenseMessage(s: LicenseStatus): string | null {
     case 'activated':
       return null;
     case 'renewal_due':
-      return `The licence ends on ${until(s.expiresAt)} (${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left). Contact PharmaPro to renew.`;
+      return `The licence ends on ${until(s.expiresAt)} (${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left). Contact Behtreen POS to renew.`;
     case 'grace':
-      return `The licence ended on ${until(s.expiresAt)}. PharmaPro keeps working normally until ${until(s.graceEndsAt)}. Renew now.`;
+      return `The licence ended on ${until(s.expiresAt)}. Behtreen POS keeps working normally until ${until(s.graceEndsAt)}. Renew now.`;
     case 'emergency_continuity':
-      return `Final emergency period: PharmaPro keeps working until ${until(s.emergencyEndsAt)}. After that new sales stop until the licence is renewed. Your records stay safe.`;
+      return `Final emergency period: Behtreen POS keeps working until ${until(s.emergencyEndsAt)}. After that new sales stop until the licence is renewed. Your records stay safe.`;
     case 'expired':
       return 'The licence has expired. New sales and purchases are paused; records, reports, returns and backups keep working. Renew to continue selling.';
     case 'suspended':
-      return 'The licence is suspended. New sales and purchases are paused; records, reports, returns and backups keep working. Contact PharmaPro support.';
+      return 'The licence is suspended. New sales and purchases are paused; records, reports, returns and backups keep working. Contact Behtreen POS support.';
     case 'revoked':
-      return 'The licence has been cancelled. Records, reports, returns and backups keep working. Contact PharmaPro support.';
+      return 'The licence has been cancelled. Records, reports, returns and backups keep working. Contact Behtreen POS support.';
     case 'activation_required':
       return s.reason === 'transferred'
         ? 'This licence was moved to another computer. Records here stay available. Activate this computer again if it is still used for sales.'
         : s.reason === 'device_mismatch'
           ? 'The licence on this computer belongs to another computer (the files were probably copied). Activate this computer with its own licence.'
-          : 'PharmaPro is not activated on this computer.';
+          : 'Behtreen POS is not activated on this computer.';
   }
 }
 
@@ -283,7 +283,7 @@ function KeyActivation({
       }}
     >
       <TextField
-        label={trial ? 'Trial key from PharmaPro' : 'Licence key'}
+        label={trial ? 'Trial key from Behtreen POS' : 'Licence key'}
         placeholder="PPRO-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
         value={key}
         onChange={(v) => {
@@ -348,7 +348,7 @@ function FileActivation({
     <div className="space-y-4">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-muted">
         <li>Create an activation request on this computer.</li>
-        <li>Send it to PharmaPro support (e-mail, WhatsApp or a USB stick).</li>
+        <li>Send it to Behtreen POS support (e-mail, WhatsApp or a USB stick).</li>
         <li>Load the licence file (.pplic) you receive. No internet is needed on this computer.</li>
       </ol>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -438,7 +438,7 @@ function TrialInfo({
   return (
     <div className="space-y-3">
       <Notice title="Authorised trials">
-        Trials are issued by PharmaPro for one computer. Ask support for a trial key, then enter it
+        Trials are issued by Behtreen POS for one computer. Ask support for a trial key, then enter it
         here (or use an activation file without internet). Everything you enter during the trial is
         kept when you buy a licence.
       </Notice>
@@ -465,7 +465,7 @@ function TransferRequest({ status }: { status: LicenseStatus }) {
         if (r.ok)
           a.setMessage({
             tone: 'info',
-            text: `Transfer requested (${r.data.transferId}). PharmaPro will confirm it with you, then activate this computer with the same key.`,
+            text: `Transfer requested (${r.data.transferId}). Behtreen POS will confirm it with you, then activate this computer with the same key.`,
           });
         else {
           a.errors.set(r.error.fieldErrors ?? {});
@@ -475,12 +475,12 @@ function TransferRequest({ status }: { status: LicenseStatus }) {
     >
       <Notice>
         Use this when this computer replaces the one the licence is on (new PC, Windows reinstalled,
-        repair, theft). The licence moves only after PharmaPro has confirmed it with you. Moving
+        repair, theft). The licence moves only after Behtreen POS has confirmed it with you. Moving
         your pharmacy records is separate: restore a backup (Settings › Backup).
       </Notice>
       {!status.onlineActivationAvailable && (
         <Notice tone="warning">
-          Without internet, call PharmaPro support and send an activation request file from this
+          Without internet, call Behtreen POS support and send an activation request file from this
           computer.
         </Notice>
       )}
@@ -520,8 +520,8 @@ function SupportInfo({ status }: { status: LicenseStatus }) {
     <dl className="grid grid-cols-[10rem_1fr] gap-y-1.5 text-sm">
       {!status.support.configured && (
         <dd className="col-span-2 text-ink-subtle">
-          The PharmaPro support contact has not been set in this version. Ask the person who
-          installed PharmaPro, and quote the installation ID below.
+          The Behtreen POS support contact has not been set in this version. Ask the person who
+          installed Behtreen POS, and quote the installation ID below.
         </dd>
       )}
       <dt className="text-ink-subtle">Phone / WhatsApp</dt>
@@ -588,7 +588,7 @@ export function LicenseDetails({ status }: { status: LicenseStatus }) {
       )}
       {status.clockRollbackDetected && (
         <Notice tone="warning">
-          This computer's clock is behind the latest time PharmaPro has seen. Correct the Windows
+          This computer's clock is behind the latest time Behtreen POS has seen. Correct the Windows
           date and time.
         </Notice>
       )}
@@ -641,7 +641,7 @@ export function LicenseSection({ onChanged }: { onChanged?: () => void }) {
                   setBusy(false);
                   if (r.ok) {
                     setStatus(r.data);
-                    setMessage('Licence checked with PharmaPro.');
+                    setMessage('Licence checked with Behtreen POS.');
                   } else setMessage(r.error.message);
                 }}
               >
@@ -681,7 +681,7 @@ export function ActivationScreen({
   return (
     <AuthFrame
       icon={<KeyRound aria-hidden />}
-      title="Activate PharmaPro"
+      title="Activate Behtreen POS"
       subtitle="Each pharmacy computer is activated with its own licence. Your data stays on this computer."
       wide
     >
@@ -700,7 +700,7 @@ export function ActivationScreen({
               Continue without activating
             </Button>
             <p className="mt-1 text-xs text-ink-subtle">
-              Licensing is not enforced in this version of PharmaPro.
+              Licensing is not enforced in this version of Behtreen POS.
             </p>
           </div>
         )}

@@ -37,7 +37,7 @@ win:
       arch: [x64]
   # Code signing is NOT configured: no certificate is available (see docs/M4B_WINDOWS_HARDWARE_REVIEW.md).
   # An unsigned installer triggers Windows SmartScreen; do not distribute it beyond the pilot PC.
-  signAndEditExecutable: false
+  signExecutable: false
   verifyUpdateCodeSignature: false
 nsis:
   installerIcon: assets/icon.ico
@@ -52,7 +52,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: PharmaPro POS
+  shortcutName: Behtreen POS
+  uninstallDisplayName: Behtreen POS ${version}
+  include: assets/display-name.nsh
   # NEVER delete the pharmacy's database, backups or archive on uninstall.
   deleteAppDataOnUninstall: false
   artifactName: PharmaPro-POS-Setup-${version}-${arch}.${ext}

@@ -74,6 +74,11 @@ export const IPC_METHODS = {
   listProducts: { channel: 'products:list', access: 'signed_in' },
   getProduct: { channel: 'products:get', access: 'signed_in' },
   checkBarcode: { channel: 'products:check-barcode', access: 'signed_in' },
+  setProductRack: { channel: 'products:set-rack', access: 'admin' },
+  listRetailTypes: { channel: 'products:retail-types', access: 'admin' },
+  getCounterSettings: { channel: 'settings:counter-read', access: 'admin' },
+  saveCounterSettings: { channel: 'settings:counter-save', access: 'admin' },
+  listRacks: { channel: 'products:racks', access: 'signed_in' },
   saveProduct: { channel: 'products:save', access: 'admin' },
 
   listSuppliers: { channel: 'suppliers:list', access: 'signed_in' },

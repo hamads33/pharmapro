@@ -195,7 +195,7 @@ describe('M5 licensing boundaries', () => {
     expect(gated.sort()).toEqual(['completeSale', 'postPurchase', 'setupFirstAdmin']);
   });
 
-  it('licensing reads no environment, settings or SQLite flag; enforcement stays off until approved', () => {
+  it('licensing reads no environment, settings or SQLite flag; installed builds require activation', () => {
     const dirFiles = sourceFiles(
       join(root, 'apps/desktop/electron/main/services/licensing'),
     ).filter((f) => !/\.test\.ts$/.test(f));
@@ -203,13 +203,13 @@ describe('M5 licensing boundaries', () => {
       const src = readFileSync(file, 'utf8');
       expect(src, file).not.toMatch(/process\.env|app_meta|settings|\.prepare\(/);
     }
-    // Changing this is a reviewed release decision (docs/M5_RELEASE_REVIEW.md), not a toggle.
+    // Changing this is a reviewed release decision (docs/CURRENT_HANDOVER.md), not a toggle.
     const policy = readFileSync(
       join(root, 'apps/desktop/electron/main/services/licensing/policy.ts'),
       'utf8',
     );
     expect(policy).toMatch(
-      /export const LICENSE_ENFORCEMENT: 'enforce' \| 'advisory' = 'advisory';/,
+      /export const LICENSE_ENFORCEMENT: 'enforce' \| 'advisory' = 'enforce';/,
     );
   });
 });
@@ -226,6 +226,15 @@ describe('test-data installer is separate from the real one', () => {
     expect(test).toMatch(/productName: PharmaPro POS Test Data/);
     // The app switches to a separate data folder whenever the catalogue is shipped.
     const index = readFileSync(join(root, 'apps/desktop/electron/main/index.ts'), 'utf8');
-    expect(index).toMatch(/IS_TEST_DATA_EDITION \? 'PharmaPro POS Test Data' : 'PharmaPro POS'/);
+    expect(index.replace(/\s+/g, ' ')).toContain(
+      "const APP_NAME = IS_TEST_DATA_EDITION ? 'PharmaPro POS Test Data' : app.isPackaged && app.getName() === 'PharmaPro Practice' ? 'PharmaPro Practice' : 'PharmaPro POS';",
+    );
+  });
+
+  it('ships the compiled catalogue and manifest without review inputs', () => {
+    const normal = readFileSync(join(root, 'apps/desktop/electron-builder.yml'), 'utf8');
+    expect(normal).toMatch(/to: reference\/catalogue\.sqlite\s*$/m);
+    expect(normal).toContain('to: reference/catalogue.sqlite.manifest.json');
+    expect(normal).not.toMatch(/REVIEW_ONLY|priority_review\.csv|manufacturer_conflicts\.csv/i);
   });
 });

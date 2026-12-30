@@ -1,3 +1,4 @@
+import { OpeningStockInput } from './inventory';
 import { z } from 'zod';
 import { Id, IsoDate, OptionalText, PageInput, Paisa, RequiredText, Text } from './common';
 
@@ -30,9 +31,33 @@ export const BarcodeCode = z
 export const BarcodeInput = z.object({ code: BarcodeCode, unitId: Id });
 export type BarcodeInput = z.input<typeof BarcodeInput>;
 
+const RetailType = z.object({
+  key: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9-]+$/),
+  label: RequiredText(80, 'Product type'),
+  brand: z.string().trim().max(100).optional(),
+});
+const Presentation = {
+  retailType: RetailType.optional(),
+  photo: z.string().optional(),
+  retailUnit: z.string().optional(),
+};
 export const ProductInput = z
   .object({
     id: Id,
+    retailType: RetailType.optional(),
+    photoPixels: z.string().length(87384).nullable().optional(),
+    opening: OpeningStockInput.pick({
+      unitId: true,
+      quantity: true,
+      batchNo: true,
+      expiryDate: true,
+    })
+      .extend({ unitCostPaisa: Paisa })
+      .optional(),
+    rack: z.string().trim().max(40).optional(),
     brandName: RequiredText(120, 'Medicine name'),
     strength: Text(40),
     dosageForm: Text(40),
@@ -120,6 +145,9 @@ export const UnitDetail = z.object({
 export type UnitDetail = z.infer<typeof UnitDetail>;
 
 export const ProductDetail = z.object({
+  ...Presentation,
+  onHandBase: z.number().optional(),
+  rack: z.string().optional(),
   id: Id,
   brandName: z.string(),
   strength: z.string(),
@@ -147,6 +175,7 @@ export const ProductListInput = z.object({
 export type ProductListInput = z.input<typeof ProductListInput>;
 
 export const ProductListItem = z.object({
+  rack: z.string().optional(),
   id: Id,
   brandName: z.string(),
   strength: z.string(),
@@ -203,6 +232,8 @@ export const CheckoutUnit = z.object({
 export type CheckoutUnit = z.infer<typeof CheckoutUnit>;
 
 export const CheckoutProduct = z.object({
+  ...Presentation,
+  rack: z.string().optional(),
   id: Id,
   brandName: z.string(),
   strength: z.string(),
@@ -222,7 +253,7 @@ export type CheckoutProduct = z.infer<typeof CheckoutProduct>;
 /** Checkout workspace when the search is empty (read-only). */
 export const QuickPicks = z.object({
   /** 'sales': best sellers of the last 30 days; 'alphabetical': no sales history yet (or mixed). */
-  source: z.enum(['sales', 'alphabetical']),
+  source: z.enum(['sales', 'alphabetical', 'pinned']),
   /** Live count of active products (the empty state shows only when this is 0). */
   activeProducts: z.number().int(),
   picks: z.array(CheckoutProduct),

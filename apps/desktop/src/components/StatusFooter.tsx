@@ -28,7 +28,7 @@ export function StatusFooter({
         : database.value.state === 'ready'
           ? {
               state: 'ready' as const,
-              text: `Offline ready · schema v${database.value.schemaVersion}`,
+              text: 'Offline ready',
             }
           : database.value.state === 'remote'
             ? {

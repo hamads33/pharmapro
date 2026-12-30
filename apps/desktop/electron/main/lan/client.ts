@@ -120,7 +120,7 @@ function post(
           e.code === 'EHOSTUNREACH' ||
           e.code === 'ETIMEDOUT' ||
           e.code === 'ENOTFOUND'
-          ? 'The main counter cannot be reached. Check that it is switched on, PharmaPro is open there, and both PCs are on the same network.'
+          ? 'The main counter cannot be reached. Check that it is switched on, Behtreen POS is open there, and both PCs are on the same network.'
           : e.message.includes('certificate changed')
             ? e.message
             : 'The connection to the main counter failed.',
@@ -175,7 +175,7 @@ export async function pairWithMainCounter(
     );
   if (data.protocol !== PROTOCOL_VERSION)
     throw new Error(
-      'The main counter runs a different PharmaPro version. Update both PCs to the same version.',
+      'The main counter runs a different Behtreen POS version. Update both PCs to the same version.',
     );
   return {
     version: 1,

@@ -159,7 +159,7 @@ function ProfileForm({ profile, onSaved }: { profile: PharmacyProfile; onSaved: 
           value={form.licenceNo}
           onChange={set('licenceNo')}
           error={errors.get('licenceNo')}
-          hint="Optional. Licence type depends on province (D-01)."
+          hint="Optional. Enter the licence number as printed on your certificate."
           maxLength={40}
         />
         <TextAreaField
@@ -867,8 +867,7 @@ function PrinterForm({ setup, reload }: { setup: PrinterSetup; reload: () => voi
           </li>
         </ol>
         <p className="text-xs text-ink-subtle">
-          Full guide: docs/PRINTER_SETUP.md. The app never shows a printer as working until a test
-          receipt is confirmed on paper.
+          The app never shows a printer as working until a test receipt is confirmed on paper.
         </p>
       </Card>
     </div>

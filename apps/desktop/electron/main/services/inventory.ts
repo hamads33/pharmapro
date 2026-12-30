@@ -13,7 +13,7 @@ import type { LocalDatabase } from '../db/sqlite';
 import { AppError, notFound, validationError } from '../errors';
 import { writeAudit } from './audit';
 import type { ProductRow, UnitRow } from './catalog';
-import { asSellingUnit, productName } from './catalog';
+import { rackMap, asSellingUnit, productName } from './catalog';
 import type { ActionContext } from './context';
 import { appendMovement, batchBalance, findOrCreateBatch, payloadHash } from './ledger';
 import type { BatchRow } from './ledger';
@@ -77,6 +77,7 @@ export class InventoryService {
       list.push({ label: u.label, baseUnitsPerUnit: u.base_units_per_unit });
       ladders.set(u.product_id, list);
     }
+    const racks = rackMap(this.db);
     const rows: ProductStockRow[] = products.map((p) => {
       const s = stock.get(p.id) ?? EMPTY_STOCK;
       const status: ProductStockRow['status'] =
@@ -89,6 +90,7 @@ export class InventoryService {
             : 'ok';
       return {
         productId: p.id,
+        rack: racks.get(p.id),
         productName: productName(p),
         genericName: p.generic_name,
         isActive: p.is_active === 1,

@@ -36,19 +36,16 @@ import { SupplierService } from './services/suppliers';
 import { OrganizationService } from './services/organization';
 import { attribution, localPlace, ShiftService } from './services/shifts';
 import { CustomerService } from './services/customers';
+import { one, run, transaction } from './db/query';
+import { payloadHash } from './services/ledger';
 import { ReportsService } from './services/reports';
+import { getCounterSettings, saveCounterSettings } from './services/counterSettings';
 import { readBranding, saveBranding } from './services/branding';
 import { readAppearance, saveAppearance } from './services/appearance';
 import { DrapReference } from './services/drap-reference';
 import { writeAudit } from './services/audit';
-import {
-  demandHtml,
-  invoiceHtml,
-  salesReportHtml,
-  stockReportHtml,
-  reorderReportHtml,
-  supplierReportHtml,
-} from './services/documents';
+import { demandHtml, invoiceHtml } from './services/documents';
+import { statement, reorderReportHtml, supplierReportHtml } from './services/statements';
 import type { LanControl } from './lan/control';
 import { importTestCatalog } from './services/test-catalog';
 import type { TestCatalogFile } from './services/test-catalog';
@@ -82,6 +79,7 @@ export interface HandlerDeps {
   drap?: DrapReference;
   /** Renders HTML to an A4 PDF and saves it where the user chooses; null if cancelled. */
   printDemand?: (html: string) => Promise<boolean>;
+  practice?: boolean;
   savePdf?: (html: string, suggestedName: string) => Promise<string | null>;
   /** Branding changed: the main process updates the window title and icon. */
   onBrandingChanged?: (b: Branding) => void;
@@ -319,7 +317,47 @@ export function createBackend(deps: HandlerDeps): Backend {
     listProducts: (input) => need(catalog).listProducts(input),
     getProduct: (input) => need(catalog).getProduct(input.id),
     checkBarcode: (input) => need(catalog).checkBarcode(input.code, input.productId),
-    saveProduct: (input, ctx) => need(catalog).saveProduct(act(ctx), input),
+    setProductRack: (input, ctx) => need(catalog).setRack(act(ctx), input),
+    listRetailTypes: () => need(catalog).listRetailTypes(),
+    getCounterSettings: (_, ctx) => getCounterSettings(db ?? unavailable(), act(ctx).now),
+    saveCounterSettings: (input, ctx) => saveCounterSettings(db ?? unavailable(), act(ctx), input),
+    listRacks: () => need(catalog).listRacks(),
+    saveProduct: (input, ctx) => {
+      const service = need(catalog),
+        actor = act(ctx);
+      const { opening, ...product } = input;
+      if (!opening) return service.saveProduct(actor, product);
+      const local = db ?? unavailable();
+      return transaction(local, () => {
+        // Product UUID is stable through retries and can identify one initial count only.
+        const key = 'product-opening:' + input.id;
+        const hash = payloadHash(input);
+        const prior = one<{ value: string }>(local, 'SELECT value FROM app_meta WHERE key=?', key);
+        if (prior?.value === hash) return service.getProduct(input.id);
+        if (prior || one(local, 'SELECT id FROM products WHERE id=?', input.id))
+          throw new AppError(
+            'CONFLICT',
+            'This product already exists. Check stock before recording another batch.',
+          );
+        service.saveProduct(actor, product);
+        const result = need(inventory).recordOpeningStock(actor, {
+          ...opening,
+          productId: input.id,
+          requestId: input.id,
+          sourceNote: 'Initial count at product creation',
+          acknowledgeExpired: false,
+        });
+        if (result.alreadyRecorded) throw new AppError('CONFLICT', 'Initial count already exists.');
+        run(
+          local,
+          'INSERT INTO app_meta(key,value,updated_at) VALUES(?,?,?)',
+          key,
+          hash,
+          ctx.now.toISOString(),
+        );
+        return service.getProduct(input.id);
+      });
+    },
 
     listSuppliers: (input) => need(suppliers).list(input),
     saveSupplier: (input, ctx) => need(suppliers).save(act(ctx), input),
@@ -330,8 +368,23 @@ export function createBackend(deps: HandlerDeps): Backend {
     getDemand: (input) => getDemand(need(db), input.id),
     saveDemand: (input, ctx) =>
       saveDemand(need(db), act(ctx), input, need(suppliers), need(catalog)),
-    listPurchases: (input) => need(purchasing).list(input),
-    getPurchase: (input) => need(purchasing).get(input.id),
+    listPurchases: (input, ctx) => {
+      const list = need(purchasing).list(input);
+      return actorOf(ctx).role === 'admin'
+        ? list
+        : { ...list, items: list.items.map((p) => ({ ...p, totalCostPaisa: null })) };
+    },
+    getPurchase: (input, ctx) => {
+      const p = need(purchasing).get(input.id);
+      return actorOf(ctx).role === 'admin'
+        ? p
+        : {
+            ...p,
+            notes: null,
+            totalCostPaisa: null,
+            lines: p.lines.map((l) => ({ ...l, lineCostPaisa: null, unitCostPaisa: null })),
+          };
+    },
     postPurchase: (input, ctx) => {
       licensing?.assertCommercialUse('posting a new purchase');
       return need(purchasing).post(act(ctx), input);
@@ -432,11 +485,9 @@ export function createBackend(deps: HandlerDeps): Backend {
         profile: readProfile(d),
         generatedAt: ctx.now,
         generatedBy: actor.displayName,
+        practice: deps.practice ?? false,
       };
-      if (
-        (input.kind === 'suppliers' || input.kind === 'stock' || input.kind === 'reorder') &&
-        actor.role !== 'admin'
-      )
+      if (!['sales', 'invoice', 'demand'].includes(input.kind) && actor.role !== 'admin')
         throw new AppError('FORBIDDEN', 'Only an administrator can export this report.');
       let html: string;
       let name: string;
@@ -467,20 +518,40 @@ export function createBackend(deps: HandlerDeps): Backend {
         const sale = need(sales).get(input.saleId);
         html = invoiceHtml(head, sale);
         name = `Invoice ${sale.receiptNo}.pdf`;
-      } else if (input.kind === 'sales') {
-        const o = need(reports).overview(input);
-        html = salesReportHtml(head, o);
-        name = `Sales report ${o.from} to ${o.to}.pdf`;
       } else if (input.kind === 'reorder') {
         html = reorderReportHtml(head, need(reports).reorder(), today());
         name = `Reorder list ${today()}.pdf`;
-      } else if (input.kind === 'stock') {
-        html = stockReportHtml(head, d, today());
-        name = `Stock and expiry ${today()}.pdf`;
       } else {
-        const { from, to } = ReportsService.range(input.period, today(), input);
-        html = supplierReportHtml(head, d, from, to);
-        name = `Supplier report ${from} to ${to}.pdf`;
+        const o = need(reports).overview(input);
+        const titles = {
+          sales: 'Sales report',
+          stock: 'Stock and expiry',
+          suppliers: 'Supplier report',
+          profit: 'Profit and loss',
+          valuation: 'Stock valuation',
+          summary: 'Business summary',
+          performance: 'Product performance',
+          customers: 'Customer balances',
+          returns: 'Returns and refunds',
+          shifts: 'Shift reconciliation',
+        };
+        html =
+          input.kind === 'suppliers'
+            ? supplierReportHtml(head, d, o.from, o.to)
+            : statement(
+                head,
+                d,
+                o,
+                today(),
+                input.kind,
+                input.aggregation ?? 'daily',
+                need(shifts),
+              );
+        name =
+          titles[input.kind] +
+          ' ' +
+          (['stock', 'valuation'].includes(input.kind) ? today() : o.from + ' to ' + o.to) +
+          '.pdf';
       }
       const path = await need(deps.savePdf ?? null)(html, name);
       if (path)

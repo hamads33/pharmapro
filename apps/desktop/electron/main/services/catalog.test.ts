@@ -10,6 +10,25 @@ beforeEach(async () => {
 });
 
 describe('product master data', () => {
+  it('changes a branch rack without replacing packs, prices or stock', async () => {
+    const input = productInput();
+    const saved = await t.ok('saveProduct', { ...input, rack: ' B-08 ' });
+    expect(saved.rack).toBe('B-08');
+    await t.ok('setProductRack', { id: saved.id, rack: 'Fridge-01' });
+    expect(await t.ok('listRacks', {})).toEqual(['Fridge-01']);
+    expect((await t.ok('listProducts', { query: 'fridge-01' })).items.map((x) => x.id)).toEqual([
+      saved.id,
+    ]);
+    expect(await t.ok('getProduct', { id: saved.id })).toEqual({ ...saved, rack: 'Fridge-01' });
+    const other = makeBackend();
+    await signInAdmin(other);
+    expect(await other.ok('listRacks', {})).toEqual([]);
+    await t.ok('setProductRack', { id: saved.id, rack: '' });
+    expect((await t.ok('getProduct', { id: saved.id })).rack).toBeUndefined();
+    expect(t.db.prepare('SELECT count(*) AS n FROM product_price_history').get()).toEqual({ n: 3 });
+    expect(t.db.prepare('SELECT count(*) AS n FROM stock_movements').get()).toEqual({ n: 0 });
+  });
+
   it('creates a product with units, barcodes, price history and an audit entry', async () => {
     const input = productInput();
     const saved = await t.ok('saveProduct', input);

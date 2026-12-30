@@ -8,11 +8,11 @@
 - Driver, menu and paper-size names differ between Xprinter driver versions. Record what you actually see in [`WINDOWS_VERIFICATION.md`](WINDOWS_VERIFICATION.md) §D.
 - **Do not use the production pharmacy PC for destructive tests** (pulling power during printing, killing the app mid-print). Use a spare or test PC with test data.
 
-## How PharmaPro prints
+## How Behtreen POS prints
 
 | Aspect            | Design                                                                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Driver            | PharmaPro prints **through the installed Windows printer driver**, not raw ESC/POS (see DECISIONS D-05a).                    |
+| Driver            | Behtreen POS prints **through the installed Windows printer driver**, not raw ESC/POS (see DECISIONS D-05a).                    |
 | Job               | The app sends one page that is exactly as wide as the paper (80 mm) and as long as the receipt.                              |
 | Cutting           | The driver handles feeding and cutting.                                                                                      |
 | Printer selection | The app only prints to the printer chosen in Settings › Receipt printer. It never falls back to the Windows default printer. |
@@ -38,11 +38,11 @@ Open **Settings › Bluetooth & devices › Printers & scanners** (Windows 11) o
 3. **Feed before cut:** a small value (about 3–5 mm) so the last line is not cut through.
 4. **Cash drawer:** leave disabled. Drawer kick is not part of M2B-1.
 5. Print a **Windows test page** (Printer properties › Print test page).
-   - If it does not print, fix the driver or USB connection before going further. PharmaPro cannot print if Windows cannot.
+   - If it does not print, fix the driver or USB connection before going further. Behtreen POS cannot print if Windows cannot.
 
-Write down the exact printer name Windows shows. That is what you will choose in PharmaPro.
+Write down the exact printer name Windows shows. That is what you will choose in Behtreen POS.
 
-## 3. Set up PharmaPro (administrator)
+## 3. Set up Behtreen POS (administrator)
 
 1. **Settings › Pharmacy profile:** enter the pharmacy name, address, phone, optional licence number and footer text. These are frozen into each sale's receipt at the moment of sale.
 2. **Settings › Receipt printer:**

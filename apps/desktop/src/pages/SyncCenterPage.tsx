@@ -43,7 +43,7 @@ const HINTS: Record<string, string> = {
   unauthorized:
     'The cloud no longer accepts this computer’s credential. Disconnect and pair again with a new code.',
   unsupported_version:
-    'This computer and the cloud service use different sync versions. Update PharmaPro or the cloud service, then press Sync now.',
+    'This computer and the cloud service use different sync versions. Update Behtreen POS or the cloud service, then press Sync now.',
   rejected_event:
     'The cloud refused a change. It is kept on this computer. Contact support with the change number shown.',
   event_conflict:

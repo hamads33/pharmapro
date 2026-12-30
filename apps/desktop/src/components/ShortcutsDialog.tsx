@@ -26,9 +26,8 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       title="Keyboard shortcuts"
       description="Function keys work anywhere except while a dialog is open."
     >
-      <Notice tone="preview" className="mb-3">
-        Key map approved provisionally (Q-01). Typing letters while nothing is focused on Checkout
-        goes to the search box, so scanner input is not lost.
+      <Notice tone="info" className="mb-3">
+        On Checkout, typing or scanning starts a search when no field is selected.
       </Notice>
       <table className="w-full text-sm">
         <caption className="sr-only">Keyboard shortcuts</caption>

@@ -1,3 +1,4 @@
+import { allocateNumber } from './counterSettings';
 import { randomUUID } from 'node:crypto';
 import type { IpcParsedInput, SaleDetail, SaleList } from '@pharmapro/contracts';
 import {
@@ -164,14 +165,7 @@ export class SalesService {
       this.allocate(lines, today);
 
       // Receipt number: the counter moves only inside this transaction, so no gaps on rollback.
-      const seq = one<{ value: number }>(
-        this.db,
-        "UPDATE sequences SET value = value + 1 WHERE name = 'receipt' RETURNING value",
-      )!.value;
-      const prefix =
-        one<{ value: string }>(this.db, "SELECT value FROM app_meta WHERE key = 'receipt_prefix'")
-          ?.value ?? 'PP';
-      const receiptNo = `${prefix}-${String(seq).padStart(6, '0')}`;
+      const { seq, number: receiptNo } = allocateNumber(this.db, today, false);
       const at = ctx.now.toISOString();
 
       run(

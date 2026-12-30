@@ -94,6 +94,45 @@ beforeEach(async () => {
   await t.ok('saveProduct', product);
 });
 
+it('keeps historical numbers and limits counter settings to administrators', async () => {
+  await stock('COUNTER', '2030-01-31', 10);
+  const old = await t.ok('completeSale', sale([line('tab', 1)]));
+  const config = {
+    kind: 'number' as const,
+    prefix: 'rx',
+    digits: 5,
+    includeYear: true,
+    separator: '/' as const,
+    nextNumber: 100,
+    expectedNext: 2,
+  };
+  await t.ok('saveCounterSettings', config);
+  const changed = await t.ok('completeSale', sale([line('tab', 1)]));
+  expect(changed.receiptNo).toBe('RX/2026/00100');
+  expect((await t.ok('getQuickPicks')).recentSales.map((s) => s.receiptNo)).toContain(
+    old.receiptNo,
+  );
+  expect((await t.call('saveCounterSettings', config)).ok).toBe(false);
+  await addCashier();
+  await signInAs('cash1');
+  expect((await t.call('getCounterSettings', {})).ok).toBe(false);
+  expect((await t.call('saveCounterSettings', { kind: 'pins', ids: [] })).ok).toBe(false);
+});
+it('includes existing racks, protects assignments and prioritises selected products', async () => {
+  await t.ok('setProductRack', { id: product.id, rack: 'A1' });
+  await t.ok('saveCounterSettings', { kind: 'rack', name: 'B2' });
+  await t.ok('saveCounterSettings', { kind: 'rack', previous: 'A1', name: 'A2' });
+  expect(await t.ok('listRacks', {})).toEqual(['A2', 'B2']);
+  expect((await t.call('saveCounterSettings', { kind: 'remove', name: 'A2' })).ok).toBe(false);
+  await t.ok('saveCounterSettings', { kind: 'remove', name: 'B2' });
+  expect((await t.ok('getCounterSettings', {})).racks).toEqual([{ name: 'A2', count: 1 }]);
+  const second = productInput({ brandName: 'Zeta' });
+  await t.ok('saveProduct', second);
+  await t.ok('saveCounterSettings', { kind: 'pins', ids: [second.id] });
+  expect((await t.ok('getQuickPicks')).picks[0]?.id).toBe(second.id);
+  await t.ok('saveCounterSettings', { kind: 'pins', ids: [] });
+  expect((await t.ok('getQuickPicks')).source).toBe('alphabetical');
+});
 describe('completing a cash sale (SAL-01…SAL-04)', () => {
   it('falls back to alphabetical with no history, then ranks last-30-day best sellers first', async () => {
     const before = await t.ok('getQuickPicks');
@@ -232,6 +271,16 @@ describe('completing a cash sale (SAL-01…SAL-04)', () => {
     expect(batchBalance('B1')).toBe(200 - 137);
   });
 
+  it('deducts mixed selling units and keeps the physical rack off the sale', async () => {
+    await t.ok('setProductRack', { id: product.id, rack: 'Private-Rack-17' });
+    await stock('V2', '2027-06-30', 1000);
+    const saleResult = await t.ok(
+      'completeSale',
+      sale([line('box', 1), line('strip', 2), line('tab', 3)]),
+    );
+    expect(batchBalance('V2')).toBe(877);
+    expect(JSON.stringify(saleResult)).not.toContain('Private-Rack-17');
+  });
   it('never counts the same stock twice for two lines of one product', async () => {
     await stock('B1', '2027-01-31', 25);
     await stock('B2', '2027-02-28', 25);

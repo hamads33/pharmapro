@@ -203,7 +203,7 @@ for (const size of [
         for (const b of bill) await scan(page, b);
         await pay(page);
       }
-      await expect(page).toHaveTitle('PharmaPro POS — Misbah Pharmacy');
+      await expect(page).toHaveTitle('Behtreen POS — Misbah Pharmacy');
       await page.keyboard.press('F2');
       await page.waitForTimeout(800);
       await page.mouse.move(0, 0);

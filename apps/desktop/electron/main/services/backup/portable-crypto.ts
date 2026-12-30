@@ -177,12 +177,12 @@ export function portableJob(req: Req, job: EncryptInput | DecryptInput): Portabl
         ? {
             ok: false,
             code: 'unsupported',
-            message: 'This backup was made by a newer PharmaPro version.',
+            message: 'This backup was made by a newer Behtreen POS version.',
           }
         : {
             ok: false,
             code: 'not_a_backup',
-            message: 'This file is not an encrypted PharmaPro backup.',
+            message: 'This file is not an encrypted Behtreen POS backup.',
           };
     const hl = readAt(8, 4);
     if (hl.length < 4 || hl.readUInt32BE() > 65536)

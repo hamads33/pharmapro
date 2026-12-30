@@ -207,6 +207,11 @@ const SAMPLE_INPUT: Partial<Record<IpcMethod, unknown>> = {
   printJob: { jobId: id },
   reprintSale: { saleId: id, requestId: id },
   resolveUncertainPrint: { jobId: id, resolution: 'printed' },
+  listRetailTypes: {},
+  getCounterSettings: {},
+  saveCounterSettings: { kind: 'pins', ids: [] },
+  listRacks: {},
+  setProductRack: { id, rack: 'A-03' },
   listProducts: {},
   getProduct: { id },
   checkBarcode: { code: '12345678', productId: null },
@@ -350,6 +355,7 @@ describe('authorization matrix (every method)', () => {
     expect(adminOnly).toEqual(
       expect.arrayContaining([
         'saveProduct',
+        'setProductRack',
         'postPurchase',
         'recordOpeningStock',
         'postAdjustment',

@@ -1,0 +1,1703 @@
+[
+  {
+    "key": "mineral-water",
+    "group": "Drinks",
+    "label": "Mineral water",
+    "aliases": [
+      "water",
+      "drinking water"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [
+      "Pack"
+    ],
+    "art": "mineral-water",
+    "packageArt": {}
+  },
+  {
+    "key": "juice",
+    "group": "Drinks",
+    "label": "Juice",
+    "aliases": [
+      "fruit juice",
+      "orange juice",
+      "juices"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [
+      "Carton",
+      "Pack",
+      "Pouch"
+    ],
+    "art": "juice-bottle",
+    "packageArt": {
+      "Carton": "juice-carton",
+      "Bottle": "juice-bottle"
+    }
+  },
+  {
+    "key": "soft-drink",
+    "group": "Drinks",
+    "label": "Soft drink",
+    "aliases": [
+      "cold drink",
+      "cola",
+      "soda",
+      "fizzy drink",
+      "soft drinks"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [
+      "Can"
+    ],
+    "art": "soft-drink-bottle",
+    "packageArt": {
+      "Can": "soft-drink-can",
+      "Bottle": "soft-drink-bottle"
+    }
+  },
+  {
+    "key": "flavoured-water",
+    "group": "Drinks",
+    "label": "Flavoured water",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "iced-tea",
+    "group": "Drinks",
+    "label": "Iced tea",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "sports-drink",
+    "group": "Drinks",
+    "label": "Sports drink",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "milk-drink",
+    "group": "Drinks",
+    "label": "Milk drink",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "lassi",
+    "group": "Drinks",
+    "label": "Lassi",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "milkshake",
+    "group": "Drinks",
+    "label": "Milkshake",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "squash",
+    "group": "Drinks",
+    "label": "Squash",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "syrup-concentrate",
+    "group": "Drinks",
+    "label": "Syrup concentrate",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "energy-drink",
+    "group": "Drinks",
+    "label": "Energy drink",
+    "aliases": [],
+    "suggestedUnit": "Can",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "malt-drink",
+    "group": "Drinks",
+    "label": "Malt drink",
+    "aliases": [],
+    "suggestedUnit": "Can",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "milk",
+    "group": "Drinks",
+    "label": "Milk",
+    "aliases": [],
+    "suggestedUnit": "Carton",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "fruit-nectar",
+    "group": "Drinks",
+    "label": "Fruit nectar",
+    "aliases": [],
+    "suggestedUnit": "Carton",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "juice-pouch",
+    "group": "Drinks",
+    "label": "Juice pouch",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "chips",
+    "group": "Snacks & bakery",
+    "label": "Chips",
+    "aliases": [
+      "crisps"
+    ],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [
+      "Can"
+    ],
+    "art": "chips",
+    "packageArt": {}
+  },
+  {
+    "key": "biscuits",
+    "group": "Snacks & bakery",
+    "label": "Biscuits",
+    "aliases": [
+      "cookies"
+    ],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "biscuits",
+    "packageArt": {}
+  },
+  {
+    "key": "crackers",
+    "group": "Snacks & bakery",
+    "label": "Crackers",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "wafers",
+    "group": "Snacks & bakery",
+    "label": "Wafers",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "popcorn",
+    "group": "Snacks & bakery",
+    "label": "Popcorn",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "nuts",
+    "group": "Snacks & bakery",
+    "label": "Nuts",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "seeds",
+    "group": "Snacks & bakery",
+    "label": "Seeds",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "dried-fruit",
+    "group": "Snacks & bakery",
+    "label": "Dried fruit",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "nimco",
+    "group": "Snacks & bakery",
+    "label": "Nimco",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "pretzels",
+    "group": "Snacks & bakery",
+    "label": "Pretzels",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "puffs",
+    "group": "Snacks & bakery",
+    "label": "Puffs",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cake",
+    "group": "Snacks & bakery",
+    "label": "Cake",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "rusk",
+    "group": "Snacks & bakery",
+    "label": "Rusk",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "instant-noodles",
+    "group": "Snacks & bakery",
+    "label": "Instant noodles",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "mixed-snacks",
+    "group": "Snacks & bakery",
+    "label": "Mixed snacks",
+    "aliases": [],
+    "suggestedUnit": "Packet",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cupcake",
+    "group": "Snacks & bakery",
+    "label": "Cupcake",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "snack-bar",
+    "group": "Snacks & bakery",
+    "label": "Snack bar",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "protein-bar",
+    "group": "Snacks & bakery",
+    "label": "Protein bar",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "granola-bar",
+    "group": "Snacks & bakery",
+    "label": "Granola bar",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "candy",
+    "group": "Confectionery",
+    "label": "Candy",
+    "aliases": [
+      "candies",
+      "sweet",
+      "sweets",
+      "hard candy"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [
+      "Packet",
+      "Bag",
+      "Jar"
+    ],
+    "art": "candy",
+    "packageArt": {}
+  },
+  {
+    "key": "toffee",
+    "group": "Confectionery",
+    "label": "Toffee",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "candy",
+    "packageArt": {}
+  },
+  {
+    "key": "lollipop",
+    "group": "Confectionery",
+    "label": "Lollipop",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "chocolate-bar",
+    "group": "Confectionery",
+    "label": "Chocolate bar",
+    "aliases": [
+      "chocolate"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "chocolate",
+    "packageArt": {}
+  },
+  {
+    "key": "bubble-gum",
+    "group": "Confectionery",
+    "label": "Bubble gum",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "chewing-gum",
+    "group": "Confectionery",
+    "label": "Chewing gum",
+    "aliases": [
+      "chewing gums",
+      "gum"
+    ],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [
+      "Piece",
+      "Box"
+    ],
+    "art": "chewing-gum",
+    "packageArt": {}
+  },
+  {
+    "key": "mints",
+    "group": "Confectionery",
+    "label": "Mints",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "jelly-sweets",
+    "group": "Confectionery",
+    "label": "Jelly sweets",
+    "aliases": [
+      "gummies"
+    ],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "marshmallows",
+    "group": "Confectionery",
+    "label": "Marshmallows",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cream",
+    "group": "Skin care",
+    "label": "Cream",
+    "aliases": [
+      "cosmetic cream",
+      "skin cream"
+    ],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [
+      "Tube"
+    ],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "winter-cream",
+    "group": "Skin care",
+    "label": "Winter cream",
+    "aliases": [
+      "cold cream",
+      "winter care"
+    ],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [
+      "Tube"
+    ],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "night-cream",
+    "group": "Skin care",
+    "label": "Night cream",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "day-cream",
+    "group": "Skin care",
+    "label": "Day cream",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "face-cream",
+    "group": "Skin care",
+    "label": "Face cream",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "petroleum-jelly",
+    "group": "Skin care",
+    "label": "Petroleum jelly",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "body-butter",
+    "group": "Skin care",
+    "label": "Body butter",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "moisturiser",
+    "group": "Skin care",
+    "label": "Moisturiser",
+    "aliases": [
+      "moisturizer"
+    ],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "cosmetic-jar",
+    "packageArt": {}
+  },
+  {
+    "key": "eye-cream",
+    "group": "Skin care",
+    "label": "Eye cream",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "face-wash",
+    "group": "Skin care",
+    "label": "Face wash",
+    "aliases": [
+      "facewash",
+      "facial wash"
+    ],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [
+      "Bottle"
+    ],
+    "art": "face-wash",
+    "packageArt": {}
+  },
+  {
+    "key": "sunscreen",
+    "group": "Skin care",
+    "label": "Sunscreen",
+    "aliases": [
+      "sunblock",
+      "spf"
+    ],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "sunscreen",
+    "packageArt": {}
+  },
+  {
+    "key": "hand-cream",
+    "group": "Skin care",
+    "label": "Hand cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "foot-cream",
+    "group": "Skin care",
+    "label": "Foot cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "body-cream",
+    "group": "Skin care",
+    "label": "Body cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "face-scrub",
+    "group": "Skin care",
+    "label": "Face scrub",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "aloe-vera-gel",
+    "group": "Skin care",
+    "label": "Aloe vera gel",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cleansing-gel",
+    "group": "Skin care",
+    "label": "Cleansing gel",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "shaving-cream",
+    "group": "Skin care",
+    "label": "Shaving cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cleanser",
+    "group": "Skin care",
+    "label": "Cleanser",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "toner",
+    "group": "Skin care",
+    "label": "Toner",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "serum",
+    "group": "Skin care",
+    "label": "Serum",
+    "aliases": [
+      "face serum"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "serum",
+    "packageArt": {}
+  },
+  {
+    "key": "body-lotion",
+    "group": "Skin care",
+    "label": "Body lotion",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "lotion",
+    "packageArt": {}
+  },
+  {
+    "key": "winter-lotion",
+    "group": "Skin care",
+    "label": "Winter lotion",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "lotion",
+    "packageArt": {}
+  },
+  {
+    "key": "micellar-water",
+    "group": "Skin care",
+    "label": "Micellar water",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "makeup-remover",
+    "group": "Skin care",
+    "label": "Makeup remover",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "body-oil",
+    "group": "Skin care",
+    "label": "Body oil",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "lip-balm",
+    "group": "Skin care",
+    "label": "Lip balm",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "lip-balm",
+    "packageArt": {}
+  },
+  {
+    "key": "sheet-mask",
+    "group": "Skin care",
+    "label": "Sheet mask",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "lipstick",
+    "group": "Makeup",
+    "label": "Lipstick",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "lipstick",
+    "packageArt": {}
+  },
+  {
+    "key": "mascara",
+    "group": "Makeup",
+    "label": "Mascara",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "mascara",
+    "packageArt": {}
+  },
+  {
+    "key": "eyeliner",
+    "group": "Makeup",
+    "label": "Eyeliner",
+    "aliases": [
+      "kajal"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "eyeliner",
+    "packageArt": {}
+  },
+  {
+    "key": "compact-powder",
+    "group": "Makeup",
+    "label": "Compact powder",
+    "aliases": [
+      "face powder"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "compact",
+    "packageArt": {}
+  },
+  {
+    "key": "lip-liner",
+    "group": "Makeup",
+    "label": "Lip liner",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "concealer",
+    "group": "Makeup",
+    "label": "Concealer",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "lip-gloss",
+    "group": "Makeup",
+    "label": "Lip gloss",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "blush",
+    "group": "Makeup",
+    "label": "Blush",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "highlighter",
+    "group": "Makeup",
+    "label": "Highlighter",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "brow-pencil",
+    "group": "Makeup",
+    "label": "Brow pencil",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "makeup-brush",
+    "group": "Makeup",
+    "label": "Makeup brush",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "makeup-sponge",
+    "group": "Makeup",
+    "label": "Makeup sponge",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "foundation",
+    "group": "Makeup",
+    "label": "Foundation",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "foundation",
+    "packageArt": {}
+  },
+  {
+    "key": "nail-polish",
+    "group": "Makeup",
+    "label": "Nail polish",
+    "aliases": [
+      "nail paint"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "nail-polish",
+    "packageArt": {}
+  },
+  {
+    "key": "nail-polish-remover",
+    "group": "Makeup",
+    "label": "Nail polish remover",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "setting-spray",
+    "group": "Makeup",
+    "label": "Setting spray",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "eyeshadow-palette",
+    "group": "Makeup",
+    "label": "Eyeshadow palette",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "false-eyelashes",
+    "group": "Makeup",
+    "label": "False eyelashes",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "shampoo",
+    "group": "Hair care",
+    "label": "Shampoo",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "shampoo",
+    "packageArt": {}
+  },
+  {
+    "key": "conditioner",
+    "group": "Hair care",
+    "label": "Conditioner",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "conditioner",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-oil",
+    "group": "Hair care",
+    "label": "Hair oil",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "hair-oil",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-serum",
+    "group": "Hair care",
+    "label": "Hair serum",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-spray",
+    "group": "Hair care",
+    "label": "Hair spray",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-mask",
+    "group": "Hair care",
+    "label": "Hair mask",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-wax",
+    "group": "Hair care",
+    "label": "Hair wax",
+    "aliases": [],
+    "suggestedUnit": "Jar",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-gel",
+    "group": "Hair care",
+    "label": "Hair gel",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-removal-cream",
+    "group": "Hair care",
+    "label": "Hair removal cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hair-dye",
+    "group": "Hair care",
+    "label": "Hair dye",
+    "aliases": [
+      "hair colour",
+      "hair color"
+    ],
+    "suggestedUnit": "Box",
+    "otherSuggestions": [],
+    "art": "hair-dye",
+    "packageArt": {}
+  },
+  {
+    "key": "comb",
+    "group": "Hair care",
+    "label": "Comb",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hairbrush",
+    "group": "Hair care",
+    "label": "Hairbrush",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "soap",
+    "group": "Bath & fragrance",
+    "label": "Soap",
+    "aliases": [
+      "soap bar"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "soap",
+    "packageArt": {}
+  },
+  {
+    "key": "razor",
+    "group": "Bath & fragrance",
+    "label": "Razor",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "deodorant",
+    "group": "Bath & fragrance",
+    "label": "Deodorant",
+    "aliases": [
+      "roll on"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "deodorant",
+    "packageArt": {}
+  },
+  {
+    "key": "hand-wash",
+    "group": "Bath & fragrance",
+    "label": "Hand wash",
+    "aliases": [
+      "handwash"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "hand-wash",
+    "packageArt": {}
+  },
+  {
+    "key": "perfume",
+    "group": "Bath & fragrance",
+    "label": "Perfume",
+    "aliases": [
+      "fragrance"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "perfume",
+    "packageArt": {}
+  },
+  {
+    "key": "body-wash",
+    "group": "Bath & fragrance",
+    "label": "Body wash",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "shower-gel",
+    "group": "Bath & fragrance",
+    "label": "Shower gel",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "aftershave",
+    "group": "Bath & fragrance",
+    "label": "Aftershave",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "hand-sanitiser",
+    "group": "Bath & fragrance",
+    "label": "Hand sanitiser",
+    "aliases": [
+      "hand sanitizer"
+    ],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "liquid-soap",
+    "group": "Bath & fragrance",
+    "label": "Liquid soap",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "body-spray",
+    "group": "Bath & fragrance",
+    "label": "Body spray",
+    "aliases": [
+      "body mist"
+    ],
+    "suggestedUnit": "Can",
+    "otherSuggestions": [],
+    "art": "body-spray",
+    "packageArt": {}
+  },
+  {
+    "key": "shaving-foam",
+    "group": "Bath & fragrance",
+    "label": "Shaving foam",
+    "aliases": [],
+    "suggestedUnit": "Can",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "toothpaste",
+    "group": "Oral care",
+    "label": "Toothpaste",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "oral-care",
+    "packageArt": {}
+  },
+  {
+    "key": "toothbrush",
+    "group": "Oral care",
+    "label": "Toothbrush",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "tongue-cleaner",
+    "group": "Oral care",
+    "label": "Tongue cleaner",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "mouthwash",
+    "group": "Oral care",
+    "label": "Mouthwash",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "dental-floss",
+    "group": "Oral care",
+    "label": "Dental floss",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "interdental-brushes",
+    "group": "Oral care",
+    "label": "Interdental brushes",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "diapers",
+    "group": "Baby care",
+    "label": "Diapers",
+    "aliases": [
+      "nappies"
+    ],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "diapers",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-wipes",
+    "group": "Baby care",
+    "label": "Baby wipes",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "training-pants",
+    "group": "Baby care",
+    "label": "Training pants",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-shampoo",
+    "group": "Baby care",
+    "label": "Baby shampoo",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-lotion",
+    "group": "Baby care",
+    "label": "Baby lotion",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-oil",
+    "group": "Baby care",
+    "label": "Baby oil",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-wash",
+    "group": "Baby care",
+    "label": "Baby wash",
+    "aliases": [],
+    "suggestedUnit": "Bottle",
+    "otherSuggestions": [],
+    "art": "generic-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "feeding-bottle",
+    "group": "Baby care",
+    "label": "Feeding bottle",
+    "aliases": [
+      "baby bottle"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "feeding-bottle",
+    "packageArt": {}
+  },
+  {
+    "key": "pacifier",
+    "group": "Baby care",
+    "label": "Pacifier",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "teether",
+    "group": "Baby care",
+    "label": "Teether",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "infant-formula",
+    "group": "Baby care",
+    "label": "Infant formula",
+    "aliases": [],
+    "suggestedUnit": "Tin",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-cereal",
+    "group": "Baby care",
+    "label": "Baby cereal",
+    "aliases": [],
+    "suggestedUnit": "Tin",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "baby-cream",
+    "group": "Baby care",
+    "label": "Baby cream",
+    "aliases": [],
+    "suggestedUnit": "Tube",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "sanitary-pads",
+    "group": "Hygiene",
+    "label": "Sanitary pads",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "panty-liners",
+    "group": "Hygiene",
+    "label": "Panty liners",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "tissues",
+    "group": "Hygiene",
+    "label": "Tissues",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "wet-wipes",
+    "group": "Hygiene",
+    "label": "Wet wipes",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cotton-buds",
+    "group": "Hygiene",
+    "label": "Cotton buds",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cotton-pads",
+    "group": "Hygiene",
+    "label": "Cotton pads",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "incontinence-pads",
+    "group": "Hygiene",
+    "label": "Incontinence pads",
+    "aliases": [],
+    "suggestedUnit": "Pack",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "toilet-paper",
+    "group": "Hygiene",
+    "label": "Toilet paper",
+    "aliases": [],
+    "suggestedUnit": "Roll",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "syringe",
+    "group": "Supplies & devices",
+    "label": "Syringe",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "syringe",
+    "packageArt": {}
+  },
+  {
+    "key": "face-mask",
+    "group": "Supplies & devices",
+    "label": "Face mask",
+    "aliases": [
+      "surgical mask"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "mask",
+    "packageArt": {}
+  },
+  {
+    "key": "thermometer",
+    "group": "Supplies & devices",
+    "label": "Thermometer",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "thermometer",
+    "packageArt": {}
+  },
+  {
+    "key": "glucose-meter",
+    "group": "Supplies & devices",
+    "label": "Glucose meter",
+    "aliases": [
+      "glucometer"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "glucose-meter",
+    "packageArt": {}
+  },
+  {
+    "key": "blood-pressure-monitor",
+    "group": "Supplies & devices",
+    "label": "Blood pressure monitor",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "nebuliser",
+    "group": "Supplies & devices",
+    "label": "Nebuliser",
+    "aliases": [
+      "nebulizer"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "hot-water-bag",
+    "group": "Supplies & devices",
+    "label": "Hot water bag",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "pill-organiser",
+    "group": "Supplies & devices",
+    "label": "Pill organiser",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "test-kit",
+    "group": "Supplies & devices",
+    "label": "Test kit",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "lancet",
+    "group": "Supplies & devices",
+    "label": "Lancet",
+    "aliases": [],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "gauze",
+    "group": "Supplies & devices",
+    "label": "Gauze",
+    "aliases": [],
+    "suggestedUnit": "Roll",
+    "otherSuggestions": [],
+    "art": "gauze",
+    "packageArt": {}
+  },
+  {
+    "key": "bandage",
+    "group": "Supplies & devices",
+    "label": "Bandage",
+    "aliases": [],
+    "suggestedUnit": "Roll",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "medical-tape",
+    "group": "Supplies & devices",
+    "label": "Medical tape",
+    "aliases": [],
+    "suggestedUnit": "Roll",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "cotton-wool",
+    "group": "Supplies & devices",
+    "label": "Cotton wool",
+    "aliases": [
+      "cotton"
+    ],
+    "suggestedUnit": "Roll",
+    "otherSuggestions": [],
+    "art": "cotton",
+    "packageArt": {}
+  },
+  {
+    "key": "gloves",
+    "group": "Supplies & devices",
+    "label": "Gloves",
+    "aliases": [],
+    "suggestedUnit": "Pair",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "test-strips",
+    "group": "Supplies & devices",
+    "label": "Test strips",
+    "aliases": [],
+    "suggestedUnit": "Box",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "adhesive-dressings",
+    "group": "Supplies & devices",
+    "label": "Adhesive dressings",
+    "aliases": [],
+    "suggestedUnit": "Box",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  },
+  {
+    "key": "other-custom",
+    "group": "General",
+    "label": "Other / Custom",
+    "aliases": [
+      "miscellaneous",
+      "general merchandise",
+      "other"
+    ],
+    "suggestedUnit": "Piece",
+    "otherSuggestions": [],
+    "art": "generic-box",
+    "packageArt": {}
+  }
+]

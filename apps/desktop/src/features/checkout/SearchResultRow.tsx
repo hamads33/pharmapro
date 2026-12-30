@@ -1,3 +1,4 @@
+import { PackArt } from './PackArt';
 import { CalendarClock, CircleSlash, PackageX, TriangleAlert } from 'lucide-react';
 import { ProductName } from '../../components/ProductName';
 import { cx } from '../../lib/cx';
@@ -33,6 +34,7 @@ export function AvailabilityLabel({ medicine }: { medicine: CheckoutProduct }) {
 
 export function SearchResultRow({
   medicine,
+  remaining,
   optionId,
   highlighted,
   selectedUnitId,
@@ -41,6 +43,7 @@ export function SearchResultRow({
   onSelectUnit,
 }: {
   medicine: CheckoutProduct;
+  remaining: number;
   optionId: string;
   highlighted: boolean;
   selectedUnitId: string;
@@ -50,16 +53,8 @@ export function SearchResultRow({
 }) {
   const sellable = isSellable(medicine);
   const unit = findUnit(medicine, selectedUnitId);
-  const stockDetail = sellable
-    ? `${medicine.eligibleBaseQuantity.toLocaleString('en-US')} ${medicine.baseUnitPlural}${
-        medicine.nearestEligibleExpiry
-          ? ` · exp ${formatExpiry(medicine.nearestEligibleExpiry)}`
-          : ''
-      }`
-    : medicine.availability === 'expired_only'
-      ? 'Only expired batches'
-      : 'No eligible batches';
 
+  const count = Math.floor(remaining / unit.baseUnitsPerUnit);
   return (
     <li
       id={optionId}
@@ -69,77 +64,71 @@ export function SearchResultRow({
       onMouseMove={onHover}
       onClick={onAdd}
       className={cx(
-        'group relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] min-h-14 items-center gap-x-4 border-b border-line px-5 py-2 transition-colors duration-100 last:border-b-0 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_auto]',
-        highlighted ? 'bg-accent-100' : 'hover:bg-surface-muted',
+        'mx-3 cursor-pointer border-b border-line px-3 py-3',
+        highlighted
+          ? 'rounded-xl bg-surface-sunken ring-1 ring-inset ring-ink'
+          : 'hover:bg-surface-muted',
       )}
     >
-      {highlighted && (
-        <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent-600" />
-      )}
-      <div className="min-w-0">
-        <p
-          className={cx(
-            'truncate text-[15px] leading-6',
-            sellable ? 'text-ink' : 'text-ink-subtle',
-          )}
-        >
-          <ProductName
-            raw={`${medicine.brandName} ${medicine.strength}`.trim()}
-            extra={medicine.dosageForm}
-            className="font-medium"
-          />
-        </p>
-        <p className="flex min-w-0 items-center gap-2 text-sm leading-5 text-ink-subtle">
-          <span className="truncate">{medicine.genericName ?? 'Generic not recorded'}</span>
-          <span className="shrink-0 @2xl:hidden">
-            <AvailabilityLabel medicine={medicine} />
-          </span>
-        </p>
-      </div>
-
-      <div className="hidden min-w-0 @2xl:block">
-        <AvailabilityLabel medicine={medicine} />
-        <p className="truncate text-xs text-ink-subtle tabular">{stockDetail}</p>
-      </div>
-
-      <div className="flex flex-col items-end gap-1">
-        <div
-          role="group"
-          aria-label={`Selling unit for ${medicine.brandName}`}
-          className="flex rounded-md bg-surface-sunken p-0.5"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {medicine.units.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              tabIndex={-1}
-              aria-pressed={u.id === unit.id}
-              onClick={() => onSelectUnit(u.id)}
-              title={
-                u.baseUnitsPerUnit > 1
-                  ? `${u.label} = ${u.baseUnitsPerUnit} ${medicine.baseUnitPlural}`
-                  : u.label
-              }
-              className={cx(
-                'h-7 rounded px-2.5 text-[13px] font-medium transition-colors',
-                u.id === unit.id
-                  ? 'bg-surface text-ink shadow-sm'
-                  : 'text-ink-subtle hover:text-ink',
-              )}
-            >
-              {u.label}
-            </button>
-          ))}
+      <div className="grid grid-cols-[minmax(0,1fr)_12%_13%_14%_17%] items-center gap-1 text-sm font-medium [overflow-wrap:anywhere]">
+        <div className="flex items-center gap-2">
+          <PackArt product={medicine} className="hidden size-14 shrink-0 @2xl:block" />
+          <div>
+            <ProductName
+              raw={[medicine.brandName, medicine.strength].filter(Boolean).join(' ')}
+              className="text-base font-semibold"
+            />
+            <p className="text-sm font-normal text-ink-subtle">
+              {[medicine.genericName, medicine.dosageForm].filter(Boolean).join(' · ')}
+            </p>
+            {medicine.availability !== 'in_stock' && <AvailabilityLabel medicine={medicine} />}
+          </div>
         </div>
-        <p className="text-[13px] whitespace-nowrap text-ink-subtle tabular">
-          <span className="text-base font-bold text-ink">
-            {formatPaisa(paisa(unit.pricePaisa))}
-          </span>{' '}
-          / {unit.label.toLowerCase()}
-          {unit.baseUnitsPerUnit > 1 && <span> ({unit.baseUnitsPerUnit})</span>}
-        </p>
+        <span>{medicine.rack || '—'}</span>
+        <span className="tabular">{count.toLocaleString('en-US')}</span>
+        <span>{unit.label}</span>
+        <span className="text-right tabular">{formatPaisa(paisa(unit.pricePaisa))}</span>
       </div>
+      {highlighted && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={`Selling unit for ${medicine.brandName}`}
+            className="flex flex-1 flex-wrap gap-2"
+          >
+            {medicine.units.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                tabIndex={-1}
+                aria-pressed={u.id === unit.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectUnit(u.id);
+                }}
+                className={cx(
+                  'rounded-lg border border-line px-3 py-2 text-sm font-medium',
+                  u.id === unit.id ? 'bg-night text-on-night' : 'bg-surface text-ink',
+                )}
+              >
+                {u.label}
+                {u.baseUnitsPerUnit > 1 && ` of ${u.baseUnitsPerUnit}`} ·{' '}
+                {formatPaisa(paisa(u.pricePaisa))}
+              </button>
+            ))}
+          </div>
+          {sellable && count > 0 && (
+            <span className="text-sm font-semibold">Add 1 {unit.label.toLowerCase()} →</span>
+          )}
+          <span className="w-full text-xs text-ink-subtle">
+            {sellable
+              ? `${remaining} ${medicine.baseUnitPlural}${medicine.nearestEligibleExpiry ? ' · exp ' + formatExpiry(medicine.nearestEligibleExpiry) : ''}`
+              : medicine.availability === 'expired_only'
+                ? 'Only expired batches'
+                : 'No eligible batches'}
+          </span>
+        </div>
+      )}
     </li>
   );
 }

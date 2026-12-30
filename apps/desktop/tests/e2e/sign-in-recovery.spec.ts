@@ -49,6 +49,10 @@ test('administrator resets a forgotten password with the recovery phrase; userna
 
   // Forgot password → recovery phrase.
   await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByRole('button', { name: 'Owner without a recovery phrase?' }).click();
+  await expect(page.getByText(/contact already on file/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set new password' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to recovery phrase' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Recovery phrase').fill(phrase.toLowerCase());
   await dialog.getByLabel('New password', { exact: true }).fill('fresh-pass-22');

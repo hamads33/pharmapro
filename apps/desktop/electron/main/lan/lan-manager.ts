@@ -275,7 +275,7 @@ export class LanManager implements LanControl {
       branchName: paired.branchName,
       lastContactAt: new Date().toISOString(),
       roundTripMs: null,
-      message: 'Connected. PharmaPro restarts as this branch’s counter.',
+      message: 'Connected. Behtreen POS restarts as this branch’s counter.',
     };
   }
 }

@@ -189,7 +189,22 @@ export const SavedDemand = DemandSummary.extend({
 export type SavedDemand = z.infer<typeof SavedDemand>;
 export const ExportDocumentInput = z
   .object({
-    kind: z.enum(['sales', 'stock', 'suppliers', 'invoice', 'reorder', 'demand']),
+    kind: z.enum([
+      'sales',
+      'stock',
+      'suppliers',
+      'invoice',
+      'reorder',
+      'demand',
+      'profit',
+      'valuation',
+      'summary',
+      'performance',
+      'customers',
+      'returns',
+      'shifts',
+    ]),
+    aggregation: z.enum(['daily', 'weekly', 'monthly']).optional(),
     demand: DemandBody.optional(),
     savedDemand: z
       .object({

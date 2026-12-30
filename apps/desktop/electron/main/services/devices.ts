@@ -62,7 +62,7 @@ export function getDeviceStatus(printer: DeviceStatus['printer'] = NO_PRINT_SERV
       state: 'unverified',
       label: 'Scanner not verified',
       detail:
-        'iTech IT-5 VF-USB (keyboard mode) types into the search field. Not yet verified with this app on the checkout PC (W-15…W-20, W-35).',
+        'iTech IT-5 VF-USB (keyboard mode) types into the search field. Scan a barcode below to check the input on this computer.',
     },
   };
 }

@@ -13,10 +13,30 @@ import { GS, gtinLookupForms, isExpired, looksLikeBarcode, parseScan } from '@ph
 import type { IsoDate, ScanResult, SellingUnit } from '@pharmapro/domain';
 import { all, likeTerm, one, run, transaction } from '../db/query';
 import type { LocalDatabase } from '../db/sqlite';
+import { rackNames, pinnedIds } from './counterSettings';
 import { AppError, notFound, validationError } from '../errors';
+import { thumbnail } from './productThumbnail';
 import { writeAudit } from './audit';
 import type { ActionContext } from './context';
 import { availabilityOf, EMPTY_STOCK, stockSummaries } from './stock-queries';
+
+// A desktop database serves one local branch, including its LAN counters.
+// Older schema fixtures can still read products before the rack migration.
+export function rackMap(db: LocalDatabase, ids?: string[]) {
+  const exists = one(db, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='product_racks'");
+  return new Map(
+    (exists
+      ? all<{ product_id: string; rack: string }>(
+          db,
+          ids
+            ? 'SELECT * FROM product_racks WHERE product_id IN (SELECT value FROM json_each(?))'
+            : 'SELECT * FROM product_racks',
+          ...(ids ? [JSON.stringify(ids)] : []),
+        )
+      : []
+    ).map((r) => [r.product_id, r.rack]),
+  );
+}
 
 export interface ProductRow {
   id: string;
@@ -82,6 +102,52 @@ export class CatalogService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  listRetailTypes() {
+    return all<{ label: string }>(
+      this.db,
+      "SELECT DISTINCT json_extract(value,'$.label') label FROM app_meta WHERE key GLOB 'retail-type:*' AND json_extract(value,'$.key')='other-custom' ORDER BY label COLLATE NOCASE",
+    ).map((r) => r.label);
+  }
+  private presentation(id: string) {
+    const get = (key: string) =>
+      one<{ value: string }>(this.db, 'SELECT value FROM app_meta WHERE key=?', key + id)?.value;
+    const type = get('retail-type:');
+    const photo = get('product-image:');
+    return {
+      ...(type ? { retailType: JSON.parse(type) as NonNullable<ProductDetail['retailType']> } : {}),
+      ...(photo ? { photo } : {}),
+    };
+  }
+  listRacks() {
+    return rackNames(this.db);
+  }
+  private putRack(id: string, rack: string) {
+    if (rack)
+      run(
+        this.db,
+        'INSERT INTO product_racks(product_id,rack) VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET rack=excluded.rack',
+        id,
+        rack,
+      );
+    else run(this.db, 'DELETE FROM product_racks WHERE product_id=?', id);
+  }
+  setRack(ctx: ActionContext, { id, rack }: IpcParsedInput<'setProductRack'>) {
+    transaction(this.db, () => {
+      if (!this.product(id)) throw notFound('Product');
+      this.putRack(id, rack);
+      writeAudit(this.db, {
+        userId: ctx.actor.id,
+        action: 'product.update',
+        entityType: 'product',
+        entityId: id,
+        summary: 'Changed product rack',
+        details: { rack },
+        at: ctx.now,
+      });
+    });
+    return true;
+  }
+
   private product(id: string): ProductRow | undefined {
     return one<ProductRow>(this.db, 'SELECT * FROM products WHERE id = ?', id);
   }
@@ -110,6 +176,14 @@ export class CatalogService {
     const inUse = this.unitsInUse(id);
     return {
       id: p.id,
+      ...this.presentation(id),
+      onHandBase:
+        one<{ qty: number }>(
+          this.db,
+          'SELECT coalesce(sum(quantity_base),0) qty FROM stock_balances WHERE product_id=?',
+          id,
+        )?.qty ?? 0,
+      rack: rackMap(this.db, [id]).get(id),
       brandName: p.brand_name,
       strength: p.strength,
       dosageForm: p.dosage_form,
@@ -205,7 +279,11 @@ export class CatalogService {
       }
       if (Object.keys(errors).length > 0) throw validationError(errors);
 
-      const searchText = searchTextOf(input);
+      const searchText = normalise(
+        [searchTextOf(input), input.retailType?.brand, input.retailType?.label]
+          .filter(Boolean)
+          .join(' '),
+      );
       if (existing) {
         run(
           this.db,
@@ -325,6 +403,19 @@ export class CatalogService {
         );
       }
 
+      const put = (key: string, value: string) =>
+        run(
+          this.db,
+          'INSERT INTO app_meta(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',
+          key + input.id,
+          value,
+          now,
+        );
+      if (input.retailType) put('retail-type:', JSON.stringify(input.retailType));
+      if (input.photoPixels === null)
+        run(this.db, 'DELETE FROM app_meta WHERE key=?', 'product-image:' + input.id);
+      else if (input.photoPixels) put('product-image:', thumbnail(input.photoPixels));
+      if (input.rack !== undefined) this.putRack(input.id, input.rack);
       writeAudit(this.db, {
         userId: ctx.actor.id,
         action: existing ? 'product.update' : 'product.create',
@@ -334,6 +425,7 @@ export class CatalogService {
           existing && existing.is_active === 1 && !input.isActive ? ' (disabled)' : ''
         }`,
         details: {
+          rack: input.rack,
           priceChanges,
           units: input.units.length,
           barcodes: codes,
@@ -356,6 +448,7 @@ export class CatalogService {
   }
 
   listProducts(input: IpcParsedInput<'listProducts'>): ProductList {
+    const racks = rackMap(this.db);
     const where: string[] = [];
     const params: (string | number)[] = [];
     if (input.status === 'active') where.push('p.is_active = 1');
@@ -367,9 +460,10 @@ export class CatalogService {
     const terms = normalise(input.query).split(' ').filter(Boolean);
     if (terms.length) {
       where.push(
-        `(${terms.map(() => "p.search_text LIKE ? ESCAPE '\\'").join(' AND ')} OR EXISTS (SELECT 1 FROM product_barcodes b WHERE b.product_id = p.id AND b.code = ?))`,
+        `(${terms.map(() => "p.search_text LIKE ? ESCAPE '\\'").join(' AND ')} OR EXISTS (SELECT 1 FROM product_barcodes b WHERE b.product_id = p.id AND b.code = ?)${racks.size ? ' OR p.id IN (SELECT product_id FROM product_racks WHERE instr(lower(rack),lower(?))>0)' : ''})`,
       );
       params.push(...terms.map(likeTerm), input.query.trim());
+      if (racks.size) params.push(input.query.trim());
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total =
@@ -395,6 +489,7 @@ export class CatalogService {
       const s = stock.get(p.id) ?? EMPTY_STOCK;
       return {
         id: p.id,
+        rack: racks.get(p.id),
         brandName: p.brand_name,
         strength: p.strength,
         dosageForm: p.dosage_form,
@@ -428,14 +523,20 @@ export class CatalogService {
       rows.map((r) => r.id),
       today,
     );
+    const racks = rackMap(
+      this.db,
+      rows.map((p) => p.id),
+    );
     const out: CheckoutProduct[] = [];
     for (const p of rows) {
-      const units = this.activeUnits(p.id).filter(
-        (u) => u.is_sellable === 1 && u.price_paisa !== null,
-      );
+      const activeUnits = this.activeUnits(p.id);
+      const units = activeUnits.filter((u) => u.is_sellable === 1 && u.price_paisa !== null);
       if (units.length === 0) continue; // nothing sellable: not offered at checkout
       const s = stock.get(p.id) ?? EMPTY_STOCK;
       out.push({
+        ...this.presentation(p.id),
+        retailUnit: activeUnits.find((u) => u.base_units_per_unit === 1)?.label,
+        rack: racks.get(p.id),
         id: p.id,
         brandName: p.brand_name,
         strength: p.strength,
@@ -633,7 +734,8 @@ export class CatalogService {
             PICKS - sold.length,
           ).map((r) => r.id)
         : [];
-    const ids = [...sold, ...fill];
+    const pins = pinnedIds(this.db);
+    const ids = [...new Set([...pins, ...sold, ...fill])].slice(0, PICKS);
     const byId = new Map(this.refreshCheckoutProducts(ids).items.map((p) => [p.id, p]));
     const recentSales = all<{
       id: string;
@@ -664,7 +766,7 @@ export class CatalogService {
       one<{ n: number }>(this.db, 'SELECT count(*) AS n FROM products WHERE is_active = 1')?.n ?? 0;
     return {
       activeProducts,
-      source: sold.length > 0 ? 'sales' : 'alphabetical',
+      source: pins.length ? 'pinned' : sold.length > 0 ? 'sales' : 'alphabetical',
       picks: ids.map((id) => byId.get(id)).filter((p): p is CheckoutProduct => !!p),
       recentSales,
       lowStock,

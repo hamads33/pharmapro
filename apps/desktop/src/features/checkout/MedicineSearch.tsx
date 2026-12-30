@@ -66,7 +66,7 @@ export const MedicineSearch = forwardRef<
       </div>
       <div
         className={cx(
-          'flex h-[52px] items-center gap-3 rounded-[10px] border bg-surface px-5 transition-[border-color,box-shadow] duration-150 ease-out',
+          'flex h-[clamp(52px,8vh,76px)] items-center gap-4 rounded-[16px] border bg-surface px-5 transition-[border-color,box-shadow] duration-150 ease-out',
           focused
             ? 'border-ink shadow-[0_0_0_1px_var(--color-ink),0_0_0_5px_rgb(0_0_0/0.08)]'
             : 'border-transparent',
@@ -89,13 +89,13 @@ export const MedicineSearch = forwardRef<
           aria-describedby="medicine-search-hint"
           autoComplete="off"
           spellCheck={false}
-          placeholder="Scan, or type brand, generic name or barcode"
+          placeholder="Scan or type a brand, generic name or barcode"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="h-full min-w-0 flex-1 bg-transparent focus-visible:outline-none text-[17px] text-ink placeholder:text-ink-subtle focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent focus-visible:outline-none text-[clamp(17px,2.3vh,22px)] text-ink placeholder:text-ink-subtle focus:outline-none"
         />
         {value ? (
           <button

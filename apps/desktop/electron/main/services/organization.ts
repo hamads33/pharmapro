@@ -295,7 +295,7 @@ export class OrganizationService {
       if (b.is_local === 1)
         throw new AppError(
           'CONFLICT',
-          'This computer’s own branch cannot be deactivated. Branch closure and data migration are a supervised procedure (docs/M6_MIGRATION_PLAN.md).',
+          'This computer’s own branch cannot be deactivated. Contact support to close this branch or move its records.',
         );
       const status = input.active ? 'active' : 'inactive';
       if (b.status === status) return;
@@ -386,7 +386,7 @@ export class OrganizationService {
       if (c.kind === 'main')
         throw new AppError(
           'CONFLICT',
-          'The main counter hosts this branch’s records and cannot be revoked. Replacing the main PC is a supervised procedure (docs/M6_DEPLOYMENT_OPTION_A.md).',
+          'The main counter hosts this branch’s records and cannot be revoked. Contact support before replacing the main computer.',
         );
       if (c.status === 'revoked') return;
       const now = ctx.now.toISOString();

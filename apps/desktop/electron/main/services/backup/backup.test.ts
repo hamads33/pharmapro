@@ -62,7 +62,7 @@ function pharmacy(opts: { worker?: boolean } = {}) {
 async function stock(t: TestBackend) {
   await signInAdmin(t);
   const p = productInput();
-  await t.ok('saveProduct', p);
+  await t.ok('saveProduct', { ...p, rack: 'Cold-01' });
   await t.ok('recordOpeningStock', {
     requestId: randomUUID(),
     productId: p.id,
@@ -409,6 +409,9 @@ describe('restoring a backup (staged, applied at the next start)', () => {
     const handle = initLocalDatabase(dataDir, SQLITE_MIGRATIONS);
     expect(handle.status().state).toBe('ready');
     const restored = handle.db!;
+    expect(restored.prepare('SELECT rack FROM product_racks WHERE product_id=?').get(p.id)).toEqual(
+      { rack: 'Cold-01' },
+    );
     expect(count(restored, 'SELECT count(*) FROM sales')).toBe(entry.summary!.sales);
     expect(count(restored, 'SELECT coalesce(sum(total_paisa), 0) FROM sales')).toBe(
       entry.summary!.salesTotalPaisa,
@@ -686,4 +689,51 @@ describe('disaster recovery: damaged live database', () => {
     });
     copy.close();
   });
+});
+it('restores offline product thumbnails, custom types and the single opening ledger entry', async () => {
+  const { t, db, backup, userData, dataDir } = pharmacy();
+  await signInAdmin(t);
+  const p = productInput();
+  const product = await t.ok('saveProduct', {
+    ...p,
+    retailType: { key: 'other-custom', label: 'Local craft' },
+    photoPixels: Buffer.alloc(65536, 155).toString('base64'),
+    opening: {
+      unitId: p.unitIds.box,
+      quantity: 2,
+      unitCostPaisa: 25000,
+      batchNo: 'A1',
+      expiryDate: '2028-12-31',
+    },
+  });
+  expect(product.photo?.startsWith('data:image/png;base64,')).toBe(true);
+  const entry = await backup.backupNow('manual', null);
+  await t.ok('saveProduct', { ...p, photoPixels: null });
+  expect((await t.ok('getProduct', { id: p.id })).photo).toBeUndefined();
+  await backup.stageRestore({
+    file: entry.file,
+    username: 'owner',
+    password: 'correct horse',
+    confirm: 'RESTORE',
+  });
+  db.close();
+  expect(
+    applyPendingRestore({ stateDir: userData, dataDir, dbFileName: DATABASE_FILE_NAME }).state,
+  ).toBe('applied');
+  const handle = initLocalDatabase(dataDir, SQLITE_MIGRATIONS);
+  try {
+    expect(
+      handle.db!.prepare('SELECT value FROM app_meta WHERE key=?').get('product-image:' + p.id),
+    ).toMatchObject({ value: product.photo });
+    expect(
+      handle
+        .db!.prepare("SELECT json_extract(value,'$.label') label FROM app_meta WHERE key=?")
+        .get('retail-type:' + p.id),
+    ).toMatchObject({ label: 'Local craft' });
+    expect(
+      handle.db!.prepare('SELECT sum(quantity_base) qty,count(*) n FROM stock_movements').get(),
+    ).toMatchObject({ qty: 200, n: 1 });
+  } finally {
+    handle.close();
+  }
 });

@@ -152,7 +152,7 @@ function FindReceipt({
                 onClick={() => onPick(s.id)}
                 className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-muted focus:bg-surface-muted focus:outline-none"
               >
-                <span className="w-32 font-semibold tabular">{s.receiptNo}</span>
+                <span className="w-32 shrink-0 font-semibold break-all tabular">{s.receiptNo}</span>
                 <span className="flex-1 text-[13px] text-ink-muted tabular">
                   {formatDateTime(s.completedAt)} · {s.lineCount}{' '}
                   {s.lineCount === 1 ? 'line' : 'lines'} · {s.cashierName}
@@ -267,7 +267,7 @@ function ReturnForm({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold">
-              Receipt <span className="tabular">{sale.receiptNo}</span>
+              Receipt <span className="break-all tabular">{sale.receiptNo}</span>
             </h2>
             <p className="text-[13px] text-ink-subtle tabular">
               {formatDateTime(sale.completedAt)} · {sale.cashierName} · total{' '}
@@ -307,16 +307,16 @@ function ReturnForm({
           </Notice>
         )}
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full table-fixed text-sm">
+          <table className="w-full min-w-[44rem] table-fixed text-sm">
             <caption className="sr-only">Lines on the original receipt</caption>
-            <thead className="sticky top-0 z-10 bg-surface-muted text-xs font-semibold text-ink-subtle uppercase shadow-[inset_0_-1px_0_var(--color-line)]">
+            <thead className="sticky top-0 z-10 bg-surface-muted text-xs font-semibold whitespace-nowrap text-ink-subtle shadow-[inset_0_-1px_0_var(--color-line)]">
               <tr>
                 <th className="px-4 py-2 text-left">Medicine</th>
-                <th className="w-16 py-2 text-right">Sold</th>
-                <th className="w-20 py-2 text-right">Returned</th>
-                <th className="w-[4.5rem] py-2 text-right">Can return</th>
-                <th className="w-28 px-3 py-2 text-right">Return now</th>
-                <th className="w-24 py-2 pr-4 text-right">Refund</th>
+                <th className="w-20 py-3 text-center">Sold</th>
+                <th className="w-20 py-3 text-center">Returned</th>
+                <th className="w-20 py-3 text-center">Available</th>
+                <th className="w-28 px-3 py-3 text-center">Return qty</th>
+                <th className="w-32 py-3 pr-4 text-right">Refund</th>
               </tr>
             </thead>
             {sale.lines.map((l) => {
@@ -334,7 +334,7 @@ function ReturnForm({
                   key={l.saleItemId}
                   className={cx('border-b border-line', qty > 0 && 'bg-accent-50/40')}
                 >
-                  <tr className="align-top">
+                  <tr className="align-middle break-words">
                     <td className="px-4 py-2.5">
                       <p className="font-semibold">{l.productName}</p>
                       <p className="text-xs text-ink-subtle tabular">
@@ -344,18 +344,18 @@ function ReturnForm({
                           .join(', ')}
                       </p>
                     </td>
-                    <td className="py-2.5 text-right tabular">
+                    <td className="py-2.5 text-center tabular">
                       {l.soldQuantity}{' '}
-                      <span className="text-xs text-ink-subtle">{l.unitLabel}</span>
+                      <span className="block text-xs text-ink-subtle">{l.unitLabel}</span>
                     </td>
-                    <td className="py-2.5 text-right tabular">
+                    <td className="py-2.5 text-center tabular">
                       {l.returnedQuantity > 0 ? (
-                        <Chip tone="neutral">{l.returnedQuantity} returned</Chip>
+                        l.returnedQuantity
                       ) : (
                         <span className="text-ink-subtle">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right font-semibold tabular">
+                    <td className="py-2.5 text-center font-semibold tabular">
                       {l.returnableQuantity}
                     </td>
                     <td className="px-3 py-2">
@@ -379,7 +379,7 @@ function ReturnForm({
                       )}
                     </td>
                     <td className="py-2.5 pr-4 text-right font-semibold tabular">
-                      {qty > 0 ? (kind === 'refund' ? money(qty * l.unitPricePaisa) : 'None') : ''}
+                      {qty > 0 ? (kind === 'refund' ? money(qty * l.unitPricePaisa) : 'None') : '—'}
                     </td>
                   </tr>
                   {serialized && !disabled && (

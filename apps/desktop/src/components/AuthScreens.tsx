@@ -1,7 +1,11 @@
+import { DISPLAY_NAME } from '../../brand';
+import mark from '../../assets/icon.svg';
+import wordmark from '../../assets/Wordmark.svg';
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { SessionUser, SignInBanner } from '@pharmapro/contracts';
+import { useIpcQuery } from '../lib/useIpcQuery';
 import { call } from '../lib/bridge';
 import { useBranding } from '../lib/branding';
 import { Button } from './Button';
@@ -60,19 +64,34 @@ export function AuthFrame({
             className="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-accent-500 opacity-10 blur-3xl"
           />
           <div className="relative flex items-center gap-3">
-            <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-on-night/10 text-xl">
-              {branding.logo ? (
-                <img src={branding.logo} alt="" className="size-full object-cover" />
-              ) : (
-                <span aria-hidden>✳</span>
-              )}
-            </div>
-            <div className="leading-tight">
-              <p className="text-lg font-semibold">{branding.appName ?? 'PharmaPro POS'}</p>
-              <p className="text-sm text-on-night/60">
-                {branding.tagline ?? 'Pharmacy point of sale'}
-              </p>
-            </div>
+            {!branding.logo && !branding.appName ? (
+              <div>
+                <img
+                  src={wordmark}
+                  alt={DISPLAY_NAME}
+                  className="h-10 max-w-full object-contain object-left invert"
+                />
+                <p className="mt-1 text-sm text-on-night/60">
+                  {branding.tagline ?? 'Pharmacy point of sale'}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-on-night/10 text-xl">
+                  {branding.logo ? (
+                    <img src={branding.logo} alt="" className="size-full object-cover" />
+                  ) : (
+                    <img src={mark} alt="" className="size-full object-contain" />
+                  )}
+                </div>
+                <div className="leading-tight">
+                  <p className="text-lg font-semibold">{branding.appName ?? DISPLAY_NAME}</p>
+                  <p className="text-sm text-on-night/60">
+                    {branding.tagline ?? 'Pharmacy point of sale'}
+                  </p>
+                </div>
+              </>
+            )}
           </div>
           {banner ? (
             <section
@@ -120,12 +139,12 @@ export function AuthFrame({
                 {branding.logo ? (
                   <img src={branding.logo} alt="" className="size-full object-cover" />
                 ) : (
-                  '✳'
+                  <img src={mark} alt="" className="size-full object-contain" />
                 )}
               </div>
               <div className="leading-tight">
                 <p className="text-[15px] font-semibold text-ink">
-                  {branding.appName ?? 'PharmaPro POS'}
+                  {branding.appName ?? DISPLAY_NAME}
                 </p>
                 <p className="text-xs text-ink-subtle">Works offline · this computer only</p>
               </div>
@@ -398,6 +417,48 @@ function writeRemembered(username: string | null) {
   }
 }
 
+function OwnerRecoveryRequest() {
+  const status = useIpcQuery('getLicenseStatus', undefined);
+  const licence = status.data;
+  return (
+    <div className="space-y-3 text-sm">
+      <p>
+        Contact your licence provider and ask for an administrator recovery review. Support must
+        verify your identity through the pharmacy contact already on file.
+      </p>
+      {status.status === 'loading' ? (
+        <p role="status">Checking installation details…</p>
+      ) : licence?.licenseId &&
+        !licence.deviceKeyReplaced &&
+        licence.trustedKeysConfigured &&
+        !['device_mismatch', 'untrusted_or_damaged'].includes(licence.reason ?? '') ? (
+        <>
+          <div className="rounded-xl bg-surface-muted p-3">
+            <p className="font-semibold">Installation reference</p>
+            <p data-selectable className="break-all font-mono">
+              {licence.deviceId}
+            </p>
+          </div>
+          {licence.support.configured && (
+            <p data-selectable>
+              {licence.support.phone} · {licence.support.email}
+            </p>
+          )}
+        </>
+      ) : (
+        <p>
+          Installation details could not be confirmed. Use the support contact on your original
+          purchase documents.
+        </p>
+      )}
+      <p className="text-ink-subtle">
+        This reference identifies the computer only. Never share your password, recovery phrase or
+        licence key. No request has been sent.
+      </p>
+    </div>
+  );
+}
+
 /** Forgotten password. Staff ask an administrator; administrators use their recovery phrase. */
 function RecoverDialog({
   open,
@@ -410,6 +471,7 @@ function RecoverDialog({
   onClose: () => void;
   onDone: (username: string) => void;
 }) {
+  const [ownerHelp, setOwnerHelp] = useState(false);
   const [form, setForm] = useState({ username: '', phrase: '', password: '', confirmPassword: '' });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -417,6 +479,7 @@ function RecoverDialog({
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
+    setOwnerHelp(false);
     if (open) setForm({ username: initialUsername, phrase: '', password: '', confirmPassword: '' });
   }
   const set = (k: keyof typeof form) => (v: string) => {
@@ -434,64 +497,85 @@ function RecoverDialog({
     if (!r.error.fieldErrors) setMessage(r.error.message);
   };
   return (
-    <Dialog open={open} onClose={onClose} title="Forgot your password?">
-      <p className="mb-4 text-[13px] text-ink-subtle">
-        <strong className="font-semibold text-ink-muted">Cashiers and managers:</strong> ask an
-        administrator to reset it in Settings › Users.{' '}
-        <strong className="font-semibold text-ink-muted">Administrators:</strong> enter the recovery
-        phrase you wrote down when you set it up (Settings › My account).
-      </p>
-      <form className="grid grid-cols-2 gap-3" onSubmit={submit} noValidate>
-        <TextField
-          label="Administrator username"
-          value={form.username}
-          onChange={set('username')}
-          error={errors.get('username')}
-          autoCapitalize="none"
-          fieldClassName="col-span-2"
-        />
-        <TextField
-          label="Recovery phrase"
-          value={form.phrase}
-          onChange={set('phrase')}
-          error={errors.get('phrase')}
-          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-          autoCapitalize="characters"
-          spellCheck={false}
-          fieldClassName="col-span-2"
-          className="font-mono tracking-wider"
-        />
-        <TextField
-          label="New password"
-          type="password"
-          value={form.password}
-          onChange={set('password')}
-          error={errors.get('password')}
-        />
-        <TextField
-          label="Confirm new password"
-          type="password"
-          value={form.confirmPassword}
-          onChange={set('confirmPassword')}
-          error={errors.get('confirmPassword')}
-        />
-        {message && (
-          <p
-            role="alert"
-            className="col-span-2 rounded-md bg-surface-sunken px-3 py-2 text-[13px] font-medium text-danger-700"
-          >
-            {message}
-          </p>
-        )}
-        <div className="col-span-2 flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? 'Checking…' : 'Set new password'}
-          </Button>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={ownerHelp ? 'Owner verification' : 'Forgot your password?'}
+    >
+      {ownerHelp ? (
+        <div className="space-y-4">
+          <OwnerRecoveryRequest />
+          <Button onClick={() => setOwnerHelp(false)}>Back to recovery phrase</Button>
         </div>
-      </form>
+      ) : (
+        <>
+          <p className="mb-4 text-[13px] text-ink-subtle">
+            <strong className="font-semibold text-ink-muted">Cashiers and managers:</strong> ask an
+            administrator to reset it in Settings › Users.{' '}
+            <strong className="font-semibold text-ink-muted">Administrators:</strong> enter the
+            recovery phrase you wrote down when you set it up (Settings › My account).
+          </p>
+          <form className="grid grid-cols-2 gap-3" onSubmit={submit} noValidate>
+            <TextField
+              label="Administrator username"
+              value={form.username}
+              onChange={set('username')}
+              error={errors.get('username')}
+              autoCapitalize="none"
+              fieldClassName="col-span-2"
+            />
+            <TextField
+              label="Recovery phrase"
+              value={form.phrase}
+              onChange={set('phrase')}
+              error={errors.get('phrase')}
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+              autoCapitalize="characters"
+              spellCheck={false}
+              fieldClassName="col-span-2"
+              className="font-mono tracking-wider"
+            />
+            <TextField
+              label="New password"
+              type="password"
+              value={form.password}
+              onChange={set('password')}
+              error={errors.get('password')}
+            />
+            <TextField
+              label="Confirm new password"
+              type="password"
+              value={form.confirmPassword}
+              onChange={set('confirmPassword')}
+              error={errors.get('confirmPassword')}
+            />
+            {message && (
+              <p
+                role="alert"
+                className="col-span-2 rounded-md bg-surface-sunken px-3 py-2 text-[13px] font-medium text-danger-700"
+              >
+                {message}
+              </p>
+            )}
+            <div className="col-span-2 flex justify-end gap-2">
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={busy}>
+                {busy ? 'Checking…' : 'Set new password'}
+              </Button>
+            </div>
+            <Button
+              className="col-span-2"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setOwnerHelp(true)}
+            >
+              Owner without a recovery phrase?
+            </Button>
+          </form>
+        </>
+      )}
     </Dialog>
   );
 }

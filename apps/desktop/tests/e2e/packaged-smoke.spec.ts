@@ -36,7 +36,7 @@ async function checkLiveSuspension(page: Page, gateDir: string) {
   const active = /^(Activated|Renewal due)$/;
   await expect(state).toHaveText(active);
   await refresh.click();
-  await expect(page.getByText('Licence checked with PharmaPro.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Licence checked with Behtreen POS.', { exact: true })).toBeVisible();
   await expect(state).toHaveText(active);
 
   // The operator suspends just the disposable QA licence after observing this marker.
@@ -127,7 +127,7 @@ test('packaged build: installed-mode data location, development overrides ignore
   });
   try {
     const page = await app.firstWindow();
-    await expect(page.getByRole('heading', { name: 'Activate PharmaPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Activate Behtreen POS' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue without activating' })).toHaveCount(0);
     await expect(
       page.getByRole('heading', { name: 'Create the administrator account' }),
@@ -158,6 +158,12 @@ test('packaged build: installed-mode data location, development overrides ignore
         () => typeof (globalThis as Record<string, unknown>)['__pharmaproPrinter'],
       ),
     ).toBe('undefined');
+    const status = await page.evaluate(() =>
+      (
+        window as unknown as { pharmacy: { getDatabaseStatus: () => Promise<unknown> } }
+      ).pharmacy.getDatabaseStatus(),
+    );
+    expect(status).toMatchObject({ ok: true, data: { state: 'ready', schemaVersion: 21 } });
     if (!licenceKey) return;
     await page.getByLabel('Full name').fill('Smoke Admin');
     await page.getByLabel('Username').fill('owner');
@@ -166,7 +172,7 @@ test('packaged build: installed-mode data location, development overrides ignore
     await page.getByRole('button', { name: 'Create administrator and sign in' }).click();
     await page.waitForSelector('#medicine-search');
     await expect(page.getByText('No products in the catalog yet')).toBeVisible();
-    await expect(page.getByTestId('db-status')).toContainText('schema v20');
+    await expect(page.getByTestId('db-status')).toHaveText('Offline ready');
     // No simulated printer in an installed build.
     await expect(page.getByText('PharmaPro Simulated Receipt Printer')).toHaveCount(0);
     if (licenceGateDir) await checkLiveSuspension(page, licenceGateDir);

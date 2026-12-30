@@ -1,3 +1,4 @@
+import { DISPLAY_NAME } from '../../../../brand';
 import { BrowserWindow } from 'electron';
 import type { WebContents } from 'electron';
 import type { InstalledPrinter } from '@pharmapro/contracts';
@@ -57,6 +58,7 @@ export class ElectronPrinterDriver implements PrinterDriver {
   ): Promise<T | { renderError: string }> {
     const win = new BrowserWindow({
       show: false,
+      title: DISPLAY_NAME,
       width: Math.floor(paperWidthMm / MM_PER_PX),
       height: 1200,
       useContentSize: true,

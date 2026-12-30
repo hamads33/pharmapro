@@ -834,7 +834,7 @@ export class PrintService {
         html: receiptHtml(data, settings.format, this.extras(data, settings.format)),
         printerName,
         format: settings.format,
-        documentName: 'PharmaPro test receipt',
+        documentName: 'Behtreen POS test receipt',
       }),
     );
     const { outcome, code, message } = PrintService.outcomeOf(result);

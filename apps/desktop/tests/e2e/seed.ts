@@ -226,10 +226,10 @@ export async function seedCatalog(page: Page): Promise<void> {
  */
 export async function passActivation(page: Page): Promise<void> {
   const either = page.getByRole('heading', {
-    name: /Activate PharmaPro|Create the administrator account/,
+    name: /Activate Behtreen POS|Create the administrator account/,
   });
   await either.first().waitFor();
-  if (await page.getByRole('heading', { name: 'Activate PharmaPro' }).isVisible())
+  if (await page.getByRole('heading', { name: 'Activate Behtreen POS' }).isVisible())
     await page.getByRole('button', { name: 'Continue without activating' }).click();
 }
 

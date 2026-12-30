@@ -7,6 +7,7 @@ extraMetadata:
 directories:
   output: dist-installer/practice
 nsis:
+  uninstallDisplayName: ${productName} ${version}
   guid: 3eb2ec38-8c30-42a0-8956-252a5b46e33a
   shortcutName: PharmaPro Practice
   artifactName: PharmaPro-Practice-Setup-${version}-${arch}.${ext}

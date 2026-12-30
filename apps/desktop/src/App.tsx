@@ -1,3 +1,5 @@
+import { draftStore } from './features/purchases/purchaseDraft';
+import { DISPLAY_NAME } from '../brand';
 import { useAppearance } from './lib/appearance';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionUser } from '@pharmapro/contracts';
@@ -99,7 +101,7 @@ export function App() {
           role="alert"
           className="w-full max-w-2xl rounded-xl border border-transparent bg-surface p-6 text-sm"
         >
-          <p className="font-semibold text-danger-700">PharmaPro cannot start</p>
+          <p className="font-semibold text-danger-700">{DISPLAY_NAME} cannot start</p>
           <p className="mt-1 text-ink-muted">{auth.message}</p>
         </div>
         {/* Restoring needs no sign-in here: an administrator from the backup authorises it. */}
@@ -139,6 +141,7 @@ export function App() {
 
 /** AppShell: top status bar, labelled navigation rail, page area and status footer. */
 function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) {
+  useEffect(() => () => draftStore.save(null), [user.id]);
   const { setUserId } = useAppearance();
   useEffect(() => {
     setUserId(user.id);
@@ -158,10 +161,10 @@ function Workspace({ user, onLock }: { user: SessionUser; onLock: () => void }) 
   const profile = useIpcQuery('getPharmacyProfile', undefined);
   const { branding } = useBranding();
 
-  // Window title: "PharmaPro POS — Misbah Pharmacy" (Windows taskbar and Alt+Tab).
+  // Window title: "Behtreen POS — Misbah Pharmacy" (Windows taskbar and Alt+Tab).
   const pharmacyName = profile.data?.name?.trim();
   useEffect(() => {
-    const app = branding.appName || 'PharmaPro POS';
+    const app = branding.appName || DISPLAY_NAME;
     document.title = pharmacyName ? `${app} — ${pharmacyName}` : app;
   }, [branding.appName, pharmacyName]);
 

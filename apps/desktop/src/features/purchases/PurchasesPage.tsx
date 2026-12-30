@@ -120,7 +120,8 @@ export function PurchasesPage() {
               header: 'Total cost',
               width: '9rem',
               align: 'right',
-              render: (p) => formatPaisa(paisa(p.totalCostPaisa)),
+              render: (p) =>
+                p.totalCostPaisa === null ? '—' : formatPaisa(paisa(p.totalCostPaisa)),
             },
             {
               key: 'by',
@@ -203,7 +204,8 @@ function PurchaseDetailSheet({
                   <td className="py-2">
                     <p className="font-semibold">{l.productName}</p>
                     <p className="text-xs text-ink-subtle tabular">
-                      {formatPaisa(paisa(l.unitCostPaisa))} per {l.unitLabel.toLowerCase()}
+                      {l.unitCostPaisa === null ? '—' : formatPaisa(paisa(l.unitCostPaisa))} per{' '}
+                      {l.unitLabel.toLowerCase()}
                     </p>
                   </td>
                   <td className="py-2 tabular">
@@ -219,7 +221,7 @@ function PurchaseDetailSheet({
                     </span>
                   </td>
                   <td className="py-2 text-right font-semibold tabular">
-                    {formatPaisa(paisa(l.lineCostPaisa))}
+                    {l.lineCostPaisa === null ? '—' : formatPaisa(paisa(l.lineCostPaisa))}
                   </td>
                 </tr>
               ))}
@@ -230,7 +232,9 @@ function PurchaseDetailSheet({
                   Total cost
                 </td>
                 <td className="pt-3 text-right text-base font-bold tabular">
-                  {formatPaisa(paisa(purchase.totalCostPaisa))}
+                  {purchase.totalCostPaisa === null
+                    ? '—'
+                    : formatPaisa(paisa(purchase.totalCostPaisa))}
                 </td>
               </tr>
             </tfoot>

@@ -176,14 +176,14 @@ function ReleasePolicy({ onChanged }: { onChanged: () => void }) {
       title={
         enabled
           ? 'Inspected sealed returns may be released to sellable stock'
-          : 'Returned medicine is never put back on sale'
+          : 'Returned stock is held separately'
       }
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>
           {enabled
-            ? 'Owner approval recorded. Each release still needs an administrator’s full inspection.'
-            : 'Releasing returns to sale is switched off until the pharmacy owner approves it (DECISIONS Q-39).'}
+            ? 'Owner approval recorded. An administrator must inspect each pack before release.'
+            : 'Only eligible, sealed packs can be returned to sale after owner approval and inspection.'}
         </span>
         {isAdmin && policy.data && (
           <Button
