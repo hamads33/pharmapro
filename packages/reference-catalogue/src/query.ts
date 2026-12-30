@@ -24,6 +24,11 @@ export interface ReferenceMeta {
 }
 type Row = Record<string, string | number | null>;
 
+const selectable = `NOT EXISTS (
+  SELECT 1 FROM review_issues ri WHERE ri.entity_id=m.id
+  AND ri.issue_code='identity_conflict' AND ri.status='open'
+)`;
+
 const json = (v: unknown): unknown => {
   if (typeof v !== 'string') return v ?? null;
   try {
@@ -73,6 +78,14 @@ export class ReferenceCatalogue {
     this.db.close();
   }
 
+  selectableCount(): number {
+    return (
+      this.db.prepare(`SELECT count(*) n FROM medicines m WHERE ${selectable}`).get() as {
+        n: number;
+      }
+    ).n;
+  }
+
   /** Quick structural check (used before activating a bundle). */
   integrityOk(): boolean {
     const r = this.db.prepare('PRAGMA quick_check').get() as { quick_check: string };
@@ -96,7 +109,7 @@ export class ReferenceCatalogue {
     const form = input.form?.trim() || null;
     const reg = /^\d{3,}$/.test(q) ? q : null;
     const fts = reg ? null : ftsQuery(q);
-    const where: string[] = [];
+    const where: string[] = [selectable];
     const params: Array<string | number> = [];
     let from = 'medicines m';
     if (reg) {
@@ -120,8 +133,15 @@ export class ReferenceCatalogue {
       .prepare(
         `SELECT m.id, m.product_name, m.strength, m.dosage_form, m.generic_name, m.registration_number, m.manufacturer,
                 (SELECT count(*) FROM packs p WHERE p.medicine_id = m.id) AS packs,
-                (SELECT pr.amount_paisa FROM prices pr WHERE pr.medicine_id = m.id AND pr.price_type = 'drap_published_retail'
-                   ORDER BY pr.effective_date DESC, pr.observed_at DESC LIMIT 1) AS retail
+                CASE WHEN (SELECT count(*) FROM packs p WHERE p.medicine_id=m.id)=1 THEN
+                  (SELECT CASE WHEN count(DISTINCT pr.amount_paisa)=1 AND min(pr.amount_paisa)>0
+                    AND count(*)=count(pr.amount_paisa)
+                    AND count(*)=sum(CASE WHEN pr.currency='PKR' AND pr.price_basis='listed_pack'
+                      AND pr.basis_quantity='1' THEN 1 ELSE 0 END) THEN min(pr.amount_paisa) END
+                   FROM prices pr WHERE pr.medicine_id=m.id AND pr.price_type='drap_published_retail'
+                     AND pr.effective_date<=date('now','+5 hours')
+                   GROUP BY pr.effective_date ORDER BY pr.effective_date DESC LIMIT 1)
+                END AS retail
            FROM ${from} ${w} ${order} LIMIT ? OFFSET ?`,
       )
       .all(...params, limit, offset) as Row[];

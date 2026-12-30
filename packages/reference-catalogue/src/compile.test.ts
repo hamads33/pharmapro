@@ -119,6 +119,30 @@ describe('CSV reader', () => {
 });
 
 describe('compiler', () => {
+  it('keeps conflicted identities available for old links but out of new search results', async () => {
+    const { out } = await build([
+      row(
+        base(1, {
+          review_issues_json: JSON.stringify([
+            {
+              review_id: 'review_conflict',
+              entity_type: 'medicine',
+              entity_id: 'med_a',
+              issue_code: 'identity_conflict',
+              status: 'open',
+            },
+          ]),
+        }),
+      ),
+    ]);
+    const catalogue = new ReferenceCatalogue(out);
+    expect(catalogue.selectableCount()).toBe(0);
+    expect(catalogue.search({ query: '062802' }).total).toBe(0);
+    expect(catalogue.search({ query: 'Artecxin' }).total).toBe(0);
+    expect(catalogue.details('med_a')?.packs).toHaveLength(1);
+    catalogue.close();
+  });
+
   it('rebuilds entities by stable id; every dated price survives once; \\N is null; registration keeps zeros', async () => {
     const { r, out } = await build([
       row(base(1)),

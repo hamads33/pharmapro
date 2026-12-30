@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import validation from '../../../../data/reference-catalogue/2026-11-03/validation.json' with { type: 'json' };
 import { launchDesktop } from './launch';
 import { setupAdmin } from './seed';
 
@@ -20,7 +21,11 @@ test('a new product is created from an exact reference pack and linked to it', a
     await page.getByRole('button', { name: 'Add product' }).click();
     const quick = page.getByTestId('product-quick-start');
     const search = quick.getByLabel('Brand, generic, company or registration number');
-    await expect(quick.getByText(/17,468 medicines/)).toBeVisible({ timeout: 45_000 }); // < test timeout, so a failure prints the hint it saw
+    const visible = validation.counts.medicines - validation.reconciliation.held_medicines;
+    const count = visible.toLocaleString('en-US');
+    await expect(quick.getByText(`${count} medicines · data of 2026-11-03`)).toBeVisible({
+      timeout: 45_000,
+    });
     await search.fill('062802');
     await quick
       .getByRole('list', { name: 'Reference matches' })

@@ -46,6 +46,7 @@ it('checks stocked expiry, custom schedules and stale settings in Pakistan time'
   for (const window of [
     { mode: 'months', months: 0 },
     { mode: 'months', months: 25 },
+    { mode: 'months', months: 6.25 },
     { mode: 'date', date: '2026-02-29' },
   ])
     expect(ReminderSettings.safeParse({ ...settings, window }).success).toBe(false);
@@ -64,8 +65,16 @@ it('checks stocked expiry, custom schedules and stale settings in Pakistan time'
   expect((await get()).due[0]?.title).toContain('2026-10-31');
   await t.ok('saveReminders', { ...base, revision: 4, window: { mode: 'months', months: 1 } });
   expect((await get()).due[0]?.title).toContain('2026-11-28');
+  await t.ok('saveReminders', { ...base, revision: 5, window: { mode: 'months', months: 6.5 } });
+  expect((await get()).due[0]?.title).toContain('2027-05-13');
 });
 it('uses calendar months and inclusive fixed dates without drifting', () => {
+  expect(expiryCutoff('2026-12-30', { days: 90, window: { mode: 'months', months: 6.5 } })).toBe(
+    '2027-07-15',
+  );
+  expect(expiryCutoff('2028-01-31', { days: 90, window: { mode: 'months', months: 1.5 } })).toBe(
+    '2028-03-15',
+  );
   expect(expiryCutoff('2028-01-31', { days: 90, window: { mode: 'months', months: 1 } })).toBe(
     '2028-02-29',
   );

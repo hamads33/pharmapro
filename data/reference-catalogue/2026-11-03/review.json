@@ -1,0 +1,1555 @@
+[
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18044",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18304",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18653",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18654",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18663",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18783",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18877",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 18884",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 19380",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 19381",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 19967",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20046",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20051",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20077",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20079",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20081",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20083",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20141",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20191",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20194",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20205",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20208",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20210",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20225",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20230",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20254",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20364",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20505",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20778",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20785",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "legacy",
+    "locator": "drap-catalog.json row 20786",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=35;row=4",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=38;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=43;row=11",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=58;row=10",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=63;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=71;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=71;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=76;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=85;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=85;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=86;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=92;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=97;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=112;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=145;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=146;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=147;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=148;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=150;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=165;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=175;row=10",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=179;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=188;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=193;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=198;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=199;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=239;row=14",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=241;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=252;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=268;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=279;row=14",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=295;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=305;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=307;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=312;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=312;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=312;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=312;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=312;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=313;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=315;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=315;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=316;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=318;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=322;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=325;row=14",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=332;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=335;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=336;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=337;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=338;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=338;row=4",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=338;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=338;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=339;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=341;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=347;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=355;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=389;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=413;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=417;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=417;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=421;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=430;row=11",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=436;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=460;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=460;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=460;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=461;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=478;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=488;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=494;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=522;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=523;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=526;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=532;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=532;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=532;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=533;row=4",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=533;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=533;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=533;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=534;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=534;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=537;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=540;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=552;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=567;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=577;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=578;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=578;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=601;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=626;row=10",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=627;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=650;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=653;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=656;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=657;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=657;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=657;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=668;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=682;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=685;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=687;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=691;row=11",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=694;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=707;row=4",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=726;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=730;row=11",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=748;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=751;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=752;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=756;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=769;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=769;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=769;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=771;row=14",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=780;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=781;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=783;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=785;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=786;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=790;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=802;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=807;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=807;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=808;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=810;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=813;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=816;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=818;row=18",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=821;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=822;row=10",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=822;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=828;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=831;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=843;row=4",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=846;row=11",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=856;row=19",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=865;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=867;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=869;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=889;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=903;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=916;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=933;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=933;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=934;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=940;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=944;row=15",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=945;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=970;row=2",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=970;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=999;row=9",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1003;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1003;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1004;row=17",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1005;row=1",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1005;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1005;row=5",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1008;row=3",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1010;row=13",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1010;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1011;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1011;row=10",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1011;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1012;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1012;row=12",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1013;row=16",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1019;row=6",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1026;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1039;row=20",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1040;row=7",
+    "reason": "check identity or price"
+  },
+  {
+    "source": "fresh",
+    "locator": "page=1040;row=8",
+    "reason": "check identity or price"
+  },
+  {
+    "pack": "pack_08422afb1a0043669e506a0965b226bb",
+    "effective": "2025-07-01",
+    "reason": "missing or disputed DRAP amount"
+  },
+  {
+    "pack": "pack_2c629a9bd62d3b9b98a860320e118674",
+    "effective": "2026-07-23",
+    "reason": "missing or disputed DRAP amount"
+  },
+  {
+    "pack": "pack_7f1b0bf580f6728c305a534574abb2b4",
+    "effective": "2025-07-01",
+    "reason": "missing or disputed DRAP amount"
+  },
+  {
+    "pack": "pack_ba8ed1d61baf150016ed90492f9aad53",
+    "effective": "2026-07-23",
+    "reason": "missing or disputed DRAP amount"
+  },
+  {
+    "medicine": "med_c1e498f332b9e305501e528966efb605",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5e4cc2b8dae14cad7caf5b480edfd223",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_8678b886cc70e382280f397e4d064cde",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_857b53a5b7318624a3ca902c70eaee2a",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_770e7e31dc58e9e9c688b5a1be18d511",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_dc864f66538187b8132548a88c7585c7",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d4d8e46afcabb8950689643daad8da7e",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_cf7bcdb6fe9b886d9ef04a45fe1a958f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_a02d4db1e427246e6764d523fde6978c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ccf24b4d92dd80238219b02b47815f33",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_eb4425d9e967818b9127fdfe516c388f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d156db1573fda8776428e6249923b652",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c1842d4a0d0dc86b6e015ccfcb9ec1f6",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0f38acbc9bc6c50bff53fee612941875",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_cfcca9e358b2681c4aa06736732ae5a5",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_f74cc263feb2060099ccd849f3929790",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6e5189506b7adfa834f825c6243492ff",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_915d62e9e962259f46b651dca8aa241c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_923ac7d297fa47cfb5d6559de7301092",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_7a8ebe4545c6641f48a61fce60399868",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5397934f946777d42fcfac3dddcec16b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6e9d1b5ce2872c59eb5266cd6b598bbf",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_15d41deff98f59aedb9f3a40cf14e814",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d98e917df86615bf5dc7b5cd513e1355",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_f51194a5cff8074b513fc9a6f8c3261d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_84d69627ec825a7f86d7f89fa9f8444e",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d034b6045fe7eb371313f28476145a98",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_811b3d61e54a58cb0a83f271d04a71eb",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_cbd378056e78f13ce5fb4b976f966b98",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_f650eb77ed685ec8e2ac81281ba92102",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_93bf5f0e9c941b609700940c12ab26c9",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0d8390a6a5ccdae364afe12fe94d373b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6bc7aa7e5450263de7297b674a448146",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5fe0db8a9c84e84057f52dea47f3507c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_770b49c0d324788da0431c141ffaa1af",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c76ebdd96b336dd0b7f6a33b53ea4061",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c0d8928080a32adcdf2ff408236d28fd",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_22537a10eb429a6e1689f0c690eab97b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0ea477308094d16283fb2b0bc1782cba",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6927f3d24120bd7624c30016a5dc4a60",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_3208461a16c77f2f41841435a9b6a610",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_8c5671991f15dff20ee0191a6604dc29",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1734bb30865552b20559484f4aaff970",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_b6033a5967fa9ba788fa82cf28717447",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_55b1b516e4d47f4b9a04faab42ac246f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_67243332fa086a4f0f57d35953d43034",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5c2e5e4a649b8aaf06eb82bb0cd5a210",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1a4dfea70a6f5997b3d99367ae47539f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_3e517c651b126910e06c7ec17f704e3c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_8cac6c05f1061e412b13acc7f48cc5be",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_92851d4a507672e012be10a76996d5b5",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0176a31b22ffd1aa300d386fdc46b8e1",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_80bf89f44b61cf4e4a954dab4839dbbd",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ce80a07cf30ed127eb2263cbef9f60be",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5cfb84114b51d0cd9a47bf084b5ad29c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_24d38f31419bb52f72d8fdf374a72768",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_fe46c897bfde5161ad9730c70b96e065",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_312401d8076a51a45ea5a66c11cce6df",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_516cae023a6cfd7309a34a275ff4a51d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d3e0e96fa636680ba2b2c0b63c463c32",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0b88175880cc5973887941d8aff8f92b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_2fcab1a4cbea131c5d90c836d70d1a3e",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_f3fd9632cd5ae97bb13e2f0f466007c6",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_665261500f03910c365162b10774ac53",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_11c74f199a456df469217004b4e4db51",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_edcfb947daf414f1e996988b97da1ccc",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6492b32fd90d83c0ee66c065cd7189ba",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ff4ba70f5656e46abaa7efb0eb2800e3",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d80eab9ed4d113ea658fe56e5ac7205c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c08c72d8853dbedaae62f6c612bedef8",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_aeab47911f328b36309fdcdc1fa842e3",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_bb462ef4269e238e90ec88fe968b6324",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_483a913b061e81e0ec588a496f442ef8",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_e430127f4b3f8b143b8b89eb4ef75db4",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1d123f9a2fcc8d577995025991dce2cf",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c23620c0ed83bc63c2462669b46d027f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_332873b63335db56caa47662ede9078b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_7847cd5fa37f018c480744de250c3aa5",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5d98376bda2f85b5b482f8e24029f766",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d044be5b40d27f531e63dbd18e27f325",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ffcdd5e640d2920d2c29599a9d2ce37e",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6e8c9f151b3f63452e530556d50b4ade",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_767b472a70965788e393bb4e5baa7abf",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_793e50ea2b2af0eff415a71d74089e95",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ab82a0f1da6feaa439ee914c24b73a05",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1da986388e93bb8c708a1dce0954d105",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_74f1df38617d9f48154768878828a6b0",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_447c92dc77a5e5b6dc15da2babf3c5d1",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_b8c783bf809b421c664e38c3030ad2db",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ad1a0bab706873a7bb76c47a0d83c3e0",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_cdab2a61fbe725d783e34f1347f6f9f4",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_8830a0ba3c2d3c1f404d70822960328d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_5b5babe69a7bb1cc11c683cdf344158c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_bbd25b7bb4957f82b9609c9757873550",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_0e0c323bacdb56440ac7f87e88af7aee",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_070eeadc850e19de3e0b1286363b2da6",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_9dc4a3635f2fae8dc31d74f14cca9c7d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_00c42160e6a8f77388126ccffca11ead",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_3aa44ed459ba14f8354f7a554f661e60",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_6a97c362c716c08d363853f64022867d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_39e77042a9820b3c262390a90c4a7f9c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_b8c879721edc1b35ea796982f958c799",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_eb92c50c1deb8c09bab37a282fe7a6b3",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ee10ff214328a97d648504596594813d",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_7c67d7ea5b6be7971390a802aa1ce7e2",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1f1e16dfe45a4920af198615729a5af3",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_07a5a6cea966fee2f05fa701235c6804",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_1c51db9952db004c2be84c879625a5ec",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_b411c35de030d3e5e3d6f08e5b3ca869",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_a71eed3d520d74ecd5c72a89b1d63dfb",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_842b986474555d4f6be927c17e019fdd",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c600e74d588e12aac600e1854e5fe88f",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ae38bf371a27d06e2bbc727e11b6d2ac",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_492b369266f7a8f46afe57558036f7ea",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_4da5b0c6edd000f768b2f271f6b80366",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_f87a534cc4827169ab5f6ae5e628d6a8",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_7f8b24a9b39ec0259d15c19bc7fab49c",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_142bf9570586e64de75e88b93fa463a8",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_222d56c3765eaca823175b6a16483d2b",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_3e8b978ccb266e98d46759fc58453ed5",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_850b64deb2a0839cab54187d76cde568",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c519c2b626ecd0335da6b37dcce31989",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_31a3ad4b222ea9d3af38006b54b7f938",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_19ae2bc404cf4a6d2b70447f4e0b8612",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_ef68e7c2b76defdd0d13c9cdd6447bfb",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_c632bb6dc4913a71f89d1565888855f7",
+    "reason": "same registration and name, multiple variants"
+  },
+  {
+    "medicine": "med_d71b790eaac08bc16fa2b369695c681f",
+    "reason": "same registration and name, multiple variants"
+  }
+]

@@ -308,8 +308,17 @@ export function formFromReference(
     manufacturer: string | null;
   },
   pack: ReferencePackFacts,
+  eligiblePricePaisa: number | null = null,
 ): ProductForm {
-  const { units, basePlural } = referenceUnits(pack);
+  // A price without a documented unit count covers the entire listing. Never interpret
+  // a bottle's volume as a unit count or offer the pack price for a single tablet.
+  const { units, basePlural } =
+    !pack.totalUnits && eligiblePricePaisa !== null
+      ? {
+          units: [{ label: 'Listed pack', baseUnitsPerUnit: 1, pricePaisa: null }],
+          basePlural: 'listed packs',
+        }
+      : referenceUnits(pack);
   const form = m.dosageForm
     ? (DOSAGE_FORMS.find((d) => d.toLowerCase() === m.dosageForm!.toLowerCase()) ??
       cap(m.dosageForm))

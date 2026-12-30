@@ -120,7 +120,7 @@ export class ReferenceService {
       this.state = {
         state: 'ready',
         datasetVersion: this.cat.meta.datasetVersion,
-        counts: this.cat.meta.counts,
+        counts: { ...this.cat.meta.counts, medicines: this.cat.selectableCount() },
         message: null,
       };
       return true;
@@ -252,6 +252,15 @@ export class ReferenceService {
   link(ctx: ActionContext, input: IpcParsedInput<'linkReferencePack'>) {
     const cat = this.need();
     const d = cat.details(input.medicineId);
+    if (
+      d?.reviewIssues.some(
+        (issue) => issue['issue_code'] === 'identity_conflict' && issue['status'] === 'open',
+      )
+    )
+      throw new AppError(
+        'VALIDATION',
+        'This medicine is under review. Choose a verified reference.',
+      );
     if (!d || !d.packs.some((p) => p['id'] === input.packId))
       throw new AppError('VALIDATION', 'That pack does not belong to this reference medicine.');
     const db = this.o.db();

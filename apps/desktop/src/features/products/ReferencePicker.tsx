@@ -5,13 +5,14 @@ import { formatPaisa, paisa } from '@pharmapro/domain';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/form';
 import { call } from '../../lib/bridge';
-import { cx } from '../../lib/cx';
 import { useIpcQuery } from '../../lib/useIpcQuery';
 import type { ReferencePackFacts } from './productForm';
+import { latestPackPrice } from './referencePrice';
 
 export interface ReferencePick {
   medicineId: string;
   packId: string;
+  eligiblePricePaisa: number | null;
   medicine: {
     brandName: string | null;
     productName: string | null;
@@ -24,15 +25,9 @@ export interface ReferencePick {
 }
 
 const s = (v: unknown) => (typeof v === 'string' && v.length ? v : null);
-const PRICE_LABEL: Record<string, string> = {
-  drap_published_retail: 'DRAP published retail',
-  seller_regular_price: 'Seller price',
-  seller_promotional_price: 'Seller promotion',
-};
 
 /**
- * Built-in Pakistan medicine reference (offline). Pick the EXACT pack; the form is filled with
- * documented facts only, and prices are always entered by the pharmacy.
+ * Pick the exact reference pack. The pharmacy can accept a matching DRAP price or enter its own.
  */
 export function ReferencePicker({ onPick }: { onPick: (p: ReferencePick) => void }) {
   const [q, setQ] = useState('');
@@ -201,7 +196,7 @@ function ReferenceDetail({
       <ul className="divide-y divide-line rounded-[16px] bg-surface">
         {d.packs.map((p) => {
           const id = String(p['id']);
-          const prices = d.prices.filter((x) => x['pack_id'] === id);
+          const price = latestPackPrice(d.prices, id);
           const facts: ReferencePackFacts = {
             unitKind: s(p['unit_kind']),
             innerPackaging: s(p['inner_packaging']),
@@ -227,21 +222,11 @@ function ReferenceDetail({
                     {contents.length ? contents.join(' · ') : 'Unit count unknown'} ·{' '}
                     {String(p['conversion_status'] ?? 'conversion unknown').replace(/_/g, ' ')}
                   </p>
-                  {prices.slice(0, 3).map((x) => (
-                    <p key={String(x['id'])} className="text-[13px] text-ink-muted tabular">
-                      {PRICE_LABEL[String(x['price_type'])] ??
-                        String(x['price_type']).replace(/_/g, ' ')}
-                      :{' '}
-                      {x['amount_paisa'] === null || x['amount_paisa'] === undefined
-                        ? 'not recorded'
-                        : formatPaisa(paisa(Number(x['amount_paisa'])))}{' '}
-                      per {String(x['price_basis'] ?? 'unknown basis').replace(/_/g, ' ')}
-                      {s(x['effective_date']) ? ` · effective ${x['effective_date']}` : ''}
-                      {s(x['observed_at'])
-                        ? ` · seen ${String(x['observed_at']).slice(0, 10)}`
-                        : ''}
-                    </p>
-                  ))}
+                  <p className="text-[13px] text-ink-muted tabular">
+                    {price
+                      ? `DRAP published retail · ${formatPaisa(paisa(price.amountPaisa))} per pack · effective ${price.effectiveDate}`
+                      : 'No confirmed DRAP price for this pack. Enter the price manually.'}
+                  </p>
                 </div>
                 {linked ? (
                   <span className="inline-flex shrink-0 items-center gap-1 text-[13px] text-ok-700">
@@ -255,6 +240,7 @@ function ReferenceDetail({
                       onPick({
                         medicineId,
                         packId: id,
+                        eligiblePricePaisa: price?.amountPaisa ?? null,
                         medicine: {
                           brandName: s(m['brand_name']),
                           productName: s(m['product_name']),
@@ -275,9 +261,8 @@ function ReferenceDetail({
           );
         })}
       </ul>
-      <p className={cx('text-[13px] text-ink-subtle')}>
-        Prices shown are reference observations, not your selling price. Enter your own prices
-        below.
+      <p className="text-[13px] text-ink-subtle">
+        Check the pack and confirm your selling price before saving.
       </p>
     </div>
   );

@@ -1,0 +1,18 @@
+{
+  "sourceSha256": "bb75f4395979866526bdefa0e1545f026013a8b914f5fb853748d6f00380dde0",
+  "counts": {
+    "medicines": 17474,
+    "packs": 21715,
+    "prices": 22119
+  },
+  "reconciliation": {
+    "duplicate_base_prices": 184,
+    "legacy_matched": 21640,
+    "legacy_held": 31,
+    "fresh_matched": 20740,
+    "fresh_held": 174,
+    "fresh_new_medicine": 6,
+    "disputed_pack_dates": 4,
+    "held_medicines": 127
+  }
+}

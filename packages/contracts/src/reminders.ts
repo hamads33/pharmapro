@@ -6,7 +6,12 @@ export const ReminderSettings = z
     enabled: z.boolean(),
     window: z
       .discriminatedUnion('mode', [
-        z.object({ mode: z.literal('months'), months: z.number().int().min(1).max(24) }).strict(),
+        z
+          .object({
+            mode: z.literal('months'),
+            months: z.number().multipleOf(0.5).min(0.5).max(24),
+          })
+          .strict(),
         z.object({ mode: z.literal('date'), date: z.iso.date() }).strict(),
       ])
       .optional(),
@@ -43,8 +48,10 @@ export function expiryCutoff(
   const end = new Date(today + 'T00:00:00Z');
   if (s.window?.mode === 'months') {
     const day = end.getUTCDate();
-    end.setUTCMonth(end.getUTCMonth() + s.window.months + 1, 0);
+    const wholeMonths = Math.floor(s.window.months);
+    end.setUTCMonth(end.getUTCMonth() + wholeMonths + 1, 0);
     end.setUTCDate(Math.min(day, end.getUTCDate()));
+    if (s.window.months !== wholeMonths) end.setUTCDate(end.getUTCDate() + 15);
   } else end.setUTCDate(end.getUTCDate() + s.days);
   return end.toISOString().slice(0, 10);
 }

@@ -20,7 +20,7 @@ import { ReferenceService } from './reference-service';
  */
 const SOURCE = join(
   __dirname,
-  '../../../../../../data/reference-catalogue/2026-11-02/Pakistan_Medicine_Catalogue_Full_Data.csv.gz',
+  '../../../../../../data/reference-catalogue/2026-11-03/Pakistan_Medicine_Catalogue_Full_Data.csv.gz',
 );
 let dir = '';
 let bundle = '';
@@ -41,7 +41,7 @@ beforeAll(async () => {
   bundle = join(dir, 'bundle', 'catalogue.sqlite');
   const { mkdirSync } = await import('node:fs');
   mkdirSync(join(dir, 'bundle'));
-  const r = await compileCatalogue(join(dir, 'fixture.csv'), bundle);
+  const r = await compileCatalogue(join(dir, 'fixture.csv'), bundle, { datasetVersion: '2026-11-03' });
   writeFileSync(
     `${bundle}.manifest.json`,
     JSON.stringify({
@@ -63,7 +63,7 @@ describe('built-in reference catalogue', () => {
     const userDir = mkdtempSync(join(tmpdir(), 'ref-user-'));
     const s = svcFor(userDir);
     await s.start();
-    expect(s.status()).toMatchObject({ state: 'ready', datasetVersion: '2026-11-02' });
+    expect(s.status()).toMatchObject({ state: 'ready', datasetVersion: '2026-11-03' });
     const r = s.search({ query: '062802', form: null, offset: 0 });
     expect(r.items[0]).toMatchObject({ registrationNumber: '062802', linked: false });
     const active1 = readFileSync(join(userDir, 'active.json'), 'utf8');

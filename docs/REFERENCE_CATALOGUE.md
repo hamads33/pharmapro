@@ -2,24 +2,28 @@
 
 # Built-in Pakistan medicine reference catalogue
 
-Status: **implemented and tested on Linux**; Windows installer and old-hardware timing not yet verified.
-
 ## What ships
 
-Every normal installer (and the test-data installer) contains `resources/reference/catalogue.sqlite`
-plus its manifest. It is compiled at build time (`apps/desktop/scripts/build-reference.mjs`) from the
-supplied dataset committed at `data/reference-catalogue/2026-11-02/Pakistan_Medicine_Catalogue_Full_Data.csv.gz`
-(original CSV SHA-256 `a3e3a45c…de36a9`, identical to the supplied `validation.json`).
+Every desktop installer contains one searchable offline reference at
+`resources/reference/catalogue.sqlite` plus its manifest. The 2026-11-03 release combines the
+2026-11-02 supplied catalogue with the October 22 and November 3 DRAP snapshots. It preserves
+existing medicine and pack IDs, adds six medicine variants and consolidates 184 duplicate
+price observations. Reviewers can trace unmatched or ambiguous rows in
+[`review.json`](../data/reference-catalogue/2026-11-03/review.json).
 
-| | Supplied | Bundle |
-|---|---|---|
-| CSV rows (price observations) | 22,297 | 22,297 (every one exactly once) |
-| Medicine variants | 17,468 | 17,468 |
-| Pack variants | 21,709 | 21,709 |
-| Linked sellers/suppliers | 5 in normalised package | 2 (only linked ones are in the joined CSV) |
-| Sources | — | 22,387 (DRAP + batch-02 verification sources) |
-| Review issues | 66,526 in original normalised release | 39,449 (only those linked to rows are in the joined CSV) |
-| Quarantined | — | 0 |
+| Entity | Count |
+|---|---:|
+| Medicine variants retained | 17,474 |
+| Held for identity review and excluded from selection | 127 |
+| Searchable medicine variants | 17,347 |
+| Pack variants | 21,715 |
+| Dated price observations | 22,119 |
+| Linked source records | 64,773 |
+| Rows quarantined during compilation | 0 |
+
+From the repository root, run `python scripts/merge_catalogue.py` to regenerate the joined
+CSV and validation report from local sources. Run `node apps/desktop/scripts/build-reference.mjs`
+to compile and verify the bundle. Normal installer builds perform this second step automatically.
 
 Discrepancies: the joined CSV does not contain unlinked review issues, unmatched seller candidates or
 standalone distributor contacts. Those are in archives that were **not supplied**:
@@ -50,8 +54,8 @@ standalone distributor contacts. Those are in archives that were **not supplied*
   liquid container volume stays on the pack.
 - Units: documented unit kind as base; inner unit only when the hierarchy is confirmed with a
   count; a "Pack" unit only when the total count is documented. No strips inferred.
-- Prices are never filled in from the reference; the pharmacy enters its own. No barcodes,
-  stock, batches, purchases or sales are created.
+- The pharmacy can accept a published DRAP price for an eligible exact pack or enter its own
+  selling price. Prices start blank. Loading the reference creates no stock, batches or sales.
 - Reviewed findings (e.g. Artecxin 062802 lumefantrine 120 mg, retailer conflict flagged) are kept.
 
 ## Measurements (Linux container, 4 cores; not an old Windows PC)

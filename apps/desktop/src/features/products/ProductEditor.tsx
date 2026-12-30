@@ -33,6 +33,38 @@ import { QuickStart } from './QuickStart';
 import type { ReferencePick } from './ReferencePicker';
 import { useToast } from '../../components/Toast';
 
+type SelectedPack = ReferencePick & { original: ProductForm };
+
+/** A catalogue price belongs to one listed pack, never to an inferred unit or a replacement row. */
+function referenceOffer(form: ProductForm, pick: SelectedPack | null) {
+  if (!pick || !form.isNew || pick.eligiblePricePaisa === null) return null;
+  const { original } = pick;
+  if (
+    form.brandName !== original.brandName ||
+    form.manufacturer !== original.manufacturer ||
+    form.dosageForm !== original.dosageForm ||
+    form.strength !== original.strength ||
+    form.genericName !== original.genericName ||
+    form.units[0]?.label !== original.units[0]?.label
+  )
+    return null;
+  const listed = original.units.find((row) =>
+    pick.pack.totalUnits ? row.factor === pick.pack.totalUnits : row.label === 'Listed pack',
+  );
+  if (!listed) return null;
+  const row = form.units.find((unit) => unit.id === listed.id);
+  if (
+    !row ||
+    !row.sellable ||
+    row.price ||
+    row.label !== listed.label ||
+    row.factor !== listed.factor
+  )
+    return null;
+  const price = formatPaisa(paisa(pick.eligiblePricePaisa), { symbol: null }).replace(/,/g, '');
+  return { unitId: row.id, price };
+}
+
 export function ProductEditor({
   open,
   product,
@@ -53,7 +85,7 @@ export function ProductEditor({
   );
   const [baseline, setBaseline] = useState(() => JSON.stringify(form));
   const [busy, setBusy] = useState(false);
-  const [refPick, setRefPick] = useState<ReferencePick | null>(null);
+  const [refPick, setRefPick] = useState<SelectedPack | null>(null);
   const toast = useToast();
   const [message, setMessage] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -174,8 +206,9 @@ export function ProductEditor({
             <QuickStart
               baseUnit={form.units.find((u) => u.factor === '1')?.label || 'Tablet'}
               onReference={(p) => {
-                setRefPick(p);
-                setForm((f) => formFromReference(f, p.medicine, p.pack));
+                const original = formFromReference(form, p.medicine, p.pack, p.eligiblePricePaisa);
+                setRefPick({ ...p, original });
+                setForm(original);
               }}
               onTemplate={(units) =>
                 setForm((f) => withUnits(f, units, f.baseUnitPlural || 'tablets'))
@@ -250,6 +283,7 @@ export function ProductEditor({
 
           <UnitsSection
             form={form}
+            offer={referenceOffer(form, refPick)}
             setForm={setForm}
             updateUnit={updateUnit}
             errors={errors.errors}
@@ -346,12 +380,14 @@ function Section({
 
 function UnitsSection({
   form,
+  offer,
   setForm,
   updateUnit,
   errors,
   clearError,
 }: {
   form: ProductForm;
+  offer: ReturnType<typeof referenceOffer>;
   setForm: Dispatch<SetStateAction<ProductForm>>;
   updateUnit: (id: string, patch: Partial<UnitRow>) => void;
   errors: Record<string, string>;
@@ -406,7 +442,9 @@ function UnitsSection({
         </div>
         {form.units.map((u, i) => {
           const isBase = u.factor === '1' && form.units.findIndex((x) => x.factor === '1') === i;
-          const suggestion = !isBase || u.price === '' ? suggestPrice(form, u.id) : null;
+          const listedPrice = offer?.unitId === u.id ? offer.price : null;
+          const suggestion =
+            !listedPrice && (!isBase || u.price === '') ? suggestPrice(form, u.id) : null;
           const priceError = errors[`units.${i}.pricePaisa`];
           const factorError = errors[`units.${i}.baseUnitsPerUnit`];
           const labelError = errors[`units.${i}.label`];
@@ -496,13 +534,29 @@ function UnitsSection({
                 <span role="cell">
                   <MoneyInput
                     aria-label={`Price per ${u.label || 'unit'}`}
+                    aria-describedby={listedPrice ? 'listed-price-hint' : undefined}
                     value={u.price}
+                    onKeyDown={(e) => {
+                      if (
+                        listedPrice &&
+                        e.key === 'Tab' &&
+                        !e.shiftKey &&
+                        !e.ctrlKey &&
+                        !e.altKey &&
+                        !e.metaKey &&
+                        !e.nativeEvent.isComposing &&
+                        !e.currentTarget.value
+                      ) {
+                        updateUnit(u.id, { price: listedPrice });
+                        clearError(`units.${i}.pricePaisa`);
+                      }
+                    }}
                     onChange={(v) => {
                       updateUnit(u.id, { price: v });
                       clearError(`units.${i}.pricePaisa`);
                     }}
                     invalid={Boolean(priceError)}
-                    placeholder={u.sellable ? '0.00' : 'Not sold'}
+                    placeholder={listedPrice ?? (u.sellable ? '0.00' : 'Not sold')}
                   />
                 </span>
                 <span role="cell" className="flex justify-center">
@@ -557,6 +611,12 @@ function UnitsSection({
                   )}
                 </span>
               </div>
+              {listedPrice && (
+                <p id="listed-price-hint" className="mt-1 text-right text-xs text-ink-subtle">
+                  Press <Kbd>Tab</Kbd> to use the DRAP pack price of Rs {listedPrice} or type your
+                  own price.
+                </p>
+              )}
               {(labelError || factorError || priceError || suggestion !== null) && (
                 <div className="mt-1 grid grid-cols-[3.25rem_minmax(0,1fr)_12.5rem_8.5rem_3rem_2.25rem] gap-2 text-xs">
                   <span />
