@@ -308,6 +308,7 @@ export class LicenseService {
       commercialUse: !restricted && evaluation.commercialUse,
       shiftContinuity:
         !restricted &&
+        evaluation.state !== 'revoked' &&
         !evaluation.commercialUse &&
         this.shiftMayContinue(state, trustedAt, rollback),
       customerName: payload?.customerName ?? null,

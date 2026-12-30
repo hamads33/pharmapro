@@ -325,6 +325,20 @@ describe('M5 desktop licence (real files)', () => {
 });
 
 describe('M5 enforcement-readiness audit', () => {
+  it('stops new commercial work on signed revocation during an open shift', () => {
+    let now = new Date('2026-11-01T10:00:00Z');
+    const s = service({ now: () => now, mode: 'enforce' });
+    const request = s.createRequestText('', 'Counter 1');
+    s.accept(vendorIssues(request, { sequence: 1 }));
+    s.sessionStarted(now);
+    expect(() => s.assertCommercialUse('a new sale')).not.toThrow();
+    now = new Date('2026-11-01T10:01:00Z');
+    s.accept(vendorIssues(request, { sequence: 2, status: 'revoked' }));
+    expect(s.status()).toMatchObject({ state: 'revoked', shiftContinuity: false });
+    expect(() => s.assertCommercialUse('a new sale')).toThrow(/cancelled/);
+    expect(() => s.assertCommercialUse('a new purchase')).toThrow(/cancelled/);
+  });
+
   it('an open shift cannot be stretched by turning the clock back (trusted time, rollback ends it)', () => {
     let t = new Date('2027-11-27T00:00:00Z'); // emergency continuity ends 27 Nov 05:00
     const { s } = activated({ now: () => t });
