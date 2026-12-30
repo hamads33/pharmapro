@@ -414,7 +414,8 @@ describe('M5 enforcement-readiness audit', () => {
   });
 
   it('the support contact is configurable per build and reported as not configured until set', () => {
-    expect(service().status().support).toMatchObject({ configured: false, phone: '' });
+    expect(service().status().support).toMatchObject({ configured: true });
+    expect(service({ support: { phone: '', email: '', hours: '' } }).status().support.configured).toBe(false);
     const c = { phone: '0300-0000000', email: 'support@example.com', hours: 'Mon–Sat 9–6' };
     expect(service({ support: c }).status().support).toEqual({ ...c, configured: true });
     expect(service({ support: { ...c, hours: ' ' } }).status().support.configured).toBe(false);

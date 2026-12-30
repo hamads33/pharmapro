@@ -524,11 +524,11 @@ function SupportInfo({ status }: { status: LicenseStatus }) {
           installed PharmaPro, and quote the installation ID below.
         </dd>
       )}
-      <dt className="text-ink-subtle">Phone</dt>
+      <dt className="text-ink-subtle">Phone / WhatsApp</dt>
       <dd>{status.support.phone || unset}</dd>
       <dt className="text-ink-subtle">E-mail</dt>
       <dd>{status.support.email || unset}</dd>
-      <dt className="text-ink-subtle">Hours</dt>
+      <dt className="text-ink-subtle">Response</dt>
       <dd>{status.support.hours || unset}</dd>
       <dt className="text-ink-subtle">Installation ID</dt>
       <dd className="font-mono text-xs break-all" data-selectable data-testid="installation-id">

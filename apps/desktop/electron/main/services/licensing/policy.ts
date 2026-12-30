@@ -23,9 +23,9 @@ export const LICENSE_SERVER_URL = 'https://13.206.45.239';
  * the contact is not configured and the release readiness check stays incomplete.
  */
 export const SUPPORT_CONTACT: Readonly<{ phone: string; email: string; hours: string }> = {
-  phone: '',
-  email: '',
-  hours: '',
+  phone: '+923255871059',
+  email: 'ihammad317@gmail.com',
+  hours: 'Email us or send a WhatsApp message. We’ll reply as soon as possible.',
 };
 
 /** An already-open shift may finish this long after the licence stopped allowing new work. */

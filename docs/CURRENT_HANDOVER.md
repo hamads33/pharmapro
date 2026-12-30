@@ -1,5 +1,7 @@
 # PharmaPro handover
 
+Windows pilot 0.1.6 supersedes 0.1.5. Installer SHA-256 A8BD7368ED147F70B02D88DB206DD74D007DAAE8D1AA228DAF4894BF1AE3E287. The installed archive matched the build after removal of 0.1.5 and per-user setup. All 21 licensing and three installer identity tests passed. Simulated time verified that refreshes preserve the original 12-hour shift deadline. A separate installed smoke test verified support details, disposable activation, refresh, checkout during the revoked open shift, the admin restriction overriding continuity at the next successful refresh, and backup control availability. The disposable licence was revoked and the test customer archived. The installer remains unsigned.
+
 The Go/HTMX migration and release work live on `migration/go-htmx` in [hamads33/pharmapro](https://github.com/hamads33/pharmapro). Production activation was introduced in `03739aa`. Check the branch and working tree before editing. The latest public licensing rollout is documented in [Production IP licensing](PRODUCTION_IP_LICENSING.md). Earlier audit and milestone reports remain historical evidence. The authorized scope is a controlled pilot, with broad release gates still open.
 
 ## User decisions and product scope
