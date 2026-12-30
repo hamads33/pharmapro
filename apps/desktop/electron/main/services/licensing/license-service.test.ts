@@ -325,7 +325,7 @@ describe('M5 desktop licence (real files)', () => {
 });
 
 describe('M5 enforcement-readiness audit', () => {
-  it('stops new commercial work on signed revocation during an open shift', () => {
+  it('keeps the original 12-hour deadline across signed revocation refreshes', () => {
     let now = new Date('2026-11-01T10:00:00Z');
     const s = service({ now: () => now, mode: 'enforce' });
     const request = s.createRequestText('', 'Counter 1');
@@ -334,9 +334,34 @@ describe('M5 enforcement-readiness audit', () => {
     expect(() => s.assertCommercialUse('a new sale')).not.toThrow();
     now = new Date('2026-11-01T10:01:00Z');
     s.accept(vendorIssues(request, { sequence: 2, status: 'revoked' }));
-    expect(s.status()).toMatchObject({ state: 'revoked', shiftContinuity: false });
+    expect(s.status()).toMatchObject({ state: 'revoked', shiftContinuity: true });
+    expect(() => s.assertCommercialUse('a new sale')).not.toThrow();
+    now = new Date('2026-11-01T22:00:00Z');
+    s.accept(vendorIssues(request, { sequence: 3, status: 'revoked', issuedAt: now.toISOString() }));
+    expect(s.status().shiftContinuity).toBe(true);
+    now = new Date('2026-11-01T22:01:00Z');
+    expect(s.status().shiftContinuity).toBe(false);
     expect(() => s.assertCommercialUse('a new sale')).toThrow(/cancelled/);
     expect(() => s.assertCommercialUse('a new purchase')).toThrow(/cancelled/);
+  });
+
+  it('honours a signed administrator restriction during the open shift allowance', () => {
+    let now = new Date('2026-11-01T10:00:00Z');
+    const s = service({ now: () => now, mode: 'enforce' });
+    const request = s.createRequestText('', 'Counter 1');
+    s.accept(vendorIssues(request));
+    s.sessionStarted(now);
+    now = new Date('2026-11-01T10:01:00Z');
+    s.accept(vendorIssues(request, { sequence: 2, status: 'revoked' }));
+    expect(s.status().shiftContinuity).toBe(true);
+    s.accept(vendorIssues(request, {
+      sequence: 3,
+      status: 'suspended',
+      installationRestriction: { reason: 'Administrator block' },
+    }));
+    expect(s.status().shiftContinuity).toBe(false);
+    expect(() => s.assertCommercialUse('a new sale')).toThrow(/Administrator block/);
+    expect(() => s.assertCommercialUse('a new purchase')).toThrow(/Administrator block/);
   });
 
   it('an open shift cannot be stretched by turning the clock back (trusted time, rollback ends it)', () => {

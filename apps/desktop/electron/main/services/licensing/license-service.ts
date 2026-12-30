@@ -308,7 +308,6 @@ export class LicenseService {
       commercialUse: !restricted && evaluation.commercialUse,
       shiftContinuity:
         !restricted &&
-        evaluation.state !== 'revoked' &&
         !evaluation.commercialUse &&
         this.shiftMayContinue(state, trustedAt, rollback),
       customerName: payload?.customerName ?? null,
@@ -426,10 +425,10 @@ export class LicenseService {
     if ((state.sequences[r.payload.licenseId] ?? 0) < r.payload.sequence) {
       const fresh = this.readState().body;
       this.writeState({
+        // Preserve blockedSince so repeated refreshes cannot restart the 12-hour allowance.
         ...fresh,
         highWater: r.payload.issuedAt,
         sequences: { ...fresh.sequences, [r.payload.licenseId]: r.payload.sequence },
-        blockedSince: null,
       });
     }
     return this.status();
