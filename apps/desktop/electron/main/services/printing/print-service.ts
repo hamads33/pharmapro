@@ -300,8 +300,8 @@ export class PrintService {
 
   /**
    * Status for the top bar and Settings. A saved printer name is never reported as "connected":
-   * the app cannot see paper, cover or cable. `ready` only after a person confirmed a test print
-   * on THIS printer and the latest attempt was accepted by the driver.
+   * the app cannot see paper, cover or cable. A confirmed test or a receipt accepted by
+   * Windows on the selected printer provides evidence of readiness.
    */
   async health(): Promise<PrinterSetup['health']> {
     const r = this.settingsRow();
@@ -337,9 +337,11 @@ export class PrintService {
         label: 'Check last receipt',
         detail: `${attention.uncertain} receipt(s) may or may not have printed. Open Sales history to decide.`,
       };
-    const last = one<{ outcome: Outcome | null; error_message: string | null }>(
+    const last = one<{ outcome: Outcome; finished_at: string }>(
       this.db,
-      `SELECT outcome, error_message FROM print_attempts WHERE simulated = 0 ORDER BY id DESC LIMIT 1`,
+      `SELECT outcome, finished_at FROM print_attempts
+        WHERE simulated = 0 AND printer_name = ? AND outcome IS NOT NULL ORDER BY id DESC LIMIT 1`,
+      name,
     );
     if (last?.outcome === 'failed')
       return {
@@ -354,6 +356,12 @@ export class PrintService {
         state: 'ready',
         label: 'Printer test confirmed',
         detail: `A test receipt on "${name}" was confirmed by ${r.confirmed_by_name ?? 'an administrator'}. Windows accepted the last receipt. The app cannot see paper or cover status.`,
+      };
+    if (last?.outcome === 'completed' && (!r.last_test_at || last.finished_at > r.last_test_at))
+      return {
+        state: 'ready',
+        label: 'Receipt accepted',
+        detail: `Windows accepted the last receipt for "${name}". Check the printer for paper output.`,
       };
     return {
       state: 'unverified',

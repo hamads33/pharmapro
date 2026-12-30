@@ -38,6 +38,7 @@ function DevicesIndicator({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event('pos:printer-status'));
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (
         e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)

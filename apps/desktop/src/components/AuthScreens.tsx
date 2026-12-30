@@ -392,7 +392,9 @@ export function SignInScreen({
         onDone={(u) => {
           setRecovering(false);
           setUsername(u);
-          setNotice('Password changed. Sign in with your new password.');
+          setNotice(
+            'Password changed. Sign in with your new password. Then create a new recovery phrase in Settings › My account.',
+          );
           pass.current?.focus();
         }}
       />
@@ -472,7 +474,13 @@ function RecoverDialog({
   onDone: (username: string) => void;
 }) {
   const [ownerHelp, setOwnerHelp] = useState(false);
-  const [form, setForm] = useState({ username: '', phrase: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({
+    username: '',
+    newUsername: '',
+    phrase: '',
+    password: '',
+    confirmPassword: '',
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const errors = useFieldErrors();
@@ -480,7 +488,14 @@ function RecoverDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     setOwnerHelp(false);
-    if (open) setForm({ username: initialUsername, phrase: '', password: '', confirmPassword: '' });
+    if (open)
+      setForm({
+        username: initialUsername,
+        newUsername: '',
+        phrase: '',
+        password: '',
+        confirmPassword: '',
+      });
   }
   const set = (k: keyof typeof form) => (v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -490,9 +505,12 @@ function RecoverDialog({
     e.preventDefault();
     setBusy(true);
     setMessage(null);
-    const r = await call('recoverWithPhrase', form);
+    const r = await call('recoverWithPhrase', {
+      ...form,
+      newUsername: form.newUsername.trim() || undefined,
+    });
     setBusy(false);
-    if (r.ok) return onDone(form.username.trim());
+    if (r.ok) return onDone(form.newUsername.trim() || form.username.trim());
     errors.set(r.error.fieldErrors ?? {});
     if (!r.error.fieldErrors) setMessage(r.error.message);
   };
@@ -513,7 +531,8 @@ function RecoverDialog({
             <strong className="font-semibold text-ink-muted">Cashiers and managers:</strong> ask an
             administrator to reset it in Settings › Users.{' '}
             <strong className="font-semibold text-ink-muted">Administrators:</strong> enter the
-            recovery phrase you wrote down when you set it up (Settings › My account).
+            one-time phrase from Settings › My account. If you are the only administrator and forgot
+            your username, leave it blank and enter a new username.
           </p>
           <form className="grid grid-cols-2 gap-3" onSubmit={submit} noValidate>
             <TextField
@@ -522,7 +541,14 @@ function RecoverDialog({
               onChange={set('username')}
               error={errors.get('username')}
               autoCapitalize="none"
-              fieldClassName="col-span-2"
+            />
+            <TextField
+              label="New username (optional)"
+              value={form.newUsername}
+              onChange={set('newUsername')}
+              error={errors.get('newUsername')}
+              autoCapitalize="none"
+              maxLength={32}
             />
             <TextField
               label="Recovery phrase"

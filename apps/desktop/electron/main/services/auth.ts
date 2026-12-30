@@ -369,7 +369,16 @@ export class AuthService {
   async recoverWithPhrase(input: RecoverWithPhraseInput): Promise<void> {
     let now = this.options.now();
     const generic = new AppError('UNAUTHENTICATED', 'Username or recovery phrase is incorrect.');
-    let u = one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', input.username.trim());
+    // A missing username is unambiguous only for a single active administrator.
+    // The enrolled phrase, rate limit and one-time consumption are still required.
+    let u = input.username.trim()
+      ? one<UserRow>(this.db, 'SELECT * FROM users WHERE username = ?', input.username.trim())
+      : input.newUsername
+        ? one<UserRow>(
+            this.db,
+            "SELECT * FROM users WHERE role='admin' AND is_active=1 AND (SELECT count(*) FROM users WHERE role='admin' AND is_active=1)=1",
+          )
+        : undefined;
     const code = u
       ? one<{ code_hash: string }>(
           this.db,
@@ -457,7 +466,28 @@ export class AuthService {
         user.id,
         code.code_hash,
       );
-      if (consumed.changes !== 1) throw generic;
+      if (consumed.changes !== 1 || current.username !== user.username) throw generic;
+      if (input.newUsername && input.newUsername !== current.username) {
+        if (
+          one(
+            this.db,
+            'SELECT 1 FROM users WHERE username = ? AND id <> ?',
+            input.newUsername,
+            user.id,
+          )
+        ) {
+          throw validationError({ newUsername: 'This username is already taken.' });
+        }
+        run(this.db, 'UPDATE users SET username = ? WHERE id = ?', input.newUsername, user.id);
+        writeAudit(this.db, {
+          userId: user.id,
+          action: 'auth.username_changed',
+          entityType: 'user',
+          entityId: user.id,
+          summary: 'Administrator username changed during verified recovery',
+          at: now,
+        });
+      }
       run(
         this.db,
         'UPDATE users SET password_hash = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?',

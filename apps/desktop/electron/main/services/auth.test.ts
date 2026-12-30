@@ -236,6 +236,59 @@ describe('offline authentication (AUTH-01..03)', () => {
     expect((await t.call('signIn', { username: 'owner', password: 'new-password' })).ok).toBe(true);
   });
 
+  it('rejects ambiguous recovery when multiple administrators exist', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const { phrase } = await t.ok('createRecoveryPhrase');
+    await t.ok('createUser', {
+      username: 'other',
+      role: 'admin',
+      displayName: 'Other administrator',
+      password: 'other-test-pass',
+      confirmPassword: 'other-test-pass',
+    });
+    await t.ok('signOut');
+    const input = {
+      username: '',
+      newUsername: 'replacement',
+      phrase,
+      password: 'new-test-pass',
+      confirmPassword: 'new-test-pass',
+    };
+    expect((await t.call('recoverWithPhrase', input)).ok).toBe(false);
+    await t.ok('recoverWithPhrase', { ...input, username: 'owner' });
+  });
+
+  it('requires enrolled proof to rename an admin and keeps the same account ID', async () => {
+    const t = makeBackend();
+    await signInAdmin(t);
+    const before = t.db.prepare("SELECT id FROM users WHERE username='owner'").get();
+    await t.ok('createUser', {
+      username: 'staff',
+      role: 'cashier',
+      displayName: 'Test staff',
+      password: 'staff-test-pass',
+      confirmPassword: 'staff-test-pass',
+    });
+    const { phrase } = await t.ok('createRecoveryPhrase');
+    await t.ok('signOut');
+    const input = {
+      username: '',
+      newUsername: 'new-owner',
+      phrase,
+      password: 'new-test-pass',
+      confirmPassword: 'new-test-pass',
+    };
+    expect((await t.call('recoverWithPhrase', { ...input, phrase: 'invalid' })).ok).toBe(false);
+    expect((await t.call('recoverWithPhrase', { ...input, newUsername: 'STAFF' })).ok).toBe(false);
+    expect(t.db.prepare("SELECT id FROM users WHERE username='owner'").get()).toEqual(before);
+    await t.ok('recoverWithPhrase', input);
+    expect(t.db.prepare("SELECT id FROM users WHERE username='new-owner'").get()).toEqual(before);
+    expect((await t.call('recoverWithPhrase', { ...input, username: 'new-owner' })).ok).toBe(false);
+    await t.ok('signIn', { username: 'new-owner', password: input.password });
+    expect((await t.ok('getRecoveryStatus')).hasPhrase).toBe(false);
+  });
+
   it('lets an administrator reset a forgotten password with a one-time recovery phrase', async () => {
     const t = makeBackend();
     await signInAdmin(t);

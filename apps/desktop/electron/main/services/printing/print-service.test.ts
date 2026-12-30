@@ -528,6 +528,21 @@ describe('printer health is honest (never "connected" because a name is saved)',
     return d;
   }
 
+  it('recognizes the first real receipt only for its selected printer', async () => {
+    const driver = windowsLike();
+    Object.assign(t.backend.print as object, { driver });
+    await configurePrinter(true, 'XP-T80Q');
+    const sale = await sell();
+    expect(await settled(sale.printJob.id)).toMatchObject({ status: 'completed', simulated: false });
+    expect((await t.ok('getDeviceStatus')).printer).toMatchObject({
+      state: 'ready',
+      label: 'Receipt accepted',
+    });
+    driver.installed = ['Second printer'];
+    await configurePrinter(true, 'Second printer');
+    expect((await t.ok('getDeviceStatus')).printer.state).toBe('unverified');
+  });
+
   it('reports not set up → not verified → test confirmed → error states truthfully', async () => {
     const driver = windowsLike();
     const b = makeBackend('2026-10-21T05:00:00Z', undefined, { db: t.db });
@@ -584,6 +599,8 @@ describe('printer health is honest (never "connected" because a name is saved)',
 
   it('a simulated printer is always labelled as simulated and can never be confirmed as working', async () => {
     await configurePrinter();
+    const sale = await sell();
+    expect((await settled(sale.printJob.id)).status).toBe('completed');
     expect((await t.ok('getDeviceStatus')).printer).toMatchObject({
       state: 'unverified',
       label: 'Simulated printer',

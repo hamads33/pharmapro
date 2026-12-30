@@ -459,6 +459,7 @@ function PermissionMatrix() {
 
 /** Administrator recovery phrase: create (shown once) or replace. */
 export function RecoveryPhraseCard() {
+  const { user } = useAuth();
   const status = useIpcQuery('getRecoveryStatus', undefined);
   const [shown, setShown] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -477,12 +478,12 @@ export function RecoveryPhraseCard() {
       aside={<LifeBuoy aria-hidden className="size-4 text-ink-subtle" />}
     >
       <p className="mb-3 max-w-2xl text-[13px] text-ink-subtle">
-        If you forget your administrator password, this phrase lets you set a new one from the
-        sign-in screen, without the internet. Write it on paper and keep it locked away. It works
-        once; a new phrase replaces the old one.
+        Save your username and one-time phrase together in a safe place. Use Forgot password? to
+        reset your login offline. Creating a new phrase cancels the old one.
       </p>
       {shown ? (
         <div className="space-y-3">
+          <p className="font-medium select-all">Administrator username · {user.username}</p>
           <p
             data-testid="recovery-phrase"
             className="rounded-2xl bg-night px-5 py-4 font-mono text-lg tracking-[0.2em] text-on-night select-all"

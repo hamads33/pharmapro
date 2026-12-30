@@ -54,11 +54,14 @@ test('administrator resets a forgotten password with the recovery phrase; userna
   await expect(page.getByRole('button', { name: 'Set new password' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to recovery phrase' }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Administrator username').clear();
+  await dialog.getByLabel('New username (optional)').fill('recovered-owner');
   await dialog.getByLabel('Recovery phrase').fill(phrase.toLowerCase());
   await dialog.getByLabel('New password', { exact: true }).fill('fresh-pass-22');
   await dialog.getByLabel('Confirm new password').fill('fresh-pass-22');
   await dialog.getByRole('button', { name: 'Set new password' }).click();
-  await expect(page.getByText('Password changed. Sign in with your new password.')).toBeVisible();
-  await signIn(page, 'owner', 'fresh-pass-22');
+  await expect(page.getByText(/Password changed. Sign in with your new password/)).toBeVisible();
+  await expect(page.getByLabel('Username')).toHaveValue('recovered-owner');
+  await signIn(page, 'recovered-owner', 'fresh-pass-22');
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 });

@@ -101,10 +101,15 @@ export const RecoveryStatus = z.object({
 export type RecoveryStatus = z.infer<typeof RecoveryStatus>;
 export const RecoverWithPhraseInput = z
   .object({
-    username: z.string().trim().min(1, 'Enter the administrator username').max(64),
+    username: z.string().trim().max(64),
+    newUsername: Username.optional(),
     phrase: z.string().trim().min(1, 'Enter the recovery phrase').max(200),
     password: NewPassword,
     confirmPassword: z.string(),
+  })
+  .refine((v) => !!v.username || !!v.newUsername, {
+    path: ['newUsername'],
+    message: 'Enter a new username if you forgot your current one.',
   })
   .refine(passwordsMatch, mismatch);
 export type RecoverWithPhraseInput = z.input<typeof RecoverWithPhraseInput>;

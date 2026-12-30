@@ -20,3 +20,4 @@ dist-linux/
 dist-linux-smoke/
 dist-linux-testdata/
 apps/desktop/build-resources/
+__pycache__/

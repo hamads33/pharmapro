@@ -460,7 +460,7 @@ function Alerts({ stock: s }: { stock: ReportsOverview['stock'] }) {
       {!s.lowStock && !s.nearExpiryBatches && !s.expiredBatches ? (
         <p className={cx(muted, 'mt-2')}>No stock alerts</p>
       ) : (
-        <ul className="mt-2 text-sm">
+        <ul className="mt-3 grid gap-1.5 text-sm">
           {(
             [
               [PackageX, 'Expired batches still in stock', s.expiredBatches],
@@ -471,7 +471,7 @@ function Alerts({ stock: s }: { stock: ReportsOverview['stock'] }) {
             <li
               key={label}
               className={cx(
-                '-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 2xl:py-3 2xl:text-base',
+                'flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-2 2xl:min-h-11 2xl:text-base',
                 n > 0 && (i === 0 ? 'bg-danger-50 text-danger-700' : 'bg-warn-50 text-warn-700'),
               )}
             >

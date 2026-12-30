@@ -70,6 +70,13 @@ export function PrintStatusPanel({
   }, [saleId, returnId]);
 
   // While something is printing (e.g. the automatic print after a sale), refresh until it settles.
+  const latest = jobs?.at(-1);
+  const latestStatus = latest?.status;
+  useEffect(() => {
+    if (latestStatus && ['completed', 'failed', 'uncertain', 'cancelled'].includes(latestStatus)) {
+      window.dispatchEvent(new Event('pos:printer-status'));
+    }
+  }, [latest?.id, latestStatus]);
   const active = jobs?.some((j) => j.status === 'pending' || j.status === 'processing') ?? false;
   const printing = jobs?.some((j) => j.status === 'processing') ?? false;
   const originalPending = jobs?.find((j) => j.copyNumber === 1)?.status === 'pending';

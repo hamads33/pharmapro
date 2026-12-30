@@ -867,7 +867,7 @@ function PrinterForm({ setup, reload }: { setup: PrinterSetup; reload: () => voi
           </li>
         </ol>
         <p className="text-xs text-ink-subtle">
-          The app never shows a printer as working until a test receipt is confirmed on paper.
+          Ready means Windows accepted a receipt. Print a test receipt to check paper and alignment.
         </p>
       </Card>
     </div>

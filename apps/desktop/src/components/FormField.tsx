@@ -8,7 +8,8 @@ export function FormField({
   className,
   ...input
 }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = useId();
+  const generatedId = useId();
+  const id = input.id ?? generatedId;
   const hintId = `${id}-hint`;
   return (
     <div className={cx('flex min-w-0 flex-col gap-1.5', className)}>

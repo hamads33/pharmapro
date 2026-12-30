@@ -221,7 +221,11 @@ function ScannerSection({ devices }: { devices: Loadable<DeviceStatus> }) {
           <StatusIndicator
             state={scanner.state}
             label={scanner.label}
-            className="text-xs font-medium text-warn-700"
+            className={
+              scanner.state === 'ready'
+                ? 'text-xs font-medium text-ok-700'
+                : 'text-xs font-medium text-warn-700'
+            }
           />
         )
       }
@@ -240,6 +244,7 @@ function ScannerSection({ devices }: { devices: Loadable<DeviceStatus> }) {
         }}
       >
         <FormField
+          id="scanner-test"
           label="Scan here"
           value={value}
           onChange={(e) => setValue(e.target.value)}
