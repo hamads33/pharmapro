@@ -236,13 +236,20 @@ export class ReferenceService {
     const d = cat.details(id);
     if (!d) throw new AppError('NOT_FOUND', 'That medicine is not in the reference catalogue.');
     const db = this.o.db();
+    const alias = d.reviewIssues.find((issue) => issue['issue_code'] === 'confirmed_pack_alias');
+    const olderPack = typeof alias?.['older_pack_id'] === 'string' ? alias['older_pack_id'] : null;
     const links = db
       ? all<{ packId: string; productId: string; productName: string }>(
           db,
-          `SELECT l.reference_pack_id packId, l.product_id productId,
+          `SELECT CASE WHEN l.reference_pack_id = ? THEN ? ELSE l.reference_pack_id END packId,
+                  l.product_id productId,
                   trim(p.brand_name || ' ' || p.strength || ' ' || p.dosage_form) productName
-             FROM reference_links l JOIN products p ON p.id = l.product_id WHERE l.reference_medicine_id = ?`,
+             FROM reference_links l JOIN products p ON p.id = l.product_id
+            WHERE l.reference_medicine_id = ? OR l.reference_pack_id = ?`,
+          olderPack,
+          typeof alias?.['pack_id'] === 'string' ? alias['pack_id'] : null,
           id,
+          olderPack,
         )
       : [];
     return { datasetVersion: cat.meta.datasetVersion, ...d, links };
@@ -265,6 +272,11 @@ export class ReferenceService {
       throw new AppError('VALIDATION', 'That pack does not belong to this reference medicine.');
     const db = this.o.db();
     if (!db) throw new AppError('UNAVAILABLE', 'The pharmacy records are not available.');
+    const alias = d.reviewIssues.find(
+      (issue) =>
+        issue['issue_code'] === 'confirmed_pack_alias' && issue['pack_id'] === input.packId,
+    );
+    const olderPack = typeof alias?.['older_pack_id'] === 'string' ? alias['older_pack_id'] : null;
     transaction(db, () => {
       const product = one<{ id: string }>(
         db,
@@ -274,17 +286,19 @@ export class ReferenceService {
       if (!product) throw new AppError('NOT_FOUND', 'Product not found.');
       const taken = one<{ product_id: string }>(
         db,
-        'SELECT product_id FROM reference_links WHERE reference_pack_id = ?',
+        'SELECT product_id FROM reference_links WHERE reference_pack_id IN (?, ?) AND product_id <> ?',
         input.packId,
+        olderPack,
+        input.productId,
       );
-      if (taken && taken.product_id !== input.productId)
+      if (taken)
         throw new AppError('CONFLICT', 'This reference pack is already linked to another product.');
       const existing = one<{ reference_pack_id: string }>(
         db,
         'SELECT reference_pack_id FROM reference_links WHERE product_id = ?',
         input.productId,
       );
-      if (existing && existing.reference_pack_id !== input.packId)
+      if (existing && ![input.packId, olderPack].includes(existing.reference_pack_id))
         throw new AppError(
           'CONFLICT',
           'This product is already linked to a different reference pack.',

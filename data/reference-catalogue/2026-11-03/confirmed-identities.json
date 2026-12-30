@@ -1,0 +1,192 @@
+[
+  {
+    "registration": "056993",
+    "medicine": "med_c0d8928080a32adcdf2ff408236d28fd",
+    "older_medicine": "med_0176a31b22ffd1aa300d386fdc46b8e1",
+    "pack": "pack_457e3a176e07725d96968457052cf294",
+    "older_pack": "pack_5c0bdbd37aca8f31b1cca54343a5ad9a",
+    "locator": "page=972;row=14",
+    "effective": "2026-10-06",
+    "paisa": 12927
+  },
+  {
+    "registration": "038489",
+    "medicine": "med_0e0c323bacdb56440ac7f87e88af7aee",
+    "older_medicine": "med_0b88175880cc5973887941d8aff8f92b",
+    "pack": "pack_b23a5b2f3d86a3981fae1afc71d346d7",
+    "older_pack": "pack_6bd3abe3fac5fc9e59949df2f1657124",
+    "locator": "page=973;row=5",
+    "effective": "2026-10-06",
+    "paisa": 34162
+  },
+  {
+    "registration": "035750",
+    "medicine": "med_11c74f199a456df469217004b4e4db51",
+    "older_medicine": "med_767b472a70965788e393bb4e5baa7abf",
+    "pack": "pack_7e0a140dffaa617ef8c54528d5c59a34",
+    "older_pack": "pack_9e7a2742c16bfb3ad3cbae05969a5606",
+    "locator": "page=978;row=1",
+    "effective": "2026-10-06",
+    "paisa": 11540
+  },
+  {
+    "registration": "038494",
+    "medicine": "med_ff4ba70f5656e46abaa7efb0eb2800e3",
+    "older_medicine": "med_7f8b24a9b39ec0259d15c19bc7fab49c",
+    "pack": "pack_854f973326063c3b418de19e94101596",
+    "older_pack": "pack_dca764a15bf0f17eedfd1abb07c9820e",
+    "locator": "page=973;row=15",
+    "effective": "2026-10-06",
+    "paisa": 36932
+  },
+  {
+    "registration": "038493",
+    "medicine": "med_b8c879721edc1b35ea796982f958c799",
+    "older_medicine": "med_aeab47911f328b36309fdcdc1fa842e3",
+    "pack": "pack_c5bd8691b4976b870f0ba115817f9cb2",
+    "older_pack": "pack_8b20dc850f67abdec3577f7d33cef988",
+    "locator": "page=973;row=14",
+    "effective": "2026-10-06",
+    "paisa": 33977
+  },
+  {
+    "registration": "038488",
+    "medicine": "med_a71eed3d520d74ecd5c72a89b1d63dfb",
+    "older_medicine": "med_7847cd5fa37f018c480744de250c3aa5",
+    "pack": "pack_d08d06cb5c0e9c9ea7403bbfc821dd1b",
+    "older_pack": "pack_9b369bed738e79a580f4ef405cbf739f",
+    "locator": "page=973;row=6",
+    "effective": "2026-10-06",
+    "paisa": 34162
+  },
+  {
+    "registration": "024614",
+    "medicine": "med_ab82a0f1da6feaa439ee914c24b73a05",
+    "older_medicine": "med_793e50ea2b2af0eff415a71d74089e95",
+    "pack": "pack_a2aecd193770ecd945753cedf3b97575",
+    "older_pack": "pack_a137137fb81dbe7b7a765ab5e8b7e01f",
+    "locator": "page=974;row=15",
+    "effective": "2026-10-06",
+    "paisa": 96104
+  },
+  {
+    "registration": "038492",
+    "medicine": "med_07a5a6cea966fee2f05fa701235c6804",
+    "older_medicine": "med_142bf9570586e64de75e88b93fa463a8",
+    "pack": "pack_cf909e8e71fbaab74a386db3b03eeb16",
+    "older_pack": "pack_dec0d5d94a3f9238fa2d2ac05262d1fe",
+    "locator": "page=973;row=13",
+    "effective": "2026-10-06",
+    "paisa": 17174
+  },
+  {
+    "registration": "010090",
+    "medicine": "med_842b986474555d4f6be927c17e019fdd",
+    "older_medicine": "med_8678b886cc70e382280f397e4d064cde",
+    "pack": "pack_d543bbc7d05e28c56863a988e53d768d",
+    "older_pack": "pack_0602ffc4b291d7486dcfa945210da2c0",
+    "locator": "page=972;row=2",
+    "effective": "2026-10-06",
+    "paisa": 23779
+  },
+  {
+    "registration": "029578",
+    "medicine": "med_c1842d4a0d0dc86b6e015ccfcb9ec1f6",
+    "older_medicine": "med_ee10ff214328a97d648504596594813d",
+    "pack": "pack_1fc67d803b945315879598e6a1271334",
+    "older_pack": "pack_c9d438cba0b99a15b1349365d57a11fc",
+    "locator": "page=973;row=3",
+    "effective": "2026-10-06",
+    "paisa": 24268
+  },
+  {
+    "registration": "077831",
+    "medicine": "med_cfcca9e358b2681c4aa06736732ae5a5",
+    "older_medicine": "med_6927f3d24120bd7624c30016a5dc4a60",
+    "pack": "pack_21d329b2b3932dc5474d55da711419be",
+    "older_pack": "pack_4ba84452512a7ea008637c47574857ee",
+    "locator": "page=973;row=7",
+    "effective": "2026-10-06",
+    "paisa": 1200281
+  },
+  {
+    "registration": "029097",
+    "medicine": "med_93bf5f0e9c941b609700940c12ab26c9",
+    "older_medicine": "med_492b369266f7a8f46afe57558036f7ea",
+    "pack": "pack_388f649b0e2a410d502250de21303f06",
+    "older_pack": "pack_d9bef141bc741a75b64203fe4237e6f4",
+    "locator": "page=974;row=5",
+    "effective": "2026-10-06",
+    "paisa": 210511
+  },
+  {
+    "registration": "021207",
+    "medicine": "med_c76ebdd96b336dd0b7f6a33b53ea4061",
+    "older_medicine": "med_c632bb6dc4913a71f89d1565888855f7",
+    "pack": "pack_446a1c1b065b0322d4ef146a4bf3331f",
+    "older_pack": "pack_f917c1dd8e84a77d104d050af72ba6b2",
+    "locator": "page=976;row=4",
+    "effective": "2026-10-06",
+    "paisa": 32629
+  },
+  {
+    "registration": "075375",
+    "medicine": "med_0ea477308094d16283fb2b0bc1782cba",
+    "older_medicine": "med_070eeadc850e19de3e0b1286363b2da6",
+    "pack": "pack_48e8eae629fa6d6fcd006bd43dd11100",
+    "older_pack": "pack_b4d3aa3bad8d1a09eccd5b9f589b2efb",
+    "locator": "page=972;row=12",
+    "effective": "2026-10-06",
+    "paisa": 26591
+  },
+  {
+    "registration": "021208",
+    "medicine": "med_c519c2b626ecd0335da6b37dcce31989",
+    "older_medicine": "med_55b1b516e4d47f4b9a04faab42ac246f",
+    "pack": "pack_f0bcf65e29fb23838a752996b857bc1d",
+    "older_pack": "pack_4feff6687a42270667c6184654f10821",
+    "locator": "page=976;row=5",
+    "effective": "2026-10-06",
+    "paisa": 58294
+  },
+  {
+    "registration": "038490",
+    "medicine": "med_67243332fa086a4f0f57d35953d43034",
+    "older_medicine": "med_1c51db9952db004c2be84c879625a5ec",
+    "pack": "pack_52566fbd329504342733fc9083171c97",
+    "older_pack": "pack_d046a15f4ad951750aba532edb894295",
+    "locator": "page=974;row=20",
+    "effective": "2026-10-06",
+    "paisa": 46164
+  },
+  {
+    "registration": "077832",
+    "medicine": "med_665261500f03910c365162b10774ac53",
+    "older_medicine": "med_b8c783bf809b421c664e38c3030ad2db",
+    "pack": "pack_7cee6b5703f9b53f0694071f210ecbfa",
+    "older_pack": "pack_ac0fc001eb2e51a62c1f4bd977317085",
+    "locator": "page=973;row=8",
+    "effective": "2026-10-06",
+    "paisa": 1994312
+  },
+  {
+    "registration": "029095",
+    "medicine": "med_5d98376bda2f85b5b482f8e24029f766",
+    "older_medicine": "med_d80eab9ed4d113ea658fe56e5ac7205c",
+    "pack": "pack_9cefbce5897d93ef1fa44e54e2c08807",
+    "older_pack": "pack_8605f45a8b27661c6c9091c67e10dee5",
+    "locator": "page=971;row=12",
+    "effective": "2026-10-06",
+    "paisa": 8863
+  },
+  {
+    "registration": "038491",
+    "medicine": "med_1da986388e93bb8c708a1dce0954d105",
+    "older_medicine": "med_5b5babe69a7bb1cc11c683cdf344158c",
+    "pack": "pack_a2b350aa28331d2adf55f9238f7c7689",
+    "older_pack": "pack_b0d6f37bf26dcfde677a3e5983942c9b",
+    "locator": "page=975;row=1",
+    "effective": "2026-10-06",
+    "paisa": 76818
+  }
+]

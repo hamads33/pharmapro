@@ -14,11 +14,11 @@ price observations. Reviewers can trace unmatched or ambiguous rows in
 | Entity | Count |
 |---|---:|
 | Medicine variants retained | 17,474 |
-| Held for identity review and excluded from selection | 127 |
-| Searchable medicine variants | 17,347 |
+| Excluded from selection (89 unresolved identities and 19 historical aliases) | 108 |
+| Searchable medicine variants | 17,366 |
 | Pack variants | 21,715 |
 | Dated price observations | 22,119 |
-| Linked source records | 64,773 |
+| Linked source records | 64,974 |
 | Rows quarantined during compilation | 0 |
 
 From the repository root, run `python scripts/merge_catalogue.py` to regenerate the joined
@@ -29,6 +29,22 @@ Discrepancies: the joined CSV does not contain unlinked review issues, unmatched
 standalone distributor contacts. Those are in archives that were **not supplied**:
 `Pakistan_Medicine_Catalogue_2026-11-02.zip`, `Pakistan_Medicine_Multisource_Verification_Batch_02.zip`
 (incl. `pending_urls.json`), `…_Source_Evidence.zip`, `…_SQLite.zip`.
+
+## Follow-up review
+
+- Confirmed 201 of 205 incoming rows against existing exact pack, effective date and amount.
+  These add evidence without adding duplicate prices. For 141 rows, DRAP's
+  [363rd Registration Board minutes](https://www.dra.gov.pk/wp-content/uploads/2026/12/07b3c070-4615-4756-ada1-0c5f71106017.pdf#page=116)
+  confirm the Hamaz to Horizon manufacturer name change under DML 000427.
+- Resolved 19 same-pack pairs using the archived price rows and live registration searches.
+  Search shows one identity per pair with the latest effective price. Historical IDs stay
+  available for existing links. Three further live matches need their source rows captured
+  before they can be included reproducibly.
+- Four pack prices remain blank after live DRAP checks. [Neloxalite](https://e.dra.gov.pk/public/price?page=1088)
+  has two prices effective 3 December 2026 (PKR 121.60 and 1,167.38).
+  [Viobet N Cream](https://e.dra.gov.pk/public/price?page=979) has two prices effective
+  1 July 2025 (PKR 15.69 and 54.32). [Calan SR](https://e.dra.gov.pk/public/price?page=268)
+  and [Peditral](https://e.dra.gov.pk/public/price?page=889) each show PKR 0.00.
 
 ## Design
 

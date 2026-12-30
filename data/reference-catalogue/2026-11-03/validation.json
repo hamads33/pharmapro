@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "bb75f4395979866526bdefa0e1545f026013a8b914f5fb853748d6f00380dde0",
+  "sourceSha256": "28005e5c5efd7e2f0b8e6d7adf49c6d86ece8c1ccca296e1c1d9fc385de0ece9",
   "counts": {
     "medicines": 17474,
     "packs": 21715,
@@ -8,11 +8,14 @@
   "reconciliation": {
     "duplicate_base_prices": 184,
     "legacy_matched": 21640,
-    "legacy_held": 31,
+    "legacy_held": 1,
     "fresh_matched": 20740,
-    "fresh_held": 174,
+    "fresh_held": 3,
     "fresh_new_medicine": 6,
+    "legacy_reviewed": 30,
+    "fresh_reviewed": 171,
     "disputed_pack_dates": 4,
-    "held_medicines": 127
+    "held_medicines": 108,
+    "confirmed_identities": 19
   }
 }

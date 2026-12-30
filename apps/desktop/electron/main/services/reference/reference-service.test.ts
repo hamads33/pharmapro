@@ -34,14 +34,16 @@ beforeAll(async () => {
     f[4] === '062802' || /^Panadol Tablets$/.test(f[5] ?? '') || f[31] === 'mL';
   for await (const r of readCsv(createReadStream(SOURCE).pipe(createGunzip()))) {
     if (r.n === 1) header = r.fields;
-    else if (keep.length < 40 && want(r.fields)) keep.push(r.fields);
+    else if (r.fields[4] === '056993' || (keep.length < 40 && want(r.fields))) keep.push(r.fields);
   }
   const csv = [header, ...keep].map((f) => f.map(csvCell).join(',')).join('\n');
   writeFileSync(join(dir, 'fixture.csv'), `\ufeff${csv}\n`);
   bundle = join(dir, 'bundle', 'catalogue.sqlite');
   const { mkdirSync } = await import('node:fs');
   mkdirSync(join(dir, 'bundle'));
-  const r = await compileCatalogue(join(dir, 'fixture.csv'), bundle, { datasetVersion: '2026-11-03' });
+  const r = await compileCatalogue(join(dir, 'fixture.csv'), bundle, {
+    datasetVersion: '2026-11-03',
+  });
   writeFileSync(
     `${bundle}.manifest.json`,
     JSON.stringify({
@@ -179,5 +181,49 @@ describe('built-in reference catalogue', () => {
     ).toEqual({ n: 1 });
     ref.close();
     rmSync(userDir, { recursive: true, force: true });
+  });
+  it('shows one reviewed medicine and preserves the prior exact-pack link', async () => {
+    const userDir = mkdtempSync(join(tmpdir(), 'ref-alias-'));
+    let db: ReturnType<typeof makeBackend>['db'] | null = null;
+    const ref = new ReferenceService({ bundled: bundle, dir: userDir, db: () => db });
+    try {
+      const t = makeBackend('2026-12-30T05:00:00Z', undefined, { reference: ref });
+      db = t.db;
+      await signInAdmin(t);
+      await ref.start();
+      const original = productInput({ brandName: 'Ferwil' });
+      const second = productInput({ brandName: 'Ferwil second', barcodes: [] });
+      await t.ok('saveProduct', original);
+      await t.ok('saveProduct', second);
+      const result = await t.ok('searchReference', { query: '056993', form: null, offset: 0 });
+      expect(result.total).toBe(1);
+      const medicineId = result.items[0]!.medicineId;
+      const packId = 'pack_457e3a176e07725d96968457052cf294';
+      t.db
+        .prepare(
+          `
+        INSERT INTO reference_links
+          (product_id, reference_medicine_id, reference_pack_id, dataset_version, linked_at, linked_by)
+        VALUES (?, ?, ?, ?, ?, (SELECT id FROM users LIMIT 1))
+      `,
+        )
+        .run(
+          original.id,
+          'med_0176a31b22ffd1aa300d386fdc46b8e1',
+          'pack_5c0bdbd37aca8f31b1cca54343a5ad9a',
+          '2026-11-03',
+          '2026-11-03T09:00:00Z',
+        );
+      const detail = await t.ok('getReferenceMedicine', { medicineId });
+      expect(detail.links).toMatchObject([{ packId, productId: original.id }]);
+      expect(
+        await t.call('linkReferencePack', { medicineId, packId, productId: second.id }),
+      ).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+      await t.ok('linkReferencePack', { medicineId, packId, productId: original.id });
+      expect(t.db.prepare('SELECT count(*) n FROM reference_links').get()).toEqual({ n: 1 });
+    } finally {
+      ref.close();
+      rmSync(userDir, { recursive: true, force: true });
+    }
   });
 });

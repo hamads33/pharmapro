@@ -75,13 +75,44 @@ def flag_disputes(merged, review, counts):
             review.append(dict(pack=pack, effective=date, reason="missing or disputed DRAP amount"))
             counts["disputed_pack_dates"] += 1
     held = {mid for group in variants.values() if len(group) > 1 for mid in group}
-    counts["held_medicines"] = len(held)
+    approved = json.loads((OUT / "confirmed-identities.json").read_text(encoding="utf-8"))
+    canonical = {entry["medicine"]: entry for entry in approved}
+    by_medicine = defaultdict(list)
+    for row in merged:
+        by_medicine[row["medicine_id"]].append(row)
+    for entry in approved:
+        mid, older = entry["medicine"], entry["older_medicine"]
+        pack, older_pack = entry["pack"], entry["older_pack"]
+        current, previous = by_medicine[mid], by_medicine[older]
+        if ({row["pack_id"] for row in current} != {pack}
+                or {row["pack_id"] for row in previous} != {older_pack}):
+            raise ValueError(f"Reviewed identity pack changed: {entry}")
+        key = norm(current[0]["registration_number"]), norm(current[0]["product_name"])
+        if key[0] != entry["registration"] or variants[key] != {mid, older}:
+            raise ValueError(f"Reviewed identity group changed: {entry}")
+        dated = [(date, values) for (pid, date), values in amounts.items()
+                 if pid in (pack, older_pack)]
+        date = max(date for date, _ in dated)
+        if (date != entry["effective"]
+                or amounts[pack, date] != {str(entry["paisa"])}
+                or (older_pack, date) in amounts):
+            raise ValueError(f"Reviewed latest pack price changed: {entry}")
+    counts["held_medicines"] = len(held) - len(canonical)
+    counts["confirmed_identities"] = len(canonical)
     # Keep the original IDs resolvable for previously linked products, but exclude
     # conflicting compositions from customer searches and new links.
     for row in merged:
         mid = row["medicine_id"]
         if mid in held:
             held.remove(mid)
+            if mid in canonical:
+                entry = canonical[mid]
+                issue = dict(review_id=stable("rev", mid, "confirmed_pack_alias"),
+                             entity_type="medicine", entity_id=mid,
+                             issue_code="confirmed_pack_alias", status="resolved",
+                             pack_id=entry["pack"], older_pack_id=entry["older_pack"])
+                row["review_issues_json"] = encode(issues(row) + [issue])
+                continue
             review.append(dict(medicine=mid, reason="same registration and name, multiple variants"))
             issue = dict(review_id=stable("rev", mid, "identity_conflict"), entity_type="medicine",
                          entity_id=mid, issue_code="identity_conflict", status="open")
@@ -121,6 +152,11 @@ def new_price(template, item, source, fields):
 def main():
     OUT.mkdir(exist_ok=True)
     counts = Counter()
+    reviewed = {
+        (entry["source"], entry["locator"]): entry
+        for entry in json.loads((OUT / "confirmed-observations.json").read_text(encoding="utf-8"))
+    }
+    confirmed = []
     review = []
     packs = defaultdict(dict)
     registrations = set()
@@ -152,6 +188,10 @@ def main():
         for item in module.rows(ROOT):
             key = identity(item["registration"], item["name"], item["manufacturer"],
                            item["composition"], item["pack"])
+            decision = reviewed.pop((label, item["locator"]), None)
+            if decision:
+                confirmed.append((decision, item, key))
+                continue
             hits = packs.get(key, {})
             new = key[0] not in registrations and label == "fresh"
             if item["paisa"] <= 0 or not all((key[0], key[1], key[2], key[4])) or (not new and len(hits) != 1):
@@ -173,6 +213,27 @@ def main():
             merged.append(row)
             counts[label + ("_new_medicine" if new else "_new_price")] += 1
 
+    if reviewed:
+        raise ValueError(f"Reviewed observations missing from sources: {list(reviewed)}")
+    for decision, item, key in confirmed:
+        observation = (decision["pack"], decision["effective"], decision["paisa"])
+        if (item["sha256"] != decision["sha256"]
+                or (item["date"], item["paisa"]) != observation[1:]):
+            raise ValueError(f"Reviewed source changed: {decision}")
+        target = observations.get(observation)
+        if (target is None or norm(target["registration_number"]) != key[0]
+                or norm(target["pack_pack_description_raw"]) != key[4]):
+            raise ValueError(f"Reviewed observation no longer matches: {decision}")
+        manufacturer = norm(target["manufacturer_as_listed"])
+        # DRAP 363rd Registration Board minutes, page 116, confirm this rename.
+        renamed = (item.get("licence") == "DML: 000427"
+                   and key[2] == "horizon pharmaceuticals (pvt) ltd."
+                   and manufacturer == "hamaz pharmaceuticals (pvt) ltd.")
+        reason = "manufacturer_rename" if renamed else "label_formatting"
+        if (manufacturer != key[2] and not renamed) or decision["reason"] != reason:
+            raise ValueError(f"Reviewed manufacturer no longer matches: {decision}")
+        attach(target, [evidence(item)])
+        counts[decision["source"] + "_reviewed"] += 1
     flag_disputes(merged, review, counts)
     with (OUT / NAME).open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0, compresslevel=5) as gz:
         with io.TextIOWrapper(gz, encoding="utf-8", newline="") as f:
