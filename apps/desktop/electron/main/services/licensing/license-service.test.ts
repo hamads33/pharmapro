@@ -563,3 +563,38 @@ describe('M5 licensing never touches business data or recovery', () => {
     );
   });
 });
+
+it('retains one signed lifetime licence through permanent server loss and repeated restarts', async () => {
+  const folder = dir();
+  const first = service({ dir: folder });
+  first.accept(
+    vendorIssues(first.createRequestText('', ''), { type: 'lifetime', expiresAt: null }),
+  );
+  const deviceId = first.status().deviceId;
+  for (const year of [2027, 2040, 2099]) {
+    let attempts = 0;
+    const restarted = new LicenseService({
+      dir: folder,
+      secrets: new MachineStore('pc-1'),
+      trustedKeys: trusted,
+      mode: 'enforce',
+      serverUrl: 'https://licensing.invalid',
+      appVersion: '0.1.7',
+      now: () => new Date(Date.UTC(year, 0, 1)),
+      fetch: async () => {
+        attempts++;
+        throw new TypeError('Server unreachable');
+      },
+    });
+    await expect(restarted.refresh()).rejects.toThrow();
+    expect(attempts).toBeGreaterThan(0);
+    expect(restarted.status()).toMatchObject({
+      state: 'activated',
+      commercialUse: true,
+      expiresAt: null,
+      deviceId,
+    });
+    expect(() => restarted.assertCommercialUse('a new sale')).not.toThrow();
+    expect(() => restarted.assertCommercialUse('a new purchase')).not.toThrow();
+  }
+});
